@@ -1,0 +1,59 @@
+# Project context
+
+## Source of truth
+
+Read `design_doc.md` and `AGENTS.md` before implementation. The design document wins over code. The engine is game-agnostic, standalone TypeScript with no UI or network code. `apply(state, move)` is pure and deterministic and returns `{ state, events }`; all state, moves, and events are plain JSON; all randomness uses the seeded generator in state; every state change has an event; refused required choices/costs roll back the move.
+
+## Stack and repository layout
+
+- Package manager: **npm workspaces** (`npm` 11 is installed; pnpm is not).
+- Language: strict **TypeScript**, ESM.
+- Tests: **Vitest** (`npm test`).
+- Typecheck: **TypeScript project references** (`npm run typecheck`).
+- Lint: **ESLint** (`npm run lint`).
+- Editor: **React + Vite**, with the table rendered on a **2D canvas**. Design and Play modes share one view and switching modes does not require a rebuild.
+- Sync: **WebSocket** for online rooms.
+- Packages:
+  - `packages/engine`: standalone deterministic engine, JSON contracts, effect interpreter, replay, and player views; no UI/network.
+  - `packages/parser`: deterministic card-text/icon parser; depends only on engine data contracts.
+  - `packages/bot`: MCTS and scripted bots; depends on engine, no UI/network.
+  - `apps/editor`: React/Vite editor and local Play mode; browser worker integration.
+  - `apps/server`: authoritative WebSocket rooms and chat; no game-rule implementation.
+- Root scripts run tests, typecheck, and lint across all workspaces. Use `npm test --workspace @web-bg/engine` (and equivalent workspace flags) for focused tests.
+
+## Conventions
+
+- All lengths are millimetres. Preserve published Unicode text exactly; logic uses stable IDs, never display names.
+- Use stable string IDs and plain JSON records/arrays; no classes, functions, `Map`, `Set`, `Date`, or `undefined` in persisted state/moves/events.
+- `GameState` carries an immutable snapshot of its `Project` and selected `layoutId`, so the two-argument `apply(state, move)` contract needs no hidden configuration.
+- Events have monotonically increasing sequence numbers, actor, type, cause, payload, and visibility. Replay starts from a layout plus seed and consumes the event/move stream deterministically.
+- A rejected move returns the prior game data with only event-log metadata advanced and a `move.rejected` event; no cost, random draw, pending decision, or other game data is spent. This preserves the required cancelled-move log without throwing away the transaction result.
+- Optional triggered effects prompt; forced effects resolve automatically. Authored simultaneous-effect order wins, otherwise the active player chooses.
+- Core rules are data-driven overridable defaults. Parser matches controlled patterns only; no match is explicitly `unmapped` and does nothing in play except log that it is not enforced.
+- Keep tasks to one module/feature, roughly 1–3 source files plus tests. Run focused tests, then root `npm test`, `npm run typecheck`, and `npm run lint` after every worker task. Reviewer must approve before commit.
+
+## Commands
+
+```sh
+npm install
+npm test
+npm run typecheck
+npm run lint
+npm test --workspace @web-bg/engine
+npm run dev --workspace @web-bg/editor
+npm run dev --workspace @web-bg/server
+```
+
+## Decisions made unattended
+
+- **npm workspaces instead of pnpm/yarn:** the specification leaves package manager open; npm is already installed and provides workspaces without adding a global tool.
+- **Vitest + ESLint + strict tsc:** lightweight TypeScript-native testing/linting with one consistent root command set; the specification does not name tools.
+- **React + Vite for the editor:** component-based editing and fast refresh best support the required edit-then-play workflow; only the 2D canvas and TypeScript stack were specified.
+- **Separate parser and bot packages:** preserves the standalone engine boundary while matching the architecture's separate parser and bot-worker responsibilities.
+- **Project snapshot inside `GameState`:** makes `apply(state, move)` self-contained, pure, replayable, and independent of external mutable configuration.
+- **Rejected moves emit `move.rejected` and advance only log sequence metadata:** the specification requires cancelled moves in the log and transaction rollback; retaining all other prior state enforces rollback while preserving an auditable rejection.
+- **Git repository initialized locally:** the directory had no `.git`; task-level commits are required by `AGENTS.md`.
+
+## Current verification baseline
+
+No implementation exists yet. Baseline commands will be established by build step 1, task 1.
