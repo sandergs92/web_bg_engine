@@ -70,12 +70,18 @@ Writing a worker task. Each task must stand on its own:
 After each worker returns:
 
 1. Run the tests and typecheck yourself and read the diff.
-2. Have `reviewer` check it against the design document.
-3. If anything fails, resume the same worker with the exact failure output.
-4. If it still fails after three attempts, mark the task blocked in `plan.md`
-   with the failure output. Continue with tasks that do not depend on it; if
-   everything left depends on it, stop and report.
-5. When it passes, update `plan.md` and `progress.md` and commit.
+2. Have `reviewer` check it against the design document. A finding blocks the
+   task only if it breaks a rule in this file, the design document or the
+   task's acceptance criteria. Record any other finding under known issues in
+   `progress.md` and move on.
+3. If something blocking fails, resume the same worker with the exact failure
+   output. A timeout or crashed run is not an attempt; run it again.
+4. After three failed attempts, do not stop. Resolve it yourself, trying in
+   this order: narrow the requirement with a logged decision, split the task
+   into smaller tasks, or write the fix yourself.
+5. Stop only if you could not resolve it either and everything remaining
+   depends on it.
+6. When it passes, update `plan.md` and `progress.md` and commit.
 
 Decisions. Use the defaults under "Open decisions" in the design document.
 For anything it does not cover, follow the instructions in the user's
