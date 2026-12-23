@@ -1,6 +1,7 @@
 import { resolveAttributeSet, resolveAttributeTransfer } from "./attributes.js";
 import { acceptMove, rejectMove } from "./events.js";
 import { resolveZoneMove } from "./zones.js";
+import { resolveZoneShuffle } from "./random-actions.js";
 import type { ApplyResult, GameState, Move } from "./types.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -70,6 +71,9 @@ export function apply(state: GameState, move: Move): ApplyResult {
       break;
     case "attribute.transfer":
       resolver = resolveAttributeTransfer;
+      break;
+    case "zone.shuffle":
+      resolver = resolveZoneShuffle;
       break;
     default:
       return rejectMove(state, move, "Unsupported move type.");
