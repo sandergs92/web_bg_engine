@@ -1,7 +1,10 @@
+import { assertValidAttributeValue } from "./attributes.js";
 import { createGenerator } from "./random.js";
 import type {
   ApplyResult,
+  Attribute,
   CellAddress,
+  ComponentDefinition,
   ComponentInstance,
   EntityId,
   GameEvent,
@@ -405,6 +408,124 @@ function instantiateZonesAndComponents(
   return { zones, components };
 }
 
+function validateAttributeInputs(
+  project: Project,
+  layoutId: EntityId,
+  seats: readonly Seat[],
+): void {
+  assertUniqueIds(
+    project.attributes.map((definition) => definition.id),
+    "game attribute definition",
+  );
+  for (const definition of project.attributes) {
+    assertValidAttributeValue(
+      definition.defaultValue,
+      definition.type,
+      `Game attribute definition "${definition.id}" default value`,
+    );
+  }
+
+  for (const componentDefinition of project.componentDefinitions) {
+    assertUniqueIds(
+      componentDefinition.attributes.map((definition) => definition.id),
+      `attribute definitions for component "${componentDefinition.id}"`,
+    );
+    for (const definition of componentDefinition.attributes) {
+      assertValidAttributeValue(
+        definition.defaultValue,
+        definition.type,
+        `Component attribute definition "${definition.id}" default value`,
+      );
+    }
+  }
+
+  const layout = findById(project.layouts, layoutId);
+  if (layout !== undefined) {
+    for (const component of layout.components) {
+      const componentDefinition = findById(
+        project.componentDefinitions,
+        component.definitionId,
+      );
+      if (componentDefinition === undefined) {
+        continue;
+      }
+      assertUniqueIds(
+        component.attributes.map((attribute) => attribute.definitionId),
+        `attribute instance definition IDs for component "${component.id}"`,
+      );
+      for (const override of component.attributes) {
+        const definition = componentDefinition.attributes.find(
+          (candidate) => candidate.id === override.definitionId,
+        );
+        if (definition === undefined) {
+          throw new Error(
+            `Component "${component.id}" has unknown attribute override "${override.definitionId}".`,
+          );
+        }
+        if (override.type !== definition.type) {
+          throw new Error(
+            `Component "${component.id}" attribute override "${override.definitionId}" has the wrong type.`,
+          );
+        }
+        assertValidAttributeValue(
+          override.value,
+          definition.type,
+          `Component "${component.id}" attribute override "${override.definitionId}" value`,
+        );
+      }
+    }
+  }
+
+  for (const seat of seats) {
+    assertUniqueIds(
+      seat.attributes.map((attribute) => attribute.id),
+      `attribute instance IDs for seat "${seat.id}"`,
+    );
+    assertUniqueIds(
+      seat.attributes.map((attribute) => attribute.definitionId),
+      `attribute instance definition IDs for seat "${seat.id}"`,
+    );
+    for (const attribute of seat.attributes) {
+      assertValidAttributeValue(
+        attribute.value,
+        attribute.type,
+        `Seat "${seat.id}" attribute "${attribute.id}" value`,
+      );
+    }
+  }
+}
+
+function instantiateComponentAttributes(
+  component: ComponentInstance,
+  definition: ComponentDefinition,
+): Attribute[] {
+  const attributes = definition.attributes.map((attributeDefinition) => {
+    const override = component.attributes.find(
+      (attribute) => attribute.definitionId === attributeDefinition.id,
+    );
+    return {
+      id: attributeDefinition.id,
+      definitionId: attributeDefinition.id,
+      name: attributeDefinition.name,
+      type: attributeDefinition.type,
+      value: cloneJson(
+        override === undefined
+          ? attributeDefinition.defaultValue
+          : override.value,
+      ),
+    };
+  });
+  assertUniqueIds(
+    attributes.map((attribute) => attribute.id),
+    `attribute instance IDs for component "${component.id}"`,
+  );
+  assertUniqueIds(
+    attributes.map((attribute) => attribute.definitionId),
+    `attribute instance definition IDs for component "${component.id}"`,
+  );
+  return attributes;
+}
+
 function validateConcreteReferences(
   zones: readonly ZoneInstance[],
   components: readonly ComponentInstance[],
@@ -452,6 +573,7 @@ export function initializeGame(
   seats: Seat[],
   seed: number,
 ): ApplyResult {
+  validateAttributeInputs(project, layoutId, seats);
   const projectSnapshot = cloneJson(project);
   const seatSnapshot = cloneJson(seats);
 
@@ -567,8 +689,25 @@ export function initializeGame(
     seatSnapshot,
     projectSnapshot,
   );
+  for (const component of components) {
+    const definition = findById(
+      projectSnapshot.componentDefinitions,
+      component.definitionId,
+    );
+    if (definition === undefined) {
+      throw new Error(`Component "${component.id}" has an unknown definition.`);
+    }
+    component.attributes = instantiateComponentAttributes(component, definition);
+  }
   validateConcreteReferences(zones, components);
 
+  const gameAttributes = projectSnapshot.attributes.map((definition) => ({
+    id: definition.id,
+    definitionId: definition.id,
+    name: definition.name,
+    type: definition.type,
+    value: cloneJson(definition.defaultValue),
+  }));
   const generator = createGenerator(seed);
   const event: GameEvent = {
     sequence: 1,
@@ -591,7 +730,7 @@ export function initializeGame(
     phasePointer: null,
     zones,
     components,
-    attributes: [],
+    attributes: gameAttributes,
     modifiers: [],
     pendingDecision: null,
     openWindows: [],

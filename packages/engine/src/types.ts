@@ -57,6 +57,11 @@ export interface Attribute {
   value: JsonValue;
 }
 
+export type AttributeHolder =
+  | { kind: "game" }
+  | { kind: "seat"; seatId: SeatId }
+  | { kind: "component"; componentId: EntityId };
+
 export type ComponentType = "board" | "card" | "token" | "die";
 
 export interface ComponentStateDefinition {
