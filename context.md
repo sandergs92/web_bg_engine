@@ -26,7 +26,8 @@ Read `design_doc.md` and `AGENTS.md` before implementation. The design document 
 - All lengths are millimetres. Preserve published Unicode text exactly; logic uses stable IDs, never display names.
 - Use stable string IDs and plain JSON records/arrays; no classes, functions, `Map`, `Set`, `Date`, or `undefined` in persisted state/moves/events.
 - `GameState` carries an immutable snapshot of its `Project` and selected `layoutId`, so the two-argument `apply(state, move)` contract needs no hidden configuration.
-- Events have monotonically increasing sequence numbers, actor, type, cause, payload, and visibility. Replay starts from a layout plus seed and consumes the event/move stream deterministically.
+- Events have monotonically increasing sequence numbers, actor, type, cause, payload, and visibility. The authoritative event stream is stored outside `GameState` and supplied explicitly to replay/redaction helpers. Replay starts from a layout plus seed and consumes the event/move stream deterministically.
+- `PlayerView` is an explicit redacted DTO: it excludes the authoritative project/layout snapshot, generator, and event log. `viewFor(state, player)` projects state; a separate `redactEventsFor(events, state, player)` helper projects a supplied event stream. This avoids hidden log configuration and prevents hidden layout data leaking through `project`.
 - A rejected move returns the prior game data with only event-log metadata advanced and a `move.rejected` event; no cost, random draw, pending decision, or other game data is spent. This preserves the required cancelled-move log without throwing away the transaction result.
 - Optional triggered effects prompt; forced effects resolve automatically. Authored simultaneous-effect order wins, otherwise the active player chooses.
 - Core rules are data-driven overridable defaults. Parser matches controlled patterns only; no match is explicitly `unmapped` and does nothing in play except log that it is not enforced.
@@ -53,7 +54,8 @@ npm run dev --workspace @web-bg/server
 - **Project snapshot inside `GameState`:** makes `apply(state, move)` self-contained, pure, replayable, and independent of external mutable configuration.
 - **Rejected moves emit `move.rejected` and advance only log sequence metadata:** the specification requires cancelled moves in the log and transaction rollback; retaining all other prior state enforces rollback while preserving an auditable rejection.
 - **Git repository initialized locally:** the directory had no `.git`; task-level commits are required by `AGENTS.md`.
+- **Event stream external to `GameState`; explicit redacted view DTO:** review of task 1.1 showed that embedding the log would complicate rollback and that `Omit<GameState, "generator">` could leak hidden layout starting placements. Keeping the stream external and projecting state/events separately satisfies the two-argument contracts without hidden state or nested-data leaks.
 
 ## Current verification baseline
 
-No implementation exists yet. Baseline commands will be established by build step 1, task 1.
+After step 1 task 1.1: 8 engine tests pass; root `npm test`, `npm run typecheck`, and `npm run lint` pass. The engine currently exports JSON contracts and PRNG helpers only; runtime state/zone/apply/view functions are implemented in later step 1 tasks. `npm install` reports three development-toolchain audit vulnerabilities; no audit fix has been applied.

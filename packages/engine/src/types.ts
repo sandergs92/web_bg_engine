@@ -1,0 +1,414 @@
+/** JSON values are the only data representation used by persisted engine data. */
+export type JsonPrimitive = string | number | boolean | null;
+export type JsonValue = JsonPrimitive | JsonValue[] | JsonObject;
+export interface JsonObject {
+  [key: string]: JsonValue;
+}
+
+export type EntityId = string;
+export type SeatId = EntityId;
+
+/** All lengths and distances are millimetres. */
+export interface Size {
+  width: number;
+  height: number;
+}
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export interface TableDefinition {
+  width: number;
+  height: number;
+  /** A null grid derives its cell size from component footprints. */
+  snapGrid: Size | null;
+}
+
+export interface RuleSource {
+  id: EntityId;
+  title: string;
+  version: string;
+  kind: "rulebook" | "scenario" | "faq" | "component";
+}
+
+export interface Rulebook {
+  markdown: string;
+  version: string;
+  sources: RuleSource[];
+}
+
+export type AttributeType = "string" | "number" | "boolean" | "json";
+
+export interface AttributeDefinition {
+  id: EntityId;
+  name: string;
+  type: AttributeType;
+  defaultValue: JsonValue;
+}
+
+/** An attribute value held by the game, a seat, or a component. */
+export interface Attribute {
+  id: EntityId;
+  definitionId: EntityId;
+  name: string;
+  type: AttributeType;
+  value: JsonValue;
+}
+
+export type ComponentType = "board" | "card" | "token" | "die";
+
+export interface ComponentStateDefinition {
+  id: EntityId;
+  name: string;
+}
+
+export interface IconDefinition {
+  id: EntityId;
+  name: string;
+  effectTemplateId: EntityId | null;
+  actionId: EntityId | null;
+  parameters: JsonObject;
+}
+
+export interface ClauseDefinition {
+  id: EntityId;
+  sourceText: string;
+  effectTemplateId: EntityId | null;
+  parameters: JsonObject;
+  status: "mapped" | "unmapped";
+}
+
+export interface ComponentDefinition {
+  id: EntityId;
+  type: ComponentType;
+  size: Size;
+  /** A hard supply limit, or null for an unlimited supply. */
+  quantity: number | null;
+  states: ComponentStateDefinition[];
+  attributes: AttributeDefinition[];
+  icons: IconDefinition[];
+  traits: EntityId[];
+  keywords: EntityId[];
+  clauses: ClauseDefinition[];
+}
+
+export interface CellAddress {
+  row: number;
+  column: number;
+}
+
+export interface ComponentInstance {
+  id: EntityId;
+  definitionId: EntityId;
+  zoneId: EntityId;
+  /** Position in an ordered zone; grid zones also use cell. */
+  position: number;
+  cell: CellAddress | null;
+  state: EntityId | null;
+  /** A seat ID, or null for no owner. */
+  owner: SeatId | null;
+  attributes: Attribute[];
+  childZoneIds: EntityId[];
+}
+
+export type RectangleZoneShape = {
+  kind: "rectangle";
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+export type PolygonZoneShape = {
+  kind: "polygon";
+  points: Point[];
+};
+
+export type ZoneShape = RectangleZoneShape | PolygonZoneShape;
+
+export type ZoneHost =
+  | { kind: "table" }
+  | { kind: "board"; componentId: EntityId }
+  | { kind: "component"; componentId: EntityId };
+
+export type ZoneType = "stack" | "pool" | "grid" | "row" | "track" | "hand";
+export type Visibility = "public" | "owner-only" | "hidden-from-all";
+
+export interface ZoneAdjacency {
+  id: EntityId;
+  zoneId: EntityId;
+  targetZoneId: EntityId;
+  kind: "zone" | "derived";
+  derivedValueId: EntityId | null;
+}
+
+export interface ZoneDefinition {
+  id: EntityId;
+  name: string;
+  type: ZoneType;
+  shape: ZoneShape;
+  host: ZoneHost;
+  perSeat: boolean;
+  roleGranted: EntityId | null;
+  visibility: Visibility;
+  /** A seat ID, or null for no owner. */
+  owner: SeatId | null;
+  adjacency: ZoneAdjacency[];
+}
+
+export interface ZoneInstance {
+  id: EntityId;
+  definitionId: EntityId;
+  /** Set for a per-seat copy; null for a shared zone. */
+  seatId: SeatId | null;
+  /** Ordered component IDs; pool membership does not assign meaning to order. */
+  componentIds: EntityId[];
+}
+
+export interface SetupStep {
+  id: EntityId;
+  effectTemplateId: EntityId;
+  parameters: JsonObject;
+}
+
+export interface LayoutDefinition {
+  id: EntityId;
+  name: string;
+  /** Zone copies and starting placements for every component instance. */
+  zones: ZoneInstance[];
+  components: ComponentInstance[];
+  setupScript: SetupStep[];
+}
+
+export interface DerivedValueDefinition {
+  id: EntityId;
+  name: string;
+  formula: JsonValue;
+}
+
+export interface CoreActionDefinition {
+  id: EntityId;
+  name: string;
+  condition: JsonValue;
+  cost: JsonValue;
+  effectTemplateId: EntityId | null;
+}
+
+export interface StandingRuleDefinition {
+  id: EntityId;
+  name: string;
+  condition: JsonValue;
+  effectTemplateId: EntityId;
+}
+
+export interface PhaseDefinition {
+  id: EntityId;
+  name: string;
+  parentId: EntityId | null;
+  /** Authored active-seat expression, such as a seat ID or an all-seats value. */
+  active: JsonValue;
+  legalMoveIds: EntityId[];
+  endCondition: JsonValue | null;
+}
+
+export interface EffectTemplateDefinition {
+  id: EntityId;
+  name: string;
+  textPattern: string;
+  parameters: JsonObject;
+  workspace: JsonObject;
+  compiled: JsonValue;
+}
+
+export interface VocabularyConcept {
+  kind: "role" | "zone" | "attribute" | "derived";
+  id: EntityId;
+}
+
+export interface VocabularyEntry {
+  id: EntityId;
+  term: string;
+  concept: VocabularyConcept;
+}
+
+export type ModifierScope =
+  | { kind: "all" }
+  | { kind: "seat"; seatId: SeatId }
+  | { kind: "component"; componentId: EntityId }
+  | { kind: "zone"; zoneId: EntityId };
+
+export type ModifierDuration =
+  | { kind: "source" }
+  | { kind: "event"; eventType: string }
+  | { kind: "sequence"; endSequence: number };
+
+export interface ModifierInstance {
+  id: EntityId;
+  sourceId: EntityId;
+  ruleId: EntityId;
+  scope: ModifierScope;
+  duration: ModifierDuration;
+  value: JsonValue;
+}
+
+export type SeatKind = "human" | "bot" | "open";
+
+export interface Seat {
+  id: SeatId;
+  kind: SeatKind;
+  displayName: string;
+  attributes: Attribute[];
+}
+
+export interface EventCause {
+  moveId: EntityId | null;
+  clauseId: EntityId | null;
+  effectId: EntityId | null;
+  parentSequence: number | null;
+}
+
+export interface GameEvent {
+  sequence: number;
+  /** A seat ID, or null for a system event. */
+  actor: SeatId | null;
+  type: string;
+  cause: EventCause;
+  payload: JsonObject;
+  visibility: Visibility;
+  /** Seats allowed to see an owner-only event; empty for other visibilities. */
+  viewers: SeatId[];
+}
+
+export interface Move {
+  id: EntityId;
+  type: string;
+  actor: SeatId;
+  payload: JsonObject;
+}
+
+export type PendingDecisionKind = "choice" | "prompt";
+
+export interface PendingDecision {
+  id: EntityId;
+  kind: PendingDecisionKind;
+  seatId: SeatId;
+  moveId: EntityId | null;
+  cause: EventCause;
+  options: Move[];
+  prompt: string | null;
+}
+
+export interface QueuedEffect {
+  id: EntityId;
+  clauseId: EntityId | null;
+  effectTemplateId: EntityId;
+  optional: boolean;
+  parameters: JsonObject;
+}
+
+export interface OpenWindow {
+  id: EntityId;
+  name: string;
+  timing: "when" | "after";
+  eventSequence: number;
+  cause: EventCause;
+  queuedEffects: QueuedEffect[];
+}
+
+/** The complete persisted state of the Mulberry32 generator. */
+export interface GeneratorState {
+  algorithm: "mulberry32";
+  /** The original unsigned 32-bit seed. */
+  seed: number;
+  /** The current unsigned 32-bit state, advanced by each random step. */
+  state: number;
+}
+
+export interface UInt32Step {
+  state: GeneratorState;
+  /** An unsigned 32-bit integer in the interval [0, 2^32 - 1]. */
+  value: number;
+}
+
+export interface RandomStep {
+  state: GeneratorState;
+  /** A deterministic float in the interval [0, 1). */
+  value: number;
+}
+
+export interface IntegerStep {
+  state: GeneratorState;
+  value: number;
+}
+
+export interface ShuffleStep<T> {
+  state: GeneratorState;
+  items: T[];
+}
+
+export interface SequenceMetadata {
+  nextEventSequence: number;
+  nextMoveSequence: number;
+}
+
+export interface GameState {
+  /** Immutable project snapshot captured when the selected layout is instantiated. */
+  readonly project: Project;
+  readonly layoutId: EntityId;
+  seats: Seat[];
+  phasePointer: EntityId | null;
+  zones: ZoneInstance[];
+  components: ComponentInstance[];
+  attributes: Attribute[];
+  modifiers: ModifierInstance[];
+  pendingDecision: PendingDecision | null;
+  openWindows: OpenWindow[];
+  generator: GeneratorState;
+  sequence: SequenceMetadata;
+}
+
+export interface Project {
+  id: EntityId;
+  name: string;
+  description: string;
+  table: TableDefinition;
+  rulebook: Rulebook;
+  componentDefinitions: ComponentDefinition[];
+  zoneDefinitions: ZoneDefinition[];
+  layouts: LayoutDefinition[];
+  attributes: AttributeDefinition[];
+  derivedValues: DerivedValueDefinition[];
+  coreActions: CoreActionDefinition[];
+  standingRules: StandingRuleDefinition[];
+  phases: PhaseDefinition[];
+  effectTemplates: EffectTemplateDefinition[];
+  vocabulary: VocabularyEntry[];
+}
+
+export interface ApplyResult {
+  state: GameState;
+  events: GameEvent[];
+}
+
+/**
+ * State-only projection for a player. Authoritative project/layout snapshots,
+ * generator state, and the external event stream are deliberately excluded.
+ * Runtime redaction of nested state is implemented by the view task.
+ */
+export interface PlayerView {
+  seats: Seat[];
+  phasePointer: EntityId | null;
+  zones: ZoneInstance[];
+  components: ComponentInstance[];
+  attributes: Attribute[];
+  modifiers: ModifierInstance[];
+  pendingDecision: PendingDecision | null;
+  openWindows: OpenWindow[];
+  sequence: SequenceMetadata;
+}
+
+export type ApplyFunction = (state: GameState, move: Move) => ApplyResult;
+export type LegalMovesFunction = (state: GameState, player: SeatId) => Move[];
+export type ViewForFunction = (state: GameState, player: SeatId) => PlayerView;

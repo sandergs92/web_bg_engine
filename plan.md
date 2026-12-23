@@ -4,14 +4,14 @@ Follow `design_doc.md` build order strictly. Do not begin a later step until the
 
 ## Step 1 — Engine core
 
-### 1.1 Tooling and foundational JSON/random contracts — NOT STARTED
+### 1.1 Tooling and foundational JSON/random contracts — DONE
 - **Paths:** root `package.json`, `package-lock.json`, `tsconfig.json`, `tsconfig.base.json`, `eslint.config.js`, `.gitignore`; `packages/engine/package.json`, `packages/engine/tsconfig.json`, `packages/engine/src/types.ts`, `packages/engine/src/random.ts`, `packages/engine/src/index.ts`; `packages/engine/test/random.test.ts`.
 - **Read first:** design sections Architecture, Data model, Engine contract; AGENTS rules; R15 for stable IDs/Unicode.
-- **Required contract:** export strict plain-JSON types for `Project`, `GameState`, seats, components, zones, attributes, moves, events, and `ApplyResult`; export `apply(state, move)`, `legalMoves(state, player)`, and `viewFor(state, player)` signatures (implementation may come in later tasks); export deterministic seeded generator helpers whose state is JSON and stored in `GameState`.
+- **Required contract:** export strict plain-JSON types for `Project`, `GameState`, seats, components, zones, attributes, moves, events, and `ApplyResult`; export function-type contracts for `apply(state, move)`, `legalMoves(state, player)`, and `viewFor(state, player)` (runtime implementations come in later tasks, with no stubs); export deterministic seeded generator helpers whose state is JSON and stored in `GameState`.
 - **Acceptance:** npm workspace commands work; strict typecheck/lint pass; PRNG tests prove same seed/state gives same sequence, different seeds diverge, state transitions are explicit, and generated values are reproducible after JSON round-trip. No UI/network/game-specific concepts.
 - **Test:** `npm test --workspace @web-bg/engine && npm run typecheck && npm run lint`.
 - **Out of scope:** zone behavior, move execution, views, editor, parser, bots, server.
-- **Attempts:** 0. **Failure output:** none.
+- **Attempts:** 2. **Attempt 1 review failure:** P1 `PlayerView` exposed `project`/layout data and required an unavailable event stream; P2 `randomInteger` used biased scaling. Attempt 2 added an explicit state-only view DTO, external event-redaction contract, uniform rejection sampling, and rejection/boundary tests. Independent tests/typecheck/lint and re-review passed; merge verdict OK.
 
 ### 1.2 Layout instantiation and nested/per-seat zones — NOT STARTED
 - **Paths:** `packages/engine/src/state.ts`, `packages/engine/src/zones.ts`, `packages/engine/src/index.ts`; `packages/engine/test/zones.test.ts` (adjust only if 1.1 established different names; record any change in `context.md`).
@@ -34,7 +34,7 @@ Follow `design_doc.md` build order strictly. Do not begin a later step until the
 ### 1.4 Legal moves and per-player views — NOT STARTED
 - **Paths:** `packages/engine/src/legal.ts`, `packages/engine/src/view.ts`, `packages/engine/src/index.ts`; `packages/engine/test/view.test.ts`, `packages/engine/test/legal.test.ts`.
 - **Read first:** design Engine contract; Table, zones and layouts (visibility/roles); Players, bots and online play; Game log; build step 1; R13.
-- **Required contract:** implement `legalMoves(state, player)` for currently available core moves and `viewFor(state, player)` for public/owner-only/hidden-from-all zones, component faces/state/attributes, and event redaction. Full local log remains available through an explicit privileged replay/log path, not by weakening player views.
+- **Required contract:** implement `legalMoves(state, player)` for currently available core moves and `viewFor(state, player)` for public/owner-only/hidden-from-all zones and component faces/state/attributes using the explicit redacted `PlayerView` DTO. Implement `redactEventsFor(events, state, player)` for a supplied event stream. Full local log remains available through an explicit privileged replay/log path, not by weakening player views.
 - **Acceptance:** tests prove hidden information and hidden events cannot leak through nested records or payloads; owners see their hands; hidden-from-all stays redacted; legal moves exclude wrong actors, illegal targets, and unaffordable costs; views are JSON and deterministic.
 - **Test:** `npm test --workspace @web-bg/engine && npm run typecheck && npm run lint`.
 - **Out of scope:** prompt answers/timing, hidden-information bot sampling, editor, online sync.
