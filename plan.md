@@ -12,21 +12,23 @@ Only the current build step appears here. Attempt/review history is in `history.
 
 - **1.5a DONE `e7f6400`:** accepted/rejected move envelopes, cause remapping, visibility, and rollback helpers.
 
-### 1.5b Public apply dispatcher — IN PROGRESS
+- **1.5b DONE `5c6b1b0`:** public primitive dispatcher with transactional rollback and sanitized rejection reasons.
 
-- **Paths:** `packages/engine/src/apply.ts`, `index.ts`; `test/apply.test.ts`.
-- **Read:** Engine contract, Costs, Game log; R7/R8.
-- **Contract:** dispatch zone/attribute resolvers through 1.5a; convert every refusal/error to rollback without double-counting sequences.
-- **Acceptance:** accepted/rejected event order, complete rollback, malformed/unknown moves, input purity, deterministic output; diff under 300 lines.
-- **Test/out:** root checks; no shuffle/replay/views.
+### 1.6a Seeded stack shuffle — IN PROGRESS
 
-### 1.6 Seeded shuffle and replay — NOT STARTED
-
-- **Paths:** `src/random-actions.ts`, `replay.ts`, `apply.ts`, `index.ts`; focused tests.
+- **Paths:** `src/random-actions.ts`, `apply.ts`; `test/random-actions.test.ts`.
 - **Read:** Engine contract, Stack, Game log; R7/R8.
-- **Contract:** stored-seed stack shuffle; top draws remain `component.move`; replay moves/game with optional expected-event mismatch detection.
-- **Acceptance:** direct/replay equality, generator advancement, initialization/rejection inclusion, tamper detection.
-- **Test/out:** root checks; no die effects/views.
+- **Contract:** internal `zone.shuffle` uses a concrete zone-instance ID, stored generator, and unbiased shuffle; reindex stack positions and emit zone-visible `zone.shuffled`; extend public apply.
+- **Acceptance:** reproducibility/generator advancement, ordering/events/visibility, invalid/non-stack/no-op refusal, purity; diff under 300 lines.
+- **Test/out:** root checks; no replay/views/die effects.
+
+### 1.6b Deterministic event-stream replay — NOT STARTED
+
+- **Paths:** `src/replay.ts`, `index.ts`; `test/replay.test.ts`.
+- **Read:** Engine contract, Game log; R7/R8.
+- **Contract:** `replayMoves` and `replayGame` collect accepted/rejected events and optionally detect expected-stream mismatch; initialization included in game replay.
+- **Acceptance:** direct/replay equality, JSON round-trip, rejection inclusion, tamper detection; diff under 300 lines.
+- **Test/out:** root checks; no views/later rules.
 
 ### 1.7 Legal moves and player views — NOT STARTED
 

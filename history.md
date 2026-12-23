@@ -34,3 +34,10 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker added accepted/rejected move envelopes in 261 lines. Orchestrator independently observed 52 tests, typecheck, lint, and diff-check passing.
 - Reviewer verified sequence/cause math, restrictive visibility, rollback, and input purity; no issues or known-issue notes. Merge verdict: OK.
+
+### 1.5b — in progress
+
+- Initial worker/orchestrator checks passed: 57 tests, typecheck, lint, diff-check; 203 changed lines.
+- Review BLOCK (P0): `apply` forwards raw resolver messages into `move.rejected.payload.reason`. A secret component ID such as `do-not-log` appears in `Unknown component "do-not-log"`; cross-seat hand errors can expose hidden zone/seat IDs. Required fix: sanitize/normalize public reasons while retaining safe categories such as insufficient/safe integer, with secret-ID regressions.
+- Nonblocking notes: no successful public attribute.transfer test and no public envelope-metadata failure test.
+- Resolution mapped all public failures to fixed safe categories, added secret component/hand regressions and successful transfer coverage. Independent checks passed with 59 tests; cumulative diff 265 lines. Re-review verdict OK. Committed as `5c6b1b0`. Remaining nonblocking note: no mocked public envelope-failure test.
