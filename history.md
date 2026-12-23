@@ -46,3 +46,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker added concrete stack shuffle in 245 lines. Orchestrator independently observed 64 tests, typecheck, lint, and diff-check passing.
 - Reviewer verified stored-generator use, membership/purity, position reindexing, event visibility/payload references, and sequence counts. No issues. Merge verdict: OK.
+
+### 1.6b — DONE `b866501`
+
+- Worker added replay in 241 lines. Orchestrator independently observed 69 tests, typecheck, lint, and diff-check passing.
+- Reviewer verified direct/replay equivalence, initialization sequencing, key-order-independent comparison, error redaction, and purity. No issues or notes. Merge verdict: OK.

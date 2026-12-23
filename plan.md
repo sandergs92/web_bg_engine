@@ -16,21 +16,31 @@ Only the current build step appears here. Attempt/review history is in `history.
 
 - **1.6a DONE `e75be41`:** concrete stack shuffling with stored-seed randomness, events, and public dispatch.
 
-### 1.6b Deterministic event-stream replay — IN PROGRESS
+- **1.6b DONE `b866501`:** deterministic move/game replay with full-stream verification.
 
-- **Paths:** `src/replay.ts`, `index.ts`; `test/replay.test.ts`.
-- **Read:** Engine contract, Game log; R7/R8.
-- **Contract:** `replayMoves` and `replayGame` collect accepted/rejected events and optionally detect expected-stream mismatch; initialization included in game replay.
-- **Acceptance:** direct/replay equality, JSON round-trip, rejection inclusion, tamper detection; diff under 300 lines.
-- **Test/out:** root checks; no views/later rules.
+### 1.7a Pending-decision legal moves — IN PROGRESS
 
-### 1.7 Legal moves and player views — NOT STARTED
+- **Paths:** `src/legal.ts`, `index.ts`; `test/legal.test.ts`.
+- **Read:** Engine contract, prompts; R7/R8.
+- **Contract:** until step 3 authored actions, return only current pending-seat options whose public apply succeeds; otherwise `[]`. Primitive apply remains manual API because value/grid domains are unbounded.
+- **Acceptance:** wrong seat/actor, illegal and unaffordable options excluded; purity/determinism; diff under 300 lines.
+- **Test/out:** root checks; no authored actions/views.
 
-- **Paths:** `src/legal.ts`, `view.ts`, `index.ts`; focused tests.
-- **Read:** Engine contract, visibility, Game log; R13.
-- **Contract:** enumerate current primitive moves; redacted state DTO and `redactEventsFor` for supplied streams.
-- **Acceptance:** no nested hidden-data/event leaks; owners see hands; illegal/unaffordable moves excluded.
-- **Test/out:** root checks; no prompts/bots/online.
+### 1.7b Redacted state views — NOT STARTED
+
+- **Paths:** `src/view.ts`, `index.ts`; `test/view.test.ts`.
+- **Read:** Engine contract, zone visibility; R13/R15.
+- **Contract:** explicit DTO without project/generator/log; omit hidden zones/components and private prompts; filter child references and unsafe modifiers/windows.
+- **Acceptance:** owners see hands; no nested hidden IDs/attributes leak; JSON/purity; diff under 300 lines.
+- **Test/out:** root checks; no event redaction/bots.
+
+### 1.7c Event-stream redaction — NOT STARTED
+
+- **Paths:** `src/view.ts`, `index.ts`; `test/view.test.ts` additions.
+- **Read:** Engine contract, Game log hidden redaction.
+- **Contract:** `redactEventsFor` filters supplied events by visibility/viewers and omitted cause chains; multi-viewer owner-only payloads are conservatively omitted.
+- **Acceptance:** no hidden nested payload/cause leak; sole owner sees private event; full replay remains privileged; diff under 300 lines.
+- **Test/out:** root checks; no online sync.
 
 ### 1.8 Step 1 integration — NOT STARTED
 

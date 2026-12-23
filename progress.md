@@ -2,7 +2,7 @@
 
 ## Current
 
-Task 1.5b passed review and was committed as `5c6b1b0`. Task 1.6a passed review and was committed as `e75be41`. Task 1.6b (deterministic event-stream replay) is in progress. Current verified baseline: **64 tests**, typecheck, and lint pass.
+Task 1.5b passed review and was committed as `5c6b1b0`. Task 1.6a passed review and was committed as `e75be41`. Task 1.6b passed review and was committed as `b866501`. Task 1.7a (pending-decision legal moves) is in progress, followed by separate state-view and event-redaction tasks. Current verified baseline: **69 tests**, typecheck, and lint pass.
 
 ## Completed
 
@@ -13,7 +13,8 @@ Task 1.5b passed review and was committed as `5c6b1b0`. Task 1.6a passed review 
 - **1.5a `e7f6400`:** move event envelopes and rollback helpers.
 - **1.5b `5c6b1b0`:** public apply with rollback and sanitized rejections.
 - **1.6a `e75be41`:** seeded stack shuffling and public dispatch.
-- No build step is fully complete. Steps 1.7–1.8 and steps 2–7 are not started; replay is in progress.
+- **1.6b `b866501`:** deterministic move/game replay and stream verification.
+- No build step is fully complete. Step 1 integration and steps 2–7 are not started; legal options/views are in progress.
 
 ## Blocked
 
