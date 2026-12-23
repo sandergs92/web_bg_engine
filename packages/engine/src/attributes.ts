@@ -102,8 +102,8 @@ export function assertValidAttributeValue(
     throw new Error(`${label} must be a boolean.`);
   }
   if (type === "number") {
-    if (typeof value !== "number" || !Number.isFinite(value)) {
-      throw new RangeError(`${label} must be a finite number.`);
+    if (typeof value !== "number" || !Number.isSafeInteger(value)) {
+      throw new RangeError(`${label} must be a safe integer.`);
     }
   }
 }
@@ -481,10 +481,10 @@ export function resolveAttributeTransfer(
   );
   if (
     typeof payload.amount !== "number" ||
-    !Number.isFinite(payload.amount) ||
+    !Number.isSafeInteger(payload.amount) ||
     payload.amount <= 0
   ) {
-    throw new RangeError("attribute.transfer amount must be a positive finite number.");
+    throw new RangeError("attribute.transfer amount must be a positive safe integer.");
   }
   const amount = payload.amount;
   if (sameHolder(fromHolder, toHolder) && fromAttributeId === toAttributeId) {
@@ -529,8 +529,11 @@ export function resolveAttributeTransfer(
   }
   const nextFromValue = fromValue - amount;
   const nextToValue = toValue + amount;
-  if (!Number.isFinite(nextFromValue) || !Number.isFinite(nextToValue)) {
-    throw new RangeError("attribute.transfer resulting values must be finite.");
+  if (
+    !Number.isSafeInteger(nextFromValue) ||
+    !Number.isSafeInteger(nextToValue)
+  ) {
+    throw new RangeError("attribute.transfer resulting values must be safe integers.");
   }
   if (nextFromValue === fromValue || nextToValue === toValue) {
     throw new RangeError(

@@ -388,7 +388,7 @@ describe("attribute initialization", () => {
     const invalidDefault = makeProject();
     invalidDefault.attributes[1]!.defaultValue = "ten" as unknown as JsonValue;
     expect(() => initializeGame(invalidDefault, "layout", makeSeats(), 1)).toThrow(
-      /finite number/i,
+      /safe integer/i,
     );
 
     const invalidOverride = makeProject();
@@ -401,7 +401,26 @@ describe("attribute initialization", () => {
     const seats = makeSeats();
     seats[0]!.attributes[0]!.value = true;
     expect(() => initializeGame(invalidSeat, "layout", seats, 1)).toThrow(
-      /finite number/i,
+      /safe integer/i,
+    );
+
+    const unsafeDefault = makeProject();
+    unsafeDefault.attributes[1]!.defaultValue = 1e16;
+    expect(() => initializeGame(unsafeDefault, "layout", makeSeats(), 1)).toThrow(
+      /safe integer/i,
+    );
+
+    const unsafeOverride = makeProject();
+    layoutComponent(unsafeOverride, "public-card").attributes[1]!.value = 1.5;
+    expect(() => initializeGame(unsafeOverride, "layout", makeSeats(), 1)).toThrow(
+      /safe integer/i,
+    );
+
+    const unsafeSeat = makeProject();
+    const unsafeSeats = makeSeats();
+    unsafeSeats[0]!.attributes[0]!.value = Number.MAX_SAFE_INTEGER + 1;
+    expect(() => initializeGame(unsafeSeat, "layout", unsafeSeats, 1)).toThrow(
+      /safe integer/i,
     );
 
     const invalidJson = makeProject();
@@ -542,6 +561,27 @@ describe("attribute.set", () => {
       resolveAttributeSet(duplicateState, setMove(gameHolder, "points", 11)),
     ).toThrow(/ambiguous attribute/i);
     expect(state).toEqual(before);
+  });
+
+  it("rejects unsafe or fractional numeric sets without mutation", () => {
+    for (const value of [1.5, 1e16, Number.MAX_SAFE_INTEGER + 1]) {
+      const state = makeState();
+      const before = throughJson(state);
+      expect(() =>
+        resolveAttributeSet(state, setMove(gameHolder, "points", value)),
+      ).toThrow(/safe integer/i);
+      expect(state).toEqual(before);
+    }
+
+    for (const current of [1.5, 1e16]) {
+      const state = makeState();
+      gameAttribute(state, "points").value = current;
+      const before = throughJson(state);
+      expect(() =>
+        resolveAttributeSet(state, setMove(gameHolder, "points", 11)),
+      ).toThrow(/safe integer/i);
+      expect(state).toEqual(before);
+    }
   });
 
   it("inherits component zone visibility and owner viewers", () => {
@@ -689,7 +729,7 @@ describe("attribute.transfer", () => {
     });
   });
 
-  it("rejects insufficient, mismatched, invalid, and overflowing transfers without mutation", () => {
+  it("rejects insufficient, mismatched, invalid, and unsafe transfers without mutation", () => {
     const state = makeState();
     const before = throughJson(state);
     const invalidMoves: Move[] = [
@@ -698,6 +738,15 @@ describe("attribute.transfer", () => {
       transferMove(seat1Holder, "seat-score", gameHolder, "points", 1),
       transferMove(gameHolder, "points", publicCardHolder, "points", 0),
       transferMove(gameHolder, "points", publicCardHolder, "points", -1),
+      transferMove(gameHolder, "points", publicCardHolder, "points", 1.5),
+      transferMove(gameHolder, "points", publicCardHolder, "points", 1e16),
+      transferMove(
+        gameHolder,
+        "points",
+        publicCardHolder,
+        "points",
+        Number.MAX_SAFE_INTEGER + 1,
+      ),
       transferMove(gameHolder, "points", publicCardHolder, "points", Number.NaN),
       transferMove(gameHolder, "points", publicCardHolder, "points", Number.POSITIVE_INFINITY),
       transferMove(gameHolder, "points", gameHolder, "points", 1),
@@ -706,49 +755,63 @@ describe("attribute.transfer", () => {
       expect(() => resolveAttributeTransfer(state, move)).toThrow();
       expect(state).toEqual(before);
     }
-
-    const overflowState = resolveAttributeSet(
-      resolveAttributeSet(state, setMove(gameHolder, "points", Number.MAX_VALUE)).state,
-      setMove(publicCardHolder, "points", Number.MAX_VALUE),
-    ).state;
-    const overflowBefore = throughJson(overflowState);
-    expect(() =>
-      resolveAttributeTransfer(
-        overflowState,
-        transferMove(
-          gameHolder,
-          "points",
-          publicCardHolder,
-          "points",
-          Number.MAX_VALUE,
+    for (const amount of [1.5, 1e16, Number.MAX_SAFE_INTEGER + 1]) {
+      expect(() =>
+        resolveAttributeTransfer(
+          state,
+          transferMove(gameHolder, "points", publicCardHolder, "points", amount),
         ),
-      ),
-    ).toThrow(/finite/i);
-    expect(overflowState).toEqual(overflowBefore);
+      ).toThrow(/safe integer/i);
+      expect(state).toEqual(before);
+    }
 
+    const unsafeAfterState = resolveAttributeSet(
+      state,
+      setMove(publicCardHolder, "points", Number.MAX_SAFE_INTEGER),
+    ).state;
+    const unsafeAfterBefore = throughJson(unsafeAfterState);
     expect(() =>
       resolveAttributeTransfer(
-        overflowState,
+        unsafeAfterState,
         transferMove(gameHolder, "points", publicCardHolder, "points", 1),
       ),
-    ).toThrow(/no-op/i);
-    expect(overflowState).toEqual(overflowBefore);
+    ).toThrow(/safe integer/i);
+    expect(unsafeAfterState).toEqual(unsafeAfterBefore);
   });
 
-  it("rejects rounded transfers whose actual debit and credit differ", () => {
-    const state = resolveAttributeSet(
-      resolveAttributeSet(makeState(), setMove(gameHolder, "points", 1e16)).state,
-      setMove(publicCardHolder, "points", 1),
-    ).state;
+  it("rejects the exact unsafe 1e16 transfer regression without mutation", () => {
+    const state = makeState();
+    gameAttribute(state, "points").value = 1e16;
+    componentAttribute(state, "public-card", "points").value = 3;
     const before = throughJson(state);
 
     expect(() =>
       resolveAttributeTransfer(
         state,
-        transferMove(gameHolder, "points", publicCardHolder, "points", 3),
+        transferMove(gameHolder, "points", publicCardHolder, "points", 1e16),
       ),
-    ).toThrow(/actual debit and credit/i);
+    ).toThrow(/safe integer/i);
     expect(state).toEqual(before);
+
+    // A safe amount also cannot make an unsafe legacy balance valid.
+    expect(() =>
+      resolveAttributeTransfer(
+        state,
+        transferMove(gameHolder, "points", publicCardHolder, "points", 1),
+      ),
+    ).toThrow(/safe integer/i);
+    expect(state).toEqual(before);
+
+    const unsafeTargetState = makeState();
+    componentAttribute(unsafeTargetState, "public-card", "points").value = 1e16;
+    const unsafeTargetBefore = throughJson(unsafeTargetState);
+    expect(() =>
+      resolveAttributeTransfer(
+        unsafeTargetState,
+        transferMove(gameHolder, "points", publicCardHolder, "points", 1),
+      ),
+    ).toThrow(/safe integer/i);
+    expect(unsafeTargetState).toEqual(unsafeTargetBefore);
   });
 
   it("is deterministic, input-pure, and JSON-round-trippable", () => {
