@@ -12,11 +12,14 @@
 - Task 1.1 committed as `fa255f5`.
 - Task 1.2 is complete after three worker attempts: deterministic layout cloning/validation, shared/per-seat expansion, owner-based placements, nested host/child references, and initialization events.
 - Attempt 3 fixed review findings for unknown component states and malformed adjacency links. Independent verification: 21 engine tests, root typecheck/lint/diff-check pass; reviewer verdict OK.
-- Next: task 1.3, nested zones and typed zone operations.
+- Task 1.2 committed as `430f27e`.
+- Task 1.3 is complete after two worker attempts: pure zone/role/adjacency queries, ordered/pool/grid moves, hand access, nested-host cycle prevention, and restrictive event metadata.
+- Independent verification: 32 engine tests, root typecheck/lint/diff-check pass; reviewer verdict OK with no findings.
+- Next: task 1.4, public transactional apply, attributes, random actions, and replay.
 
 ## Completed steps
 
-None. Step 1 is in progress; tasks 1.1–1.2 of 6 are complete.
+None. Step 1 is in progress; tasks 1.1–1.3 of 6 are complete.
 
 ## Failing / blocked
 
