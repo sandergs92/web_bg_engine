@@ -97,12 +97,33 @@ export function acceptMove(
   };
 }
 
-/** Roll back all game data while retaining an actor-visible rejection event. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Roll back all game data while retaining a safely normalized rejection event. */
 export function rejectMove(
   state: GameState,
   move: Move,
   reason: string,
 ): ApplyResult {
+  const runtime = move as unknown;
+  const record = isRecord(runtime) ? runtime : null;
+  const actor =
+    record !== null &&
+    typeof record.actor === "string" &&
+    record.actor.length > 0 &&
+    state.seats.filter((seat) => seat.id === record.actor).length === 1
+      ? record.actor
+      : null;
+  const moveId =
+    record !== null && typeof record.id === "string" && record.id.length > 0
+      ? record.id
+      : null;
+  const moveType =
+    record !== null && typeof record.type === "string" && record.type.length > 0
+      ? record.type
+      : "unknown";
   const nextState = cloneJson(state);
   nextState.sequence = {
     nextEventSequence: state.sequence.nextEventSequence + 1,
@@ -113,17 +134,17 @@ export function rejectMove(
     events: [
       {
         sequence: state.sequence.nextEventSequence,
-        actor: move.actor,
+        actor,
         type: "move.rejected",
         cause: {
-          moveId: move.id,
+          moveId,
           clauseId: null,
           effectId: null,
           parentSequence: null,
         },
-        payload: { moveType: move.type, reason },
-        visibility: "owner-only",
-        viewers: [move.actor],
+        payload: { moveType, reason },
+        visibility: actor === null ? "hidden-from-all" : "owner-only",
+        viewers: actor === null ? [] : [actor],
       },
     ],
   };

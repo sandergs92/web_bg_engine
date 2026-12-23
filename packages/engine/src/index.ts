@@ -1,4 +1,6 @@
 export type * from "./types.js";
+export { apply } from "./apply.js";
+export { acceptMove, rejectMove } from "./events.js";
 export { initializeGame } from "./state.js";
 export {
   areDirectlyAdjacent,
