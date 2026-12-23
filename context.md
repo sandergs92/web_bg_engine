@@ -55,7 +55,8 @@ npm run dev --workspace @web-bg/server
 - **Rejected moves emit `move.rejected` and advance only log sequence metadata:** the specification requires cancelled moves in the log and transaction rollback; retaining all other prior state enforces rollback while preserving an auditable rejection.
 - **Git repository initialized locally:** the directory had no `.git`; task-level commits are required by `AGENTS.md`.
 - **Event stream external to `GameState`; explicit redacted view DTO:** review of task 1.1 showed that embedding the log would complicate rollback and that `Omit<GameState, "generator">` could leak hidden layout starting placements. Keeping the stream external and projecting state/events separately satisfies the two-argument contracts without hidden state or nested-data leaks.
+- **Deterministic per-seat instantiation:** a per-seat template zone becomes `${templateZoneId}::${seatId}` for each seat. A layout placement into a per-seat template is resolved using the component's owner seat; an unowned/ambiguous placement is invalid. This implements the layout rule directly and avoids parser-like guessing.
 
 ## Current verification baseline
 
-After step 1 task 1.1: 8 engine tests pass; root `npm test`, `npm run typecheck`, and `npm run lint` pass. The engine currently exports JSON contracts and PRNG helpers only; runtime state/zone/apply/view functions are implemented in later step 1 tasks. `npm install` reports three development-toolchain audit vulnerabilities; no audit fix has been applied.
+After step 1 task 1.2: 21 engine tests pass; root `npm test`, `npm run typecheck`, and `npm run lint` pass. `initializeGame` now provides deterministic validated layout instantiation, per-seat expansion, nested references, and initialization events. Task 1.3 (zone operations) is next; generic apply/random actions/replay/views remain later tasks. `npm install` reports three development-toolchain audit vulnerabilities; no audit fix has been applied.
