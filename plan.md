@@ -10,13 +10,15 @@ Only the current build step appears here. Attempt/review history is in `history.
 
 - **1.4 DONE `03696ec`:** attribute defaults/transitions with user-required safe-integer validation and regression coverage.
 
-### 1.5 Public transactional apply — IN PROGRESS
+- **1.5a DONE `e7f6400`:** accepted/rejected move envelopes, cause remapping, visibility, and rollback helpers.
 
-- **Paths:** `src/apply.ts`, `events.ts`, `index.ts`; `test/apply.test.ts`.
+### 1.5b Public apply dispatcher — IN PROGRESS
+
+- **Paths:** `packages/engine/src/apply.ts`, `index.ts`; `test/apply.test.ts`.
 - **Read:** Engine contract, Costs, Game log; R7/R8.
-- **Contract:** dispatch zone/attribute moves; accepted `move.applied` precedes child resolution events; invalid moves return prior data except sequence metadata plus actor-visible `move.rejected`.
-- **Acceptance:** event order/cause/visibility, complete rollback, input purity, deterministic output.
-- **Test/out:** root checks; no replay/views/later rules.
+- **Contract:** dispatch zone/attribute resolvers through 1.5a; convert every refusal/error to rollback without double-counting sequences.
+- **Acceptance:** accepted/rejected event order, complete rollback, malformed/unknown moves, input purity, deterministic output; diff under 300 lines.
+- **Test/out:** root checks; no shuffle/replay/views.
 
 ### 1.6 Seeded shuffle and replay — NOT STARTED
 

@@ -29,3 +29,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Resolution worker changed numeric validation and transfer amount/results to safe integers, replaced obsolete floating-point fixtures, and added the exact `1e16`/`3`/`1e16` rejection regression plus unsafe before/after and fractional coverage.
 - Resolution worker and orchestrator independently observed 47 tests passing, typecheck, lint, and diff-check.
 - Fresh reviewer verified initialization/set/transfer safe-integer enforcement and the exact regression; no issues or known-issue notes. Merge verdict: OK. Committed as `03696ec` (103 insertions, 37 deletions).
+
+### 1.5a — DONE `e7f6400`
+
+- Worker added accepted/rejected move envelopes in 261 lines. Orchestrator independently observed 52 tests, typecheck, lint, and diff-check passing.
+- Reviewer verified sequence/cause math, restrictive visibility, rollback, and input purity; no issues or known-issue notes. Merge verdict: OK.
