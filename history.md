@@ -41,3 +41,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Review BLOCK (P0): `apply` forwards raw resolver messages into `move.rejected.payload.reason`. A secret component ID such as `do-not-log` appears in `Unknown component "do-not-log"`; cross-seat hand errors can expose hidden zone/seat IDs. Required fix: sanitize/normalize public reasons while retaining safe categories such as insufficient/safe integer, with secret-ID regressions.
 - Nonblocking notes: no successful public attribute.transfer test and no public envelope-metadata failure test.
 - Resolution mapped all public failures to fixed safe categories, added secret component/hand regressions and successful transfer coverage. Independent checks passed with 59 tests; cumulative diff 265 lines. Re-review verdict OK. Committed as `5c6b1b0`. Remaining nonblocking note: no mocked public envelope-failure test.
+
+### 1.6a — DONE `e75be41`
+
+- Worker added concrete stack shuffle in 245 lines. Orchestrator independently observed 64 tests, typecheck, lint, and diff-check passing.
+- Reviewer verified stored-generator use, membership/purity, position reindexing, event visibility/payload references, and sequence counts. No issues. Merge verdict: OK.

@@ -2,7 +2,7 @@
 
 ## Current
 
-Task 1.5b passed review and was committed as `5c6b1b0`. Task 1.6a (seeded stack shuffle) is in progress; replay is split into 1.6b to meet the diff limit. Current verified baseline: **59 tests**, typecheck, and lint pass.
+Task 1.5b passed review and was committed as `5c6b1b0`. Task 1.6a passed review and was committed as `e75be41`. Task 1.6b (deterministic event-stream replay) is in progress. Current verified baseline: **64 tests**, typecheck, and lint pass.
 
 ## Completed
 
@@ -12,7 +12,8 @@ Task 1.5b passed review and was committed as `5c6b1b0`. Task 1.6a (seeded stack 
 - **1.4 `03696ec`:** attribute defaults/transitions and safe-integer enforcement.
 - **1.5a `e7f6400`:** move event envelopes and rollback helpers.
 - **1.5b `5c6b1b0`:** public apply with rollback and sanitized rejections.
-- No build step is fully complete. Steps 1.6b–1.8 and steps 2–7 are not started.
+- **1.6a `e75be41`:** seeded stack shuffling and public dispatch.
+- No build step is fully complete. Steps 1.7–1.8 and steps 2–7 are not started; replay is in progress.
 
 ## Blocked
 

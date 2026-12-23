@@ -14,15 +14,9 @@ Only the current build step appears here. Attempt/review history is in `history.
 
 - **1.5b DONE `5c6b1b0`:** public primitive dispatcher with transactional rollback and sanitized rejection reasons.
 
-### 1.6a Seeded stack shuffle — IN PROGRESS
+- **1.6a DONE `e75be41`:** concrete stack shuffling with stored-seed randomness, events, and public dispatch.
 
-- **Paths:** `src/random-actions.ts`, `apply.ts`; `test/random-actions.test.ts`.
-- **Read:** Engine contract, Stack, Game log; R7/R8.
-- **Contract:** internal `zone.shuffle` uses a concrete zone-instance ID, stored generator, and unbiased shuffle; reindex stack positions and emit zone-visible `zone.shuffled`; extend public apply.
-- **Acceptance:** reproducibility/generator advancement, ordering/events/visibility, invalid/non-stack/no-op refusal, purity; diff under 300 lines.
-- **Test/out:** root checks; no replay/views/die effects.
-
-### 1.6b Deterministic event-stream replay — NOT STARTED
+### 1.6b Deterministic event-stream replay — IN PROGRESS
 
 - **Paths:** `src/replay.ts`, `index.ts`; `test/replay.test.ts`.
 - **Read:** Engine contract, Game log; R7/R8.
