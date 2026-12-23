@@ -18,15 +18,9 @@ Only the current build step appears here. Attempt/review history is in `history.
 
 - **1.6b DONE `b866501`:** deterministic move/game replay with full-stream verification.
 
-### 1.7a Pending-decision legal moves — IN PROGRESS
+- **1.7a DONE `3840538`:** pending-seat legal options independently validated through public apply.
 
-- **Paths:** `src/legal.ts`, `index.ts`; `test/legal.test.ts`.
-- **Read:** Engine contract, prompts; R7/R8.
-- **Contract:** until step 3 authored actions, return only current pending-seat options whose public apply succeeds; otherwise `[]`. Primitive apply remains manual API because value/grid domains are unbounded.
-- **Acceptance:** wrong seat/actor, illegal and unaffordable options excluded; purity/determinism; diff under 300 lines.
-- **Test/out:** root checks; no authored actions/views.
-
-### 1.7b Redacted state views — NOT STARTED
+### 1.7b Redacted state views — IN PROGRESS
 
 - **Paths:** `src/view.ts`, `index.ts`; `test/view.test.ts`.
 - **Read:** Engine contract, zone visibility; R13/R15.

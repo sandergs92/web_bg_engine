@@ -51,3 +51,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker added replay in 241 lines. Orchestrator independently observed 69 tests, typecheck, lint, and diff-check passing.
 - Reviewer verified direct/replay equivalence, initialization sequencing, key-order-independent comparison, error redaction, and purity. No issues or notes. Merge verdict: OK.
+
+### 1.7a — DONE `3840538`
+
+- Worker added pending-option legal moves in 193 lines. Orchestrator independently observed 72 tests, typecheck, lint, and diff-check passing.
+- Reviewer verified original-state independence, seat/actor filtering, acceptance detection, and clone purity. No issues or notes. Merge verdict: OK.
