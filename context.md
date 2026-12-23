@@ -47,6 +47,10 @@ npm run dev --workspace @web-bg/editor
 npm run dev --workspace @web-bg/server
 ```
 
+## User-provided decisions
+
+- **Numeric attributes are safe integers:** every numeric attribute balance and every numeric `attribute.set` value must satisfy `Number.isSafeInteger`. A transfer amount and both source/target balances before and after must also be safe integers. Unsafe or non-integer values are rejected and the public move rolls back. This supersedes the earlier attempted floating-point rounding guards and makes integer debit/credit arithmetic exact whenever all accepted inputs and results are safe integers.
+
 ## Decisions made unattended
 
 - **npm workspaces instead of pnpm/yarn:** the specification leaves package manager open; npm is already installed and provides workspaces without adding a global tool.
@@ -60,10 +64,10 @@ npm run dev --workspace @web-bg/server
 - **Deterministic per-seat instantiation:** a per-seat template zone becomes `${templateZoneId}::${seatId}` for each seat. A layout placement into a per-seat template is resolved using the component's owner seat; an unowned/ambiguous placement is invalid. This implements the layout rule directly and avoids parser-like guessing.
 - **Explicit zone semantics:** ordered positions are zero-based with 0 first/top; grid occupancy may form an ordered stack because the design allows a component or stack per cell; direct authored adjacency is symmetric. Internal zone errors are translated only by public `apply`, keeping rollback/rejection logging in one place. Every apply attempt consumes one move-sequence value and each event consumes one event-sequence value.
 - **Attribute ownership/defaults:** `Project.attributes` defines game-held attributes; component definitions supply component defaults and layout instances override them by `definitionId`; seats arrive with their attribute instances. Play moves change existing attributes rather than creating ad hoc records. Game/seat attributes are public by default; component attributes inherit zone visibility because the data model has no separate attribute-visibility field.
-- **Generic costs and core randomness:** numeric attribute transfers model costs without adding a currency primitive. An initial actual-debit/actual-credit guard was tried, but final review proved it insufficient under double rounding. No final arithmetic policy has been approved or implemented; the current uncommitted guard must not be treated as correct. A subsequent fix needs exact arithmetic or conservation/reverse checks that cannot be masked by another rounded operation. Accepted public moves emit `move.applied` before cause-linked resolution events; rejected moves emit only actor-visible `move.rejected`. Step 1 proves seeded randomness with stack shuffles; top-card draws use ordinary position-0 `component.move`, while die-face/random-state effects wait for the step 4 interpreter.
+- **Generic costs and core randomness:** numeric attribute transfers model costs without adding a currency primitive. Numeric values use the user-provided safe-integer rule above. Accepted public moves emit `move.applied` before cause-linked resolution events; rejected moves emit only actor-visible `move.rejected`. Step 1 proves seeded randomness with stack shuffles; top-card draws use ordinary position-0 `component.move`, while die-face/random-state effects wait for the step 4 interpreter.
 
 ## Current verification baseline
 
 Last known-good committed baseline after step 1 task 1.3 (`cd2ee26`): 32 engine tests pass; root `npm test`, `npm run typecheck`, and `npm run lint` pass. Layout initialization and zone queries/moves are implemented with event metadata.
 
-Current uncommitted task 1.4 work has 46 passing tests plus typecheck/lint/diff-check, but is **BLOCKED after three attempts**. Final review proves the current numeric transfer guard still permits double-rounding asymmetry with `from=1e16`, `to=3`, `amount=1e16`. See `plan.md` for exact output. No public apply/replay/view or later-step implementation has started; all depend on this blocked contract. `npm install` reports three development-toolchain audit vulnerabilities; no audit fix has been applied.
+Task 1.4 is complete at `03696ec`: 47 tests, typecheck, lint, and fresh review pass, including the `from=1e16`, `to=3`, `amount=1e16` rejection regression. Task 1.5 (public apply) is next; no replay/view or later-step implementation has started. `npm install` reports three development-toolchain audit vulnerabilities; no audit fix has been applied. Latest process rules: keep shared files short, put attempt/review history in `history.md`, and keep worker diffs under about 300 changed lines.
