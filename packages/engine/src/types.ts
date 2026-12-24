@@ -85,10 +85,54 @@ export interface ClauseDefinition {
   status: "mapped" | "unmapped";
 }
 
+export interface DieFace {
+  id: EntityId;
+  text: string;
+  icon: EntityId | null;
+  value: number | null;
+}
+
+export interface CardFace {
+  layoutId: EntityId;
+  title: string;
+  text: string;
+  image: string | null;
+  icons: EntityId[];
+  fields: JsonObject;
+}
+
+export interface CardRegionDefinition {
+  id: EntityId;
+  kind: "title" | "text" | "icon" | "image" | "field";
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  fieldAttributeId: EntityId | null;
+}
+
+export interface CardFaceLayoutDefinition {
+  id: EntityId;
+  name: string;
+  regions: CardRegionDefinition[];
+}
+
+export type ComponentAppearance =
+  | { kind: "board"; image: string }
+  | { kind: "card"; front: CardFace; back: CardFace }
+  | {
+      kind: "token";
+      shape: "pawn" | "meeple" | "custom";
+      color: string;
+      customShape: Point[] | null;
+    }
+  | { kind: "die"; sideCount: number; faces: DieFace[] };
+
 export interface ComponentDefinition {
   id: EntityId;
   type: ComponentType;
   size: Size;
+  appearance?: ComponentAppearance;
   /** A hard supply limit, or null for an unlimited supply. */
   quantity: number | null;
   states: ComponentStateDefinition[];
@@ -381,6 +425,7 @@ export interface Project {
   table: TableDefinition;
   rulebook: Rulebook;
   componentDefinitions: ComponentDefinition[];
+  cardLayouts?: CardFaceLayoutDefinition[];
   zoneDefinitions: ZoneDefinition[];
   layouts: LayoutDefinition[];
   attributes: AttributeDefinition[];
