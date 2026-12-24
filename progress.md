@@ -2,7 +2,7 @@
 
 ## Current
 
-Build step 1 is complete with 93 tests and end-to-end replay review. Build step 2 task 2.1a passed review and was committed as `568393e`: React/Vite tooling and a real Design/Play shell now build successfully. Task 2.1b passed review and was committed as `24f49bf`. Task 2.2a passed review and was committed as `3ba98d7`. Task 2.2b passed re-review and was committed as `4fc87ce`. Task 2.3 passed review and was committed as `203e58f`. Task 2.4a passed review and was committed as `1f99e75`. Task 2.4b (basic component form) is in progress, followed by state/attribute lists. Current baseline: **108 tests** across engine and editor, typecheck, lint, and editor build pass.
+Build step 1 is complete with 93 tests and end-to-end replay review. Build step 2 task 2.1a passed review and was committed as `568393e`: React/Vite tooling and a real Design/Play shell now build successfully. Task 2.1b passed review and was committed as `24f49bf`. Task 2.2a passed review and was committed as `3ba98d7`. Task 2.2b passed re-review and was committed as `4fc87ce`. Task 2.3 passed review and was committed as `203e58f`. Task 2.4a passed review and was committed as `1f99e75`. Task 2.4b passed re-review and was committed as `53a2fc3`. Task 2.4c (component state/attribute lists) is in progress. Current baseline: **115 tests** across engine and editor, typecheck, lint, and editor build pass.
 
 ## Completed steps
 

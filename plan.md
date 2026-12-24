@@ -16,14 +16,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2.4a DONE `1f99e75`:** validated immutable project metadata edits and controlled form.
 
-### 2.4b Basic component form — IN PROGRESS
-- **Paths:** `apps/editor/src/componentEdits.ts`, `ComponentEditor.tsx`; focused tests.
-- **Read:** Projects/components; R7/R15.
-- **Contract:** edit type/mm size/supply with stable immutable IDs; quantity null or nonnegative safe integer; reject type/appearance mismatch rather than dropping visuals.
-- **Accept:** pure updates/form cover every type, invalid values, reference safety, and initialization; diff under 300 lines.
-- **Out:** state/attribute lists/appearance/zones.
+- **2.4b DONE `53a2fc3`:** validated component basics with supply, appearance, and same-layout board-host safety.
 
-### 2.4c Component state and attribute lists — NOT STARTED
+### 2.4c Component state and attribute lists — IN PROGRESS
 - **Paths:** `apps/editor/src/componentListEdits.ts`, `ComponentListsEditor.tsx`; focused tests.
 - **Read:** Data model/Attribute/States; R8/R15.
 - **Contract:** add/edit/remove named states and typed attributes with stable unique IDs, safe-integer numeric defaults, JSON defaults, and reference checks for instance states/overrides.

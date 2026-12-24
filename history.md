@@ -109,3 +109,9 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker added project metadata edits/form in 244 lines. Orchestrator independently observed 99 engine + 9 editor tests, root typecheck/lint, editor build, and diff-check passing.
 - Reviewer verified immutable updates, exact text, validation, controlled fields, and server rendering. No issues. Merge verdict OK. Nonblocking note: browser interaction is not jsdom-tested.
+
+### 2.4b — in progress
+
+- Initial worker/orchestrator checks passed: 99 engine + 16 editor tests, typecheck/lint/build; diff 281 lines.
+- Review BLOCK (P1): board-host validation compares `ZoneHost.componentId` directly with a definition ID, but the engine resolves that as a layout component INSTANCE ID and then checks its definitionId. Distinct IDs such as instance `board` / definition `board-def` can bypass rejection and make initialization fail. Required fix: resolve board hosts through each layout's component instances and compare the resolved instance.definitionId; add a distinct-ID regression while staying under 300 lines.
+- Resolution resolved hosts through same-layout instances and adapted the regression to distinct IDs with a positive control. Orchestrator observed 99 engine + 16 editor tests, typecheck/lint/build; final diff 293 lines. Re-review found no issues. Merge verdict OK; committed as `53a2fc3`. Browser interactions remain SSR-only (nonblocking).
