@@ -70,3 +70,9 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Review BLOCK (P1): top-level payload whitelists clone nested values wholesale. Public component.moved cell `{row:0,column:0,secret:"hidden"}` retains secret; object-valued attribute.changed.value needs an explicit policy. Required fix: recursively project approved nested schemas or conservatively omit unapproved nested content, with regressions.
 - Approved conservative policy: exact holder/cell fields, string-only orders, primitive other public values; object-valued public attribute changes omitted in step 1, while sole-owner/full replay retain them. Nonblocking note: add multi-level cause-chain coverage if compact.
 - Resolution added strict nested schemas, fresh public event/cause records, object-value omission, and nested/multi-level regressions. Orchestrator observed 89 tests, typecheck, lint, diff-check; task diff 299 lines. Re-review found no issues. Merge verdict OK; committed as `6f494e2`.
+
+### 1.8 — DONE `3753388`; BUILD STEP 1 COMPLETE
+
+- Worker added a 247-line two-seat integration suite. Orchestrator independently observed 93 tests across 11 files, typecheck, lint, and diff-check passing.
+- Reviewer verified authoritative direct/replay equality, per-seat views/streams, hidden-history redaction, legal options, and purity. No issues. Merge verdict OK and explicitly marked build step 1 complete/ready for step 2.
+- Read-only editor scout identified tooling gaps and missing board/card/token/die visual schema. Additive schema decision recorded in `context.md`; step 2 tasks planned under the 300-line limit.

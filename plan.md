@@ -1,37 +1,75 @@
 # Build plan
 
-Only the current build step appears here. Attempt/review history is in `history.md`. Worker diffs must stay under about 300 changed lines including tests.
+Only the current build step appears here. History is in `history.md`; worker diffs stay under about 300 changed lines including tests.
 
-## Step 1 — Engine core
+## Step 2 — Editor and local Play
 
-- **1.1 DONE `fa255f5`:** tooling, JSON contracts, seeded PRNG.
-- **1.2 DONE `430f27e`:** validated layouts and per-seat initialization.
-- **1.3 DONE `cd2ee26`:** nested zones, movement, roles, and adjacency.
+### 2.1 Editor app tooling and mode shell — IN PROGRESS
+- **Paths:** `apps/editor/*`, `src/*`, root `tsconfig.json`/lockfile.
+- **Read:** Architecture, Goals; current tooling/scout findings.
+- **Contract:** React+Vite workspace `@web-bg/editor`, DOM/JSX strict TS, engine reference, Design/Play mode shell with real state and a smoke test.
+- **Accept:** root test/typecheck/lint and editor smoke test pass; diff under 300 lines.
+- **Out:** project forms/canvas/Play logic.
 
-- **1.4 DONE `03696ec`:** attribute defaults/transitions with user-required safe-integer validation and regression coverage.
+### 2.2 Visual component and card schema — NOT STARTED
+- **Paths:** `packages/engine/src/types.ts`, `visual.ts`, `state.ts`; `test/visual.test.ts`.
+- **Read:** Projects/components, Card layout, R8/R15; context visual-schema decision.
+- **Contract:** additive optional `ComponentDefinition.appearance` and `Project.cardLayouts`; board/card/token/die union, reusable card regions/faces, die faces. Validate kind, references, and die 2–20 sides without fetching images or changing published text.
+- **Accept:** valid appearances initialize; invalid kinds/references/dice fail; old fixtures still pass; diff under 300 lines.
+- **Out:** editor forms/default factory.
 
-- **1.5a DONE `e7f6400`:** accepted/rejected move envelopes, cause remapping, visibility, and rollback helpers.
+### 2.3 Default project factory — NOT STARTED
+- **Paths:** `apps/editor/src/project.ts`; `test/project.test.ts`.
+- **Read:** Data model, Projects/components, Table/zones/layouts.
+- **Contract:** create a valid JSON default project with metadata, visual appearances, card layouts, component/zone definitions, one layout, and mm table/grid; initialize it with two seats.
+- **Accept:** factory is deterministic, editable JSON, engine-valid, and includes every required visual field; diff under 300 lines.
+- **Out:** forms/canvas/Play.
 
-- **1.5b DONE `5c6b1b0`:** public primitive dispatcher with transactional rollback and sanitized rejection reasons.
+### 2.4 Project and basic component forms — NOT STARTED
+- **Paths:** `apps/editor/src/ProjectEditor.tsx`, `ComponentEditor.tsx`; focused tests.
+- **Read:** Projects/components; R8/R15.
+- **Contract:** edit project metadata/rulebook/table and component ID/type/mm size/supply/states/attributes with stable IDs and validation; preserve Unicode text.
+- **Accept:** edits update JSON immutably, invalid values are rejected, engine initialization still succeeds; diff under 300 lines.
+- **Out:** appearance-specific editors/zones/canvas.
 
-- **1.6a DONE `e75be41`:** concrete stack shuffling with stored-seed randomness, events, and public dispatch.
+### 2.5 Appearance and card-layout forms — NOT STARTED
+- **Paths:** `apps/editor/src/AppearanceEditor.tsx`; focused tests.
+- **Read:** Board/card/token/die and Card layout sections; R15.
+- **Contract:** edit board image, card front/back title/text/image/icons/fields, token shape/colour/custom points, die sides/faces, and reusable card regions using 2.2 types.
+- **Accept:** all appearance kinds and card fields round-trip exactly; invalid dice/references are rejected; diff under 300 lines.
+- **Out:** zone/layout/canvas/Play.
 
-- **1.6b DONE `b866501`:** deterministic move/game replay with full-stream verification.
+### 2.6 Zone definition forms — NOT STARTED
+- **Paths:** `apps/editor/src/ZoneEditor.tsx`; focused tests.
+- **Read:** Table/zones/layouts; R13/R15.
+- **Contract:** edit zone name/type/rectangle or polygon/host/per-seat/role/visibility/owner/adjacency with stable IDs and mm geometry.
+- **Accept:** every zone type/host/visibility edits immutably and invalid references/geometry are rejected; diff under 300 lines.
+- **Out:** layouts/canvas/Play.
 
-- **1.7a DONE `3840538`:** pending-seat legal options independently validated through public apply.
+### 2.7 Layout placement forms — NOT STARTED
+- **Paths:** `apps/editor/src/LayoutEditor.tsx`; focused tests.
+- **Read:** Table/zones/layouts; setup/teardown boundaries.
+- **Contract:** select layouts and edit every starting component’s zone/position/cell/owner/state/attribute overrides/child zones while preserving exactly-one-zone and per-seat rules; setup script remains data for step 4.
+- **Accept:** valid placements initialize, ambiguous/invalid placements show errors, inputs immutable; diff under 300 lines.
+- **Out:** setup execution/canvas/Play.
 
-- **1.7b DONE `fac7fef`:** redacted state DTOs with visibility, membership, identity, prompt, and clone safety.
+### 2.8 Canvas table renderer — NOT STARTED
+- **Paths:** `apps/editor/src/TableCanvas.tsx`; focused tests.
+- **Read:** Table/zones/layouts; Open decisions 2D canvas.
+- **Contract:** draw mm-scaled table/grid, rectangle/polygon zones, component footprints/state/ownership and nested/per-seat copies on a 2D canvas; expose pure layout geometry for tests.
+- **Accept:** geometry/snap calculations and canvas draw calls cover zones/components without engine/UI coupling reversal; diff under 300 lines.
+- **Out:** drag rules/Play/log.
 
-- **1.7c DONE `6f494e2`:** event redaction with nested public schemas, viewer rules, and cause-chain filtering.
+### 2.9 Local Play manual moves and log — NOT STARTED
+- **Paths:** `apps/editor/src/PlayMode.tsx`, `usePlay.ts`; focused tests.
+- **Read:** Engine contract, Players/local play, Game log.
+- **Contract:** one-click initialize current project/layout with seats+seed, fill empty seats as bots, apply manual JSON moves through engine `apply`, show current player view and sequence/actor/cause/result log with full-local and per-seat redaction.
+- **Accept:** manual accepted/rejected moves update state/log immutably; hidden data stays redacted; bot seats are labeled but no bot AI yet; diff under 300 lines.
+- **Out:** setup effects/timing/bots/online.
 
-### 1.8 Step 1 integration — IN PROGRESS
-
-- **Paths:** `test/core-replay.test.ts`; exports only if required.
-- **Read:** all step 1 design contracts and current public exports.
-- **Contract:** end-to-end initialize, pending-option legal filtering, attribute/zone/shuffle moves, rejection, authoritative replay, per-seat views, and redacted-stream comparison.
-- **Acceptance:** direct/replay state and full streams equal; each seat’s direct/replayed views and redacted streams equal; hidden data stays redacted; all root checks/review pass; diff under 300 lines.
-- **Out:** steps 2–7.
-
-## Later steps
-
-Plan each only after its predecessor passes: **2 Editor; 3 Phases/timing/core rules; 4 Effect templates/interpreter/setup; 5 Card text/icon parser; 6 MCTS then scripted bots; 7 Online rooms/chat.**
+### 2.10 Step 2 integration and replay — NOT STARTED
+- **Paths:** `apps/editor/test/editor-replay.test.ts`, `src/App.tsx` only for wiring.
+- **Read:** all step 2 acceptance criteria and Game log replay.
+- **Contract:** wire Design and Play in one view; edit a default project, initialize Play, apply manual moves, switch back without rebuild, and replay the produced stream.
+- **Accept:** editor model and engine final state/event stream match replay; root tests/typecheck/lint/review pass; diff under 300 lines.
+- **Out:** steps 3–7.
