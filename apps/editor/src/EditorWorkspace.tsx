@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { initializeGame } from "@web-bg/engine";
-import type { EntityId, Point, Project, Seat } from "@web-bg/engine";
+import type { EntityId, GameState, Point, Project, Seat, ZoneShape } from "@web-bg/engine";
 import { AppearanceEditor } from "./AppearanceEditor.js";
 import { CardFaceEditor } from "./CardFaceEditor.js";
 import { CardLayoutEditor } from "./CardLayoutEditor.js";
@@ -19,6 +19,7 @@ import type { PlaySession } from "./playSession.js";
 import { ProjectEditor } from "./ProjectEditor.js";
 import TableCanvas from "./TableCanvas.js";
 import { ZoneEditor } from "./ZoneEditor.js";
+import { updateZoneDefinition } from "./zoneEdits.js";
 
 export type EditorMode = "design" | "play";
 export type PanelSelection = "project" | "component" | "zone" | "gameLayout" | "cardLayout";
@@ -54,6 +55,54 @@ export function commitComponentMove(
 ): Project {
   const moved = moveDroppedComponent(project, layoutId, componentId, toZoneId, seats, targetSeatId);
   return updateLayout(project, layoutId, moved, seats);
+}
+
+export function commitZoneGeometry(
+  project: Project,
+  zoneId: EntityId,
+  shape: ZoneShape,
+  seats: readonly Seat[],
+): Project {
+  const matches = project.zoneDefinitions.filter((zone) => zone.id === zoneId);
+  if (matches.length !== 1) throw new Error(`Zone "${zoneId}" must match exactly one definition.`);
+  const zone = structuredClone(matches[0]!);
+  zone.shape = structuredClone(shape);
+  return updateZoneDefinition(project, zoneId, zone, seats);
+}
+
+export function canvasZoneIdForDefinition(
+  state: GameState,
+  definitionId: EntityId,
+  seatId: EntityId,
+): EntityId | undefined {
+  const definitions = state.project.zoneDefinitions.filter((zone) => zone.id === definitionId);
+  if (definitions.length !== 1) return undefined;
+  const definition = definitions[0]!;
+  const matches = state.zones.filter((zone) =>
+    zone.definitionId === definitionId &&
+    (definition.perSeat ? zone.seatId === seatId : zone.seatId === null));
+  return matches.length === 1 ? matches[0]!.id : undefined;
+}
+
+export function definitionIdForCanvasZone(
+  state: GameState,
+  instanceId: EntityId,
+): EntityId | undefined {
+  const matches = state.zones.filter((zone) => zone.id === instanceId);
+  return matches.length === 1 ? matches[0]!.definitionId : undefined;
+}
+
+export function selectedCanvasZoneIdForSelection(
+  state: GameState,
+  definitionId: EntityId,
+  seatId: EntityId,
+  override?: EntityId,
+): EntityId | undefined {
+  const overrideDefinitionId = override === undefined
+    ? undefined
+    : definitionIdForCanvasZone(state, override);
+  if (overrideDefinitionId === definitionId) return override;
+  return canvasZoneIdForDefinition(state, definitionId, seatId);
 }
 
 export function CanvasError({ message }: { message: string | null }) {
@@ -95,6 +144,7 @@ export default function EditorWorkspace({
   const [selection, setSelection] = useState<PanelSelection>(initialSelection);
   const [componentId, setComponentId] = useState(() => project.componentDefinitions[0]?.id ?? "");
   const [zoneId, setZoneId] = useState(() => project.zoneDefinitions[0]?.id ?? "");
+  const [canvasZoneOverride, setCanvasZoneOverride] = useState<EntityId>();
   const [cardLayoutId, setCardLayoutId] = useState(() => project.cardLayouts?.[0]?.id ?? "");
   const [latestSession, setLatestSession] = useState<PlaySession>();
   const [history, setHistory] = useState<EditorSnapshot[]>([]);
@@ -105,17 +155,22 @@ export default function EditorWorkspace({
     () => initializeGame(project, layoutId, seats, 42).state,
     [project, layoutId, seats, resetVersion],
   );
+  const selectedCanvasZoneId = selectedCanvasZoneIdForSelection(
+    canvasState, zoneId, seats[0]?.id ?? "", canvasZoneOverride,
+  );
 
   function selectPanel(next: PanelSelection): void {
     setSelection(next);
     setCanvasError(null);
   }
   function changeProject(next: Project): void {
+    setCanvasZoneOverride(undefined);
     setHistory((current) => [...current, snapshotEditor(project, layoutId)]);
     setProject(next);
     setLatestSession(undefined);
   }
   function changeLayout(next: string): void {
+    setCanvasZoneOverride(undefined);
     if (next === layoutId) {
       setCanvasError(null);
       return;
@@ -150,7 +205,13 @@ export default function EditorWorkspace({
   function selectCanvasZone(instanceId: EntityId): void {
     const selected = canvasState.zones.find((item) => item.id === instanceId);
     if (selected === undefined) return;
+    setCanvasZoneOverride(instanceId);
     setZoneId(selected.definitionId);
+    selectPanel("zone");
+  }
+  function selectZoneDefinition(next: EntityId): void {
+    setCanvasZoneOverride(undefined);
+    setZoneId(next);
     selectPanel("zone");
   }
   function handleComponentDrop(definitionId: EntityId, zoneId: EntityId, point: Point): void {
@@ -173,9 +234,23 @@ export default function EditorWorkspace({
       setCanvasError(`Could not move component "${componentId}": ${errorMessage(cause)}`);
     }
   }
+  function handleZoneGeometryChange(instanceId: EntityId, shape: ZoneShape): void {
+    const override = canvasZoneOverride;
+    setCanvasError(null);
+    try {
+      const definitionId = definitionIdForCanvasZone(canvasState, instanceId);
+      if (definitionId === undefined) throw new Error(`Unknown canvas zone instance "${instanceId}".`);
+      const next = commitZoneGeometry(project, definitionId, shape, seats);
+      changeProject(next);
+      setCanvasZoneOverride(override);
+    } catch (cause) {
+      setCanvasError(`Could not change zone "${instanceId}": ${errorMessage(cause)}`);
+    }
+  }
   function undo(): void {
     if (mode === "play") {
       if (latestSession === undefined || latestSession.moves.length === 0) return;
+      setCanvasZoneOverride(undefined);
       setLatestSession(undoPlayMove(latestSession));
       setResetVersion((version) => version + 1);
       setCanvasError(null);
@@ -183,6 +258,7 @@ export default function EditorWorkspace({
     }
     const undone = undoEditorSnapshot(history);
     if (undone === null) return;
+    setCanvasZoneOverride(undefined);
     setProject(undone.snapshot.project);
     setLayoutId(undone.snapshot.layoutId);
     setHistory(undone.history);
@@ -191,6 +267,7 @@ export default function EditorWorkspace({
     setCanvasError(null);
   }
   function reset(): void {
+    setCanvasZoneOverride(undefined);
     setHistory([]);
     setLatestSession(undefined);
     setResetVersion((version) => version + 1);
@@ -238,7 +315,7 @@ export default function EditorWorkspace({
               onClick={() => { setComponentId(item.id); selectPanel("component"); }}
             >{item.id} ({item.type})</button>)}
             <h3>Zones</h3>
-            {project.zoneDefinitions.map((item) => <button key={item.id} type="button" aria-pressed={selection === "zone" && zoneId === item.id} onClick={() => { setZoneId(item.id); selectPanel("zone"); }}>{item.name}</button>)}
+            {project.zoneDefinitions.map((item) => <button key={item.id} type="button" aria-pressed={selection === "zone" && zoneId === item.id} onClick={() => selectZoneDefinition(item.id)}>{item.name}</button>)}
             <h3>Game layouts</h3>
             {project.layouts.map((item) => <button key={item.id} type="button" aria-pressed={selection === "gameLayout" && layoutId === item.id} onClick={() => selectGameLayout(item.id)}>{item.name}</button>)}
             <h3>Card layouts</h3>
@@ -253,6 +330,8 @@ export default function EditorWorkspace({
               onComponentDrop={handleComponentDrop}
               onComponentMove={handleComponentMove}
               onDropError={setCanvasError}
+              {...(selectedCanvasZoneId === undefined ? {} : { selectedZoneId: selectedCanvasZoneId })}
+              onZoneGeometryChange={handleZoneGeometryChange}
             />
           </section>
           <aside className="design-properties" aria-label="Properties">
@@ -291,7 +370,7 @@ export default function EditorWorkspace({
           {selection === "zone" && <section>
             <h2>Zone</h2>
             <label htmlFor="zone-selector">Zone</label>
-            <select id="zone-selector" value={zoneId} onChange={(event) => { setZoneId(event.currentTarget.value); selectPanel("zone"); }}>
+            <select id="zone-selector" value={zoneId} onChange={(event) => selectZoneDefinition(event.currentTarget.value)}>
               {project.zoneDefinitions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
             <ZoneEditor project={project} zoneId={zoneId} seats={seats} onChange={changeProject} />

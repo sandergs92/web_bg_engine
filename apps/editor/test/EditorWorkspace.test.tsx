@@ -1,14 +1,19 @@
 // @ts-expect-error Node types are not installed in this test project.
 import { readFileSync } from "node:fs";
 import { initializeGame } from "@web-bg/engine";
+import type { ZoneShape } from "@web-bg/engine";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import EditorWorkspace, {
   CanvasError,
   canUndoWorkspace,
+  canvasZoneIdForDefinition,
   commitComponentMove,
   commitDefinitionDrop,
+  commitZoneGeometry,
+  definitionIdForCanvasZone,
   nextMode,
+  selectedCanvasZoneIdForSelection,
   snapshotEditor,
   undoEditorSnapshot,
 } from "../src/EditorWorkspace.js";
@@ -120,6 +125,16 @@ describe("EditorWorkspace", () => {
     ]) expect(css).toContain(rule);
   });
 
+  it("preserves geometry commit overrides and clears them on undo and reset", () => {
+    const source = readFileSync(new URL("../src/EditorWorkspace.tsx", import.meta.url), "utf8");
+    const geometry = source.match(/function handleZoneGeometryChange\([^)]*\): void \{([\s\S]*?)\n {2}\}/)?.[1] ?? "";
+    const undo = source.match(/function undo\(\): void \{([\s\S]*?)\n {2}\}/)?.[1] ?? "";
+    const reset = source.match(/function reset\(\): void \{([\s\S]*?)\n {2}\}/)?.[1] ?? "";
+    expect(geometry).toMatch(/const override = canvasZoneOverride;[\s\S]*changeProject\(next\);[\s\S]*setCanvasZoneOverride\(override\);/);
+    expect(undo.match(/setCanvasZoneOverride\(undefined\)/g)).toHaveLength(2);
+    expect(reset).toContain("setCanvasZoneOverride(undefined);");
+  });
+
   it("commits valid definition drops with initialization and first-seat ownership", () => {
     const project = createDefaultProject();
     const seats = createDefaultSeats();
@@ -215,6 +230,147 @@ describe("EditorWorkspace", () => {
     expect(state.components.find((item) => item.id === "card"))
       .toMatchObject({ zoneId: "hand::s2", owner: "s2" });
     expect(project).toEqual(before);
+  });
+
+  it("commits valid rectangle moves and resizes with initialization and preserved inputs", () => {
+    const project = createDefaultProject();
+    const seats = createDefaultSeats();
+    const projectBefore = structuredClone(project);
+    const seatsBefore = structuredClone(seats);
+    const shapes: ZoneShape[] = [
+      { kind: "rectangle", x: 20, y: 30, width: 100, height: 80 },
+      { kind: "rectangle", x: 10, y: 10, width: 120, height: 90 },
+    ];
+    for (const shape of shapes) {
+      const shapeBefore = structuredClone(shape);
+      const updated = commitZoneGeometry(project, "pool", shape, seats);
+      const definition = updated.zoneDefinitions.find((zone) => zone.id === "pool")!;
+      expect(definition.shape).toEqual(shape);
+      expect(definition.shape).not.toBe(shape);
+      expect(definition).not.toBe(project.zoneDefinitions.find((zone) => zone.id === "pool"));
+      const { state } = initializeGame(updated, "layout-default", seats, 42);
+      expect(state.project.zoneDefinitions.find((zone) => zone.id === "pool")?.shape).toEqual(shape);
+      expect(project).toEqual(projectBefore);
+      expect(seats).toEqual(seatsBefore);
+      expect(shape).toEqual(shapeBefore);
+    }
+  });
+
+  it("rejects nonpositive rectangles and invalid polygons without mutation", () => {
+    const project = createDefaultProject();
+    const seats = createDefaultSeats();
+    const projectBefore = structuredClone(project);
+    const seatsBefore = structuredClone(seats);
+    const shapes: ZoneShape[] = [
+      { kind: "rectangle", x: 10, y: 10, width: 0, height: 80 },
+      { kind: "rectangle", x: 10, y: 10, width: 100, height: -1 },
+      { kind: "polygon", points: [{ x: 0, y: 0 }, { x: 20, y: 0 }] },
+      { kind: "polygon", points: [{ x: 0, y: 0 }, { x: Number.NaN, y: 0 }, { x: 0, y: 20 }] },
+    ];
+    for (const shape of shapes) {
+      const shapeBefore = structuredClone(shape);
+      expect(() => commitZoneGeometry(project, "pool", shape, seats)).toThrow();
+      expect(project).toEqual(projectBefore);
+      expect(seats).toEqual(seatsBefore);
+      expect(shape).toEqual(shapeBefore);
+    }
+  });
+
+  it("rejects missing and ambiguous zone definitions without mutation", () => {
+    const project = createDefaultProject();
+    const seats = createDefaultSeats();
+    const shape: ZoneShape = { kind: "rectangle", x: 20, y: 30, width: 100, height: 80 };
+    const projectBefore = structuredClone(project);
+    const seatsBefore = structuredClone(seats);
+    const shapeBefore = structuredClone(shape);
+    expect(() => commitZoneGeometry(project, "missing", shape, seats))
+      .toThrow('Zone "missing" must match exactly one definition.');
+    expect(project).toEqual(projectBefore);
+    expect(seats).toEqual(seatsBefore);
+    expect(shape).toEqual(shapeBefore);
+
+    const ambiguous = structuredClone(project);
+    ambiguous.zoneDefinitions.push(structuredClone(ambiguous.zoneDefinitions.find((zone) => zone.id === "pool")!));
+    const ambiguousBefore = structuredClone(ambiguous);
+    expect(() => commitZoneGeometry(ambiguous, "pool", shape, seats))
+      .toThrow('Zone "pool" must match exactly one definition.');
+    expect(ambiguous).toEqual(ambiguousBefore);
+    expect(seats).toEqual(seatsBefore);
+    expect(shape).toEqual(shapeBefore);
+  });
+
+  it("maps per-seat, shared, and custom canvas zone IDs in both directions", () => {
+    const project = createDefaultProject();
+    const seats = createDefaultSeats();
+    const custom = structuredClone(project);
+    custom.layouts[0]!.zones.find((zone) => zone.definitionId === "stack")!.id = "custom-stack";
+    const state = initializeGame(custom, "layout-default", seats, 42).state;
+
+    expect(canvasZoneIdForDefinition(state, "hand", "s2")).toBe("hand::s2");
+    expect(canvasZoneIdForDefinition(state, "pool", "s2")).toBe("pool");
+    expect(canvasZoneIdForDefinition(state, "stack", "s1")).toBe("custom-stack");
+    expect(definitionIdForCanvasZone(state, "hand::s2")).toBe("hand");
+    expect(definitionIdForCanvasZone(state, "custom-stack")).toBe("stack");
+    expect(definitionIdForCanvasZone(state, "missing")).toBeUndefined();
+    expect(canvasZoneIdForDefinition(state, "missing", "s1")).toBeUndefined();
+
+    const unused = structuredClone(state);
+    unused.zones = unused.zones.filter((zone) => zone.definitionId !== "pool");
+    expect(canvasZoneIdForDefinition(unused, "pool", "s1")).toBeUndefined();
+
+    const ambiguous = structuredClone(state);
+    ambiguous.zones.push(structuredClone(ambiguous.zones.find((zone) => zone.id === "pool")!));
+    expect(canvasZoneIdForDefinition(ambiguous, "pool", "s1")).toBeUndefined();
+    expect(definitionIdForCanvasZone(ambiguous, "pool")).toBeUndefined();
+
+    const duplicateDefinition = structuredClone(state);
+    duplicateDefinition.project.zoneDefinitions.push(
+      structuredClone(duplicateDefinition.project.zoneDefinitions.find((zone) => zone.id === "pool")!),
+    );
+    expect(canvasZoneIdForDefinition(duplicateDefinition, "pool", "s1")).toBeUndefined();
+  });
+
+  it("preserves clicked concrete zone overrides with safe selection fallback", () => {
+    const project = createDefaultProject();
+    const seats = createDefaultSeats();
+    const custom = structuredClone(project);
+    custom.layouts[0]!.zones.find((zone) => zone.definitionId === "stack")!.id = "custom-stack";
+    const state = initializeGame(custom, "layout-default", seats, 42).state;
+
+    expect(selectedCanvasZoneIdForSelection(state, "hand", "s1")).toBe("hand::s1");
+    expect(selectedCanvasZoneIdForSelection(state, "hand", "s1", "hand::s2")).toBe("hand::s2");
+    expect(selectedCanvasZoneIdForSelection(state, "hand", "s1", "missing")).toBe("hand::s1");
+    expect(selectedCanvasZoneIdForSelection(state, "stack", "s1", "custom-stack")).toBe("custom-stack");
+    expect(selectedCanvasZoneIdForSelection(state, "pool", "s1", "hand::s2")).toBe("pool");
+
+    const ambiguous = structuredClone(state);
+    ambiguous.zones.push(structuredClone(ambiguous.zones.find((zone) => zone.id === "hand::s2")!));
+    expect(selectedCanvasZoneIdForSelection(ambiguous, "hand", "s1", "hand::s2")).toBe("hand::s1");
+  });
+
+  it("resolves a canvas callback instance before committing geometry without mutation", () => {
+    const project = createDefaultProject();
+    const seats = createDefaultSeats();
+    const state = initializeGame(project, "layout-default", seats, 42).state;
+    const stateBefore = structuredClone(state);
+    const projectBefore = structuredClone(project);
+    const seatsBefore = structuredClone(seats);
+    const shape: ZoneShape = { kind: "rectangle", x: 20, y: 120, width: 160, height: 80 };
+    const shapeBefore = structuredClone(shape);
+
+    const definitionId = definitionIdForCanvasZone(state, "hand::s2");
+    expect(definitionId).toBe("hand");
+    const updated = commitZoneGeometry(project, definitionId!, shape, seats);
+    expect(updated.zoneDefinitions.find((zone) => zone.id === "hand")?.shape).toEqual(shape);
+    expect(updated.zoneDefinitions.find((zone) => zone.id === "pool")?.shape)
+      .toEqual(project.zoneDefinitions.find((zone) => zone.id === "pool")?.shape);
+    const { state: nextState } = initializeGame(updated, "layout-default", seats, 42);
+    expect(nextState.zones.find((zone) => zone.id === "hand::s2")).toBeDefined();
+    expect(nextState.project.zoneDefinitions.find((zone) => zone.id === "hand")?.shape).toEqual(shape);
+    expect(state).toEqual(stateBefore);
+    expect(project).toEqual(projectBefore);
+    expect(seats).toEqual(seatsBefore);
+    expect(shape).toEqual(shapeBefore);
   });
 
   it("server-renders draggable definitions, instructions, and canvas error states", () => {
