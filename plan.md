@@ -20,14 +20,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2.4c-1 DONE `625e3e9`:** deterministic component state lists with instance-reference protection and controlled form.
 
-### 2.4c-2 Attribute reference model — IN PROGRESS
-- **Paths:** `apps/editor/src/attributeEdits.ts`, `packages/engine/src/index.ts`; focused tests.
-- **Read:** Attributes/States/Card fields; R8/R15 and safe-integer decision.
-- **Contract:** validate full attribute-definition lists, unique IDs/types/defaults via shared engine validator, instance override types/values, and card layout/face field references.
-- **Accept:** valid add/edit/remove initializes; duplicate/invalid defaults and broken typed references fail immutably; diff under 300 lines.
-- **Out:** attribute form/appearance/zones/canvas.
+- **2.4c-2 DONE `196773e`:** shared attribute validation with instance/card reference and field-binding safety.
 
-### 2.4c-3 Attribute list form — NOT STARTED
+### 2.4c-3 Attribute list form — IN PROGRESS
 - **Paths:** `apps/editor/src/ComponentAttributesEditor.tsx`; focused tests.
 - **Read:** 2.4c-2 model and existing controlled-form patterns.
 - **Contract:** readOnly IDs, editable names/types/defaults, deterministic add/remove using 2.4c-2; string/number/boolean/JSON inputs and role=alert errors.
