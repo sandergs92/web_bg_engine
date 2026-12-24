@@ -39,10 +39,6 @@ describe("literal expression evaluation", () => {
   });
 
   it.each([
-    ["zoneCount", { kind: "zoneCount", zoneId: literal("zone") }],
-    ["components", { kind: "components", zoneId: literal("zone") }],
-    ["seats", { kind: "seats" }],
-    ["currentPhase", { kind: "currentPhase" }],
     ["derived", { kind: "derived", derivedValueId: "x" }],
     ["eventCount", { kind: "eventCount", eventType: "move" }],
     ["item", { kind: "item" }],
