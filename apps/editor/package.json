@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "npm --prefix ../.. run build --workspace @web-bg/engine && vite",
     "build": "tsc --build && vite build",
-    "test": "vitest run --passWithNoTests"
+    "test": "npm --prefix ../.. run build --workspace @web-bg/engine && vitest run --passWithNoTests"
   },
   "dependencies": {
     "@web-bg/engine": "0.1.0",
