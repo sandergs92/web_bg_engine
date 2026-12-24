@@ -186,3 +186,10 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker added selected-layout model in 234 lines. Orchestrator independently observed 99 engine + 95 editor tests, root typecheck/lint, editor build, and diff-check passing.
 - Reviewer verified deterministic IDs, immutable target/data shape, detached replacement, selected-only engine validation, atomic add/remove, and invalid-placement coverage. No issues. Merge verdict OK.
+
+### 2.7b-1 — in progress
+
+- Initial worker/orchestrator checks passed: 99 engine + 101 editor tests, typecheck/lint/build; diff 275 lines.
+- Review BLOCK (P1a): `moving` is false when patch.zoneId equals current.zoneId, so same-zone patches skip destination requireOne and membership repair. Duplicate target memberships reject instead of normalize, and an empty duplicate current zone can remain ambiguous. Required fix: treat every present zoneId patch as a zone operation and add same-zone coverage.
+- Review BLOCK (P1b): assertConsistentMembership never checks zone-ID uniqueness. Cloning an empty stack zone then moving card to pool can return two stack records, violating inconsistent/ambiguous record rejection and engine duplicate layout zone ID rules. Required fix: global zone-ID uniqueness validation before target exemption, with regression.
+- Resolution routed every defined zoneId patch through moveComponentInLayout and added global zone-ID uniqueness at membership validation start. Tests cover same-zone normalization, missing targets, and duplicated non-target zones. Orchestrator observed 99 engine + 101 editor tests, typecheck/lint/build; final diff 287 lines. Re-review found no issues. Merge verdict OK; committed as `2a27474`.
