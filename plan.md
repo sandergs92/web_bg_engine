@@ -16,14 +16,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2b.3a-2a DONE `daaf8cc`:** canvas drop targets, component-versus-pan modes, and alpha-safe drag ghosts.
 
-### 2b.3a-2b Workspace list and commit wiring — IN PROGRESS
-- **Paths:** `apps/editor/src/EditorWorkspace.tsx`; focused tests.
-- **Read:** 2b.3a-1 model, 2b.3a-2a canvas contract, and design_doc.md User interface.
-- **Contract:** draggable left definitions with instructions, create/move model handlers validated through updateLayout, and canvas-adjacent error display.
-- **Accept:** SSR draggable attributes/instructions/error region and pure create/move commit tests pass; diff under 300 lines.
-- **Out:** zone move/resize/Play interaction/browser test.
+- **2b.3a-2b DONE `9695377`:** draggable definitions and validated create/move commits with concrete target-seat and existing-owner safety.
 
-### 2b.3b Design zone move and resize with snapping — NOT STARTED
+### 2b.3b Design zone move and resize with snapping — IN PROGRESS
 - **Paths:** `apps/editor/src/TableCanvas.tsx`, `tableGeometry.ts`, `EditorWorkspace.tsx`; focused tests.
 - **Read:** design_doc.md User interface; current zone model/editor.
 - **Contract:** select and move zones, resize rectangle frames and polygon bounds with grid snapping, and commit through updateZoneDefinition with seats. Keep precision number fields in the right properties panel and show errors beside the canvas/control.

@@ -279,6 +279,13 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Review BLOCK (P1): ghost drawing sets globalAlpha=0.5 then hard-codes 1, so an initial alpha such as 0.25 is not restored and canvas state leaks. Required fix: save previous alpha and restore it in finally (or canvas save/restore), with a test starting from non-1 alpha. Nonblocking note: mounted drag/pointer handlers lack direct event tests.
 - Resolution captured previousAlpha and restored it in finally, with default-1 and 0.25 regressions. Orchestrator observed 99 engine + 161 editor tests, typecheck/lint/build; total diff 206 lines. Re-review found no issues. Merge verdict OK; committed as `daaf8cc`. Mounted handlers and explicit error-path alpha restoration remain nonblocking coverage gaps.
 
+### 2b.3a-2b — in progress
+
+- Initial worker/orchestrator checks passed: 99 engine + 165 editor tests, typecheck/lint/build; diff 207 lines.
+- Review BLOCK (P1): layoutZoneId maps hand::s2 to template hand, then createDroppedInstance/moveDroppedComponent defaults to seats[0], so drops land in hand::s1. Moves between hand copies can also be rejected as already in zone because both targets become hand. Required fix: preserve concrete target seatId through commit/model paths, use it for per-seat ownership and concrete same-zone comparison, and add create/move hand::s2 regressions with input immutability.
+- Target-seat fix passed independently, but re-review BLOCK (P1a): unknown targetSeatId is not validated in either model function; shared targets ignore it and direct per-seat calls can return an unknown owner. Required fix: validate every supplied targetSeatId against seats in both functions and add rejection tests. Re-review BLOCK (P1b): per-seat moves with omitted targetSeatId overwrite an existing owner with firstSeat. Required fallback: targetSeatId ?? component.owner ?? firstSeat(seats), with an existing-owner regression.
+- Resolution added validateTargetSeat at both model entries and changed per-seat owner fallback to validatedTargetSeatId ?? component.owner ?? firstSeat(seats). Tests cover unknown shared/per-seat targets and hand(s2)→pool→hand omitted target finishing in hand::s2. Orchestrator observed 99 engine + 167 editor tests, typecheck/lint/build; total diff 288 lines. Final reviewer found all findings resolved. Merge verdict OK; committed as `9695377`.
+
 ### 2b.2a — DONE `736c44f`
 
 - Worker added viewport zoom/offset transforms, cursor-centered zoomViewport, pointInPolygon, and reverse-order hitTest in 160 lines. Orchestrator independently observed 99 engine + 146 editor tests, root typecheck/lint, editor build, and diff-check passing.
