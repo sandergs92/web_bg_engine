@@ -104,3 +104,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker added the default project/seats factory and engine-first scripts in 285 lines. Orchestrator independently observed 99 engine + 5 editor tests, root typecheck/lint, editor build, and diff-check passing.
 - Reviewer verified detachment, visuals, zones/placements, initialization, Unicode, and fresh-checkout scripts. No blocking issues. Merge verdict OK. Nonblocking note: default board/card-back filenames have no bundled assets and remain replaceable strings.
+
+### 2.4a — DONE `1f99e75`
+
+- Worker added project metadata edits/form in 244 lines. Orchestrator independently observed 99 engine + 9 editor tests, root typecheck/lint, editor build, and diff-check passing.
+- Reviewer verified immutable updates, exact text, validation, controlled fields, and server rendering. No issues. Merge verdict OK. Nonblocking note: browser interaction is not jsdom-tested.
