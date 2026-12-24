@@ -410,3 +410,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Same worker restored preserved attribute-holder code and added zoneCount/components/seats/currentPhase in 215 lines. It asked before touching stale literal-slice rejections; parent authorized removing only those four entries. New tests cover recursive IDs, unique refs, stable definitionId, cloning, Unicode, safe numbers, authoritative seat order, phase pointers, and direct exact supplied-context immutability.
 - Orchestrator independently observed 198 engine + 204 editor tests (402 total), typecheck, lint, editor build, and diff-check passing. Reviewer found no issues and confirmed the narrow test migration. Merge verdict OK.
+
+### 3.2a-1a-3 — DONE `c62a92d`; STOPPED at user request
+
+- Worker added componentZone/Owner, validated per-seat templates/copies, and cyclic next/previous seats in 259 lines with shared hand fixtures and three-seat direction tests. Initial review BLOCK found duplicate neighboring target seats could be returned without ambiguity errors. Same worker validated the computed target with byId and added `[s2,s1,s1]` regressions for both directions; final diff 267 lines.
+- Orchestrator independently observed 206 engine + 204 editor tests (410 total), typecheck, lint, editor build, and diff-check passing. Re-review found the block fixed and no remaining blocker. Merge verdict OK. Committed as `c62a92d`; user then instructed parent to update tracking and stop. Next task 3.2a-1b is NOT STARTED and no worker is active.

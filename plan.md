@@ -2,6 +2,8 @@
 
 History is in `history.md`. Read `rule_contract.md` before every step 3 task. `decisions.md` is archive-only and is not read by subagents. **User decision: split any task that would exceed about 300 changed lines; never compact code or tests to fit.**
 
+**Status: STOPPED by user after `c62a92d`; no active worker. Next task 3.2a-1b is NOT STARTED.**
+
 ## Completed milestone
 
 - **Step 2b DONE `77dc3ce`:** responsive interface, Design drag/drop and zone geometry, seat-specific Play, readable logs, and personally accepted Playwright screenshots.
@@ -26,10 +28,7 @@ History is in `history.md`. Read `rule_contract.md` before every step 3 task. `d
 
 - **3.2a-1a-2 DONE `be847b5`:** attribute holders and zone/seat/phase queries with unique refs, cloning, and direct context immutability.
 
-### 3.2a-1a-3 Component and seat targets — IN PROGRESS
-- **Paths:** `packages/engine/src/derived.ts`, `test/expressionFixtures.ts`; `test/derived-targets.test.ts`; `test/derived.test.ts` only to remove implemented target rejections.
-- **Contract:** componentZone/Owner, required per-seat copies, and cyclic next/previous seat with authoritative ordering.
-- **Accept:** every target variant, null owners, invalid templates/copies, unknown/empty seats, wraparound, and immutability; readable diff under 300 lines.
+- **3.2a-1a-3 DONE `c62a92d`:** component zones/owners, validated per-seat copies, and unique cyclic next/previous seats.
 
 ### 3.2a-1b Derived values, active phase, and operators — NOT STARTED
 - **Paths:** `packages/engine/src/derived.ts`; `test/derived-operators.test.ts`.
