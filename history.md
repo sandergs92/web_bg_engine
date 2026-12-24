@@ -182,6 +182,14 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Review BLOCK (P1): polygon parse errors leave draft.shape unchanged and textarea uncontrolled/keyed by unchanged shape. Apply validates/applies previous valid shape, clears error, and calls onChange while invalid text remains; Reset also fails to remount unchanged JSON. Required fix: track raw polygon text/parse failure, block Apply until valid, and reset/remount raw text on Reset. Nonblocking note: shape note should state actual default 10×10 rectangle/three-point triangle from context.
 - Resolution added controlled raw polygonText and validatePolygonText, blocked invalid Apply, cleared raw state on valid blur/Reset/resync/shape change, and updated the exact default note. Orchestrator observed 99 engine + 89 editor tests, typecheck/lint/build; final diff 290 lines after compaction. Re-review found no issues. Merge verdict OK; committed as `413849c`. Mounted Apply/Reset remains a nonblocking test gap.
 
+### 2.8a — in progress
+
+- Initial worker/orchestrator checks passed: 99 engine + 112 editor tests, typecheck/lint/build; diff 296 lines.
+- Review BLOCK (P1a): tableScale validates inputs but not the computed quotient; positive finite extremes can overflow to Infinity or underflow to 0. Required fix: check computed scale is positive finite and add boundary tests.
+- Review BLOCK (P1b): componentFrameInner validates only the requested component; arrangement uses other members without zoneId/membership checks and zoneDepth trusts host.zoneId. Wrong-zone board can make zoneDepth return 1 instead of reporting inconsistency. Required fix: share member/reverse-membership validation across arrangement and depth, with missing/duplicate/wrong-zone tests.
+- Review BLOCK (P1c): grid offsets use ComponentInstance.position while stack/row/flow use zone.componentIds, mixing ordering sources and ignoring authored position mismatches. Approved presentation-only resolution: zone.componentIds is the sole ordering source for every arrangement, including grid offsets; ComponentInstance.position is not used for drawing and mismatches are not normalized into game state. Nonblocking notes: track/hand, multi-level nesting, and differing grid footprints need coverage if compact.
+- Resolution added computed-scale guards, shared forward/reverse membership validation in frame/depth paths, and same-cell array-index grid offsets with no drawing use of ComponentInstance.position. Orchestrator observed 99 engine + 113 editor tests, typecheck/lint/build; final diff 269 lines after compaction. Re-review found all findings resolved. Merge verdict OK; committed as `daf5874`. Track/hand, multi-level nesting, and differing grid footprints remain nonblocking coverage gaps.
+
 ### 2.7a — DONE `f31f79a`
 
 - Worker added selected-layout model in 234 lines. Orchestrator independently observed 99 engine + 95 editor tests, root typecheck/lint, editor build, and diff-check passing.

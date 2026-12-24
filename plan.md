@@ -46,11 +46,13 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2.7b-2 DONE `402aa31`:** layout placement draft form with atomic edits, safe JSON errors, and engine Apply/Reset.
 
-### 2.8 Canvas table renderer — IN PROGRESS
+- **2.8a DONE `daf5874`:** positive-scale hosted geometry with full membership checks and canonical array ordering.
+
+### 2.8b Canvas drawing and component — IN PROGRESS
 - **Paths:** `apps/editor/src/TableCanvas.tsx`; focused tests.
-- **Read:** Table/zones/layouts; Open decisions 2D canvas.
-- **Contract:** draw mm-scaled table/grid, rectangle/polygon zones, component footprints/state/ownership and nested/per-seat copies on a 2D canvas; expose pure layout geometry for tests.
-- **Accept:** geometry/snap calculations and canvas draw calls cover zones/components without engine/UI coupling reversal; diff under 300 lines.
+- **Read:** 2.8a geometry and Table/zones/layouts.
+- **Contract:** draw table/zones/components with visibility, state, and ownership on a 2D canvas using geometry; React canvas with accessible label.
+- **Accept:** mocked draw calls and SSR cover table/zones/components/nesting/per-seat copies; diff under 300 lines.
 - **Out:** drag rules/Play/log.
 
 ### 2.9 Local Play manual moves and log — NOT STARTED
