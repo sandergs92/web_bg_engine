@@ -141,3 +141,10 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker added board/token form in 259 lines. Orchestrator independently observed 99 engine + 52 editor tests, root typecheck/lint, editor build, and diff-check passing.
 - Reviewer verified point parsing, target alerts, model-backed edits, and SSR. Merge verdict OK. Nonblocking note: token shape-transition branches lack direct interaction tests under the no-jsdom approach.
+
+### 2.5b-2 — in progress
+
+- Initial worker/orchestrator checks passed: 99 engine + 57 editor tests, typecheck/lint/build; diff 286 lines.
+- Review BLOCK (P1a): side-count input uses uncontrolled defaultValue without key/remount, so Add/Remove can leave stale mounted text and a later blur can submit the old count. Required fix: synchronized draft or key/remount on committed count.
+- Review BLOCK (P1b): face value type=number can expose invalid input as empty value with validity.badInput; parseNullableNumber maps blank to null, silently accepting malformed input. Required fix: check badInput or preserve malformed text with text input and validate it.
+- Resolution added key={appearance.sideCount}, current data-side-count, and decimal text face values, with SSR regressions. Orchestrator observed 99 engine + 57 editor tests, typecheck/lint/build; final diff 294 lines. Re-review found both issues resolved. Merge verdict OK; committed as `c7ea2e8`. Real-browser mounted interactions remain a nonblocking test gap.
