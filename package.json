@@ -9,6 +9,7 @@
   ],
   "scripts": {
     "test": "npm test --workspaces --if-present",
+    "test:browser": "npm run test:browser --workspace @web-bg/editor",
     "typecheck": "tsc --build",
     "lint": "eslint ."
   },

@@ -1,5 +1,7 @@
 node_modules/
 dist/
 coverage/
+apps/editor/test-results/
+apps/editor/playwright-report/
 *.tsbuildinfo
 .DS_Store
