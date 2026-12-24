@@ -266,3 +266,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Review BLOCK (P1a): undoEditorSnapshot clones only the restored snapshot; history.slice retains original entries/nested project references, so mutating undone.history[0].project mutates input history. Required fix: structuredClone remaining history too and add nested mutation/reference assertions.
 - Review BLOCK (P1b): canUndo includes Design history in Play mode. After a Design edit, switching to Play with zero moves leaves Undo enabled and falls through to undoEditorSnapshot, changing project/layout instead of Play undo behavior. Required fix: mode-specific canUndo and an explicit Play early return when no moves exist, with regression coverage.
 - Resolution deep-cloned remaining history and added canUndoWorkspace plus an explicit Play no-session/zero-move return. Tests cover nested mutations/references and mode availability. Orchestrator observed 99 engine + 141 editor tests, typecheck/lint/build; total diff 156 lines. Re-review found no issues. Merge verdict OK; committed as `a11f8d2`. Mounted Undo/Reset interactions remain a nonblocking coverage gap.
+
+### 2b.2a — DONE `736c44f`
+
+- Worker added viewport zoom/offset transforms, cursor-centered zoomViewport, pointInPolygon, and reverse-order hitTest in 160 lines. Orchestrator independently observed 99 engine + 146 editor tests, root typecheck/lint, editor build, and diff-check passing.
+- Reviewer verified positive-finite scale/offset validation, single public-boundary translation, cursor world preservation, polygon boundaries, hit priority, and existing membership/cycle behavior. No issues. Merge verdict OK. Nonblocking integration note: TableCanvas table outline still needs the viewport offset in 2b.2b.

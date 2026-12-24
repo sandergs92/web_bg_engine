@@ -8,14 +8,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2b.1b DONE `a11f8d2`:** mode-specific Undo with deep Design history and replayed Play moves, plus reset/remount.
 
-### 2b.2a Canvas transform and hit-test geometry — IN PROGRESS
-- **Paths:** `apps/editor/src/tableGeometry.ts`; focused tests.
-- **Read:** design_doc.md User interface; current geometry/renderer.
-- **Contract:** optional zoom/offset viewport fields, positive-finite computed scale, offsets applied once at public frame/polygon boundaries, cursor-centered zoom helper, point-in-polygon and component/zone hit testing with drawing order.
-- **Accept:** transform/zoom/hit-test/order/boundary tests and existing geometry tests pass; diff under 300 lines.
-- **Out:** React pointer layer/drag/drop/zone geometry/Play moves.
+- **2b.2a DONE `736c44f`:** zoom/offset geometry, cursor-centered zoom, and reverse-order hit testing.
 
-### 2b.2b Canvas ResizeObserver and pointer layer — NOT STARTED
+### 2b.2b Canvas ResizeObserver and pointer layer — IN PROGRESS
 - **Paths:** `apps/editor/src/TableCanvas.tsx`; focused tests.
 - **Read:** 2b.2a geometry and design_doc.md User interface.
 - **Contract:** responsive canvas sizing with ResizeObserver fallback, wheel zoom around cursor, pointer-capture pan, click-versus-pan threshold, and optional zone/component selection callbacks using hitTest.
