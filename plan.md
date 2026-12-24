@@ -48,14 +48,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2.8a DONE `daf5874`:** positive-scale hosted geometry with full membership checks and canonical array ordering.
 
-### 2.8b Canvas drawing and component — IN PROGRESS
-- **Paths:** `apps/editor/src/TableCanvas.tsx`; focused tests.
-- **Read:** 2.8a geometry and Table/zones/layouts.
-- **Contract:** draw table/zones/components with visibility, state, and ownership on a 2D canvas using geometry; React canvas with accessible label.
-- **Accept:** mocked draw calls and SSR cover table/zones/components/nesting/per-seat copies; diff under 300 lines.
-- **Out:** drag rules/Play/log.
+- **2.8b DONE `b5d53bd`:** accessible canvas drawing with depth ordering, visibility styles, and ownership/state labels.
 
-### 2.9 Local Play manual moves and log — NOT STARTED
+### 2.9 Local Play manual moves and log — IN PROGRESS
 - **Paths:** `apps/editor/src/PlayMode.tsx`, `usePlay.ts`; focused tests.
 - **Read:** Engine contract, Players/local play, Game log.
 - **Contract:** one-click initialize current project/layout with seats+seed, fill empty seats as bots, apply manual JSON moves through engine `apply`, show current player view and sequence/actor/cause/result log with full-local and per-seat redaction.

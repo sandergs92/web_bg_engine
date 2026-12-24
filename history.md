@@ -190,6 +190,11 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Review BLOCK (P1c): grid offsets use ComponentInstance.position while stack/row/flow use zone.componentIds, mixing ordering sources and ignoring authored position mismatches. Approved presentation-only resolution: zone.componentIds is the sole ordering source for every arrangement, including grid offsets; ComponentInstance.position is not used for drawing and mismatches are not normalized into game state. Nonblocking notes: track/hand, multi-level nesting, and differing grid footprints need coverage if compact.
 - Resolution added computed-scale guards, shared forward/reverse membership validation in frame/depth paths, and same-cell array-index grid offsets with no drawing use of ComponentInstance.position. Orchestrator observed 99 engine + 113 editor tests, typecheck/lint/build; final diff 269 lines after compaction. Re-review found all findings resolved. Merge verdict OK; committed as `daf5874`. Track/hand, multi-level nesting, and differing grid footprints remain nonblocking coverage gaps.
 
+### 2.8b — DONE `b5d53bd`
+
+- Worker added canvas drawing/component in 196 lines. Orchestrator independently observed 99 engine + 117 editor tests, root typecheck/lint, editor build, and diff-check passing.
+- Reviewer verified null handling, scaled table, depth-sorted paths, visibility styles, component order/labels, accessible fallback, and input purity. Merge verdict OK. Nonblocking coverage notes: no mounted null-getContext test, no recorded fillStyle assertions, and limited polygon/public-style draw-call assertions.
+
 ### 2.7a — DONE `f31f79a`
 
 - Worker added selected-layout model in 234 lines. Orchestrator independently observed 99 engine + 95 editor tests, root typecheck/lint, editor build, and diff-check passing.
