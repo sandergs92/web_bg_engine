@@ -286,6 +286,14 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Target-seat fix passed independently, but re-review BLOCK (P1a): unknown targetSeatId is not validated in either model function; shared targets ignore it and direct per-seat calls can return an unknown owner. Required fix: validate every supplied targetSeatId against seats in both functions and add rejection tests. Re-review BLOCK (P1b): per-seat moves with omitted targetSeatId overwrite an existing owner with firstSeat. Required fallback: targetSeatId ?? component.owner ?? firstSeat(seats), with an existing-owner regression.
 - Resolution added validateTargetSeat at both model entries and changed per-seat owner fallback to validatedTargetSeatId ?? component.owner ?? firstSeat(seats). Tests cover unknown shared/per-seat targets and hand(s2)→pool→hand omitted target finishing in hand::s2. Orchestrator observed 99 engine + 167 editor tests, typecheck/lint/build; total diff 288 lines. Final reviewer found all findings resolved. Merge verdict OK; committed as `9695377`.
 
+### 2b.3b-2a — in progress
+
+- Initial worker/orchestrator checks passed: 99 engine + 177 editor tests, typecheck/lint/build; diff 175 lines.
+- Review BLOCK (P1a): hosted-zone resize subtracts only viewport offsets, but board/component-hosted zones are positioned relative to the host component frame. Default board-pool handle conversion produces table-local rather than host-local coordinates. Required fix: convert through the host frame before dividing by tableScale and add a hosted-zone regression.
+- Review BLOCK (P1b): nonpositive resize dimensions throw uncaught in pointer move, contrary to errors appearing beside the control. Required fix: catch geometry errors, call onDropError, and invalidate/cleanup the draft, with focused interaction coverage.
+- Review BLOCK (P1c): zoneDraftState structuredClone(state) clones every other definition shape instead of only the selected path. Required fix: shallow copies along the selected definition path and clone only draft.shape, preserving untouched references. Nonblocking note: tests do not cover pointer priority, pointer-up commit/error, or cancel cleanup.
+- Resolution added zonePointInHostSpace and computeZoneDraft with error callback/undefined cleanup, and changed zoneDraftState to shallow path copies with only selected shape cloned. Tests cover host-local coordinates, invalid-resize error/undefined draft, and untouched reference identity. Orchestrator observed 99 engine + 179 editor tests, typecheck/lint/build; final diff 248 lines. Re-review found no issues. Merge verdict OK; committed as `6ef8520`. Mounted mode-priority/commit/cancel interactions remain a nonblocking coverage gap.
+
 ### 2b.3b-1 — DONE `12d546c`
 
 - Worker added pure zone snapping/geometry in 271 lines. Orchestrator independently observed 99 engine + 174 editor tests, root typecheck/lint, editor build, and diff-check passing.

@@ -20,14 +20,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2b.3b-1 DONE `12d546c`:** pure snapping, derived grid sizes, shape-preserving moves, bounded resizes, and resize-handle hit testing.
 
-### 2b.3b-2a Canvas zone draft and handle handling — IN PROGRESS
-- **Paths:** `apps/editor/src/TableCanvas.tsx`; focused tests.
-- **Read:** 2b.3b-1 model and design_doc.md User interface.
-- **Contract:** selectedZoneId/onZoneGeometryChange props, bottom-right handle drawing, zone-move/resize pointer modes with local draft shapes and shape-override drawing, and commit/cancel cleanup.
-- **Accept:** handle/draft drawing, mode priority, pointer-up commit/cancel behavior, and existing pointer tests pass; diff under 300 lines.
-- **Out:** workspace commits/Play interaction/browser test.
+- **2b.3b-2a DONE `6ef8520`:** selected-zone handles and draft pointer modes with host-local coordinates, error cleanup, and reference-preserving clones.
 
-### 2b.3b-2b Workspace zone geometry commits — NOT STARTED
+### 2b.3b-2b Workspace zone geometry commits — IN PROGRESS
 - **Paths:** `apps/editor/src/EditorWorkspace.tsx`; focused tests.
 - **Read:** 2b.3b-1 model, 2b.3b-2a canvas contract, and design_doc.md User interface.
 - **Contract:** export commitZoneGeometry through updateZoneDefinition with seats, pass selectedZoneId/onZoneGeometryChange, and preserve canvas-adjacent errors/history.
