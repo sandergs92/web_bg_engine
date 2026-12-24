@@ -157,6 +157,24 @@ body {
   width: 100%;
 }
 
+.debug-drawer,
+.play-sidebar li > details {
+  margin: 0.5rem 0;
+}
+
+.debug-drawer > summary,
+.play-sidebar li > details > summary {
+  margin-bottom: 0.35rem;
+  cursor: pointer;
+}
+
+.play-sidebar li > details > pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.75rem;
+}
+
 .editor-shell h1 {
   margin: 0 0 1rem;
   font-size: clamp(1.5rem, 4vw, 2rem);

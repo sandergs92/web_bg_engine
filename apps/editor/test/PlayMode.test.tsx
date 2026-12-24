@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import PlayMode, {
   EventItems,
+  eventSentence,
   freshUi,
   manualMoveForZone,
   movesForComponent,
@@ -27,6 +28,16 @@ function event(sequence: number, parentSequence: number | null = null): GameEven
     cause: { moveId: null, parentSequence, clauseId: null, effectId: null },
     payload: { sequence }, visibility: "public", viewers: [],
   };
+}
+
+function typedEvent(
+  type: string,
+  actor: string | null,
+  payload: GameEvent["payload"],
+  moveId: string | null = "move-1",
+): GameEvent {
+  const base = event(1);
+  return { ...base, type, actor, payload, cause: { ...base.cause, moveId } };
 }
 
 describe("PlayMode move text", () => {
@@ -86,6 +97,48 @@ describe("manual move selection", () => {
   });
 });
 
+describe("event sentences", () => {
+  it("formats every known event type readably", () => {
+    expect(eventSentence(typedEvent(
+      "game.initialized", null, { layoutId: "layout-default", seed: 42 }, null,
+    ))).toBe("System initialized layout layout-default with seed 42.");
+    expect(eventSentence(typedEvent(
+      "move.applied", "s1", { moveType: "component.move" },
+    ))).toBe("s1 applied component.move (move-1).");
+    expect(eventSentence(typedEvent(
+      "move.rejected", "s1", { moveType: "component.move", reason: "Blocked" },
+    ))).toBe("s1 rejected component.move: Blocked.");
+    expect(eventSentence(typedEvent(
+      "component.moved", "s1",
+      { componentId: "token", fromZoneId: "deck", toZoneId: "pool" },
+    ))).toBe("s1 moved token from deck to pool.");
+    expect(eventSentence(typedEvent(
+      "attribute.changed", "s1", { attributeId: "score", value: { current: 3 } },
+    ))).toBe('s1 changed score to {"current":3}.');
+    expect(eventSentence(typedEvent(
+      "attribute.transferred", "s1", { amount: 2, definitionId: "coins" },
+    ))).toBe("s1 transferred 2 coins.");
+    expect(eventSentence(typedEvent(
+      "zone.shuffled", "s1", { zoneId: "deck" },
+    ))).toBe("s1 shuffled deck.");
+    expect(eventSentence(typedEvent(
+      "move.cancelled", "s1", {}, "move-7",
+    ))).toBe("s1 cancelled move move-7.");
+    expect(eventSentence(typedEvent(
+      "move.replaced", "s1", {}, "move-7",
+    ))).toBe("s1 replaced move move-7.");
+  });
+
+  it("uses the default sentence and actor/move fallbacks", () => {
+    expect(eventSentence(typedEvent("custom.event", null, {}, null))).toBe(
+      "System triggered custom.event (system)",
+    );
+    expect(eventSentence(typedEvent("custom.event", "s1", {}, "move-9"))).toBe(
+      "s1 triggered custom.event (move-9)",
+    );
+  });
+});
+
 describe("nested game log", () => {
   const events = [event(1), event(2, 1), event(3, 2), event(4, 1), event(5, 99)];
   const roots = nestEvents(events);
@@ -96,10 +149,21 @@ describe("nested game log", () => {
     expect(roots[0]?.children[0]?.children[0]?.event.sequence).toBe(3);
   });
 
-  it("server-renders nested ordered lists", () => {
+  it("server-renders expandable sentences in nested cause order", () => {
     const html = renderToStaticMarkup(<ol><EventItems nodes={roots} /></ol>);
     expect(html.match(/<ol>/g)).toHaveLength(3);
-    expect(html).toMatch(/<li>1[\s\S]*<ol><li>2[\s\S]*<ol><li>3/);
+    expect(html.match(/<details>/g)).toHaveLength(5);
+    expect(html.match(/<pre>/g)).toHaveLength(5);
+    expect(Array.from(html.matchAll(/<summary>#(\d+) /g), (match) => match[1])).toEqual([
+      "1", "2", "3", "4", "5",
+    ]);
+    expect(html).toMatch(/<summary>#1 System triggered event-1 \(system\)<\/summary>/);
+    expect(html).toMatch(/<summary>#2[\s\S]*?<\/details><ol><li><details><summary>#3/);
+    expect(html).not.toContain("<details open");
+
+    const outsideDetails = html.replace(/<details>[\s\S]*?<\/details>/g, "");
+    expect(outsideDetails).not.toContain("<pre>");
+    expect(outsideDetails).not.toContain('"payload"');
   });
 });
 
@@ -112,11 +176,15 @@ describe("PlayMode", () => {
     );
     for (const text of [
       "Café 東京", "Player 1", "human", "Player 2", "bot", "Player",
-      "Full local log (privileged)", "Manual move JSON", "Apply", "Reset",
-      "Game log", "game.initialized", "system", "moveId=", "parentSequence=",
-      "clauseId=", "effectId=", "result=",
+      "Full local log (privileged)", "Debug move JSON", "Manual move JSON", "Apply", "Reset",
+      "Game log", "#1 System initialized layout layout-default with seed 42.",
     ]) expect(html).toContain(text);
-    expect(html).toContain("<textarea");
+    expect(html).toContain('<details class="debug-drawer"><summary>Debug move JSON</summary>');
+    expect(html).not.toContain('<details class="debug-drawer" open');
+    const debugDrawer = html.match(/<details class="debug-drawer">[\s\S]*?<\/details>/)?.[0] ?? "";
+    expect(debugDrawer).toContain("Manual move JSON");
+    expect(debugDrawer).toContain("<textarea");
+    expect(debugDrawer).toContain("Apply");
     expect(html).toContain("move-1");
     expect(html).toContain('role="img"');
     expect(html).toContain('aria-label="Game table"');
@@ -137,7 +205,9 @@ describe("PlayMode", () => {
         />,
       );
       expect(html).toContain('aria-label="Game table"');
-      expect(html).not.toContain("<pre>");
+      expect(html).toContain("<pre>");
+      expect(html).not.toContain("<details open");
+      expect(html).not.toContain('<details class="debug-drawer" open');
     }
   });
 
@@ -222,7 +292,8 @@ describe("PlayMode", () => {
     );
 
     expect(html).toContain("move-2");
-    expect(html).toContain("moveId=move-1");
-    expect(html).toContain("component.moved");
+    expect(html).toContain("(move-1)");
+    expect(html).toContain("moved token");
+    expect(html).toContain("to pool");
   });
 });

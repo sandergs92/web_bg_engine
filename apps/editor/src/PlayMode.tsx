@@ -63,13 +63,46 @@ export function nestEvents(events: readonly GameEvent[]): EventNode[] {
   return roots;
 }
 
+function formatEventValue(value: unknown): string {
+  if (typeof value === "string") return String(value);
+  return JSON.stringify(value) ?? String(value);
+}
+
+export function eventSentence(event: GameEvent): string {
+  const actor = event.actor ?? "System";
+  const payload = event.payload;
+  const moveId = event.cause.moveId ?? "system";
+  switch (event.type) {
+    case "game.initialized":
+      return `${actor} initialized layout ${formatEventValue(payload.layoutId)} with seed ${formatEventValue(payload.seed)}.`;
+    case "move.applied":
+      return `${actor} applied ${formatEventValue(payload.moveType)} (${moveId}).`;
+    case "move.rejected":
+      return `${actor} rejected ${formatEventValue(payload.moveType)}: ${formatEventValue(payload.reason)}.`;
+    case "component.moved":
+      return `${actor} moved ${formatEventValue(payload.componentId)} from ${formatEventValue(payload.fromZoneId)} to ${formatEventValue(payload.toZoneId)}.`;
+    case "attribute.changed":
+      return `${actor} changed ${formatEventValue(payload.attributeId)} to ${formatEventValue(payload.value)}.`;
+    case "attribute.transferred":
+      return `${actor} transferred ${formatEventValue(payload.amount)} ${formatEventValue(payload.definitionId)}.`;
+    case "zone.shuffled":
+      return `${actor} shuffled ${formatEventValue(payload.zoneId)}.`;
+    case "move.cancelled":
+      return `${actor} cancelled move ${moveId}.`;
+    case "move.replaced":
+      return `${actor} replaced move ${moveId}.`;
+    default:
+      return `${actor} triggered ${event.type} (${moveId})`;
+  }
+}
+
 export function EventItems({ nodes }: { nodes: readonly EventNode[] }) {
   return <>{nodes.map(({ event, children }) => (
     <li key={event.sequence}>
-      {event.sequence} {event.type}; actor={event.actor ?? "system"};
-      moveId={String(event.cause.moveId)}; parentSequence={String(event.cause.parentSequence)};
-      clauseId={String(event.cause.clauseId)}; effectId={String(event.cause.effectId)};
-      result={JSON.stringify(event.payload)}
+      <details>
+        <summary>#{event.sequence} {eventSentence(event)}</summary>
+        <pre>{JSON.stringify(event, null, 2)}</pre>
+      </details>
       {children.length > 0 && <ol><EventItems nodes={children} /></ol>}
     </li>
   ))}</>;
@@ -321,21 +354,24 @@ export default function PlayMode({
       <button type="button" onClick={() => setUi(freshUi(project, layoutId, seats, seed))}>
         Reset
       </button>
-      <label>
-        Manual move JSON
-        <textarea
-          value={moveText}
-          onChange={(event) => setUi({ ...ui, moveText: event.target.value })}
-        />
-      </label>
-      {validationError !== null && <p role="alert">{validationError}</p>}
-      <button
-        type="button"
-        disabled={validationError !== null || !validPlayer}
-        onClick={applyMove}
-      >
-        Apply
-      </button>
+      <details className="debug-drawer">
+        <summary>Debug move JSON</summary>
+        <label>
+          Manual move JSON
+          <textarea
+            value={moveText}
+            onChange={(event) => setUi({ ...ui, moveText: event.target.value })}
+          />
+        </label>
+        {validationError !== null && <p role="alert">{validationError}</p>}
+        <button
+          type="button"
+          disabled={validationError !== null || !validPlayer}
+          onClick={applyMove}
+        >
+          Apply
+        </button>
+      </details>
       <section>
         <h2>Game log</h2>
         <ol><EventItems nodes={nestEvents(view?.events ?? [])} /></ol>
