@@ -4,11 +4,18 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 ## Step 3 — Phases, timing windows, and core rules
 
-### 3.1a Revised rule JSON contracts — READY (not started)
-- **Paths:** `packages/engine/src/types.ts`; `test/rules-types.test.ts` and formula fixtures.
-- **Read:** `rule_contract.md` all sections; design R5–R8/R15.
-- **Contract:** dynamic-target Expression/EffectHolder unions, generated moves/options, `replaceEvent`, modifier templates, phase/scoring records, and current-turn-only state fields. No `eventHistory`.
-- **Accept:** every new union/record is strict-TS and JSON-round-trippable; fixtures use registered sources; diff under 300 lines.
+### 3.1a-1 Dynamic expression and move contracts — READY (not started)
+- **Paths:** `packages/engine/src/types.ts`; `test/rules-expressions-types.test.ts` and formula fixtures.
+- **Read:** `rule_contract.md` Expressions/Moves and generated options.
+- **Contract:** dynamic Expression/EffectHolder context unions, filtering, CoreActionMove payload expressions, GeneratedMoves, and derived/core-action formula fields with registered sources. No `eventHistory`.
+- **Accept:** every expression/generated-move record is strict-TS and JSON-round-trippable; fixtures use literal expressions and registered sources; diff under 300 lines.
+- **Out:** effect records/validation/evaluation/runtime/editor UI.
+
+### 3.1a-2 Effect and authored-rule contracts — NOT STARTED
+- **Paths:** `packages/engine/src/types.ts`; `test/rules-effects-types.test.ts`.
+- **Read:** `rule_contract.md` Effects/Authored rules/Runtime state.
+- **Contract:** dynamic EffectNode including `replaceEvent`, triggers, modifier templates/scopes, phase/scoring records, continuations, and current-turn-only GameState fields. No `eventHistory`.
+- **Accept:** every effect/rule/runtime record is strict-TS and JSON-round-trippable; legacy optional state fields remain valid; diff under 300 lines.
 - **Out:** validation/evaluation/runtime/editor UI.
 
 ### 3.1b Rule and effect reference validation — NOT STARTED
