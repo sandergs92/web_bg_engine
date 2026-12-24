@@ -48,7 +48,7 @@ function validateInstances(
   }
 }
 
-function validateCardReferences(
+export function validateCardReferences(
   project: Project,
   target: Project["componentDefinitions"][number],
   byId: ReadonlyMap<string, AttributeDefinition>,
