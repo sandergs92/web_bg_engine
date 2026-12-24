@@ -31,8 +31,8 @@ Only the current build step appears here. History is in `history.md`; worker dif
 ### 3.1c Phase validation and runtime defaults — NOT STARTED
 - **Paths:** `packages/engine/src/rules-schema.ts`, `state.ts`; `test/phases-schema.test.ts`.
 - **Read:** `rule_contract.md` Authored rules/Runtime state.
-- **Contract:** root/parent/next validation, scoring/end requirements, budgets/cap, root phasePointer, and turn/current-turn-events/status/score/ranking defaults without `eventHistory`.
-- **Accept:** valid nested phases initialize; root/cycle/next/scoring/budget/cap failures are atomic; legacy empty phases keep null pointer; diff under 300 lines.
+- **Contract:** root/parent/next validation, scoring/end requirements, budgets/positive cap with default-100 helper, root phasePointer, and turn 1/current-turn init event/playing/empty score/ranking/null-end defaults without `eventHistory`.
+- **Accept:** valid nested phases and round next-cycles initialize; root/parent-cycle/next/scoring/budget/cap failures are atomic; legacy empty phases keep null pointer; diff under 300 lines.
 - **Out:** evaluation/runtime/editor UI.
 
 ### 3.2 Dynamic expressions and generated options — NOT STARTED
