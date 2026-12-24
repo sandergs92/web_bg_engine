@@ -14,14 +14,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2b.3a-1 DONE `53cb69c`:** pure drop model with exact grid helper signature, stable row-major width, owner defaults, and same-zone rejection.
 
-### 2b.3a-2a Canvas drop and ghost handling — IN PROGRESS
-- **Paths:** `apps/editor/src/TableCanvas.tsx`, `dragTypes.ts`; focused tests.
-- **Read:** 2b.3a-1 model and design_doc.md User interface.
-- **Contract:** shared drag MIME/read validation, HTML5 canvas drop target hit testing, component-versus-pan pointer modes, drag ghosts, and drop-error callback.
-- **Accept:** drag-data validation, drop targets, ghost drawing, pointer mode preservation, and existing pointer tests pass; diff under 300 lines.
-- **Out:** workspace list commits/zone move/resize/Play interaction.
+- **2b.3a-2a DONE `daaf8cc`:** canvas drop targets, component-versus-pan modes, and alpha-safe drag ghosts.
 
-### 2b.3a-2b Workspace list and commit wiring — NOT STARTED
+### 2b.3a-2b Workspace list and commit wiring — IN PROGRESS
 - **Paths:** `apps/editor/src/EditorWorkspace.tsx`; focused tests.
 - **Read:** 2b.3a-1 model, 2b.3a-2a canvas contract, and design_doc.md User interface.
 - **Contract:** draggable left definitions with instructions, create/move model handlers validated through updateLayout, and canvas-adjacent error display.

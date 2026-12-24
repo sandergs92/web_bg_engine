@@ -273,6 +273,12 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Review BLOCK (P1b): canUndo includes Design history in Play mode. After a Design edit, switching to Play with zero moves leaves Undo enabled and falls through to undoEditorSnapshot, changing project/layout instead of Play undo behavior. Required fix: mode-specific canUndo and an explicit Play early return when no moves exist, with regression coverage.
 - Resolution deep-cloned remaining history and added canUndoWorkspace plus an explicit Play no-session/zero-move return. Tests cover nested mutations/references and mode availability. Orchestrator observed 99 engine + 141 editor tests, typecheck/lint/build; total diff 156 lines. Re-review found no issues. Merge verdict OK; committed as `a11f8d2`. Mounted Undo/Reset interactions remain a nonblocking coverage gap.
 
+### 2b.3a-2a — in progress
+
+- Initial worker/orchestrator checks passed: 99 engine + 160 editor tests, typecheck/lint/build; diff 195 lines.
+- Review BLOCK (P1): ghost drawing sets globalAlpha=0.5 then hard-codes 1, so an initial alpha such as 0.25 is not restored and canvas state leaks. Required fix: save previous alpha and restore it in finally (or canvas save/restore), with a test starting from non-1 alpha. Nonblocking note: mounted drag/pointer handlers lack direct event tests.
+- Resolution captured previousAlpha and restored it in finally, with default-1 and 0.25 regressions. Orchestrator observed 99 engine + 161 editor tests, typecheck/lint/build; total diff 206 lines. Re-review found no issues. Merge verdict OK; committed as `daaf8cc`. Mounted handlers and explicit error-path alpha restoration remain nonblocking coverage gaps.
+
 ### 2b.2a — DONE `736c44f`
 
 - Worker added viewport zoom/offset transforms, cursor-centered zoomViewport, pointInPolygon, and reverse-order hitTest in 160 lines. Orchestrator independently observed 99 engine + 146 editor tests, root typecheck/lint, editor build, and diff-check passing.
