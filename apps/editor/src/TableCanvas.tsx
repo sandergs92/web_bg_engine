@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from "react";
+import type { DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from "react";
 import type { EntityId, GameState, Point } from "@web-bg/engine";
 import {
   componentFrame,
@@ -11,6 +11,7 @@ import {
   zoomViewport,
   type Viewport,
 } from "./tableGeometry.js";
+import { COMPONENT_MIME, readComponentDrag } from "./dragTypes.js";
 
 const DEFAULT_VIEWPORT: Viewport = { width: 1200, height: 800 };
 const SEAT_COLORS = ["#90caf9", "#ffb74d", "#a5d6a7", "#ce93d8", "#fff59d", "#80cbc4"];
@@ -23,6 +24,13 @@ interface DragState {
   offsetX: number;
   offsetY: number;
   moved: boolean;
+  mode: "pan" | "component";
+  componentId?: EntityId;
+}
+
+export interface DragGhost {
+  componentId: EntityId;
+  point: Point;
 }
 
 function transformFromViewport(viewport: Viewport): Transform {
@@ -52,10 +60,15 @@ export function panViewport(viewport: Viewport, dx: number, dy: number): Viewpor
   return { ...viewport, offsetX: nextOffsetX, offsetY: nextOffsetY };
 }
 
+export function dropTarget(state: GameState, viewport: Viewport, point: Point): EntityId | null {
+  return hitTest(state, viewport, point).zoneId;
+}
+
 export function drawTable(
   context: CanvasRenderingContext2D,
   state: GameState,
   viewport: Viewport,
+  ghost?: DragGhost,
 ): void {
   if (context === null) throw new Error("A canvas rendering context is required to draw the table.");
 
@@ -109,6 +122,20 @@ export function drawTable(
       context.fillText(`${component.id}${suffix}`, componentBounds.x + 2, componentBounds.y + 12);
     }
   }
+
+  if (ghost !== undefined) {
+    const previousAlpha = context.globalAlpha;
+    try {
+      const frame = componentFrame(state, ghost.componentId, viewport);
+      context.globalAlpha = 0.5;
+      context.fillStyle = "orange";
+      context.fillRect(ghost.point.x, ghost.point.y, frame.width, frame.height);
+      context.fillStyle = "#222";
+      context.fillText(`Moving ${ghost.componentId}`, ghost.point.x + 2, ghost.point.y + 12);
+    } finally {
+      context.globalAlpha = previousAlpha;
+    }
+  }
 }
 
 export default function TableCanvas({
@@ -116,17 +143,24 @@ export default function TableCanvas({
   viewport = DEFAULT_VIEWPORT,
   onSelectComponent,
   onSelectZone,
+  onComponentDrop,
+  onComponentMove,
+  onDropError,
 }: {
   state: GameState;
   viewport?: Viewport;
   onSelectComponent?: (componentId: EntityId) => void;
   onSelectZone?: (zoneId: EntityId) => void;
+  onComponentDrop?: (definitionId: EntityId, zoneId: EntityId, point: Point) => void;
+  onComponentMove?: (componentId: EntityId, toZoneId: EntityId, point: Point) => void;
+  onDropError?: (message: string) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dragRef = useRef<DragState | null>(null);
   const [measuredSize, setMeasuredSize] = useState<{ width: number; height: number } | null>(null);
   const [transform, setTransform] = useState<Transform>(() => transformFromViewport(viewport));
+  const [dragGhost, setDragGhost] = useState<DragGhost>();
 
   useEffect(() => {
     setTransform(transformFromViewport(viewport));
@@ -157,8 +191,8 @@ export default function TableCanvas({
   useEffect(() => {
     const context = canvasRef.current?.getContext("2d");
     if (context != null && currentViewport.width > 0 && currentViewport.height > 0)
-      drawTable(context, state, currentViewport);
-  }, [state, currentViewport]);
+      drawTable(context, state, currentViewport, dragGhost);
+  }, [state, currentViewport, dragGhost]);
 
   function handleWheel(event: ReactWheelEvent<HTMLCanvasElement>): void {
     event.preventDefault();
@@ -174,9 +208,43 @@ export default function TableCanvas({
     )));
   }
 
+  function clearDrag(canvas: HTMLCanvasElement, pointerId?: number): void {
+    const activePointerId = pointerId ?? dragRef.current?.pointerId;
+    dragRef.current = null;
+    setDragGhost(undefined);
+    if (activePointerId !== undefined && canvas.hasPointerCapture(activePointerId))
+      canvas.releasePointerCapture(activePointerId);
+  }
+
+  function handleDragOver(event: ReactDragEvent<HTMLCanvasElement>): void {
+    const componentDrag = dragRef.current?.mode === "component";
+    const componentData = Array.from(event.dataTransfer.types).includes(COMPONENT_MIME);
+    if (!componentDrag && !componentData) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = componentDrag ? "move" : "copy";
+  }
+
+  function handleDrop(event: ReactDragEvent<HTMLCanvasElement>): void {
+    event.preventDefault();
+    const canvas = event.currentTarget;
+    try {
+      const definitionId = readComponentDrag(event.dataTransfer);
+      const point = canvasPoint(canvas.getBoundingClientRect(), event.clientX, event.clientY);
+      const zoneId = dropTarget(state, currentViewport, point);
+      if (definitionId === null) onDropError?.("No component definition was provided.");
+      else if (zoneId === null) onDropError?.("Component drops must target a zone.");
+      else onComponentDrop?.(definitionId, zoneId, point);
+    } finally {
+      clearDrag(canvas);
+    }
+  }
+
   function handlePointerDown(event: ReactPointerEvent<HTMLCanvasElement>): void {
     if (event.button !== 0) return;
     const canvas = event.currentTarget;
+    const point = canvasPoint(canvas.getBoundingClientRect(), event.clientX, event.clientY);
+    const hit = hitTest(state, currentViewport, point);
+    const componentMode = hit.componentId !== null && onComponentMove !== undefined;
     canvas.setPointerCapture(event.pointerId);
     dragRef.current = {
       pointerId: event.pointerId,
@@ -185,7 +253,10 @@ export default function TableCanvas({
       offsetX: transform.offsetX,
       offsetY: transform.offsetY,
       moved: false,
+      mode: componentMode ? "component" : "pan",
+      ...(componentMode ? { componentId: hit.componentId! } : {}),
     };
+    setDragGhost(undefined);
     event.preventDefault();
   }
 
@@ -195,6 +266,12 @@ export default function TableCanvas({
     const dx = event.clientX - drag.startX, dy = event.clientY - drag.startY;
     if (!drag.moved && Math.hypot(dx, dy) < 3) return;
     drag.moved = true;
+    if (drag.mode === "component") {
+      if (drag.componentId === undefined) return;
+      const point = canvasPoint(event.currentTarget.getBoundingClientRect(), event.clientX, event.clientY);
+      setDragGhost({ componentId: drag.componentId, point });
+      return;
+    }
     setTransform((current) => transformFromViewport(panViewport({
       ...currentViewport,
       ...current,
@@ -206,21 +283,29 @@ export default function TableCanvas({
   function handlePointerUp(event: ReactPointerEvent<HTMLCanvasElement>): void {
     const drag = dragRef.current;
     if (drag === null || drag.pointerId !== event.pointerId) return;
-    dragRef.current = null;
     const canvas = event.currentTarget;
-    if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
-    if (drag.moved) return;
-    const point = canvasPoint(canvas.getBoundingClientRect(), event.clientX, event.clientY);
-    const hit = hitTest(state, currentViewport, point);
-    if (hit.componentId !== null) onSelectComponent?.(hit.componentId);
-    else if (hit.zoneId !== null) onSelectZone?.(hit.zoneId);
+    try {
+      if (drag.moved && drag.mode === "component") {
+        const point = canvasPoint(canvas.getBoundingClientRect(), event.clientX, event.clientY);
+        const zoneId = dropTarget(state, currentViewport, point);
+        if (drag.componentId === undefined) onDropError?.("Component drag has no component.");
+        else if (zoneId === null) onDropError?.("Component moves must target a zone.");
+        else onComponentMove?.(drag.componentId, zoneId, point);
+        return;
+      }
+      if (drag.moved) return;
+      const point = canvasPoint(canvas.getBoundingClientRect(), event.clientX, event.clientY);
+      const hit = hitTest(state, currentViewport, point);
+      if (hit.componentId !== null) onSelectComponent?.(hit.componentId);
+      else if (hit.zoneId !== null) onSelectZone?.(hit.zoneId);
+    } finally {
+      clearDrag(canvas, event.pointerId);
+    }
   }
 
   function handlePointerCancel(event: ReactPointerEvent<HTMLCanvasElement>): void {
     if (dragRef.current?.pointerId !== event.pointerId) return;
-    dragRef.current = null;
-    const canvas = event.currentTarget;
-    if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+    clearDrag(event.currentTarget, event.pointerId);
   }
 
   return (
@@ -233,6 +318,8 @@ export default function TableCanvas({
         height={currentViewport.height}
         style={{ touchAction: "none" }}
         onWheel={handleWheel}
+        onDragOver={handleDragOver}
+        onDrop={handleDrop}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

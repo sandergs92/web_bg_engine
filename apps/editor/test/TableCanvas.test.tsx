@@ -2,7 +2,7 @@ import { initializeGame } from "@web-bg/engine";
 import type { GameState, Project } from "@web-bg/engine";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import TableCanvas, { canvasPoint, drawTable, panViewport } from "../src/TableCanvas.js";
+import TableCanvas, { canvasPoint, drawTable, dropTarget, panViewport } from "../src/TableCanvas.js";
 import { createDefaultProject, createDefaultSeats } from "../src/project.js";
 import { componentFrame, tableScale, zoneDepth, zonePolygon } from "../src/tableGeometry.js";
 
@@ -23,14 +23,16 @@ function add(state: GameState, id: string, zoneId: string): void {
 function mockContext() {
   let dash: number[] = [];
   const strokes: { color: CanvasRenderingContext2D["strokeStyle"]; dash: number[] }[] = [];
+  const alphas: number[] = [];
   const methods = {
     clearRect: vi.fn(), strokeRect: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(),
-    lineTo: vi.fn(), closePath: vi.fn(), fillText: vi.fn(), fillRect: vi.fn(),
+    lineTo: vi.fn(), closePath: vi.fn(), fillText: vi.fn(),
+    fillRect: vi.fn(() => { alphas.push(context.globalAlpha); }),
     setLineDash: vi.fn((value: number[]) => { dash = value; }),
     stroke: vi.fn(() => { strokes.push({ color: context.strokeStyle, dash: [...dash] }); }),
   };
-  const context = Object.assign(methods, { strokeStyle: "", fillStyle: "" }) as unknown as CanvasRenderingContext2D;
-  return { context, methods, strokes };
+  const context = Object.assign(methods, { strokeStyle: "", fillStyle: "", globalAlpha: 1 }) as unknown as CanvasRenderingContext2D;
+  return { context, methods, strokes, alphas };
 }
 
 function orderedZones(state: GameState) {
@@ -84,6 +86,32 @@ describe("table canvas drawing", () => {
     expect(labels.indexOf("pool-second")).toBeLessThan(labels.indexOf("pool-first"));
   });
 
+  it("draws a translucent ghost with its footprint and label without mutating inputs", () => {
+    const state = game();
+    const ghost = { componentId: "token", point: { x: 500, y: 600 } };
+    const stateBefore = structuredClone(state);
+    const ghostBefore = structuredClone(ghost);
+    const viewportBefore = structuredClone(viewport);
+    const { context, methods, alphas } = mockContext();
+    drawTable(context, state, viewport, ghost);
+
+    const frame = componentFrame(state, "token", viewport);
+    expect(methods.fillRect).toHaveBeenCalledWith(500, 600, frame.width, frame.height);
+    expect(methods.fillText).toHaveBeenCalledWith("Moving token", 502, 612);
+    expect(alphas).toContain(0.5);
+    expect(context.globalAlpha).toBe(1);
+    expect(state).toEqual(stateBefore);
+    expect(ghost).toEqual(ghostBefore);
+    expect(viewport).toEqual(viewportBefore);
+  });
+
+  it("restores the caller's previous ghost alpha", () => {
+    const { context } = mockContext();
+    context.globalAlpha = 0.25;
+    drawTable(context, game(), viewport, { componentId: "token", point: { x: 500, y: 600 } });
+    expect(context.globalAlpha).toBe(0.25);
+  });
+
   it("applies the viewport offset to the table outline", () => {
     const state = game();
     const { context, methods } = mockContext();
@@ -115,6 +143,16 @@ describe("canvas pointer geometry", () => {
     expect(() => canvasPoint({ left: 0, top: 0 }, Number.POSITIVE_INFINITY, 0)).toThrow(RangeError);
     expect(() => panViewport(viewport, Number.NaN, 0)).toThrow(RangeError);
     expect(() => panViewport(viewport, 0, Number.POSITIVE_INFINITY)).toThrow(RangeError);
+  });
+});
+
+describe("canvas drop targets", () => {
+  it("returns the hit zone ID and null for a miss", () => {
+    const state = game((project) => {
+      project.componentDefinitions.find((component) => component.id === "board")!.size = { width: 20, height: 20 };
+    });
+    expect(dropTarget(state, viewport, { x: 300, y: 100 })).toBe("stack");
+    expect(dropTarget(state, viewport, { x: 1000, y: 700 })).toBeNull();
   });
 });
 
