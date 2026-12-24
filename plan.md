@@ -36,12 +36,14 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2.5e DONE `21a4777`:** reusable card-layout draft form with blur geometry parsing and linked-card Apply validation.
 
-### 2.6 Zone definition forms — IN PROGRESS
+- **2.6a DONE `f66b79f`:** engine-backed zone edits with geometry, host/owner/placement, and all-definition adjacency validation.
+
+### 2.6b Zone definition form — IN PROGRESS
 - **Paths:** `apps/editor/src/ZoneEditor.tsx`; focused tests.
-- **Read:** Table/zones/layouts; R13/R15.
-- **Contract:** edit zone name/type/rectangle or polygon/host/per-seat/role/visibility/owner/adjacency with stable IDs and mm geometry.
-- **Accept:** every zone type/host/visibility edits immutably and invalid references/geometry are rejected; diff under 300 lines.
-- **Out:** layouts/canvas/Play.
+- **Read:** 2.6a model and Table/zones/layouts.
+- **Contract:** local draft with name/type/shape/host/per-seat/role/visibility/owner/adjacency fields and real Apply/Reset through the model.
+- **Accept:** SSR controls and pure geometry/reference coverage; diff under 300 lines.
+- **Out:** layout placement/canvas/Play.
 
 ### 2.7 Layout placement forms — NOT STARTED
 - **Paths:** `apps/editor/src/LayoutEditor.tsx`; focused tests.
