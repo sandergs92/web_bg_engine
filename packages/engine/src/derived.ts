@@ -87,6 +87,58 @@ function concreteZone(expression: Expression, context: ExpressionContext) {
   return byId(context.state.zones, id, "concrete zone");
 }
 
+function componentFor(expression: Expression, context: ExpressionContext) {
+  const id = readId(expression, context, "Component ID");
+  return byId(context.state.components, id, "component");
+}
+
+function perSeatZone(
+  zoneExpression: Expression,
+  seatExpression: Expression,
+  context: ExpressionContext,
+): EntityId {
+  const zoneId = readId(zoneExpression, context, "Zone template ID");
+  const seatId = readId(seatExpression, context, "Seat ID");
+  const layout = byId(
+    context.state.project.layouts,
+    context.state.layoutId,
+    "selected layout",
+  );
+  const template = byId(layout.zones, zoneId, "layout zone template");
+  const definition = byId(
+    context.state.project.zoneDefinitions,
+    template.definitionId,
+    "zone definition",
+  );
+  if (!definition.perSeat || template.seatId !== null) {
+    throw new Error(`Zone template "${zoneId}" is not a per-seat template.`);
+  }
+  const seat = byId(context.state.seats, seatId, "seat");
+  const copyId = `${template.id}::${seat.id}`;
+  const copy = byId(context.state.zones, copyId, "concrete per-seat zone");
+  if (copy.definitionId !== definition.id || copy.seatId !== seat.id) {
+    throw new Error(`Concrete zone "${copyId}" does not match its template and seat.`);
+  }
+  return copy.id;
+}
+
+function adjacentSeat(
+  expression: Expression,
+  context: ExpressionContext,
+  direction: "next" | "previous",
+): EntityId {
+  if (context.state.seats.length === 0) {
+    throw new Error("Cannot resolve a seat in an empty seat order.");
+  }
+  const id = readId(expression, context, "Seat ID");
+  const seat = byId(context.state.seats, id, "seat");
+  const index = context.state.seats.findIndex((candidate) => candidate.id === seat.id);
+  const offset = direction === "next" ? 1 : -1;
+  const target = (index + offset + context.state.seats.length) % context.state.seats.length;
+  const targetSeat = context.state.seats[target]!;
+  return byId(context.state.seats, targetSeat.id, "seat").id;
+}
+
 export function evaluateExpression(
   expression: Expression,
   context: ExpressionContext,
@@ -119,6 +171,22 @@ export function evaluateExpression(
       byId(context.state.project.phases, phaseId, "current phase");
       return phaseId;
     }
+    case "componentZone": {
+      const component = componentFor(expression.componentId, context);
+      const zone = byId(context.state.zones, component.zoneId, "concrete zone");
+      return zone.id;
+    }
+    case "componentOwner": {
+      const component = componentFor(expression.componentId, context);
+      if (component.owner === null) return null;
+      return byId(context.state.seats, component.owner, "owner seat").id;
+    }
+    case "perSeatZone":
+      return perSeatZone(expression.zoneId, expression.seatId, context);
+    case "nextSeat":
+      return adjacentSeat(expression.seatId, context, "next");
+    case "previousSeat":
+      return adjacentSeat(expression.seatId, context, "previous");
     default: {
       const kind = (expression as { kind?: unknown }).kind;
       throw new Error(

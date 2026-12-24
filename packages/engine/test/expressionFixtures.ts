@@ -50,13 +50,30 @@ function project(): Project {
       attributes: [{ id: "data", name: "Data", type: "json", defaultValue: {} }],
       icons: [], traits: [], keywords: [], clauses: [],
     }],
-    zoneDefinitions: [{
-      id: "zone-def", name: "Zone", type: "stack",
-      shape: { kind: "rectangle", x: 0, y: 0, width: 10, height: 10 },
-      host: { kind: "table" }, perSeat: false, roleGranted: null,
-      visibility: "public", owner: null, adjacency: [],
-    }],
-    layouts: [{ id: "layout", name: "Layout", zones: [], components: [], setupScript: [] }],
+    zoneDefinitions: [
+      {
+        id: "zone-def", name: "Zone", type: "stack",
+        shape: { kind: "rectangle", x: 0, y: 0, width: 10, height: 10 },
+        host: { kind: "table" }, perSeat: false, roleGranted: null,
+        visibility: "public", owner: null, adjacency: [],
+      },
+      {
+        id: "hand-def", name: "Hand", type: "hand",
+        shape: { kind: "rectangle", x: 0, y: 0, width: 10, height: 10 },
+        host: { kind: "table" }, perSeat: true, roleGranted: null,
+        visibility: "owner-only", owner: null, adjacency: [],
+      },
+    ],
+    layouts: [
+      {
+        id: "layout", name: "Layout",
+        zones: [
+          { id: "zone", definitionId: "zone-def", seatId: null, componentIds: ["card", "pawn"] },
+          { id: "hand", definitionId: "hand-def", seatId: null, componentIds: [] },
+        ],
+        components: [], setupScript: [],
+      },
+    ],
     attributes: [], derivedValues: [], coreActions: [], standingRules: [],
     phases: [{
       id: "phase", name: "Phase", parentId: null, active: null, legalMoveIds: [],
@@ -76,7 +93,11 @@ export function expressionState(): GameState {
       seat("s1", "First"),
     ],
     phasePointer: "phase",
-    zones: [{ id: "zone", definitionId: "zone-def", seatId: null, componentIds: ["card", "pawn"] }],
+    zones: [
+      { id: "zone", definitionId: "zone-def", seatId: null, componentIds: ["card", "pawn"] },
+      { id: "hand::s2", definitionId: "hand-def", seatId: "s2", componentIds: [] },
+      { id: "hand::s1", definitionId: "hand-def", seatId: "s1", componentIds: [] },
+    ],
     components: [
       component("card", 0, "s1", [
         attribute("component-data", "data", "json", { text: "東京", nested: [1, true] }),

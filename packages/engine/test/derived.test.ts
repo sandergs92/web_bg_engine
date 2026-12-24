@@ -42,8 +42,6 @@ describe("literal expression evaluation", () => {
     ["derived", { kind: "derived", derivedValueId: "x" }],
     ["eventCount", { kind: "eventCount", eventType: "move" }],
     ["item", { kind: "item" }],
-    ["componentZone", { kind: "componentZone", componentId: literal("card") }],
-    ["nextSeat", { kind: "nextSeat", seatId: literal("s1") }],
     ["operator", { kind: "add", args: [literal(1), literal(2)] }],
     ["query", { kind: "count", of: literal([]) }],
   ] as Array<[string, Expression]>)("explicitly rejects later %s expressions", (_name, expression) => {
