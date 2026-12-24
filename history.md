@@ -83,3 +83,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker added React/Vite editor tooling and mode shell in 158 lines including lockfile. Orchestrator independently ran 93 engine tests, root typecheck/lint, editor production build, and diff-check successfully.
 - Reviewer found no issues. Merge verdict OK. Nonblocking note: task 2.1b must widen app tsconfig to include `test/`.
+
+### 2.1b — DONE `24f49bf`
+
+- Worker added shell styling/tests and test-inclusive tsconfig in 79 lines. Orchestrator independently observed 93 engine + 2 editor tests, root typecheck/lint, editor build, and diff-check passing.
+- Reviewer verified styling, real mode toggle, server/pure tests, accessibility, and composite/Vite configuration. No issues or notes. Merge verdict OK.

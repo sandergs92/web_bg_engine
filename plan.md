@@ -6,14 +6,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2.1a DONE `568393e`:** React/Vite workspace, strict app configuration, and real Design/Play mode shell.
 
-### 2.1b Editor shell tests and styling — IN PROGRESS
-- **Paths:** `apps/editor/src/*`, `test/App.test.tsx`, `apps/editor/tsconfig.json`.
-- **Read:** Goals one-view Design/Play workflow.
-- **Contract:** add compact styling and server-rendered/pure-mode-transition tests without jsdom; widen tsconfig so root typecheck includes tests.
-- **Accept:** default Design render, Play toggle transition, root tests/typecheck/lint pass; diff under 300 lines.
-- **Out:** project forms/canvas/Play logic.
+- **2.1b DONE `24f49bf`:** editor shell styling, server/pure mode tests, and test-inclusive tsconfig.
 
-### 2.2 Visual component and card schema — NOT STARTED
+### 2.2 Visual component and card schema — IN PROGRESS
 - **Paths:** `packages/engine/src/types.ts`, `visual.ts`, `state.ts`; `test/visual.test.ts`.
 - **Read:** Projects/components, Card layout, R8/R15; context visual-schema decision.
 - **Contract:** additive optional `ComponentDefinition.appearance` and `Project.cardLayouts`; board/card/token/die union, reusable card regions/faces, die faces. Validate kind, references, and die 2–20 sides without fetching images or changing published text.
