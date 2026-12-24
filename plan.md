@@ -24,14 +24,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2b.3b-2b DONE `8738211`:** complete zone workflow with concrete instance mapping, clicked-override preservation through commits, and transition cleanup.
 
-### 2b.4a-1 Manual legal-move provider — IN PROGRESS
-- **Paths:** `apps/editor/src/manualMoves.ts`; focused tests.
-- **Read:** design_doc.md User interface/Engine contract; current viewFor/legalMoves boundary.
-- **Contract:** finite editor-only manual component.move options for visible components/zones, filtered through public apply, with existing grid cells plus first deterministic empty cell and manualLegalZones highlighting. Engine legalMoves remains unchanged until step 3.
-- **Accept:** legal/illegal actors/targets, no-op filtering, finite grid choices, exact empty-cell examples, cloning, and input purity pass; diff under 300 lines.
-- **Out:** canvas projection/Play controls/log/browser test.
+- **2b.4a-1 DONE `eff5e06`:** finite visible-only manual moves with engine filtering and hidden-occupant-safe grid choices.
 
-### 2b.4a-2 Seat canvas projection and independent toggles — NOT STARTED
+### 2b.4a-2 Seat canvas projection and independent toggles — IN PROGRESS
 - **Paths:** `apps/editor/src/TableCanvas.tsx`, `PlayMode.tsx`, `EditorWorkspace.tsx`; focused tests.
 - **Read:** 2b.4a-1 provider and design_doc.md User interface.
 - **Contract:** optional player/seeEverything drawing with visible records only and hidden zones as counts without identities, visible-only hit testing, PlayMode canvas always rendered, and independent top-bar See everything versus sidebar full-log toggles.

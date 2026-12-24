@@ -4,7 +4,7 @@
 
 - **Step 1 — Engine core: DONE** (`3753388`).
 - **Step 2 — Editor and local Play: DONE** (`44a82a3`): 233 tests, typecheck, lint, and editor production build passing.
-- **Step 2b — in progress.** Shell/panels, Undo/Reset, canvas zoom/pointer controls, Design drop/drag commits, and the complete zone geometry workflow are done through `8738211`. Task 2b.4a-1 (manual legal-move provider) is in progress, followed by seat canvas projection and independent toggles in 2b.4a-2. The provider is editor-only and leaves engine legalMoves unchanged until step 3; hidden zones render as counts without identities and the canvas is always rendered. Current baseline: **285 tests**, typecheck, lint, and editor build passing.
+- **Step 2b — in progress.** Shell/panels, Undo/Reset, canvas zoom/pointer controls, Design drop/drag commits, and the complete zone geometry workflow are done through `8738211`. Task 2b.4a-1 passed re-review and was committed as `eff5e06`. Task 2b.4a-2 (seat canvas projection and independent toggles) is in progress. Current baseline: **290 tests**, typecheck, lint, and editor build passing. Standalone firstEmptyGameCell remains authoritative; manual choices use visible occupants only.
 - **Step 3 — paused.** The revised rule contract and plan are preserved, with no active worker or partial implementation. Step 3 resumes only after step 2b screenshot acceptance.
 - Your `AGENTS.md` and `design_doc.md` edits are preserved and excluded from implementation commits.
 

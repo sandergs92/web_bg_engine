@@ -302,6 +302,12 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Override and transition fixes passed independently, but final review BLOCK (P1): handleZoneGeometryChange calls changeProject, which immediately clears the clicked override, so committing hand::s2 geometry reselects hand::s1 on the next render. Required fix: preserve or reapply the concrete override across geometry commits, or narrow changeProject clearing, with callback/commit sequence coverage. Undo/Reset/layout cleanup remains required.
 - Resolution captured canvasZoneOverride at handler entry and reapplied it after successful changeProject, preserving failure behavior and transition clearing. Source regression proves capture→commit→reapply and undo/reset clearing. Orchestrator observed 99 engine + 186 editor tests, typecheck/lint/build; total diff 241 lines. Final reviewer found all findings resolved. Merge verdict OK; committed as `8738211`. Mounted interactions remain deferred to step 2b.6.
 
+### 2b.4a-1 — in progress
+
+- Initial worker/orchestrator checks passed: 99 engine + 190 editor tests, typecheck/lint/build; diff 235 lines.
+- Review BLOCK (P1): firstEmptyGameCell reads authoritative state.components and manualLegalMoves passes full state, while existing cells use view.components. A component omitted by viewFor for hidden or ambiguous membership still affects width and occupancy, leaking hidden cells through payload.cell. Example: visible occupant (0,0) plus omitted occupant (1,0) offers (2,0) instead of view-only (1,0). Required fix: use a view-filtered occupant set/projection for the provider’s first-empty calculation while retaining the authoritative helper for standalone use, with a hidden-occupant seat-view regression. Nonblocking note: tests hide whole zones/sources but not omitted occupants within an otherwise visible grid.
+- Resolution extracted firstEmptyCellFromMembers and kept exported firstEmptyGameCell authoritative, while manualLegalMoves uses view.components for existing and first-empty cells. Regression proves authoritative (2,0) versus visible (0,0)/(1,0), excludes (2,0) and hidden-token, and checks purity. Orchestrator observed 99 engine + 191 editor tests, typecheck/lint/build; total diff 279 lines. Re-review found no issues. Merge verdict OK; committed as `eff5e06`.
+
 ### 2b.3b-1 — DONE `12d546c`
 
 - Worker added pure zone snapping/geometry in 271 lines. Orchestrator independently observed 99 engine + 174 editor tests, root typecheck/lint, editor build, and diff-check passing.
