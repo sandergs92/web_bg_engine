@@ -34,14 +34,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2.5d DONE `a53e2ec`:** card-face form with exact text, typed fields, safe blank parsing, and presence-safe clearing.
 
-### 2.5e Reusable card-layout form — IN PROGRESS
-- **Paths:** `apps/editor/src/CardLayoutEditor.tsx`; focused tests.
-- **Read:** 2.5c model and Card layout section.
-- **Contract:** edit region IDs/kinds/mm geometry/field bindings with deterministic add/remove through the model; revalidate all linked cards.
-- **Accept:** SSR controls and pure geometry/reference failure coverage; diff under 300 lines.
-- **Out:** zones/layout placement/canvas/Play.
+- **2.5e DONE `21a4777`:** reusable card-layout draft form with blur geometry parsing and linked-card Apply validation.
 
-### 2.6 Zone definition forms — NOT STARTED
+### 2.6 Zone definition forms — IN PROGRESS
 - **Paths:** `apps/editor/src/ZoneEditor.tsx`; focused tests.
 - **Read:** Table/zones/layouts; R13/R15.
 - **Contract:** edit zone name/type/rectangle or polygon/host/per-seat/role/visibility/owner/adjacency with stable IDs and mm geometry.
