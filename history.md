@@ -63,3 +63,10 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Review BLOCK (P1): `viewFor` selects components only by `component.zoneId`. If hidden-card.zoneId is changed to visible `public` while hidden-card remains listed only in hidden.zone.componentIds, hidden-card and hidden-secret are returned. Required fix: require exactly one consistent membership, visible to the player; conservatively omit ambiguous/hidden memberships and add this regression.
 - Membership fix passed 77 tests independently, but re-review BLOCK (P1): cloning public-card with a different attribute value leaves two component records with the same ID; both pass the single public membership and both attribute sets are returned. Required fix: omit IDs with multiple component records and add a regression. Duplicate zone identities will be handled conservatively in the same small fix.
 - Final identity fix omitted duplicate component/zone IDs and added regressions. Orchestrator observed 78 tests, typecheck, lint, diff-check; cumulative diff 291 lines. Final reviewer found no issues. Merge verdict OK; committed as `fac7fef`.
+
+### 1.7c — in progress
+
+- Initial worker/orchestrator checks passed: 86 tests, typecheck, lint, diff-check; task diff 230 lines.
+- Review BLOCK (P1): top-level payload whitelists clone nested values wholesale. Public component.moved cell `{row:0,column:0,secret:"hidden"}` retains secret; object-valued attribute.changed.value needs an explicit policy. Required fix: recursively project approved nested schemas or conservatively omit unapproved nested content, with regressions.
+- Approved conservative policy: exact holder/cell fields, string-only orders, primitive other public values; object-valued public attribute changes omitted in step 1, while sole-owner/full replay retain them. Nonblocking note: add multi-level cause-chain coverage if compact.
+- Resolution added strict nested schemas, fresh public event/cause records, object-value omission, and nested/multi-level regressions. Orchestrator observed 89 tests, typecheck, lint, diff-check; task diff 299 lines. Re-review found no issues. Merge verdict OK; committed as `6f494e2`.

@@ -2,7 +2,7 @@
 
 ## Current
 
-Task 1.7b passed final review and was committed as `fac7fef`. Task 1.7c (event-stream redaction) is in progress. Current verified baseline: **78 tests**, typecheck, and lint pass.
+Task 1.7b passed final review and was committed as `fac7fef`. Task 1.7c passed review and was committed as `6f494e2`. Task 1.8 (step 1 end-to-end integration) is in progress. Current verified baseline: **89 tests**, typecheck, and lint pass.
 
 ## Completed
 
@@ -16,6 +16,7 @@ Task 1.7b passed final review and was committed as `fac7fef`. Task 1.7c (event-s
 - **1.6b `b866501`:** deterministic move/game replay and stream verification.
 - **1.7a `3840538`:** pending-decision legal-option filtering.
 - **1.7b `fac7fef`:** redacted player state views with identity/membership safety.
+- **1.7c `6f494e2`:** event-stream redaction with nested schemas and cause filtering.
 - No build step is fully complete. Step 1 integration and steps 2–7 are not started.
 
 ## Blocked

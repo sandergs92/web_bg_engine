@@ -22,19 +22,14 @@ Only the current build step appears here. Attempt/review history is in `history.
 
 - **1.7b DONE `fac7fef`:** redacted state DTOs with visibility, membership, identity, prompt, and clone safety.
 
-### 1.7c Event-stream redaction — IN PROGRESS
+- **1.7c DONE `6f494e2`:** event redaction with nested public schemas, viewer rules, and cause-chain filtering.
 
-- **Paths:** `src/view.ts`, `index.ts`; `test/view.test.ts` additions.
-- **Read:** Engine contract, Game log hidden redaction.
-- **Contract:** `redactEventsFor` filters supplied events by visibility/viewers and omitted cause chains; multi-viewer owner-only payloads are conservatively omitted.
-- **Acceptance:** no hidden nested payload/cause leak; sole owner sees private event; full replay remains privileged; diff under 300 lines.
-- **Test/out:** root checks; no online sync.
-
-### 1.8 Step 1 integration — NOT STARTED
+### 1.8 Step 1 integration — IN PROGRESS
 
 - **Paths:** `test/core-replay.test.ts`; exports only if required.
-- **Contract:** end-to-end initialize, legal attribute/zone/shuffle moves, rejection, views, and replay.
-- **Acceptance:** direct/replay equality and all root checks/review pass.
+- **Read:** all step 1 design contracts and current public exports.
+- **Contract:** end-to-end initialize, pending-option legal filtering, attribute/zone/shuffle moves, rejection, authoritative replay, per-seat views, and redacted-stream comparison.
+- **Acceptance:** direct/replay state and full streams equal; each seat’s direct/replayed views and redacted streams equal; hidden data stays redacted; all root checks/review pass; diff under 300 lines.
 - **Out:** steps 2–7.
 
 ## Later steps
