@@ -213,3 +213,9 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Review BLOCK (P1): jsonErrors is a plain object indexed directly by arbitrary component ID. ID `__proto__` resolves Object.prototype and `toString` an inherited function when no error exists, so SSR can attempt to render those values. Required fix: own-property lookup such as Object.hasOwn and SSR regression.
 - Nonblocking P2: after malformed attribute JSON is blurred and that component is removed, its error remains in jsonErrors and continues blocking Apply until Reset. Required fix: clear the removed component's error after successful removal.
 - Resolution added Object.hasOwn-based componentJsonError and successful-remove cleanup, with own/inherited prototype tests and SSR coverage. Orchestrator observed 99 engine + 107 editor tests, typecheck/lint/build; final diff 278 lines. Re-review found both issues resolved. Merge verdict OK; committed as `402aa31`. Nonblocking note: remove → Apply recovery lacks an interaction-level test.
+
+### 2.9a — in progress
+
+- Initial worker/orchestrator checks passed: 99 engine + 121 editor tests, typecheck/lint/build; diff 222 lines.
+- Review BLOCK (P1): createPlaySession stores original seed while engine normalizes `-0` to `0`. replayPlaySession JSON-clones and returns normalized metadata, so create(-0) followed by replay is not equal under Vitest equality. Required fix: store initialized.state.generator.seed (or equivalent) and add a `-0` regression.
+- Resolution stored initialized.state.generator.seed and added normalized metadata/exact replay/input-purity regression. Orchestrator observed 99 engine + 122 editor tests, typecheck/lint/build; final diff 232 lines. Re-review found no issues. Merge verdict OK; committed as `ddf89c7`.
