@@ -361,3 +361,9 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker added recursive EffectNode, triggers, modifier templates/scopes/durations, phase/scoring/config records, continuations, current-turn-only optional GameState fields, and legacy-optional PlayerView fields in exactly 299 changed lines. No eventHistory/turnOnly or runtime behavior.
 - Initial reviewer BLOCK: tests covered only turn/end phase kinds and ended status. Same worker compacted fixtures to cover all six phase kinds and both playing/ended statuses without growing the diff. Orchestrator independently observed 103 engine + 202 editor tests (305 total), typecheck, lint, editor build, and diff-check passing. Re-review found prior BLOCK resolved, no issues or notes. Merge verdict OK.
+
+### 3.1b — DONE `8ea967c`
+
+- Worker added pure recursive Expression/EffectNode validation, literal reference namespaces, registered sources, unique IDs, generated-source checks, modifier durations, and initializeGame hook in 299 lines with 37 focused tests. Orchestrator observed 342 total tests, typecheck, lint, editor build, and diff-check passing.
+- First broad reviewer timed out without verdict or edits. Orchestrator diff inspection then found replaceEvent incorrectly allowed with no trigger and through standing-rule references. Same worker separated valid replacement fixtures, restricted replacement to direct when triggers, rejected standing-rule references, and added regressions in 298 lines with 39 focused tests. Numeric evaluation and undefined core-action resolver replacement semantics remained out of scope.
+- Narrow re-review verified the block fixed, recursive validation/references/durations, atomic initializeGame hook, and no phase structural scope creep. No issues. Merge verdict OK.

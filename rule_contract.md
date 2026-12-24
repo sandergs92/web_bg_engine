@@ -47,7 +47,7 @@ Every effect field naming a component, zone, or seat is an Expression, including
 
 ### Replacement semantics
 
-`replaceEvent` is valid only in a `when` window; using it in `after` is a validation error.
+`replaceEvent` is valid only in a direct `when` trigger template; using it in `after`, in a template with no trigger, or through a standing-rule reference is a validation error. Core-action resolver replacement semantics are not defined yet and must not be inferred.
 
 - `effect:null` cancels the triggering move. Game data rolls back to `continuation.originalState` (or the pre-attempt state), preserving only sequence metadata and emitting `move.cancelled` with `{moveId,cancelled:true,replacementEffectId:null}`. Costs and the original resolver are not spent.
 - A non-null `effect` skips the original resolver and executes that effect instead. The engine emits `move.replaced` with `{moveId,cancelled:false,replacementEffectId}` before replacement events, then continues with after windows, standing rules, and scoring.
