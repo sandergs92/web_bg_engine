@@ -30,14 +30,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2b.4b DONE `fdfa52d`:** Play click/drag moves with per-dragged-component validation, legal highlights, and filtered prompt buttons.
 
-### 2b.5 Readable nested log and collapsed debug drawer — IN PROGRESS
-- **Paths:** `apps/editor/src/PlayMode.tsx`, `styles.css`; focused tests.
-- **Read:** design_doc.md User interface/Game log.
-- **Contract:** nested log entries use readable actor/action/target sentences with sequence/cause context and raw JSON only inside per-event expandable details. The manual JSON move box moves into a collapsed debug drawer; it is not the primary interaction. Errors stay beside their controls.
-- **Accept:** sentence mapping, parent/child nesting, expandable raw detail, collapsed debug drawer, and SSR tests pass; diff under 300 lines.
-- **Out:** browser test/screenshot review.
+- **2b.5 DONE `6b93573`:** readable cause-nested sentences with expandable raw details and a collapsed manual-JSON debug drawer.
 
-### 2b.6 Playwright browser test and screenshot review — NOT STARTED
+### 2b.6 Playwright browser test and screenshot review — IN PROGRESS
 - **Paths:** `apps/editor/playwright.config.ts`, `test-browser/editor.spec.ts`, `package.json`, root `package.json`/lockfile, `screenshots/*`.
 - **Read:** design_doc.md User interface; all step 2b acceptance criteria.
 - **Contract:** install Playwright/Chromium, load the Vite app, perform one Design edit and one Play move by clicking actual controls/canvas, assert visible results/log/no page scroll, and save `screenshots/design-edit.png` and `screenshots/play-move.png`.
