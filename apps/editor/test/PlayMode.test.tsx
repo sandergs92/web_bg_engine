@@ -1,8 +1,15 @@
 import type { GameEvent } from "@web-bg/engine";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import PlayMode, { EventItems, nestEvents, parsePlayMove, validatePlayMoveText } from "../src/PlayMode.js";
+import PlayMode, {
+  EventItems,
+  freshUi,
+  nestEvents,
+  parsePlayMove,
+  validatePlayMoveText,
+} from "../src/PlayMode.js";
 import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { applyPlayMove, createPlaySession, replayPlaySession } from "../src/playSession.js";
 
 const validMove = {
   id: "move-1",
@@ -89,5 +96,45 @@ describe("PlayMode", () => {
     expect(html).toContain('role="alert"');
     expect(html).toContain("No valid player seat is available.");
     expect(html).not.toContain('aria-label="Game table"');
+  });
+
+  it("resumes a cloned session at the next move without changing replay", () => {
+    const project = createDefaultProject();
+    const seats = createDefaultSeats();
+    const initialSession = applyPlayMove(
+      createPlaySession(project, "layout-default", seats, 42),
+      validMove,
+    );
+    const ui = freshUi(project, "layout-default", seats, 42, initialSession);
+
+    expect(ui.session).not.toBe(initialSession);
+    expect(ui.session).toEqual(initialSession);
+    expect(ui.session?.state).not.toBe(initialSession.state);
+    expect(ui.session?.state).toEqual(initialSession.state);
+    expect(ui.player).toBe("s1");
+    expect(ui.moveNumber).toBe(initialSession.moves.length + 1);
+    expect(ui.moveText).toContain(`move-${initialSession.moves.length + 1}`);
+    expect(replayPlaySession(initialSession)).toEqual(initialSession);
+  });
+
+  it("server-renders the resumed move ID and prior component log", () => {
+    const project = createDefaultProject();
+    const seats = createDefaultSeats();
+    const initialSession = applyPlayMove(
+      createPlaySession(project, "layout-default", seats, 42),
+      validMove,
+    );
+    const html = renderToStaticMarkup(
+      <PlayMode
+        project={project}
+        layoutId="layout-default"
+        seats={seats}
+        initialSession={initialSession}
+      />,
+    );
+
+    expect(html).toContain("move-2");
+    expect(html).toContain("moveId=move-1");
+    expect(html).toContain("component.moved");
   });
 });

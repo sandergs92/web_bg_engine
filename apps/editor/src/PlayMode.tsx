@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { EntityId, GameEvent, Move, Project, Seat, SeatId } from "@web-bg/engine";
 import TableCanvas from "./TableCanvas.js";
 import {
@@ -90,18 +90,22 @@ interface PlayUi {
   moveText: string;
 }
 
-function freshUi(
+export function freshUi(
   project: Project,
   layoutId: EntityId,
   seats: readonly Seat[],
   seed: number,
+  initialSession?: PlaySession,
 ): PlayUi {
   if (seats.length === 0) {
     return { session: null, player: "", fullLog: true, moveNumber: 1, moveText: moveTemplate("", 1) };
   }
-  const session = createPlaySession(project, layoutId, seats, seed);
+  const session = initialSession === undefined
+    ? createPlaySession(project, layoutId, seats, seed)
+    : structuredClone(initialSession);
   const player = session.seats[0]?.id ?? "";
-  return { session, player, fullLog: true, moveNumber: 1, moveText: moveTemplate(player, 1) };
+  const moveNumber = initialSession === undefined ? 1 : session.moves.length + 1;
+  return { session, player, fullLog: true, moveNumber, moveText: moveTemplate(player, moveNumber) };
 }
 
 export default function PlayMode({
@@ -109,16 +113,28 @@ export default function PlayMode({
   layoutId,
   seats,
   seed = 42,
+  initialSession,
+  onSessionChange,
 }: {
   project: Project;
   layoutId: EntityId;
   seats: readonly Seat[];
   seed?: number;
+  initialSession?: PlaySession;
+  onSessionChange?: (session: PlaySession) => void;
 }) {
-  const [ui, setUi] = useState<PlayUi>(() => freshUi(project, layoutId, seats, seed));
+  const [ui, setUi] = useState<PlayUi>(() => freshUi(project, layoutId, seats, seed, initialSession));
+  const skipInitialReset = useRef(true);
   useEffect(() => {
+    if (skipInitialReset.current) {
+      skipInitialReset.current = false;
+      return;
+    }
     setUi(freshUi(project, layoutId, seats, seed));
   }, [project, layoutId, seats, seed]);
+  useEffect(() => {
+    if (ui.session !== null) onSessionChange?.(ui.session);
+  }, [ui.session, onSessionChange]);
 
   const { session, player, fullLog, moveText } = ui;
   const validationError = validatePlayMoveText(moveText);
