@@ -14,7 +14,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **3.1b DONE `8ea967c`:** recursive expression/effect validation, registered sources and references, generated-source checks, and when-only replacement validation.
 
-### 3.1c Phase validation and runtime defaults — IN PROGRESS
+- **3.1c DONE `1c201c1`:** phase graph/next/scoring/budget/cap validation, root pointer, current-turn initialization defaults, and default-100 cap helper.
+
+### 3.2 Dynamic expressions and generated options — IN PROGRESS
 - **Paths:** `packages/engine/src/types.ts`; `test/rules-effects-types.test.ts`.
 - **Read:** `rule_contract.md` Effects/Authored rules/Runtime state.
 - **Contract:** dynamic EffectNode including `replaceEvent`, triggers, modifier templates/scopes, phase/scoring records, continuations, current-turn-only GameState fields, and optional legacy PlayerView derivedValues/ranking/legalMoves fields. No `eventHistory`.
