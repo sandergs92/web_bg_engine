@@ -304,11 +304,54 @@ export interface CoreActionDefinition {
   budgetExempt: boolean;
 }
 
+export interface TriggerDefinition {
+  eventType: string;
+  timing: "when" | "after";
+  optional: boolean;
+  order: number;
+  condition?: Expression;
+}
+
+export type EffectNode =
+  | { kind: "noop" }
+  | { kind: "sequence"; nodes: EffectNode[] }
+  | { kind: "if"; condition: Expression; then: EffectNode; else?: EffectNode }
+  | {
+      kind: "moveComponent";
+      componentId: Expression;
+      toZoneId: Expression;
+      position: number | null;
+      cell: CellAddress | null;
+    }
+  | { kind: "setAttribute"; holder: EffectHolder; attributeId: EntityId; value: Expression }
+  | {
+      kind: "transferAttribute";
+      fromHolder: EffectHolder;
+      fromAttributeId: EntityId;
+      toHolder: EffectHolder;
+      toAttributeId: EntityId;
+      amount: Expression;
+    }
+  | { kind: "shuffle"; zoneId: Expression }
+  | {
+      kind: "prompt";
+      seatId: Expression;
+      prompt: string;
+      required: boolean;
+      options: CoreActionMove[];
+      generatedOptions?: GeneratedMoves;
+    }
+  | { kind: "startModifier"; modifier: ModifierTemplate }
+  | { kind: "endModifier"; modifierId: Expression }
+  | { kind: "endGame"; reason: string }
+  | { kind: "replaceEvent"; effect: EffectNode | null };
+
 export interface StandingRuleDefinition {
   id: EntityId;
   name: string;
-  condition: JsonValue;
+  condition: Expression;
   effectTemplateId: EntityId;
+  sourceId: EntityId;
 }
 
 export interface PhaseDefinition {
@@ -316,9 +359,23 @@ export interface PhaseDefinition {
   name: string;
   parentId: EntityId | null;
   /** Authored active-seat expression, such as a seat ID or an all-seats value. */
-  active: JsonValue;
+  active: Expression | null;
   legalMoveIds: EntityId[];
-  endCondition: JsonValue | null;
+  endCondition: Expression | null;
+  sourceId: EntityId;
+  kind: "setup" | "round" | "phase" | "turn" | "step" | "end";
+  nextPhaseId: EntityId | null;
+  actionBudget?: number;
+}
+
+export interface ScoringDefinition {
+  sourceId: EntityId;
+  score: Expression;
+  endReason: string;
+}
+
+export interface RuleConfig {
+  maxAutomaticIterations: number;
 }
 
 export interface EffectTemplateDefinition {
@@ -327,7 +384,9 @@ export interface EffectTemplateDefinition {
   textPattern: string;
   parameters: JsonObject;
   workspace: JsonObject;
-  compiled: JsonValue;
+  compiled: EffectNode;
+  sourceId: EntityId;
+  trigger?: TriggerDefinition;
 }
 
 export interface VocabularyConcept {
@@ -347,15 +406,34 @@ export type ModifierScope =
   | { kind: "component"; componentId: EntityId }
   | { kind: "zone"; zoneId: EntityId };
 
+export type EffectModifierScope =
+  | { kind: "all" }
+  | { kind: "seat"; seatId: Expression }
+  | { kind: "component"; componentId: Expression }
+  | { kind: "zone"; zoneId: Expression };
+
+export interface ModifierTemplate {
+  id: EntityId;
+  sourceId: Expression;
+  ruleId: EntityId;
+  ruleSourceId: EntityId;
+  scope: EffectModifierScope;
+  duration: ModifierDuration;
+  value: Expression;
+  sourceZoneId?: Expression;
+}
+
 export type ModifierDuration =
   | { kind: "source" }
   | { kind: "event"; eventType: string }
-  | { kind: "sequence"; endSequence: number };
+  | { kind: "sequence"; endSequence: number }
+  | { kind: "events"; count: number };
 
 export interface ModifierInstance {
   id: EntityId;
   sourceId: EntityId;
   ruleId: EntityId;
+  ruleSourceId?: EntityId;
   scope: ModifierScope;
   duration: ModifierDuration;
   value: JsonValue;
@@ -406,6 +484,8 @@ export interface PendingDecision {
   cause: EventCause;
   options: Move[];
   prompt: string | null;
+  required?: boolean;
+  continuation?: MoveContinuation;
 }
 
 export interface QueuedEffect {
@@ -414,6 +494,16 @@ export interface QueuedEffect {
   effectTemplateId: EntityId;
   optional: boolean;
   parameters: JsonObject;
+  order?: number;
+  sourceComponentId?: EntityId;
+}
+
+export interface MoveContinuation {
+  originalState: GameState;
+  move: Move;
+  stage: "when" | "resolver" | "after";
+  windowId: EntityId;
+  queue: QueuedEffect[];
 }
 
 export interface OpenWindow {
@@ -475,6 +565,12 @@ export interface GameState {
   openWindows: OpenWindow[];
   generator: GeneratorState;
   sequence: SequenceMetadata;
+  turn?: number;
+  turnEvents?: GameEvent[];
+  status?: "playing" | "ended";
+  scores?: Record<SeatId, number>;
+  ranking?: SeatId[];
+  endReason?: string | null;
 }
 
 export interface Project {
@@ -494,6 +590,8 @@ export interface Project {
   phases: PhaseDefinition[];
   effectTemplates: EffectTemplateDefinition[];
   vocabulary: VocabularyEntry[];
+  scoring?: ScoringDefinition;
+  ruleConfig?: RuleConfig;
 }
 
 export interface ApplyResult {
@@ -516,6 +614,9 @@ export interface PlayerView {
   pendingDecision: PendingDecision | null;
   openWindows: OpenWindow[];
   sequence: SequenceMetadata;
+  derivedValues?: Record<string, JsonValue>;
+  ranking?: SeatId[];
+  legalMoves?: Move[];
 }
 
 export type ApplyFunction = (state: GameState, move: Move) => ApplyResult;
