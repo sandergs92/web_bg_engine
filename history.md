@@ -340,3 +340,14 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Worker added eventSentence mappings, expandable details for every event, and a collapsed debug-drawer in 181 lines. Orchestrator independently observed 99 engine + 202 editor tests, root typecheck/lint, editor build, and diff-check passing.
 - Reviewer verified all sentence mappings/fallbacks, raw JSON only inside expandable details, nested cause order/keys, collapsed manual JSON controls with errors beside them, and minimal responsive-safe CSS. No issues or notes. Merge verdict OK.
 - Seat-projection test clarification: attribute rendering remains unchanged; distinct component ID/state drives redaction assertions. Hidden-count versus full-identity checks belong in mocked drawTable tests, while PlayMode SSR proves only canvas presence and independent toggles because SSR does not run draw effects.
+- Browser-flow supervisor decision: default board overlaps stack center, so project.ts/TableCanvas.tsx/tableGeometry.ts remain unchanged. The Playwright test now clicks an empty bottom-right grid-zone point (about 710,490), outside board (20..620,20..420) but inside grid (440..740,220..520), and asserts `moved token from board-pool to grid`. This changes only test-browser/editor.spec.ts and preserves real hit testing and assertions.
+
+### 2b.6a — DONE `77dc3ce`
+
+- Worker installed Playwright/Chromium and added config, scripts, and a sequential real-canvas browser test in 103 source/config lines plus lockfile updates. The test edits project metadata, clicks token and a non-overlapped bottom-right grid point, verifies the readable move log and no document scrolling, and saves both screenshots. Worker and orchestrator independently observed one browser test passing, 301 unit tests, typecheck, lint, editor build, and diff-check.
+- Final reviewer verified config/scripts, output ignore rules, actual canvas click flow, non-overlapped grid target, retained artifacts, and no geometry changes. No issues. Merge verdict OK.
+
+### 2b.6b — screenshot acceptance `77dc3ce`; STEP 2B COMPLETE
+
+- Orchestrator personally read `apps/editor/screenshots/design-edit.png` and `play-move.png` with the read tool. Accepted the dominant central canvas, working Design/Play controls, independent See everything/full-log toggles, collapsed debug drawer, readable cause-nested move log, and no document scrolling. Nonblocking notes: small canvas labels and default zone overlaps.
+- Step 3 is reopened with revised task 3.1a-1 ready to resume; no step 3 implementation has started.
