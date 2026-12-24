@@ -18,11 +18,20 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2.4b DONE `53a2fc3`:** validated component basics with supply, appearance, and same-layout board-host safety.
 
-### 2.4c Component state and attribute lists — IN PROGRESS
-- **Paths:** `apps/editor/src/componentListEdits.ts`, `ComponentListsEditor.tsx`; focused tests.
-- **Read:** Data model/Attribute/States; R8/R15.
-- **Contract:** add/edit/remove named states and typed attributes with stable unique IDs, safe-integer numeric defaults, JSON defaults, and reference checks for instance states/overrides.
-- **Accept:** list edits are immutable and engine-valid; duplicate/broken references and invalid defaults fail; diff under 300 lines.
+- **2.4c-1 DONE `625e3e9`:** deterministic component state lists with instance-reference protection and controlled form.
+
+### 2.4c-2 Attribute reference model — IN PROGRESS
+- **Paths:** `apps/editor/src/attributeEdits.ts`, `packages/engine/src/index.ts`; focused tests.
+- **Read:** Attributes/States/Card fields; R8/R15 and safe-integer decision.
+- **Contract:** validate full attribute-definition lists, unique IDs/types/defaults via shared engine validator, instance override types/values, and card layout/face field references.
+- **Accept:** valid add/edit/remove initializes; duplicate/invalid defaults and broken typed references fail immutably; diff under 300 lines.
+- **Out:** attribute form/appearance/zones/canvas.
+
+### 2.4c-3 Attribute list form — NOT STARTED
+- **Paths:** `apps/editor/src/ComponentAttributesEditor.tsx`; focused tests.
+- **Read:** 2.4c-2 model and existing controlled-form patterns.
+- **Contract:** readOnly IDs, editable names/types/defaults, deterministic add/remove using 2.4c-2; string/number/boolean/JSON inputs and role=alert errors.
+- **Accept:** SSR fields plus pure add/edit/remove/error coverage; diff under 300 lines.
 - **Out:** appearance/zones/canvas/Play.
 
 ### 2.5 Appearance and card-layout forms — NOT STARTED
