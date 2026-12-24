@@ -22,12 +22,17 @@ History is in `history.md`. Read `rule_contract.md` before every step 3 task. `d
 
 - **3.1a-3b DONE `31b4167`:** optional post-cost core-action effects and move-only replacement contracts/validation.
 
-### 3.2a-1a-1 Basic values and holders — IN PROGRESS
+### 3.2a-1a-1 Literal evaluation API — IN PROGRESS
 - **Paths:** `packages/engine/src/derived.ts`, `index.ts`; `test/expressionFixtures.ts`, `derived.test.ts`.
-- **Contract:** readable ExpressionContext/evaluateExpression API; safe/cloned literals, game/seat/component attribute holders, zoneCount/components/seats, and currentPhase. Other variants explicitly throw until their slices.
-- **Accept:** every included variant, Unicode, unknown/ambiguous refs, safe numbers, and result/input immutability; readable diff under 300 lines.
+- **Contract:** readable ExpressionContext/evaluateExpression API and safe/cloned literals. Attribute holders, queries, targets, and all other variants explicitly throw until their slices.
+- **Accept:** Unicode, safe numbers, unknown kinds, representative later-variant rejection, and result/input immutability; readable diff under 300 lines.
 
-### 3.2a-1a-2 Component and seat targets — NOT STARTED
+### 3.2a-1a-2 Attributes and zone/seat queries — NOT STARTED
+- **Paths:** `packages/engine/src/derived.ts`; `test/derived-attributes.test.ts` using shared fixtures.
+- **Contract:** game/seat/component attribute holders, zoneCount/components/seats, and currentPhase with unique refs and cloned results.
+- **Accept:** every holder/query, Unicode, unknown/ambiguous refs, safe numeric attributes, null/valid/unknown phase, and immutability; readable diff under 300 lines.
+
+### 3.2a-1a-3 Component and seat targets — NOT STARTED
 - **Paths:** `packages/engine/src/derived.ts`; `test/derived-targets.test.ts` using shared fixtures.
 - **Contract:** componentZone/Owner, required per-seat copies, and cyclic next/previous seat with authoritative ordering.
 - **Accept:** every target variant, null owners, invalid templates/copies, unknown/empty seats, wraparound, and immutability; readable diff under 300 lines.
