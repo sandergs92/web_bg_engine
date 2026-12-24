@@ -6,14 +6,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2b.1a DONE `51fd238`:** responsive top bar, selectable left lists, central canvas, and selection-driven right properties.
 
-### 2b.1b Top-bar history and reset — IN PROGRESS
-- **Paths:** `apps/editor/src/EditorWorkspace.tsx`, `playSession.ts`; focused tests.
-- **Read:** design_doc.md User interface; current session controller.
-- **Contract:** top-bar Undo and Reset. Undo restores the latest Design project/layout snapshot or replays Play without the latest move; Reset remounts the current layout/session without discarding project edits. See everything and full-log projection toggles are implemented with seat canvas work in 2b.4a, not as no-ops here.
-- **Accept:** pure Design/Play undo, reset/remount behavior, and SSR controls pass; diff under 300 lines.
-- **Out:** visibility projection/pointer interaction/Play click moves/browser test.
+- **2b.1b DONE `a11f8d2`:** mode-specific Undo with deep Design history and replayed Play moves, plus reset/remount.
 
-### 2b.2 Canvas pan, zoom, and hit testing — NOT STARTED
+### 2b.2 Canvas pan, zoom, and hit testing — IN PROGRESS
 - **Paths:** `apps/editor/src/tableGeometry.ts`, `TableCanvas.tsx`; focused tests.
 - **Read:** design_doc.md User interface; current geometry/renderer.
 - **Contract:** responsive central canvas with ResizeObserver, wheel zoom around the cursor, pointer pan, clamped positive zoom, and pure point-in-polygon/component/zone hit testing using the same transform as drawing.
