@@ -1,66 +1,82 @@
 # Build plan
 
-Only the current build step appears here. History is in `history.md`; worker diffs stay under about 300 changed lines including tests.
+Only the current build step appears here. History is in `history.md`; worker diffs stay under about 300 changed lines including tests. Step 3 contracts are in `rule_contract.md`.
 
-## Step 2 — Editor and local Play
+## Step 3 — Phases, timing windows, and core rules
 
-- **2.1a DONE `568393e`:** React/Vite workspace, strict app configuration, and real Design/Play mode shell.
+### 3.1 Rule schemas and reference validation — IN PROGRESS
+- **Paths:** `packages/engine/src/types.ts`, `rules-schema.ts`, `state.ts`; rule tests and existing formula fixtures.
+- **Read:** `rule_contract.md` Expressions/Effects/Authored rules; design Core rules/R5–R8.
+- **Contract:** additive expression/effect/trigger/phase/scoring JSON types, required source references, phase root/parent/next validation, and initialized runtime defaults.
+- **Accept:** valid schemas initialize; duplicate/missing refs, parent cycles, invalid budget/cap, and missing scoring fail; legacy empty collections pass; diff under 300 lines.
+- **Out:** evaluation/runtime/editor UI.
 
-- **2.1b DONE `24f49bf`:** editor shell styling, server/pure mode tests, and test-inclusive tsconfig.
+### 3.2 Expression evaluation and derived values — NOT STARTED
+- **Paths:** `packages/engine/src/derived.ts`; `test/derived.test.ts`.
+- **Read:** `rule_contract.md` Expressions; design Derived values/R7/R13.
+- **Contract:** pure typed evaluation for values/comparison/logic/arithmetic/queries/turn memory/derived recursion, with hidden-dependency tracking and cycle errors.
+- **Accept:** every operator/query, safe-integer enforcement, exact division, hidden omission, and cycle behavior is tested; diff under 300 lines.
+- **Out:** view projection/windows/effects.
 
-- **2.2a DONE `3ba98d7`:** additive board/card/token/die, card-face/layout, and die-face JSON contracts.
+### 3.3 Rule-aware player projection — NOT STARTED
+- **Paths:** `packages/engine/src/view.ts`; `test/view.test.ts` additions.
+- **Read:** `rule_contract.md` Projection; design player views/Game log.
+- **Contract:** on-demand derivedValues/ranking, visibility-filtered modifiers, window metadata with emptied queuedEffects, and private prompts only for the prompted seat.
+- **Accept:** public/hidden derived values, score ordering/ties, modifier/window redaction, and existing view/redaction tests pass; diff under 300 lines.
+- **Out:** event allowlists/replay runtime.
 
-- **2.2b DONE `4fc87ce`:** initialization validation for visual kinds, card references/fields, token geometry, and dice.
+### 3.4 Window and attempt metadata foundation — NOT STARTED
+- **Paths:** `packages/engine/src/events.ts`, `apply.ts`, `windows.ts`; `test/windows.test.ts`.
+- **Read:** `rule_contract.md` Runtime state/Apply order; design R4/Game log.
+- **Contract:** beginAttempt single move counting, moveAlreadyCounted envelope/rejection compatibility, countMove resolver option, window open/queue/close records/events, and turn/event history append exactly once.
+- **Accept:** direct legacy metadata tests plus accepted/rejected/prompt attempts, contiguous sequences, no double counting, and exact replay pass; diff under 300 lines.
+- **Out:** trigger matching/effect execution/standing rules.
 
-- **2.3 DONE `203e58f`:** deterministic engine-valid default project/seats with all visual kinds and engine-first scripts.
+### 3.5 Primitive effect runtime — NOT STARTED
+- **Paths:** `packages/engine/src/effects.ts`; `test/effects.test.ts`.
+- **Read:** `rule_contract.md` Effects; design effect blocks/R7.
+- **Contract:** interpret noop/sequence/if/moveComponent/setAttribute/transferAttribute/shuffle/endGame with internal countMove=false, expression evaluation, cause chains, and atomic errors.
+- **Accept:** every node, nested causes, no move-sequence inflation, refused cost rollback, and replay equality pass; diff under 300 lines.
+- **Out:** triggers/prompts/modifiers/standing rules/full Blockly.
 
-- **2.4a DONE `1f99e75`:** validated immutable project metadata edits and controlled form.
+### 3.6 Trigger queues and prompt continuations — NOT STARTED
+- **Paths:** `packages/engine/src/triggers.ts`; `test/triggers.test.ts`.
+- **Read:** `rule_contract.md` Effects/Apply order; design R3/R4 and Open decisions.
+- **Contract:** mapped clause/icon/keyword trigger matching, authored ordering, active-seat tie choices, forced/optional prompts, required rollback versus optional decline, and continuation resume.
+- **Accept:** when-before/after ordering, any-seat prompts, tie choices, required/optional outcomes, and exact replay pass; diff under 300 lines.
+- **Out:** core budgets/standing rules/phase scoring.
 
-- **2.4b DONE `53a2fc3`:** validated component basics with supply, appearance, and same-layout board-host safety.
+### 3.7 Core actions and action budgets — NOT STARTED
+- **Paths:** `packages/engine/src/core-actions.ts`, `legal.ts`, `apply.ts`; `test/core-actions.test.ts`.
+- **Read:** `rule_contract.md` Authored rules; design Core actions/Costs/R7.
+- **Contract:** finite authored move alternatives, phase/condition filtering, active-seat enforcement, atomic cost payment, per-turn budgets, and modifier exemptions.
+- **Accept:** legal/illegal actors, unaffordable costs, budget exhaustion/exemption, prompt options, and replay pass; diff under 300 lines.
+- **Out:** standing rules/modifiers/phase scoring.
 
-- **2.4c-1 DONE `625e3e9`:** deterministic component state lists with instance-reference protection and controlled form.
+### 3.8 Standing rules and modifiers — NOT STARTED
+- **Paths:** `packages/engine/src/standing-rules.ts`, `modifiers.ts`; focused tests.
+- **Read:** `rule_contract.md` Effects/Authored rules; design Standing rules/Modifiers/R7.
+- **Contract:** repeated post-event condition checks to the configurable cap, modifier start/end/scope/value application, and source-zone/event/event-count expiry.
+- **Accept:** repeated resolution order, cap rollback, all scopes/durations, event logs, and replay pass; diff under 300 lines.
+- **Out:** phase transitions/scoring.
 
-- **2.4c-2 DONE `196773e`:** shared attribute validation with instance/card reference and field-binding safety.
+### 3.9 Phase flow, end conditions, scoring, and turn memory — NOT STARTED
+- **Paths:** `packages/engine/src/phases.ts`; `test/phases.test.ts`.
+- **Read:** `rule_contract.md` Authored rules/Runtime state; design Phases/Core rules.
+- **Contract:** active-seat evaluation, authored next-phase transitions, end-phase finalization, per-event scoring/ranking, and turn/event history reset.
+- **Accept:** nested flow, active moves, end/replay determinism, score ties, turn-only event queries, and ended-move rejection pass; diff under 300 lines.
+- **Out:** final projection/integration.
 
-- **2.4c-3 DONE `e0984d5`:** controlled attribute list with validated defaults, on-blur editing, and explicit type resets.
+### 3.10 Event projection and replay integration — NOT STARTED
+- **Paths:** `packages/engine/src/view.ts`, `replay.ts`, `apps/editor/src/playSession.ts`; `test/step3-replay.test.ts`.
+- **Read:** `rule_contract.md` Projection/events; design Game log/replay.
+- **Contract:** allowlist/project step-3 events with visibility and primitive payloads, preserve nested causes/redaction, and replay full rule runtime streams exactly.
+- **Accept:** every new event type’s visibility/payload, hidden-cause pruning, session replay equality, and all root checks pass; diff under 300 lines.
+- **Out:** final step review/editor authoring UI.
 
-- **2.5a DONE `5168549`:** kind-matched appearance updates through shared engine validation and deterministic die-face IDs.
-
-- **2.5b-1 DONE `6f72881`:** board image and token shape/colour/custom-point editing through shared validation.
-
-- **2.5b-2 DONE `c7ea2e8`:** die side/face editing with deterministic growth, synchronized count input, and validated decimal text.
-
-- **2.5c DONE `4208ddd`:** card face/layout models with typed references and linked-card revalidation.
-
-- **2.5d DONE `a53e2ec`:** card-face form with exact text, typed fields, safe blank parsing, and presence-safe clearing.
-
-- **2.5e DONE `21a4777`:** reusable card-layout draft form with blur geometry parsing and linked-card Apply validation.
-
-- **2.6a DONE `f66b79f`:** engine-backed zone edits with geometry, host/owner/placement, and all-definition adjacency validation.
-
-- **2.6b DONE `413849c`:** zone draft form with engine Apply, blur geometry, adjacency editing, and polygon error recovery.
-
-- **2.7a DONE `f31f79a`:** selected-layout replacement with deterministic instance IDs and engine validation.
-
-- **2.7b-1 DONE `2a27474`:** atomic layout draft helpers with same-zone normalization and global identity checks.
-
-- **2.7b-2 DONE `402aa31`:** layout placement draft form with atomic edits, safe JSON errors, and engine Apply/Reset.
-
-- **2.8a DONE `daf5874`:** positive-scale hosted geometry with full membership checks and canonical array ordering.
-
-- **2.8b DONE `b5d53bd`:** accessible canvas drawing with depth ordering, visibility styles, and ownership/state labels.
-
-- **2.9a DONE `ddf89c7`:** local Play sessions with bot labels, normalized seeds, immutable logs, redaction, and exact replay.
-
-- **2.9b DONE `556fbd3`:** local Play UI with guarded manual moves, privileged/redacted views, and cause-nested log.
-
-- **2.10a DONE `9a20881`:** resumable initialSession/onSessionChange props with reset-safe replay and move templates.
-
-- **2.10b DONE `04c7cf4`:** shared Design/Play workspace with all editors, live canvas, and session resume/invalidation.
-
-### 2.10c Step 2 integration and replay — IN PROGRESS
-- **Paths:** `apps/editor/test/editor-replay.test.tsx`.
-- **Read:** all step 2 acceptance criteria and Game log replay.
-- **Contract:** edit default project, initialize Play, apply manual move, resume initialSession after mode switch, and replay produced stream.
-- **Accept:** edited model and engine final state/event stream match replay; root tests/typecheck/lint/review pass; diff under 300 lines.
-- **Out:** steps 3–7.
+### 3.11 Step 3 integration and review — NOT STARTED
+- **Paths:** `packages/engine/test/step3-integration.test.ts`.
+- **Read:** all step 3 contracts and acceptance criteria.
+- **Contract:** end-to-end authored phase/action/trigger/standing-rule/modifier/scoring scenario with prompts, rejection, views, and exact replay.
+- **Accept:** direct/replay equality, per-seat redaction, transaction rollback, root tests/typecheck/lint/review pass; diff under 300 lines.
+- **Out:** steps 4–7.

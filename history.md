@@ -235,3 +235,9 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker added EditorWorkspace/App wiring in 177 lines. Orchestrator independently observed 99 engine + 133 editor tests, root typecheck/lint, editor build, and diff-check passing.
 - Reviewer verified shared state, all Design editors/canvas, Play session props, edit invalidation, mode-switch preservation, App exports, and SSR modes. No issues. Merge verdict OK. Nonblocking note: mounted resume/invalidation interactions are not tested.
+
+### 2.10c — DONE `44a82a3`; BUILD STEP 2 COMPLETE
+
+- Worker added a 113-line public-API integration test. Orchestrator independently observed 99 engine + 134 editor tests (233 total), root typecheck/lint, editor production build, and diff-check passing.
+- Reviewer verified Unicode metadata edits, accepted/rejected moves, initialSession resume/next move metadata, nested log SSR, workspace Design/Play rendering, and exact detached authoritative replay. No issues. Merge verdict OK and explicitly marked build step 2 complete/ready for step 3.
+- Step 3 scout identified opaque expression/scoring contracts, turn-memory and sequence-reference hazards, and projection/replay constraints. Unattended decisions are recorded in `rule_contract.md`: additive JSON schemas, primitive step-3 runtime boundary, single move-attempt counting, post-envelope sequence-record creation, prompt continuations, and visibility policies.
