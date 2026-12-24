@@ -6,6 +6,7 @@ export { redactEventsFor, viewFor } from "./view.js";
 export { acceptMove, rejectMove } from "./events.js";
 export { initializeGame } from "./state.js";
 export { validateVisualDefinitions } from "./visual.js";
+export { validateRuleDefinitions } from "./rules-schema.js";
 export { replayGame, replayMoves } from "./replay.js";
 export {
   areDirectlyAdjacent,

@@ -1,6 +1,7 @@
 import { assertValidAttributeValue } from "./attributes.js";
 import { createGenerator } from "./random.js";
 import { validateVisualDefinitions } from "./visual.js";
+import { validateRuleDefinitions } from "./rules-schema.js";
 import type {
   ApplyResult,
   Attribute,
@@ -600,6 +601,7 @@ export function initializeGame(
     "component",
   );
 
+  validateRuleDefinitions(projectSnapshot, seatSnapshot);
   validateQuantityLimits(projectSnapshot, layout);
 
   for (const component of layout.components) {

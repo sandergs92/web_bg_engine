@@ -1,0 +1,179 @@
+import type { Project, Seat } from "./types.js";
+type JsonRecord = Record<string, unknown>;
+interface Context {
+  zones: Set<string>; components: Set<string>; seats: Set<string>; derived: Set<string>;
+  attributes: Set<string>; templates: Set<string>; actions: Set<string>; modifiers: Set<string>;
+  rules: Set<string>; sources: Set<string>; modifierRefs: unknown[]; replacementTemplates: Set<string>; templateId: string;
+}
+const asRecord = (value: unknown): JsonRecord => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) throw new Error("Expected a JSON record.");
+  return value as JsonRecord;
+};
+const text = (value: unknown, label: string): void => {
+  if (typeof value !== "string" || value.length === 0) throw new Error(`${label} must be a non-empty string.`);
+};
+const array = (value: unknown, label: string): unknown[] => {
+  if (!Array.isArray(value)) throw new Error(`${label} must be an array.`);
+  return value;
+};
+const json = (value: unknown): boolean => {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return true;
+  if (typeof value === "number") return Number.isFinite(value);
+  if (Array.isArray(value)) return value.every(json);
+  return typeof value === "object" && value !== null && Object.values(value).every(json);
+};
+function uniqueIds(items: readonly unknown[], label: string): Set<string> {
+  const result = new Set<string>();
+  for (const item of array(items, label)) {
+    const id = asRecord(item).id; text(id, `${label} ID`);
+    if (result.has(id as string)) throw new Error(`Duplicate ${label} ID "${String(id)}".`);
+    result.add(id as string);
+  }
+  return result;
+}
+const assertReference = (id: unknown, namespace: ReadonlySet<string>, label: string): void => {
+  if (typeof id !== "string" || id.length === 0 || !namespace.has(id)) throw new Error(`Unknown ${label} "${String(id)}".`);
+};
+function expression(value: unknown, context: Context, itemAllowed = false): JsonRecord {
+  const e = asRecord(value);
+  if (["seats", "activeSeat", "currentPhase", "sourceComponent", "eventActor"].includes(String(e.kind))) return e;
+  switch (e.kind) {
+    case "literal": if (!("value" in e) || !json(e.value)) throw new Error("Literal expression requires a JSON value."); return e;
+    case "attribute": holder(e.holder, context, itemAllowed); assertReference(e.attributeId, context.attributes, "attribute"); return e;
+    case "zoneCount": case "components": idExpression(e.zoneId, context.zones, context, itemAllowed); return e;
+    case "item": if (!itemAllowed) throw new Error("item is only valid in a by clause or generated move payload."); return e;
+    case "derived": assertReference(e.derivedValueId, context.derived, "derived value"); return e;
+    case "eventCount": text(e.eventType, "eventCount eventType"); return e;
+    case "eventPayload":
+      if (!Array.isArray(e.path) || !e.path.every((part) => typeof part === "string")) throw new Error("eventPayload path must be a string array.");
+      return e;
+    case "componentZone": case "componentOwner": idExpression(e.componentId, context.components, context, itemAllowed); return e;
+    case "perSeatZone": idExpression(e.zoneId, context.zones, context, itemAllowed); idExpression(e.seatId, context.seats, context, itemAllowed); return e;
+    case "nextSeat": case "previousSeat": idExpression(e.seatId, context.seats, context, itemAllowed); return e;
+    case "filter": case "most": case "ties": expression(e.of, context, itemAllowed); expression(e.by, context, true); return e;
+    case "count": case "sum": expression(e.of, context, itemAllowed); return e;
+    case "eq": case "neq": case "lt": case "lte": case "gt": case "gte":
+    case "add": case "sub": case "mul": case "div": {
+      const args = array(e.args, `${String(e.kind)} args`);
+      if (args.length !== 2) throw new Error(`${String(e.kind)} requires exactly two args.`);
+      for (const arg of args) expression(arg, context, itemAllowed); return e;
+    }
+    case "and": case "or": for (const arg of array(e.args, `${String(e.kind)} args`)) expression(arg, context, itemAllowed); return e;
+    case "not": expression(e.arg, context, itemAllowed); return e;
+    default: throw new Error(`Unknown expression kind "${String(e.kind)}".`);
+  }
+}
+function idExpression(value: unknown, namespace: ReadonlySet<string>, context: Context, itemAllowed = false): JsonRecord {
+  const e = expression(value, context, itemAllowed); if (e.kind === "literal") assertReference(e.value, namespace, "ID"); return e;
+}
+function holder(value: unknown, context: Context, itemAllowed: boolean): void {
+  const h = asRecord(value);
+  switch (h.kind) {
+    case "game": return;
+    case "seat": idExpression(h.seatId, context.seats, context, itemAllowed); return;
+    case "component": idExpression(h.componentId, context.components, context, itemAllowed); return;
+    case "item": if (!itemAllowed) throw new Error("item holder is only valid in a by clause or generated move payload."); return;
+    default: throw new Error(`Unknown effect holder kind "${String(h.kind)}".`);
+  }
+}
+function move(value: unknown, context: Context, itemAllowed: boolean): void {
+  const m = asRecord(value); text(m.type, "move type");
+  for (const value of Object.values(asRecord(m.payload))) expression(value, context, itemAllowed);
+}
+function generated(value: unknown, context: Context): void {
+  const g = asRecord(value), source = expression(g.of, context);
+  if (source.kind === "literal" && !Array.isArray(source.value)) throw new Error("Generated move source must be an array expression.");
+  move(g.move, context, true);
+}
+const nonNegative = (value: unknown, positive = false): boolean => Number.isSafeInteger(value) && (positive ? (value as number) > 0 : (value as number) >= 0);
+function modifier(value: unknown, context: Context): void {
+  const m = asRecord(value); text(m.id, "modifier template ID");
+  if (context.modifiers.has(m.id as string)) throw new Error(`Duplicate modifier template ID "${String(m.id)}".`);
+  context.modifiers.add(m.id as string); assertReference(m.ruleId, context.rules, "modified rule"); assertReference(m.ruleSourceId, context.sources, "rule source");
+  idExpression(m.sourceId, context.components, context);
+  const scope = asRecord(m.scope);
+  switch (scope.kind) {
+    case "all": break;
+    case "seat": idExpression(scope.seatId, context.seats, context); break;
+    case "component": idExpression(scope.componentId, context.components, context); break;
+    case "zone": idExpression(scope.zoneId, context.zones, context); break;
+    default: throw new Error(`Unknown modifier scope kind "${String(scope.kind)}".`);
+  }
+  const duration = asRecord(m.duration);
+  switch (duration.kind) {
+    case "source": if (!("sourceZoneId" in m)) throw new Error("Source duration requires sourceZoneId."); break;
+    case "event": text(duration.eventType, "modifier eventType"); break;
+    case "sequence": if (!nonNegative(duration.endSequence)) throw new Error("Sequence endSequence must be a non-negative safe integer."); break;
+    case "events": if (!nonNegative(duration.count, true)) throw new Error("Events count must be a positive safe integer."); break;
+    default: throw new Error(`Unknown modifier duration kind "${String(duration.kind)}".`);
+  }
+  if ("sourceZoneId" in m) idExpression(m.sourceZoneId, context.zones, context);
+  expression(m.value, context);
+}
+function effect(value: unknown, context: Context, replacementAllowed = false): void {
+  const e = asRecord(value);
+  switch (e.kind) {
+    case "noop": return;
+    case "sequence": for (const node of array(e.nodes, "sequence nodes")) effect(node, context, replacementAllowed); return;
+    case "if": expression(e.condition, context); effect(e.then, context, replacementAllowed); if ("else" in e) effect(e.else, context, replacementAllowed); return;
+    case "moveComponent":
+      idExpression(e.componentId, context.components, context); idExpression(e.toZoneId, context.zones, context);
+      if (e.position !== null && !nonNegative(e.position)) throw new Error("moveComponent position must be a non-negative safe integer or null.");
+      if (e.cell !== null) { const cell = asRecord(e.cell); if (!nonNegative(cell.row) || !nonNegative(cell.column)) throw new Error("moveComponent cell must contain non-negative safe integers."); }
+      if (e.position !== null && e.cell !== null) throw new Error("moveComponent position and cell are mutually exclusive"); return;
+    case "setAttribute": holder(e.holder, context, false); assertReference(e.attributeId, context.attributes, "attribute"); expression(e.value, context); return;
+    case "transferAttribute":
+      holder(e.fromHolder, context, false); holder(e.toHolder, context, false); assertReference(e.fromAttributeId, context.attributes, "attribute"); assertReference(e.toAttributeId, context.attributes, "attribute"); expression(e.amount, context); return;
+    case "shuffle": idExpression(e.zoneId, context.zones, context); return;
+    case "prompt":
+      idExpression(e.seatId, context.seats, context);
+      if (typeof e.prompt !== "string" || typeof e.required !== "boolean") throw new Error("prompt requires prompt and required fields.");
+      for (const option of array(e.options, "prompt options")) move(option, context, false);
+      if ("generatedOptions" in e) generated(e.generatedOptions, context); return;
+    case "startModifier": modifier(e.modifier, context); return;
+    case "endModifier": { const id = expression(e.modifierId, context); if (id.kind === "literal") context.modifierRefs.push(id.value); return; }
+    case "endGame": if (typeof e.reason !== "string") throw new Error("endGame reason must be a string."); return;
+    case "replaceEvent": context.replacementTemplates.add(context.templateId); if (!replacementAllowed) throw new Error("replaceEvent is only valid in a when trigger."); if (e.effect !== null) effect(e.effect, context, replacementAllowed); return;
+    default: throw new Error(`Unknown effect kind "${String(e.kind)}".`);
+  }
+}
+function addAttributes(target: Set<string>, records: readonly unknown[]): void {
+  for (const value of array(records, "attributes")) { const record = asRecord(value); for (const key of ["id", "definitionId"]) if (typeof record[key] === "string") target.add(record[key] as string); }
+}
+/** Validate authored rule references and expression/effect JSON without evaluating it. */
+export function validateRuleDefinitions(project: Project, seats: readonly Seat[]): void {
+  const sources = uniqueIds(project.rulebook.sources, "rule source"), derived = uniqueIds(project.derivedValues, "derived value");
+  const actions = uniqueIds(project.coreActions, "core action"), standing = uniqueIds(project.standingRules, "standing rule");
+  const phases = uniqueIds(project.phases, "phase"), templates = uniqueIds(project.effectTemplates, "effect template"), seatIds = uniqueIds(seats, "seat");
+  const zones = new Set(project.zoneDefinitions.map((zone) => zone.id)), components = new Set(project.componentDefinitions.map((component) => component.id));
+  for (const layout of project.layouts) { for (const zone of layout.zones) zones.add(zone.id); for (const component of layout.components) components.add(component.id); }
+  const attributes = new Set<string>(); addAttributes(attributes, project.attributes);
+  for (const definition of project.componentDefinitions) addAttributes(attributes, definition.attributes);
+  for (const seat of seats) addAttributes(attributes, seat.attributes);
+  for (const layout of project.layouts) for (const component of layout.components) addAttributes(attributes, component.attributes);
+  const context: Context = { zones, components, seats: seatIds, derived, attributes, templates, actions, modifiers: new Set(), rules: new Set([...derived, ...actions, ...standing, ...phases, ...templates]), sources, modifierRefs: [], replacementTemplates: new Set(), templateId: "" };
+  for (const rule of project.derivedValues) { assertReference(rule.sourceId, sources, "rule source"); expression(rule.formula, context); }
+  for (const action of project.coreActions) {
+    assertReference(action.sourceId, sources, "rule source"); expression(action.condition, context); expression(action.cost, context);
+    if (action.effectTemplateId !== null) assertReference(action.effectTemplateId, templates, "effect template");
+    for (const option of array(action.moves, "core action moves")) move(option, context, false);
+    if ("generatedMoves" in action) generated(action.generatedMoves, context);
+  }
+  for (const phase of project.phases) {
+    assertReference(phase.sourceId, sources, "rule source"); if (phase.active !== null) expression(phase.active, context); if (phase.endCondition !== null) expression(phase.endCondition, context);
+    for (const id of array(phase.legalMoveIds, "phase legalMoveIds")) assertReference(id, actions, "core action");
+  }
+  for (const template of project.effectTemplates) {
+    assertReference(template.sourceId, sources, "rule source"); let replacementAllowed = false;
+    if (template.trigger !== undefined) {
+      const trigger = asRecord(template.trigger); text(trigger.eventType, "trigger eventType");
+      if (trigger.timing !== "when" && trigger.timing !== "after") throw new Error("Invalid trigger timing.");
+      if (typeof trigger.optional !== "boolean" || typeof trigger.order !== "number" || !Number.isFinite(trigger.order)) throw new Error("Invalid trigger optional/order.");
+      if ("condition" in trigger) expression(trigger.condition, context); replacementAllowed = trigger.timing === "when";
+    }
+    context.templateId = template.id; effect(template.compiled, context, replacementAllowed);
+  }
+  for (const rule of project.standingRules) { assertReference(rule.sourceId, sources, "rule source"); expression(rule.condition, context); assertReference(rule.effectTemplateId, templates, "effect template"); if (context.replacementTemplates.has(rule.effectTemplateId)) throw new Error("Standing rules cannot reference replacement templates."); }
+  if (project.scoring !== undefined) { const scoring = asRecord(project.scoring); assertReference(scoring.sourceId, sources, "rule source"); expression(scoring.score, context); }
+  for (const id of context.modifierRefs) assertReference(id, context.modifiers, "modifier template");
+}
