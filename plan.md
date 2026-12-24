@@ -10,14 +10,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2b.2a DONE `736c44f`:** zoom/offset geometry, cursor-centered zoom, and reverse-order hit testing.
 
-### 2b.2b Canvas ResizeObserver and pointer layer — IN PROGRESS
-- **Paths:** `apps/editor/src/TableCanvas.tsx`; focused tests.
-- **Read:** 2b.2a geometry and design_doc.md User interface.
-- **Contract:** responsive canvas sizing with ResizeObserver fallback, wheel zoom around cursor, pointer-capture pan, click-versus-pan threshold, and optional zone/component selection callbacks using hitTest.
-- **Accept:** pure zoom/pointer helpers and SSR canvas/wrapper tests pass; mounted coverage gaps are recorded; diff under 300 lines.
-- **Out:** drag/drop/zone geometry/Play moves/browser test.
+- **2b.2b DONE `59229a4`:** responsive canvas sizing, cursor zoom, pointer pan/selection, and transformed table outline.
 
-### 2b.3a Design component drag and drop — NOT STARTED
+### 2b.3a Design component drag and drop — IN PROGRESS
 - **Paths:** `apps/editor/src/EditorWorkspace.tsx`, `TableCanvas.tsx`, `layoutDraft.ts`; focused tests.
 - **Read:** design_doc.md User interface; current layout helpers.
 - **Contract:** drag component definitions from the left list onto a canvas zone to create an instance; drag existing components between zones. Drop hit testing uses canvas coordinates and atomically updates layout membership before engine validation.

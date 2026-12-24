@@ -271,3 +271,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker added viewport zoom/offset transforms, cursor-centered zoomViewport, pointInPolygon, and reverse-order hitTest in 160 lines. Orchestrator independently observed 99 engine + 146 editor tests, root typecheck/lint, editor build, and diff-check passing.
 - Reviewer verified positive-finite scale/offset validation, single public-boundary translation, cursor world preservation, polygon boundaries, hit priority, and existing membership/cycle behavior. No issues. Merge verdict OK. Nonblocking integration note: TableCanvas table outline still needs the viewport offset in 2b.2b.
+
+### 2b.2b — DONE `59229a4`
+
+- Worker added ResizeObserver sizing, transform-based wheel zoom, pointer-capture pan/selection, finite canvasPoint/panViewport helpers, outline offsets, and minimal wrapper CSS in 239 lines. Orchestrator independently observed 99 engine + 150 editor tests, root typecheck/lint, editor build, and diff-check passing.
+- Reviewer verified resize fallback/cleanup, shared currentViewport, pointer threshold/cancel behavior, selection callbacks, outline offsets, SSR, and pure helpers. No issues. Merge verdict OK. Mounted ResizeObserver/pointer behavior remains a nonblocking coverage gap for Playwright.
