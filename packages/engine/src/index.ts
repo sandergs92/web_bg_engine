@@ -1,5 +1,6 @@
 export type * from "./types.js";
 export { apply } from "./apply.js";
+export { assertValidAttributeValue } from "./attributes.js";
 export { legalMoves } from "./legal.js";
 export { redactEventsFor, viewFor } from "./view.js";
 export { acceptMove, rejectMove } from "./events.js";
