@@ -76,3 +76,10 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Worker added a 247-line two-seat integration suite. Orchestrator independently observed 93 tests across 11 files, typecheck, lint, and diff-check passing.
 - Reviewer verified authoritative direct/replay equality, per-seat views/streams, hidden-history redaction, legal options, and purity. No issues. Merge verdict OK and explicitly marked build step 1 complete/ready for step 2.
 - Read-only editor scout identified tooling gaps and missing board/card/token/die visual schema. Additive schema decision recorded in `context.md`; step 2 tasks planned under the 300-line limit.
+
+## Step 2
+
+### 2.1a — DONE `568393e`
+
+- Worker added React/Vite editor tooling and mode shell in 158 lines including lockfile. Orchestrator independently ran 93 engine tests, root typecheck/lint, editor production build, and diff-check successfully.
+- Reviewer found no issues. Merge verdict OK. Nonblocking note: task 2.1b must widen app tsconfig to include `test/`.

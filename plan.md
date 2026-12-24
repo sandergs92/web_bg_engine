@@ -4,11 +4,13 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 ## Step 2 — Editor and local Play
 
-### 2.1 Editor app tooling and mode shell — IN PROGRESS
-- **Paths:** `apps/editor/*`, `src/*`, root `tsconfig.json`/lockfile.
-- **Read:** Architecture, Goals; current tooling/scout findings.
-- **Contract:** React+Vite workspace `@web-bg/editor`, DOM/JSX strict TS, engine reference, Design/Play mode shell with real state and a smoke test.
-- **Accept:** root test/typecheck/lint and editor smoke test pass; diff under 300 lines.
+- **2.1a DONE `568393e`:** React/Vite workspace, strict app configuration, and real Design/Play mode shell.
+
+### 2.1b Editor shell tests and styling — IN PROGRESS
+- **Paths:** `apps/editor/src/*`, `test/App.test.tsx`, `apps/editor/tsconfig.json`.
+- **Read:** Goals one-view Design/Play workflow.
+- **Contract:** add compact styling and server-rendered/pure-mode-transition tests without jsdom; widen tsconfig so root typecheck includes tests.
+- **Accept:** default Design render, Play toggle transition, root tests/typecheck/lint pass; diff under 300 lines.
 - **Out:** project forms/canvas/Play logic.
 
 ### 2.2 Visual component and card schema — NOT STARTED
