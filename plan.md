@@ -30,14 +30,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2.5b-2 DONE `c7ea2e8`:** die side/face editing with deterministic growth, synchronized count input, and validated decimal text.
 
-### 2.5c Card reference models — IN PROGRESS
-- **Paths:** `apps/editor/src/cardEdits.ts`, `attributeEdits.ts` export; focused tests.
-- **Read:** Card layout/fields; 2.4c-2 and 2.5a models.
-- **Contract:** update front/back faces and reusable layouts through appearance validation plus exported card-reference checks; layout edits revalidate every linked card and typed field value.
-- **Accept:** valid Unicode/region edits initialize; broken icons/layouts/regions/bindings/types fail immutably; diff under 300 lines.
-- **Out:** card forms/zones/canvas/Play.
+- **2.5c DONE `4208ddd`:** card face/layout models with typed references and linked-card revalidation.
 
-### 2.5d Card-face form — NOT STARTED
+### 2.5d Card-face form — IN PROGRESS
 - **Paths:** `apps/editor/src/CardFaceEditor.tsx`; focused tests.
 - **Read:** 2.5c model and Card layout section; R15.
 - **Contract:** edit front/back layout ID, exact title/text/image/icons and typed fields through the model.
