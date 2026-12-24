@@ -153,3 +153,11 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker added card face/layout models in 211 lines. Orchestrator independently observed 99 engine + 63 editor tests, root typecheck/lint, editor build, and diff-check passing.
 - Reviewer verified shared reference validation, immutable IDs, detached updates, typed fields, deterministic region IDs, and every-linked-card checks. No issues. Merge verdict OK.
+
+### 2.5d — in progress
+
+- Initial worker/orchestrator checks passed: 99 engine + 68 editor tests, typecheck/lint/build; diff 248 lines.
+- Review BLOCK (P1a): present blank/malformed number or JSON input maps through defaultForAttributeType, silently producing 0/null; number badInput is ignored and missing bad input can be ignored too. Required fix: check badInput/preserve text, keep missing blank and present string empty, reject other present blanks rather than substituting defaults.
+- Review BLOCK (P1b): Clear fields does not remount number/string/JSON uncontrolled controls (only boolean has a presence key), so dirty old values can remain and be re-added on blur. Required fix: key/remount all field controls on presence changes or synchronize drafts.
+- Presence/blank fixes passed 99 engine + 69 editor tests independently, but re-review BLOCK (P1): missing numeric field containing only spaces bypasses exact-empty missing handling and Number("   ") becomes valid 0. Required fix: reject trimmed-blank numeric input before parsing while preserving exact-empty missing behavior, with regression.
+- Resolution rejected nonempty whitespace-only numeric input in the shared parser while retaining exact-empty 0, with direct regression/control. Final reviewer verified all three prior findings resolved and found no issues. Merge verdict OK; committed as `a53e2ec` (268 lines across card-face and shared attribute helper/tests).

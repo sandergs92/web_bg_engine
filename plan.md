@@ -32,14 +32,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2.5c DONE `4208ddd`:** card face/layout models with typed references and linked-card revalidation.
 
-### 2.5d Card-face form — IN PROGRESS
-- **Paths:** `apps/editor/src/CardFaceEditor.tsx`; focused tests.
-- **Read:** 2.5c model and Card layout section; R15.
-- **Contract:** edit front/back layout ID, exact title/text/image/icons and typed fields through the model.
-- **Accept:** SSR fields and pure Unicode/reference/type coverage; diff under 300 lines.
-- **Out:** reusable layout form/zones/canvas/Play.
+- **2.5d DONE `a53e2ec`:** card-face form with exact text, typed fields, safe blank parsing, and presence-safe clearing.
 
-### 2.5e Reusable card-layout form — NOT STARTED
+### 2.5e Reusable card-layout form — IN PROGRESS
 - **Paths:** `apps/editor/src/CardLayoutEditor.tsx`; focused tests.
 - **Read:** 2.5c model and Card layout section.
 - **Contract:** edit region IDs/kinds/mm geometry/field bindings with deterministic add/remove through the model; revalidate all linked cards.
