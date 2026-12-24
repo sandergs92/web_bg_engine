@@ -62,6 +62,50 @@ export type AttributeHolder =
   | { kind: "seat"; seatId: SeatId }
   | { kind: "component"; componentId: EntityId };
 
+export type EffectHolder =
+  | { kind: "game" }
+  | { kind: "seat"; seatId: Expression }
+  | { kind: "component"; componentId: Expression }
+  | { kind: "item" };
+
+export type Expression =
+  | { kind: "literal"; value: JsonValue }
+  | { kind: "attribute"; holder: EffectHolder; attributeId: EntityId }
+  | { kind: "zoneCount"; zoneId: Expression }
+  | { kind: "components"; zoneId: Expression }
+  | { kind: "seats" }
+  | { kind: "derived"; derivedValueId: EntityId }
+  | { kind: "eventCount"; eventType: string }
+  | { kind: "activeSeat" }
+  | { kind: "currentPhase" }
+  | { kind: "item" }
+  | { kind: "sourceComponent" }
+  | { kind: "eventActor" }
+  | { kind: "eventPayload"; path: string[] }
+  | { kind: "componentZone"; componentId: Expression }
+  | { kind: "componentOwner"; componentId: Expression }
+  | { kind: "perSeatZone"; zoneId: Expression; seatId: Expression }
+  | { kind: "nextSeat"; seatId: Expression }
+  | { kind: "previousSeat"; seatId: Expression }
+  | { kind: "filter"; of: Expression; by: Expression }
+  | { kind: "eq"; args: [Expression, Expression] }
+  | { kind: "neq"; args: [Expression, Expression] }
+  | { kind: "lt"; args: [Expression, Expression] }
+  | { kind: "lte"; args: [Expression, Expression] }
+  | { kind: "gt"; args: [Expression, Expression] }
+  | { kind: "gte"; args: [Expression, Expression] }
+  | { kind: "and"; args: Expression[] }
+  | { kind: "or"; args: Expression[] }
+  | { kind: "not"; arg: Expression }
+  | { kind: "add"; args: [Expression, Expression] }
+  | { kind: "sub"; args: [Expression, Expression] }
+  | { kind: "mul"; args: [Expression, Expression] }
+  | { kind: "div"; args: [Expression, Expression] }
+  | { kind: "count"; of: Expression }
+  | { kind: "sum"; of: Expression }
+  | { kind: "most"; of: Expression; by: Expression }
+  | { kind: "ties"; of: Expression; by: Expression };
+
 export type ComponentType = "board" | "card" | "token" | "die";
 
 export interface ComponentStateDefinition {
@@ -231,18 +275,33 @@ export interface LayoutDefinition {
   setupScript: SetupStep[];
 }
 
+export interface CoreActionMove {
+  type: string;
+  payload: Record<string, Expression>;
+}
+
+export interface GeneratedMoves {
+  of: Expression;
+  move: CoreActionMove;
+}
+
 export interface DerivedValueDefinition {
   id: EntityId;
   name: string;
-  formula: JsonValue;
+  formula: Expression;
+  sourceId: EntityId;
 }
 
 export interface CoreActionDefinition {
   id: EntityId;
   name: string;
-  condition: JsonValue;
-  cost: JsonValue;
+  condition: Expression;
+  cost: Expression;
   effectTemplateId: EntityId | null;
+  sourceId: EntityId;
+  moves: CoreActionMove[];
+  generatedMoves?: GeneratedMoves;
+  budgetExempt: boolean;
 }
 
 export interface StandingRuleDefinition {

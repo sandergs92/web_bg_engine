@@ -90,7 +90,11 @@ function makeProject(): Project {
       height: 100,
       snapGrid: { width: 10, height: 10 },
     },
-    rulebook: { markdown: "# Rules", version: "1", sources: [] },
+    rulebook: {
+      markdown: "# Rules",
+      version: "1",
+      sources: [{ id: "source-rulebook", title: "Rulebook", version: "1", kind: "rulebook" }],
+    },
     componentDefinitions: [
       componentDefinition("board-def", "board", 1),
       componentDefinition("card-def", "card", 1),
@@ -399,7 +403,8 @@ describe("initializeGame", () => {
     unknownTarget.derivedValues.push({
       id: "derived",
       name: "Derived",
-      formula: null,
+      formula: { kind: "literal", value: null },
+      sourceId: "source-rulebook",
     });
     const unknownTargetLink = unknownTarget.zoneDefinitions[0]!.adjacency[0]!;
     unknownTargetLink.kind = "derived";
@@ -413,7 +418,8 @@ describe("initializeGame", () => {
     forbiddenDerived.derivedValues.push({
       id: "derived",
       name: "Derived",
-      formula: null,
+      formula: { kind: "literal", value: null },
+      sourceId: "source-rulebook",
     });
     const forbiddenLink = forbiddenDerived.zoneDefinitions[0]!.adjacency[0]!;
     forbiddenLink.derivedValueId = "derived";
@@ -425,7 +431,8 @@ describe("initializeGame", () => {
     validDerived.derivedValues.push({
       id: "derived",
       name: "Derived",
-      formula: null,
+      formula: { kind: "literal", value: null },
+      sourceId: "source-rulebook",
     });
     const validLink = validDerived.zoneDefinitions[0]!.adjacency[0]!;
     validLink.kind = "derived";

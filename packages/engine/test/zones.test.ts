@@ -142,7 +142,11 @@ function makeProject(): Project {
       height: 100,
       snapGrid: { width: 10, height: 10 },
     },
-    rulebook: { markdown: "# Rules", version: "1", sources: [] },
+    rulebook: {
+      markdown: "# Rules",
+      version: "1",
+      sources: [{ id: "source-rulebook", title: "Rulebook", version: "1", kind: "rulebook" }],
+    },
     componentDefinitions: [
       componentDefinition("card-def", "card"),
       componentDefinition("token-def", "token"),
@@ -203,7 +207,12 @@ function makeProject(): Project {
       },
     ],
     attributes: [],
-    derivedValues: [{ id: "derived", name: "Derived", formula: null }],
+    derivedValues: [{
+      id: "derived",
+      name: "Derived",
+      formula: { kind: "literal", value: null },
+      sourceId: "source-rulebook",
+    }],
     coreActions: [],
     standingRules: [],
     phases: [],

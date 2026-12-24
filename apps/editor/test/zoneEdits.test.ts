@@ -131,7 +131,13 @@ describe("zone definition edits", () => {
     ambiguous.layouts[0]!.components.find((item) => item.id === "card")!.owner = null;
     reject(ambiguous, "hand", zone(ambiguous, "hand"));
     const bogus = clone(project);
-    bogus.derivedValues.push({ id: "derived", name: "Derived", formula: null });
+    bogus.rulebook.sources = [{ id: "source-rulebook", title: "Rulebook", version: "1", kind: "rulebook" }];
+    bogus.derivedValues.push({
+      id: "derived",
+      name: "Derived",
+      formula: { kind: "literal", value: null },
+      sourceId: "source-rulebook",
+    });
     const unused = clone(zone(bogus, "pool"));
     unused.id = "unused-pool";
     Object.assign(unused.adjacency[0]!, { zoneId: unused.id, kind: "bogus", derivedValueId: "derived" });
