@@ -17,16 +17,24 @@ import TableCanvas from "./TableCanvas.js";
 import { ZoneEditor } from "./ZoneEditor.js";
 
 export type EditorMode = "design" | "play";
+export type PanelSelection = "project" | "component" | "zone" | "gameLayout" | "cardLayout";
 
 export function nextMode(mode: EditorMode): EditorMode {
   return mode === "design" ? "play" : "design";
 }
 
-export default function EditorWorkspace({ initialMode = "design" }: { initialMode?: EditorMode }) {
+export default function EditorWorkspace({
+  initialMode = "design",
+  initialSelection = "component",
+}: {
+  initialMode?: EditorMode;
+  initialSelection?: PanelSelection;
+}) {
   const [project, setProject] = useState(createDefaultProject);
   const [seats] = useState(createDefaultSeats);
   const [layoutId, setLayoutId] = useState(() => project.layouts[0]?.id ?? "");
   const [mode, setMode] = useState<EditorMode>(initialMode);
+  const [selection, setSelection] = useState<PanelSelection>(initialSelection);
   const [componentId, setComponentId] = useState(() => project.componentDefinitions[0]?.id ?? "");
   const [zoneId, setZoneId] = useState(() => project.zoneDefinitions[0]?.id ?? "");
   const [cardLayoutId, setCardLayoutId] = useState(() => project.cardLayouts?.[0]?.id ?? "");
@@ -45,13 +53,23 @@ export default function EditorWorkspace({ initialMode = "design" }: { initialMod
     setLayoutId(next);
     setLatestSession(undefined);
   }
+  function selectGameLayout(next: string): void {
+    changeLayout(next);
+    setSelection("gameLayout");
+  }
 
   const otherMode = nextMode(mode);
   return (
     <div className="editor-shell">
-      <h1>{project.name}</h1>
-      <p>Current mode: {mode}</p>
-      <button type="button" onClick={() => setMode(nextMode(mode))}>Switch to {otherMode}</button>
+      <header className="editor-topbar" aria-label="Editor top bar">
+        <h1>{project.name}</h1>
+        <p>Current mode: {mode}</p>
+        <button type="button" onClick={() => setMode(nextMode(mode))}>Switch to {otherMode}</button>
+        <label htmlFor="game-layout-selector">Game layout</label>
+        <select id="game-layout-selector" value={layoutId} onChange={(event) => selectGameLayout(event.currentTarget.value)}>
+          {project.layouts.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+      </header>
       {mode === "play" ? (
         <PlayMode
           project={project}
@@ -62,12 +80,26 @@ export default function EditorWorkspace({ initialMode = "design" }: { initialMod
           onSessionChange={setLatestSession}
         />
       ) : (
-        <>
-          <section>
+        <div className="design-workspace">
+          <nav className="design-list" aria-label="Design items">
+            <h2>Project items</h2>
+            <button type="button" aria-pressed={selection === "project"} onClick={() => setSelection("project")}>Project</button>
+            <h3>Components</h3>
+            {project.componentDefinitions.map((item) => <button key={item.id} type="button" aria-pressed={selection === "component" && componentId === item.id} onClick={() => { setComponentId(item.id); setSelection("component"); }}>{item.id} ({item.type})</button>)}
+            <h3>Zones</h3>
+            {project.zoneDefinitions.map((item) => <button key={item.id} type="button" aria-pressed={selection === "zone" && zoneId === item.id} onClick={() => { setZoneId(item.id); setSelection("zone"); }}>{item.name}</button>)}
+            <h3>Game layouts</h3>
+            {project.layouts.map((item) => <button key={item.id} type="button" aria-pressed={selection === "gameLayout" && layoutId === item.id} onClick={() => selectGameLayout(item.id)}>{item.name}</button>)}
+            <h3>Card layouts</h3>
+            {project.cardLayouts?.map((item) => <button key={item.id} type="button" aria-pressed={selection === "cardLayout" && cardLayoutId === item.id} onClick={() => { setCardLayoutId(item.id); setSelection("cardLayout"); }}>{item.name}</button>)}
+          </nav>
+          <section className="design-canvas" aria-label="Design canvas"><TableCanvas state={canvasState} /></section>
+          <aside className="design-properties" aria-label="Properties">
+          {selection === "project" && <section>
             <h2>Project</h2>
             <ProjectEditor project={project} onChange={changeProject} />
-          </section>
-          <section>
+          </section>}
+          {selection === "component" && <section>
             <h2>Component</h2>
             <label htmlFor="component-selector">Component</label>
             <select id="component-selector" value={componentId} onChange={(event) => setComponentId(event.currentTarget.value)}>
@@ -86,29 +118,25 @@ export default function EditorWorkspace({ initialMode = "design" }: { initialMod
                 <CardFaceEditor project={project} componentId={componentId} side="back" onChange={changeProject} />
               </>
             ) : null}
-          </section>
-          <section>
+          </section>}
+          {selection === "cardLayout" && <section>
             <h2>Card layout</h2>
             <label htmlFor="card-layout-selector">Card layout</label>
             <select id="card-layout-selector" value={cardLayoutId} onChange={(event) => setCardLayoutId(event.currentTarget.value)}>
               {project.cardLayouts?.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
             <CardLayoutEditor project={project} layoutId={cardLayoutId} onChange={changeProject} />
-          </section>
-          <section>
+          </section>}
+          {selection === "zone" && <section>
             <h2>Zone</h2>
             <label htmlFor="zone-selector">Zone</label>
             <select id="zone-selector" value={zoneId} onChange={(event) => setZoneId(event.currentTarget.value)}>
               {project.zoneDefinitions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
             <ZoneEditor project={project} zoneId={zoneId} seats={seats} onChange={changeProject} />
-          </section>
-          <section>
+          </section>}
+          {selection === "gameLayout" && <section>
             <h2>Game layout</h2>
-            <label htmlFor="game-layout-selector">Game layout</label>
-            <select id="game-layout-selector" value={layoutId} onChange={(event) => changeLayout(event.currentTarget.value)}>
-              {project.layouts.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
             <LayoutEditor
               project={project}
               layoutId={layoutId}
@@ -116,9 +144,9 @@ export default function EditorWorkspace({ initialMode = "design" }: { initialMod
               onLayoutChange={changeLayout}
               onChange={changeProject}
             />
-          </section>
-          <TableCanvas state={canvasState} />
-        </>
+          </section>}
+          </aside>
+        </div>
       )}
     </div>
   );

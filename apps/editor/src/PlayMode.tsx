@@ -139,7 +139,16 @@ export default function PlayMode({
   const { session, player, fullLog, moveText } = ui;
   const validationError = validatePlayMoveText(moveText);
   if (session === null) {
-    return <main><h1>{project.name}</h1><p role="alert">No valid player seat is available.</p></main>;
+    return (
+      <main className="play-mode">
+        <section className="play-canvas" aria-label="Play canvas">
+          <p role="alert">No valid player seat is available.</p>
+        </section>
+        <aside className="play-sidebar" aria-label="Play sidebar">
+          <h1>{project.name}</h1>
+        </aside>
+      </main>
+    );
   }
   const validPlayer = session.seats.some((seat) => seat.id === player);
   const view = validPlayer ? playView(session, player, fullLog) : null;
@@ -161,7 +170,17 @@ export default function PlayMode({
   }
 
   return (
-    <main>
+    <main className="play-mode">
+      <section className="play-canvas" aria-label="Play canvas">
+      {view === null ? (
+        <p role="alert">No valid player seat is available.</p>
+      ) : fullLog ? (
+        <TableCanvas state={session.state} />
+      ) : (
+        <pre>{JSON.stringify(view.state, null, 2)}</pre>
+      )}
+      </section>
+      <aside className="play-sidebar" aria-label="Play sidebar">
       <h1>{session.project.name}</h1>
       <ul aria-label="Seats">
         {session.seats.map((seat) => (
@@ -205,17 +224,11 @@ export default function PlayMode({
       >
         Apply
       </button>
-      {view === null ? (
-        <p role="alert">No valid player seat is available.</p>
-      ) : fullLog ? (
-        <TableCanvas state={session.state} />
-      ) : (
-        <pre>{JSON.stringify(view.state, null, 2)}</pre>
-      )}
       <section>
         <h2>Game log</h2>
         <ol><EventItems nodes={nestEvents(view?.events ?? [])} /></ol>
       </section>
+      </aside>
     </main>
   );
 }

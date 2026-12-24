@@ -8,14 +8,125 @@
   box-sizing: border-box;
 }
 
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
 body {
   margin: 0;
 }
 
 .editor-shell {
-  width: min(72rem, calc(100% - 2rem));
-  margin: 0 auto;
-  padding: 2rem 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.editor-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #9fb3c8;
+  background: #fff;
+}
+
+.editor-shell .editor-topbar h1,
+.editor-shell .editor-topbar p {
+  margin: 0;
+}
+
+.editor-shell .editor-topbar h1 {
+  font-size: 1.25rem;
+}
+
+.design-workspace {
+  display: grid;
+  grid-template-columns: minmax(9rem, 0.75fr) minmax(0, 2.5fr) minmax(15rem, 1fr);
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.design-list,
+.design-properties,
+.play-sidebar {
+  min-height: 0;
+  overflow: auto;
+  padding: 1rem;
+  background: #fff;
+}
+
+.design-list {
+  border-right: 1px solid #9fb3c8;
+}
+
+.design-properties,
+.play-sidebar {
+  border-left: 1px solid #9fb3c8;
+}
+
+.design-canvas,
+.play-canvas {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 1rem;
+  background: #e8eef3;
+}
+
+.design-canvas canvas,
+.play-canvas canvas {
+  max-width: 100%;
+  height: auto;
+}
+
+.design-list h3 {
+  margin: 1rem 0 0.25rem;
+  font-size: 0.9rem;
+}
+
+.editor-shell .design-list button {
+  display: block;
+  width: 100%;
+  margin: 0.25rem 0;
+  padding: 0.5rem;
+  border: 1px solid #9fb3c8;
+  color: #1f2933;
+  background: #f5f7fa;
+  text-align: left;
+}
+
+.editor-shell .design-list button[aria-pressed="true"] {
+  border-color: #334e68;
+  color: #1f2933;
+  background: #d9e2ec;
+}
+
+.play-mode {
+  display: grid;
+  grid-template-columns: minmax(0, 2.5fr) minmax(15rem, 1fr);
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.play-sidebar label {
+  display: block;
+  margin: 0.5rem 0;
+}
+
+.play-sidebar textarea {
+  width: 100%;
 }
 
 .editor-shell h1 {
@@ -45,4 +156,25 @@ body {
 .editor-shell button:focus-visible {
   outline: 3px solid #9fb3c8;
   outline-offset: 3px;
+}
+
+@media (max-width: 48rem) {
+  .design-workspace,
+  .play-mode {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+  }
+  .design-workspace {
+    grid-template-areas: "canvas" "list" "properties";
+  }
+  .design-list { grid-area: list; }
+  .design-canvas { grid-area: canvas; }
+  .design-properties { grid-area: properties; }
+  .play-mode {
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "canvas" "sidebar";
+  }
+  .play-canvas { grid-area: canvas; }
+  .play-sidebar { grid-area: sidebar; }
+  .design-list, .design-properties, .play-sidebar { max-height: 12rem; }
 }
