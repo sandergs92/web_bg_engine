@@ -44,6 +44,12 @@ function firstSeat(seats: readonly Seat[]): EntityId {
   return seats[0]!.id;
 }
 
+function validateTargetSeat(seats: readonly Seat[], targetSeatId?: EntityId): EntityId | undefined {
+  if (targetSeatId !== undefined && !seats.some((seat) => seat.id === targetSeatId))
+    throw new Error(`Unknown target seat "${targetSeatId}".`);
+  return targetSeatId;
+}
+
 /** Create a detached starting instance for a definition dropped onto a zone. */
 export function createDroppedInstance(
   project: Project,
@@ -51,7 +57,9 @@ export function createDroppedInstance(
   definitionId: EntityId,
   zoneId: EntityId,
   seats: readonly Seat[],
+  targetSeatId?: EntityId,
 ): { layout: LayoutDefinition; instance: ComponentInstance } {
+  const validatedTargetSeatId = validateTargetSeat(seats, targetSeatId);
   const layout = requireOne(project.layouts, layoutId, "Layout");
   requireOne(project.componentDefinitions, definitionId, "Component definition");
   const { zone, definition } = targetZone(project, layout, zoneId);
@@ -62,7 +70,7 @@ export function createDroppedInstance(
     position: zone.componentIds.length,
     cell: definition.type === "grid" ? firstEmptyGridCell(layout, zoneId) : null,
     state: null,
-    owner: definition.perSeat ? firstSeat(seats) : null,
+    owner: definition.perSeat ? (validatedTargetSeatId ?? firstSeat(seats)) : null,
     attributes: [],
     childZoneIds: [],
   };
@@ -76,18 +84,25 @@ export function moveDroppedComponent(
   componentId: EntityId,
   toZoneId: EntityId,
   seats: readonly Seat[],
+  targetSeatId?: EntityId,
 ): LayoutDefinition {
+  const validatedTargetSeatId = validateTargetSeat(seats, targetSeatId);
   const layout = requireOne(project.layouts, layoutId, "Layout");
   const component = requireOne(layout.components, componentId, "Component");
+  const current = targetZone(project, layout, component.zoneId);
   const { definition } = targetZone(project, layout, toZoneId);
-  if (component.zoneId === toZoneId) {
+  const owner = definition.perSeat
+    ? (validatedTargetSeatId ?? component.owner ?? firstSeat(seats))
+    : component.owner;
+  const currentConcrete = current.definition.perSeat
+    ? `${component.zoneId}::${component.owner ?? firstSeat(seats)}`
+    : component.zoneId;
+  const targetConcrete = definition.perSeat ? `${toZoneId}::${owner}` : toZoneId;
+  if (currentConcrete === targetConcrete) {
     throw new Error(`Component "${componentId}" is already in zone "${toZoneId}".`);
   }
   const moved = moveComponentInLayout(layout, componentId, toZoneId);
   const movedTarget = requireOne(moved.zones, toZoneId, "Zone");
-  const owner = definition.perSeat && component.owner === null
-    ? firstSeat(seats)
-    : component.owner;
   return updateLayoutComponent(moved, componentId, {
     position: movedTarget.componentIds.length - 1,
     cell: definition.type === "grid"

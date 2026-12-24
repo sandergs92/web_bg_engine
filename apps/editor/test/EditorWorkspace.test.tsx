@@ -1,9 +1,18 @@
 // @ts-expect-error Node types are not installed in this test project.
 import { readFileSync } from "node:fs";
+import { initializeGame } from "@web-bg/engine";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import EditorWorkspace, { canUndoWorkspace, nextMode, snapshotEditor, undoEditorSnapshot } from "../src/EditorWorkspace.js";
-import { createDefaultProject } from "../src/project.js";
+import EditorWorkspace, {
+  CanvasError,
+  canUndoWorkspace,
+  commitComponentMove,
+  commitDefinitionDrop,
+  nextMode,
+  snapshotEditor,
+  undoEditorSnapshot,
+} from "../src/EditorWorkspace.js";
+import { createDefaultProject, createDefaultSeats } from "../src/project.js";
 
 describe("EditorWorkspace", () => {
   it("server-renders the design shell, item list, canvas, and default component properties", () => {
@@ -109,6 +118,113 @@ describe("EditorWorkspace", () => {
       'grid-template-areas: "canvas" "sidebar"',
       "max-height: 12rem",
     ]) expect(css).toContain(rule);
+  });
+
+  it("commits valid definition drops with initialization and first-seat ownership", () => {
+    const project = createDefaultProject();
+    const seats = createDefaultSeats();
+    const projectBefore = structuredClone(project);
+    const seatsBefore = structuredClone(seats);
+
+    const updated = commitDefinitionDrop(project, "layout-default", "token", "hand", seats);
+    const instance = updated.layouts[0]!.components.find((item) => item.id === "token-instance-1");
+    expect(instance).toMatchObject({ definitionId: "token", zoneId: "hand", position: 1, owner: "s1" });
+    expect(updated).not.toBe(project);
+    expect(updated.layouts[0]).not.toBe(project.layouts[0]);
+    expect(project).toEqual(projectBefore);
+    expect(seats).toEqual(seatsBefore);
+    const { state } = initializeGame(updated, "layout-default", seats, 42);
+    expect(state.components.find((item) => item.id === "token-instance-1"))
+      .toMatchObject({ zoneId: "hand::s1", owner: "s1" });
+  });
+
+  it("preserves the project when a definition or zone is invalid", () => {
+    const project = createDefaultProject();
+    const seats = createDefaultSeats();
+    const before = structuredClone(project);
+    for (const [definitionId, zoneId] of [["missing", "pool"], ["token", "missing"]] as const) {
+      expect(() => commitDefinitionDrop(project, "layout-default", definitionId, zoneId, seats)).toThrow();
+      expect(project).toEqual(before);
+    }
+  });
+
+  it("commits valid component moves and rejects same-zone moves without mutation", () => {
+    const project = createDefaultProject();
+    const seats = createDefaultSeats();
+    const before = structuredClone(project);
+    const updated = commitComponentMove(project, "layout-default", "token", "pool", seats);
+    expect(updated.layouts[0]!.components.find((item) => item.id === "token"))
+      .toMatchObject({ zoneId: "pool", position: 1 });
+    expect(updated.layouts[0]!.zones.find((item) => item.id === "pool")!.componentIds)
+      .toEqual(["board", "token"]);
+    const { state } = initializeGame(updated, "layout-default", seats, 42);
+    expect(state.components.find((item) => item.id === "token")?.zoneId).toBe("pool");
+    expect(project).toEqual(before);
+
+    expect(() => commitComponentMove(project, "layout-default", "token", "board-pool", seats))
+      .toThrow(/already in zone/);
+    expect(project).toEqual(before);
+  });
+
+  it("preserves concrete per-seat targets and rejects repeated targets", () => {
+    const project = createDefaultProject();
+    const seats = createDefaultSeats();
+    const before = structuredClone(project);
+
+    const dropped = commitDefinitionDrop(project, "layout-default", "token", "hand", seats, "s2");
+    expect(dropped.layouts[0]!.components.find((item) => item.id === "token-instance-1"))
+      .toMatchObject({ zoneId: "hand", owner: "s2" });
+    const droppedState = initializeGame(dropped, "layout-default", seats, 42).state;
+    expect(droppedState.components.find((item) => item.id === "token-instance-1"))
+      .toMatchObject({ zoneId: "hand::s2", owner: "s2" });
+    expect(project).toEqual(before);
+
+    const moved = commitComponentMove(project, "layout-default", "card", "hand", seats, "s2");
+    expect(moved.layouts[0]!.components.find((item) => item.id === "card"))
+      .toMatchObject({ zoneId: "hand", owner: "s2" });
+    const movedState = initializeGame(moved, "layout-default", seats, 42).state;
+    expect(movedState.components.find((item) => item.id === "card"))
+      .toMatchObject({ zoneId: "hand::s2", owner: "s2" });
+    expect(project).toEqual(before);
+    const movedBefore = structuredClone(moved);
+    expect(() => commitComponentMove(moved, "layout-default", "card", "hand", seats, "s2"))
+      .toThrow(/already in zone/);
+    expect(moved).toEqual(movedBefore);
+  });
+
+  it("rejects unknown target seats and retains an existing owner by default", () => {
+    const project = createDefaultProject();
+    const seats = createDefaultSeats();
+    const before = structuredClone(project);
+    for (const run of [
+      () => commitDefinitionDrop(project, "layout-default", "token", "pool", seats, "missing"),
+      () => commitComponentMove(project, "layout-default", "card", "pool", seats, "missing"),
+      () => commitDefinitionDrop(project, "layout-default", "token", "hand", seats, "missing"),
+      () => commitComponentMove(project, "layout-default", "card", "hand", seats, "missing"),
+    ]) {
+      expect(run).toThrow('Unknown target seat "missing"');
+      expect(project).toEqual(before);
+    }
+
+    const handed = commitComponentMove(project, "layout-default", "card", "hand", seats, "s2");
+    const pooled = commitComponentMove(handed, "layout-default", "card", "pool", seats);
+    const returned = commitComponentMove(pooled, "layout-default", "card", "hand", seats);
+    expect(returned.layouts[0]!.components.find((item) => item.id === "card"))
+      .toMatchObject({ zoneId: "hand", owner: "s2" });
+    const { state } = initializeGame(returned, "layout-default", seats, 42);
+    expect(state.components.find((item) => item.id === "card"))
+      .toMatchObject({ zoneId: "hand::s2", owner: "s2" });
+    expect(project).toEqual(before);
+  });
+
+  it("server-renders draggable definitions, instructions, and canvas error states", () => {
+    const html = renderToStaticMarkup(<EditorWorkspace />);
+    expect(html).toContain("Drag components onto a zone, or select one for properties.");
+    expect(html.match(/draggable="true"/g)).toHaveLength(4);
+    expect(renderToStaticMarkup(<CanvasError message={null} />)).toBe("");
+    const error = renderToStaticMarkup(<CanvasError message="Drop failed" />);
+    expect(error).toContain('role="alert"');
+    expect(error).toContain("Drop failed");
   });
 
   it("toggles design and play modes", () => {

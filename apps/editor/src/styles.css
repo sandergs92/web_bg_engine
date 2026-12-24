@@ -112,6 +112,17 @@ body {
   font-size: 0.9rem;
 }
 
+.editor-shell .canvas-hint {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+}
+
+.editor-shell .canvas-error {
+  margin: 0 0 0.5rem;
+  color: #b42318;
+  font-weight: 600;
+}
+
 .editor-shell .design-list button {
   display: block;
   width: 100%;
