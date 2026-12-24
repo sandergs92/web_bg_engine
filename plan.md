@@ -18,11 +18,18 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2b.3a-2b DONE `9695377`:** draggable definitions and validated create/move commits with concrete target-seat and existing-owner safety.
 
-### 2b.3b Design zone move and resize with snapping — IN PROGRESS
-- **Paths:** `apps/editor/src/TableCanvas.tsx`, `tableGeometry.ts`, `EditorWorkspace.tsx`; focused tests.
-- **Read:** design_doc.md User interface; current zone model/editor.
-- **Contract:** select and move zones, resize rectangle frames and polygon bounds with grid snapping, and commit through updateZoneDefinition with seats. Keep precision number fields in the right properties panel and show errors beside the canvas/control.
-- **Accept:** rectangle/polygon move/resize, derived/null grid handling, invalid geometry rollback, and SSR/geometry tests pass; diff under 300 lines.
+### 2b.3b-1 Zone snapping and geometry model — IN PROGRESS
+- **Paths:** `apps/editor/src/zoneGeometry.ts`; focused tests.
+- **Read:** design_doc.md User interface/Table zones; current zone model.
+- **Contract:** pure snapValue/snapSizeForZone, shape-preserving move, bottom-right rectangle/polygon resize, and resize-handle frame/hit testing. Null grid derives from max zone footprint or all definitions when empty, minimum 1 mm.
+- **Accept:** positive/negative/fractional snapping, derived/null grids, rectangle/polygon move/resize, invalid sizes, and handle hits pass; diff under 300 lines.
+- **Out:** pointer wiring/Play interaction/browser test.
+
+### 2b.3b-2 Zone pointer and commit wiring — NOT STARTED
+- **Paths:** `apps/editor/src/TableCanvas.tsx`, `EditorWorkspace.tsx`; focused tests.
+- **Read:** 2b.3b-1 model and design_doc.md User interface.
+- **Contract:** selected-zone handle drawing, zone-move/resize pointer modes with draft shapes, and commitZoneGeometry through updateZoneDefinition with seats and canvas-adjacent errors.
+- **Accept:** pure commit validation, handle geometry, SSR controls, and existing pointer tests pass; mounted gaps recorded; diff under 300 lines.
 - **Out:** Play interaction/browser test.
 
 ### 2b.4a Manual legal moves and seat canvas projection — NOT STARTED
