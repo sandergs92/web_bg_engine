@@ -62,6 +62,24 @@ export function applyPlayMove(session: PlaySession, move: Move): PlaySession {
   return next;
 }
 
+export function undoPlayMove(session: PlaySession): PlaySession {
+  if (session.moves.length === 0) {
+    return createPlaySession(session.project, session.layoutId, session.seats, session.seed);
+  }
+  const detached = cloneJson(session);
+  detached.moves = detached.moves.slice(0, -1);
+  const replayed = replayGame(
+    detached.project,
+    detached.layoutId,
+    detached.seats,
+    detached.seed,
+    detached.moves,
+  );
+  detached.state = replayed.state;
+  detached.events = replayed.events;
+  return detached;
+}
+
 export function playView(
   session: PlaySession,
   player: SeatId,

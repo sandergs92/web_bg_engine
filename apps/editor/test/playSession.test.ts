@@ -7,6 +7,7 @@ import {
   createPlaySession,
   playView,
   replayPlaySession,
+  undoPlayMove,
 } from "../src/playSession.js";
 
 function clone<T>(value: T): T {
@@ -73,6 +74,42 @@ describe("local Play session controller", () => {
     });
     expect(rejected.state.components.find((component) => component.id === "token")?.zoneId).toBe("pool");
     expect(clone(rejected)).toEqual(rejected);
+  });
+
+  it("undoes the latest move by replaying the truncated stream purely", () => {
+    const initial = createPlaySession(createDefaultProject(), "layout-default", createDefaultSeats(), 42);
+    const first = applyPlayMove(initial, componentMove("first", "s1"));
+    const second = applyPlayMove(first, componentMove("second", "s1", "missing"));
+    const before = clone(second);
+
+    const undone = undoPlayMove(second);
+    expect(undone).toEqual(first);
+    expect(undone.moves).toEqual(first.moves);
+    expect(undone.state).toEqual(first.state);
+    expect(undone.events).toEqual(first.events);
+    expect(second).toEqual(before);
+    expect(undone).not.toBe(second);
+    expect(undone.project).not.toBe(second.project);
+    expect(undone.seats).not.toBe(second.seats);
+    expect(undone.moves).not.toBe(second.moves);
+    expect(undone.state).not.toBe(second.state);
+    expect(undone.events).not.toBe(second.events);
+    expect(replayPlaySession(undone)).toEqual(undone);
+  });
+
+  it("returns a fresh detached initialization when there are no moves", () => {
+    const session = createPlaySession(createDefaultProject(), "layout-default", createDefaultSeats(), 42);
+    const before = clone(session);
+    const undone = undoPlayMove(session);
+
+    expect(undone).toEqual(createPlaySession(session.project, session.layoutId, session.seats, session.seed));
+    expect(undone).not.toBe(session);
+    expect(undone.project).not.toBe(session.project);
+    expect(undone.seats).not.toBe(session.seats);
+    expect(undone.state).not.toBe(session.state);
+    expect(undone.events).not.toBe(session.events);
+    expect(session).toEqual(before);
+    expect(replayPlaySession(undone)).toEqual(undone);
   });
 
   it("provides full logs and per-seat state and event redaction", () => {

@@ -2,7 +2,8 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import EditorWorkspace, { nextMode } from "../src/EditorWorkspace.js";
+import EditorWorkspace, { canUndoWorkspace, nextMode, snapshotEditor, undoEditorSnapshot } from "../src/EditorWorkspace.js";
+import { createDefaultProject } from "../src/project.js";
 
 describe("EditorWorkspace", () => {
   it("server-renders the design shell, item list, canvas, and default component properties", () => {
@@ -36,6 +37,51 @@ describe("EditorWorkspace", () => {
     expect(html).toContain('class="play-canvas"');
     expect(html).toContain('class="play-sidebar"');
     expect(html).not.toContain("Design items");
+  });
+
+  it("server-renders top-bar history controls in Design and Play", () => {
+    for (const initialMode of ["design", "play"] as const) {
+      const html = renderToStaticMarkup(<EditorWorkspace initialMode={initialMode} />);
+      const topBar = html.match(/<header class="editor-topbar"[\s\S]*?<\/header>/)?.[0] ?? "";
+      expect(topBar).toMatch(/<button[^>]*disabled[^>]*>Undo<\/button>/);
+      expect(topBar).toMatch(/<button(?![^>]*disabled)[^>]*>Reset<\/button>/);
+      expect(topBar).toContain('id="game-layout-selector"');
+      expect(topBar).toContain("Untitled project");
+      expect(topBar).toContain(initialMode === "design" ? "Switch to play" : "Switch to design");
+    }
+  });
+
+  it("restores the latest detached Design snapshot purely", () => {
+    const project = createDefaultProject();
+    const first = snapshotEditor(project, "layout-default");
+    const secondProject = { ...project, name: "Second" };
+    const second = snapshotEditor(secondProject, "layout-default");
+    const history = [first, second];
+
+    const undone = undoEditorSnapshot(history);
+    expect(undone?.snapshot.project.name).toBe("Second");
+    expect(undone?.snapshot.layoutId).toBe("layout-default");
+    expect(undone?.history).toEqual([first]);
+    expect(history).toHaveLength(2);
+    expect(undone?.snapshot.project).not.toBe(second.project);
+    expect(undone?.history[0]).not.toBe(first);
+    expect(undone?.history[0]?.project).not.toBe(first.project);
+    expect(undone?.history[0]?.project.componentDefinitions).not.toBe(first.project.componentDefinitions);
+    undone!.history[0]!.project.name = "Changed remaining";
+    undone!.history[0]!.project.componentDefinitions[0]!.id = "changed-definition";
+    expect(first.project.name).toBe("Untitled project");
+    expect(first.project.componentDefinitions[0]?.id).toBe("board");
+    secondProject.name = "Changed later";
+    expect(undone?.snapshot.project.name).toBe("Second");
+    expect(undoEditorSnapshot([])).toBeNull();
+  });
+
+  it("derives Undo availability by mode", () => {
+    expect(canUndoWorkspace("play", 1, 0)).toBe(false);
+    expect(canUndoWorkspace("play", 0, 1)).toBe(true);
+    expect(canUndoWorkspace("design", 1, 0)).toBe(true);
+    expect(canUndoWorkspace("design", 0, 0)).toBe(false);
+    expect(canUndoWorkspace("play", 0, 0)).toBe(false);
   });
 
   it("server-renders only the selected properties editor", () => {
