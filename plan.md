@@ -22,14 +22,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2b.3b-2a DONE `6ef8520`:** selected-zone handles and draft pointer modes with host-local coordinates, error cleanup, and reference-preserving clones.
 
-### 2b.3b-2b Workspace zone geometry commits — IN PROGRESS
-- **Paths:** `apps/editor/src/EditorWorkspace.tsx`; focused tests.
-- **Read:** 2b.3b-1 model, 2b.3b-2a canvas contract, and design_doc.md User interface.
-- **Contract:** export commitZoneGeometry through updateZoneDefinition with seats, pass selectedZoneId/onZoneGeometryChange, and preserve canvas-adjacent errors/history.
-- **Accept:** valid geometry commits initialize, invalid geometry preserves project, and SSR controls pass; diff under 300 lines.
-- **Out:** Play interaction/browser test.
+- **2b.3b-2b DONE `8738211`:** complete zone workflow with concrete instance mapping, clicked-override preservation through commits, and transition cleanup.
 
-### 2b.4a Manual legal moves and seat canvas projection — NOT STARTED
+### 2b.4a Manual legal moves and seat canvas projection — IN PROGRESS
 - **Paths:** `apps/editor/src/manualMoves.ts`, `TableCanvas.tsx`, `tableGeometry.ts`; focused tests.
 - **Read:** design_doc.md User interface/Engine contract; current viewFor/legalMoves boundary.
 - **Contract:** finite editor-only manual component.move options filtered through public apply, including deterministic grid-cell choices. Canvas always remains visible: See everything shows authoritative components; seat view shows visible components and hidden zones as backs/counts without identities. Full-log toggle remains independent.
