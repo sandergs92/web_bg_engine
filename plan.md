@@ -13,8 +13,8 @@ Only the current build step appears here. History is in `history.md`; worker dif
 ### 3.1a-2 Effect and authored-rule contracts — IN PROGRESS
 - **Paths:** `packages/engine/src/types.ts`; `test/rules-effects-types.test.ts`.
 - **Read:** `rule_contract.md` Effects/Authored rules/Runtime state.
-- **Contract:** dynamic EffectNode including `replaceEvent`, triggers, modifier templates/scopes, phase/scoring records, continuations, and current-turn-only GameState fields. No `eventHistory`.
-- **Accept:** every effect/rule/runtime record is strict-TS and JSON-round-trippable; legacy optional state fields remain valid; diff under 300 lines.
+- **Contract:** dynamic EffectNode including `replaceEvent`, triggers, modifier templates/scopes, phase/scoring records, continuations, current-turn-only GameState fields, and optional legacy PlayerView derivedValues/ranking/legalMoves fields. No `eventHistory`.
+- **Accept:** every effect/rule/runtime record is strict-TS and JSON-round-trippable; legacy optional state/projection fields remain valid and absent optionals emit nothing; diff under 300 lines.
 - **Out:** validation/evaluation/runtime/editor UI.
 
 ### 3.1b Rule and effect reference validation — NOT STARTED
