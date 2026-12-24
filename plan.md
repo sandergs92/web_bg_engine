@@ -10,8 +10,8 @@ History is in `history.md`. Read `rule_contract.md` before every step 3 task. `d
 
 ### 2b.7a Nonoverlapping default project — NEXT
 - **Paths:** `apps/editor/src/project.ts`, geometry tests.
-- **Contract:** arrange default board/table/child zones without overlap; preserve valid hosts, placements, and canonical hit targets.
-- **Accept:** pairwise default zone geometry is disjoint, existing tests/typecheck/lint pass, and no special browser coordinates are needed.
+- **Contract:** use pool `(10,10,300,200)`, stack `(320,10,100,80)`, hand `(10,220,180,100)`, grid `(320,110,150,150)`, and an on-board child pool inside the board. Preserve IDs, hosts, placements, and canonical hit targets.
+- **Accept:** unrelated table/child zones are disjoint and the board covers no unrelated zone. Host/containment overlap and identical copies of one per-seat template are intentional exemptions. Existing tests/typecheck/lint pass; grid center is an ordinary valid Play target.
 
 ### 2b.7b Real Design drag/resize browser coverage — NOT STARTED
 - **Paths:** `apps/editor/test-browser/editor.spec.ts`, Playwright config/artifacts only if needed.

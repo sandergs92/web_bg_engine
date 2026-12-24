@@ -52,7 +52,7 @@ npm run dev --workspace @web-bg/server
 - Step 3 includes Design editors for phases, core actions, standing rules, derived values, and scoring, plus Play displays for derived values and legal moves.
 - User-added expressions read component state/definition/traits/grid cell row and column/zone role/adjacent zones; eventCount accepts a per-event condition. CoreActionDefinition has an optional effect template resolved immediately after cost. Scoring evaluates once per seat with seat item context and safe-integer results.
 - Step 3.13 must ship a complete tic-tac-toe game authored only as project JSON and loadable by the editor: two seats alternate on a 3x3 grid, three in a row wins and ranks first. If inexpressible, extend the contract rather than adding game-specific engine rules.
-- Browser follow-up requires real Playwright component drag/drop and zone resize cases, a nonoverlapping default project, and canonical existing Play targets without overlap-avoidance clicks.
+- Browser follow-up requires real Playwright component drag/drop and zone resize cases, nonoverlapping unrelated default zones, and canonical existing Play targets without overlap-avoidance clicks. Host/child containment and identical copies of one per-seat template are intentional, not unrelated overlap.
 - Split every task that would exceed about 300 changed lines. Do not compact code or tests to fit.
 - This file contains current facts only; past rationale is archived in `decisions.md`, which subagents do not read.
 
