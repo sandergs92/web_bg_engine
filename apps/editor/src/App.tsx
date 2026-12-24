@@ -11,7 +11,7 @@ export default function App() {
   const otherMode = nextMode(mode);
 
   return (
-    <main>
+    <main className="editor-shell">
       <h1>Untitled project</h1>
       <p>Current mode: {mode}</p>
       <button type="button" onClick={() => setMode(nextMode(mode))}>
