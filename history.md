@@ -377,3 +377,9 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - User added component state/definition/traits/cell/row/column/zone-role/adjacent-zone expressions and conditional eventCount; optional post-cost core-action effects; move-only replacement semantics; per-seat scoring; a JSON-only tic-tac-toe sample and complete-game integration; real browser drag/resize with nonoverlapping defaults; and a requirement to split oversized tasks without compacting code/tests.
 - The active 3.2a-1 worker was interrupted before writing tests. Its uncommitted derived.ts draft was oversized and compacted, so it will be shelved rather than committed. Plan now schedules 2b.7 geometry/browser follow-up, user contract additions, readable expression slices, and split tic-tac-toe JSON/editor/integration tasks.
+
+### 2b.7a — DONE `6fd63c1`
+
+- Scout mapped scale/host transforms and found the board masking stack/grid/hand plus intentional host and per-seat copy overlaps. Parent clarified that only unrelated zones must be disjoint; host containment and same-template per-seat copies are exempt.
+- Worker changed only five default rectangles in 123 lines: board-filled pool, separate stack/grid/hand, and an on-board child pool. Added pairwise gap/containment/canonical-hit regressions and updated direct expectations. Orchestrator independently observed 159 engine + 204 editor tests (363 total), typecheck, lint, editor build, and diff-check passing.
+- Reviewer verified exact rectangles, scale-1 versus scale-2 expectations, containment exemptions, and empty grid/stack targets. No issues; browser coverage remains 2b.7b. Merge verdict OK.
