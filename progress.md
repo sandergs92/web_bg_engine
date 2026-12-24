@@ -2,14 +2,10 @@
 
 ## Current
 
-**Build step 2 is complete.** The editor now has project/component/visual/zone/layout forms, a deterministic canvas, and local Play with resumable sessions, manual moves, redaction, nested logs, and exact replay. Integration review passed with **233 tests**, typecheck, lint, and editor production build; integration commit `44a82a3`.
-
-**Build step 3 is starting.** Task 3.1 (rule schemas and reference validation) is in progress. The unspecified expression/effect/phase/scoring/runtime contracts are recorded in `rule_contract.md` and linked from `context.md`. Step 3 implements only the primitive rule runtime; step 4 adds Blockly, full template compilation/validation, and setup scripts.
-
-## Completed steps
-
-- **Step 1 — Engine core: DONE** (`3753388`): deterministic engine, transactions, replay, and redacted views.
-- **Step 2 — Editor and local Play: DONE** (`44a82a3`): project editing, canvas, local sessions, nested logs, and exact replay.
+- **Step 1 — Engine core: DONE** (`3753388`).
+- **Step 2 — Editor and local Play: DONE** (`44a82a3`): 233 tests, typecheck, lint, and editor production build passing.
+- **Step 3 — re-planned and ready to start.** `rule_contract.md` now includes dynamic targets, generated moves, `replaceEvent`, current-turn-only GameState history, and Design/Play rule editing. Revised task 3.1a is **ready but not started**; no worker is active.
+- The paused worker’s superseded `types.ts`, fixture migrations, and new type test were reverted. Your `AGENTS.md` edit and the revised shared documents were preserved.
 
 ## Blocked
 

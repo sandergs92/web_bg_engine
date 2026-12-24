@@ -1,18 +1,26 @@
-# Step 3 rule contract (unattended decision record)
+# Step 3 rule contract
 
-`design_doc.md` is the source of truth. This contract fills its unspecified JSON/runtime details and does not execute generated code. Step 3 implements only the primitive rule runtime below. Step 4 adds Blockly workspaces, full template compilation/validation, and setup scripts.
+`design_doc.md` is the source of truth. This contract fills unspecified JSON/runtime details, including user-provided revisions, and never executes generated code. Step 3 implements only the primitive rule runtime below. Step 4 adds Blockly workspaces, full template compilation/validation, and setup scripts.
 
 ## Expressions
 
 All expressions are plain JSON with a string `kind`.
 
-- Values: `literal {value}`, `attribute {holder,attributeId}`, `zoneCount {zoneId}`, `components {zoneId}` (ID array), `seats` (ID array), `derived {derivedValueId}`, `eventCount {eventType,turnOnly}`, `activeSeat`, `currentPhase`, and `item`.
-- Holders are existing game/seat/component holders plus `{kind:"item"}`. `components` sets item kind to component and `seats` sets it to seat for `most`/`ties` evaluation.
+- Basic values: `literal {value}`, `attribute {holder,attributeId}`, `zoneCount {zoneId:Expression}`, `components {zoneId:Expression}` (ID array), `seats` (ID array), `derived {derivedValueId}`, `eventCount {eventType}`, `activeSeat`, `currentPhase`, and `item`.
+- Dynamic context: `sourceComponent` (effect source component ID or null), `eventActor` (triggering event actor or null), `eventPayload {path:string[]}` (nested triggering payload value or null), `componentZone {componentId:Expression}`, `componentOwner {componentId:Expression}` (owner or null), `perSeatZone {zoneId:Expression,seatId:Expression}` (required per-seat template; returns `${templateZoneId}::${seatId}`), `nextSeat {seatId:Expression}`, and `previousSeat {seatId:Expression}`. Next/previous wrap cyclically in authoritative seat order; unknown seats throw.
+- Holders are `EffectHolder`: `{kind:"game"}`, `{kind:"seat",seatId:Expression}`, `{kind:"component",componentId:Expression}`, or `{kind:"item"}`. `components` sets item kind to component and `seats` sets it to seat for query/filter evaluation.
 - Comparisons: `eq`, `neq`, `lt`, `lte`, `gt`, `gte`, each with two `args`.
 - Logic: `and`/`or` with `args`, and `not` with `arg`.
 - Arithmetic: `add`, `sub`, `mul`, `div` with two `args`. Numeric results must be safe integers; division must be exact and nonzero.
-- Queries: `count`/`sum` with `of`; `most`/`ties` with `of` and `by`. `of` returns an array. `by` is evaluated per item and must return a safe integer. `most` returns all items tied for the maximum; `ties` returns whether that result has more than one item. `item` is valid only in `by`.
-- Evaluation is pure and deterministic. Type errors, unknown IDs/kinds, division by zero, unsafe numbers, and derived cycles throw. A player projection marks a derived value hidden if evaluation touches information that player cannot see; hidden derived values are omitted rather than leaked.
+- Queries: `count`/`sum` with `of`; `most`/`ties` with `of` and `by`; and `filter {of,by}`. `of` returns an array. `by` is evaluated per item; `most`/`ties` require a safe-integer result and `filter` requires a boolean. `most` returns all items tied for the maximum, `ties` returns whether that result has multiple items, and `filter` returns items whose condition is true. `item` is valid only in `by`.
+- `eventCount` counts only `GameState.turnEvents` for the current turn. The complete authoritative stream remains outside GameState.
+- Evaluation is pure and deterministic. Type errors, unknown IDs/kinds, invalid per-seat templates, division by zero, unsafe numbers, and derived cycles throw. A player projection marks a derived value hidden if evaluation touches information that player cannot see; hidden derived values are omitted rather than leaked.
+
+## Moves and generated options
+
+`CoreActionMove` is `{type:string,payload:Record<string,Expression>}`. Payload values are evaluated before a move is emitted, producing an ordinary JSON `Move.payload`. Static alternatives use deterministic `actionId:index` IDs.
+
+`GeneratedMoves` is `{of:Expression,move:CoreActionMove}`. `of` must return a finite array. One move is generated per item with item context and deterministic `actionId:generated:index` IDs. `CoreActionDefinition` has `moves:CoreActionMove[]` and optional `generatedMoves:GeneratedMoves`. Prompt effects have `options:CoreActionMove[]` and optional `generatedOptions:GeneratedMoves`. `legalMoves` evaluates both finite sources, assigns the actor, filters illegal/unaffordable options through public apply, and never enumerates unbounded primitive domains.
 
 ## Effects and triggers
 
@@ -21,55 +29,65 @@ All expressions are plain JSON with a string `kind`.
 - `noop`.
 - `sequence {nodes:EffectNode[]}`.
 - `if {condition:Expression,then:EffectNode,else?:EffectNode}`.
-- `moveComponent {componentId,toZoneId,position:number|null,cell:CellAddress|null}`.
-- `setAttribute {holder,attributeId,value:Expression}`.
-- `transferAttribute {fromHolder,fromAttributeId,toHolder,toAttributeId,amount:Expression}`.
-- `shuffle {zoneId}`.
-- `prompt {seatId:Expression,prompt:string,required:boolean,options:CoreActionMove[]}`.
+- `moveComponent {componentId:Expression,toZoneId:Expression,position:number|null,cell:CellAddress|null}`.
+- `setAttribute {holder:EffectHolder,attributeId,value:Expression}`.
+- `transferAttribute {fromHolder:EffectHolder,fromAttributeId,toHolder:EffectHolder,toAttributeId,amount:Expression}`.
+- `shuffle {zoneId:Expression}`.
+- `prompt {seatId:Expression,prompt:string,required:boolean,options:CoreActionMove[],generatedOptions?:GeneratedMoves}`.
 - `startModifier {modifier:ModifierTemplate}`.
 - `endModifier {modifierId:Expression}`.
 - `endGame {reason:string}`.
+- `replaceEvent {effect:EffectNode|null}`.
 
-`CoreActionMove` is `{type:string,payload:JsonObject}`. It is a complete finite move alternative; legal-move generation assigns actor and a deterministic action/index ID. No wildcard move is invented.
+Every effect field naming a component, zone, or seat is an Expression, including holder IDs, modifier source/scope IDs, and source-zone IDs. Attribute/rule/template IDs remain stable literal IDs unless explicitly represented by an Expression.
 
 `EffectTemplateDefinition` uses `compiled:EffectNode`, required `sourceId`, and optional `trigger {eventType,timing:"when"|"after",optional:boolean,order:number,condition?:Expression}`. `eventType` is a move type, `phase`, or `any`. Mapped component clauses, icons, and keyword IDs referencing the template are trigger sources. Authored `order` wins. Ties prompt the active seat to choose the next effect one at a time.
 
-`ModifierTemplate` contains `id`, `sourceId` (component/seat source), `ruleId`, `ruleSourceId`, `scope`, `duration`, and `value`. `duration:source` also requires `sourceZoneId`; it expires when that component leaves the zone. `duration:event` expires after the named event type. `duration:sequence` retains the legacy absolute end sequence. New `duration:events {count}` expires after that many subsequent events.
+`ModifierTemplate` contains `id`, `sourceId:Expression`, `ruleId`, `ruleSourceId`, `scope:EffectModifierScope`, `duration`, `value:Expression`, and optional `sourceZoneId:Expression`. `EffectModifierScope` is `{kind:"all"}`, `{kind:"seat",seatId:Expression}`, `{kind:"component",componentId:Expression}`, or `{kind:"zone",zoneId:Expression}`. `duration:source` requires `sourceZoneId` and expires when that component leaves the zone. `duration:event` expires after the named event type. `duration:sequence` retains the legacy absolute end sequence. `duration:events {count}` expires after that many subsequent events.
+
+### Replacement semantics
+
+`replaceEvent` is valid only in a `when` window; using it in `after` is a validation error.
+
+- `effect:null` cancels the triggering move. Game data rolls back to `continuation.originalState` (or the pre-attempt state), preserving only sequence metadata and emitting `move.cancelled` with `{moveId,cancelled:true,replacementEffectId:null}`. Costs and the original resolver are not spent.
+- A non-null `effect` skips the original resolver and executes that effect instead. The engine emits `move.replaced` with `{moveId,cancelled:false,replacementEffectId}` before replacement events, then continues with after windows, standing rules, and scoring.
+- `move.cancelled` and `move.replaced` use the original move envelope’s visibility. Failure of a replacement rolls back the entire attempt. Required-choice refusal still rolls back; optional decline skips only the optional effect.
 
 ## Authored rules and phases
 
-- `DerivedValueDefinition`: existing `formula` becomes `Expression`; add required `sourceId`.
-- `CoreActionDefinition`: `condition` and `cost` become `Expression`; add required `sourceId`, `moves:CoreActionMove[]`, and `budgetExempt:boolean`.
-- `StandingRuleDefinition`: `condition` becomes `Expression`; add required `sourceId`; `effectTemplateId` selects the compiled effect.
-- `PhaseDefinition`: `active` and `endCondition` become `Expression`; add required `sourceId`, `kind:"setup"|"round"|"phase"|"turn"|"step"|"end"`, `nextPhaseId:EntityId|null`, and optional `actionBudget:number` (nonnegative safe integer). Non-end phases require an existing `nextPhaseId`; end phases use null. Parent IDs define nesting and must be acyclic. Exactly one root (`parentId:null`) is required when phases exist. Next-phase cycles are allowed for rounds.
+- `DerivedValueDefinition`: `formula:Expression` and required `sourceId`.
+- `CoreActionDefinition`: `condition` and `cost` are Expressions; add required `sourceId`, `moves`, optional `generatedMoves`, and `budgetExempt:boolean`.
+- `StandingRuleDefinition`: `condition:Expression`, required `sourceId`, and `effectTemplateId` selecting the compiled effect.
+- `PhaseDefinition`: `active` and `endCondition` are `Expression|null`; add required `sourceId`, `kind:"setup"|"round"|"phase"|"turn"|"step"|"end"`, `nextPhaseId:EntityId|null`, and optional `actionBudget:number` (nonnegative safe integer). Non-end phases require an existing `nextPhaseId`; end phases use null. Parent IDs define nesting and must be acyclic. Exactly one root (`parentId:null`) is required when phases exist. Next-phase cycles are allowed for rounds.
 - `Project.scoring?: {sourceId,score:Expression,endReason:string}` and `Project.ruleConfig?: {maxAutomaticIterations:number}`. New phase-based projects require scoring and at least one end phase. The default automatic iteration cap is 100 and is designer-overridable; exceeding it rejects the move atomically.
 - Every new authored rule/template/phase/scoring record requires a `sourceId` registered in `rulebook.sources`. Legacy empty collections remain valid. Legacy runtime modifier records may omit `ruleSourceId`; new modifier templates require it.
 
 ## Runtime state and metadata
 
-New optional `GameState` fields (legacy hand-built states use defaults): `turn` (default 1), `turnEvents` and `eventHistory` (default `[]`), `status:"playing"|"ended"` (default playing), `scores:Record<SeatId,number>` (default `{}`), `ranking:SeatId[]` (default `[]`), and `endReason:string|null` (default null). New initialization writes all of them. `turnEvents` contains only the current turn; `eventHistory` contains the full authoritative stream. Entering a `turn` phase increments `turn`, emits `turn.changed`, and starts a fresh `turnEvents` containing that event.
+New optional `GameState` fields (legacy hand-built states use defaults): `turn` (default 1), `turnEvents` (default `[]`), `status:"playing"|"ended"` (default playing), `scores:Record<SeatId,number>` (default `{}`), `ranking:SeatId[]` (default `[]`), and `endReason:string|null` (default null). New initialization writes all of them. **There is no `eventHistory` field.** The authoritative full stream stays outside GameState in PlaySession/server/replay storage. `turnEvents` contains only the current turn. Entering a `turn` phase increments `turn`, emits `turn.changed`, and starts a fresh `turnEvents` containing that event.
 
-`PendingDecision` gains optional `required` (default true) and `continuation`. `MoveContinuation` contains `originalState`, `move`, `stage:"when"|"resolver"|"after"`, `windowId`, and `queue:QueuedEffect[]`. `originalState.continuation` is absent to avoid recursive nesting. `QueuedEffect` gains `order` and optional `sourceComponentId`.
+`PendingDecision` gains optional `required` (default true) and `continuation`. `MoveContinuation` contains `originalState`, `move`, `stage:"when"|"resolver"|"after"`, `windowId`, and `queue:QueuedEffect[]`. `originalState.continuation` is absent to avoid recursive nesting. `QueuedEffect` gains optional `order` (legacy default 0) and optional `sourceComponentId`.
 
-Every public apply attempt consumes exactly one `nextMoveSequence`, including attempts that later prompt or reject. `beginAttempt` performs that increment before windows/effects. Resolvers accept `countMove=false` for public/automatic calls; their direct-call default remains true for compatibility. `acceptMove` and `rejectMove` accept `moveAlreadyCounted` so public apply never double-counts. Internal effect resolvers never increment move sequence.
+Every public apply attempt consumes exactly one `nextMoveSequence`, including attempts that later prompt, cancel, replace, or reject. `beginAttempt` performs that increment before windows/effects. Resolvers accept `countMove=false` for public/automatic calls; their direct-call default remains true for compatibility. `acceptMove` and `rejectMove` accept `moveAlreadyCounted` so public apply never double-counts. Internal effect resolvers never increment move sequence.
 
-Sequence-bearing windows, decisions, and modifiers are created only AFTER `acceptMove` inserts the move envelope. Resolvers must not create sequence-bearing records before that point, so no backward remapping is needed. Every emitted event advances `nextEventSequence` and is appended to `eventHistory` and the current `turnEvents` exactly once.
+Sequence-bearing windows, decisions, and modifiers are created only AFTER `acceptMove` inserts the move envelope. Resolvers must not create sequence-bearing records before that point, so no backward remapping is needed. Every emitted event advances `nextEventSequence` and is appended to current `turnEvents` exactly once. The external authoritative session appends the same events to its full stream exactly once.
 
 ## Apply/window order
 
 1. Validate structure/actor; early validation failure uses ordinary `rejectMove` and consumes one move sequence.
 2. `beginAttempt` increments move sequence once. Open the `when` window and emit `window.opened`; queue matching triggered effects in authored order.
-3. Resolve the `when` queue, including required/optional prompts and active-seat order ties, then emit `window.closed`.
-4. Dispatch the primitive move with `countMove=false`; call `acceptMove(...,moveAlreadyCounted=true)` to insert `move.applied` and parent resolution events.
+3. Resolve the `when` queue, including replacements, required/optional prompts, generated options, and active-seat order ties, then emit `window.closed`.
+4. Unless cancelled/replaced, dispatch the primitive move with `countMove=false`; call `acceptMove(...,moveAlreadyCounted=true)` to insert `move.applied` and parent resolution events. Cancellation emits `move.cancelled`; replacement emits `move.replaced` and replacement events instead.
 5. Open the `after` window, queue/resolve its effects, and emit `window.closed`.
-6. Recheck standing rules repeatedly, modifiers, phase end conditions, and scoring before continuing. Entering a turn updates turn memory; entering an end phase finalizes scoring/ranking and sets `status:"ended"`.
+6. Recheck standing rules repeatedly, modifiers, phase end conditions, and scoring before continuing. Entering a turn updates current-turn memory; entering an end phase finalizes scoring/ranking and sets `status:"ended"`.
 7. Any error or required-choice refusal rolls back to `continuation.originalState` (or the pre-attempt state), preserving only sequence metadata and emitting `move.rejected`. Optional decline skips only that effect and resumes. Ended games reject further moves.
 
-`when` effects, including replacements, run before the primitive resolver. `after` effects run after it. Forced effects resolve automatically; optional effects prompt their controller and never resolve automatically. Prompt answers are moves in the tree. A required refusal rolls back the original move; optional decline resumes without that effect.
+`when` effects, including replacements, run before the primitive resolver. `after` effects run after it. Forced effects resolve automatically; optional effects prompt their controller and never resolve automatically. Prompt answers, including generated options, are moves in the tree. A required refusal rolls back the original move; optional decline resumes without that effect.
 
-## Projection and events
+## Projection, editor, and events
 
-- `PlayerView` gains `derivedValues:Record<string,JsonValue>` and `ranking:SeatId[]`. Derived values are evaluated on demand, never stored. Hidden dependencies omit the derived value. Ranking is descending safe-integer score with ties broken by authoritative seat order.
+- `PlayerView` gains `derivedValues:Record<string,JsonValue>`, `ranking:SeatId[]`, and `legalMoves:Move[]`. Derived values are evaluated on demand, never stored. Hidden dependencies omit the derived value. Ranking is descending safe-integer score with ties broken by authoritative seat order. Play displays derived values and the current seat’s legal moves, including generated options.
 - Modifier projection requires visible source and target records. Window projection includes ID/name/timing/eventSequence/cause but empties `queuedEffects`; the prompted seat alone receives full `pendingDecision` options.
-- New public event allowlists use primitive payloads: `window.opened/closed` (`windowId`, `windowName`, `timing`, `moveType`), `effect.queued/resolved` (`effectId`, `clauseId`, `templateId`, `optional`, `order`, `answer`), `phase.exited/entered` (`phaseId`, `kind`, `nextPhaseId`), `derived.changed` (`derivedValueId`, `value`), `modifier.started/ended` (`modifierId`, `ruleId`, `sourceId`), `standingRule.checked` (`ruleId`, `matched`, `iteration`), `score.changed` (`seatId`, `previous`, `value`), `turn.changed` (`previous`, `turn`), and `game.ended` (`reason`, `ranking`). Prompt events are owner-only for the prompted seat.
+- Design mode gains editors for phases and scoring, core actions (static and generated moves), standing rules, and derived values. Editors emit the same JSON contracts and validate references before applying changes.
+- New public event allowlists use primitive payloads: `window.opened/closed` (`windowId`, `windowName`, `timing`, `moveType`), `effect.queued/resolved` (`effectId`, `clauseId`, `templateId`, `optional`, `order`, `answer`), `phase.exited/entered` (`phaseId`, `kind`, `nextPhaseId`), `derived.changed` (`derivedValueId`, `value`), `modifier.started/ended` (`modifierId`, `ruleId`, `sourceId`), `standingRule.checked` (`ruleId`, `matched`, `iteration`), `score.changed` (`seatId`, `previous`, `value`), `turn.changed` (`previous`, `turn`), `game.ended` (`reason`, `ranking`), `move.cancelled` and `move.replaced` (`moveId`, `cancelled`, `replacementEffectId`). Prompt events are owner-only for the prompted seat.
 - Derived/modifier events use the most restrictive visibility of their dependencies. Unknown public event types remain omitted. Object-valued public attribute changes remain omitted under the step-1 policy unless a later schema explicitly approves them.
