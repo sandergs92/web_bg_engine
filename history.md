@@ -93,3 +93,9 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker added additive visual JSON contracts in 192 lines. Orchestrator independently observed 95 engine + 2 editor tests, typecheck, and lint passing.
 - Reviewer verified exact union shapes, optional backward compatibility, stable IDs/mm/JSON, all region kinds, and Unicode round-trip. No issues or notes. Merge verdict OK.
+
+### 2.2b — in progress
+
+- Initial worker/orchestrator checks passed: 99 engine + 2 editor tests, typecheck, lint; diff 265 lines.
+- Review BLOCK (P1): `CardFace.fields` is required JsonObject, but `validateFace` returned early for undefined and a test deleted fields expecting success. Required fix: require an own fields property and object/plain-JSON validation; missing/undefined must fail, empty `{}` remains valid, and only optional appearance/cardLayouts receive legacy omission coverage.
+- Resolution required an own fields object and added missing/undefined regressions while retaining empty `{}` and legacy optional coverage. Orchestrator observed 99 engine + 2 editor tests, typecheck, lint, diff-check; final diff 263 lines. Re-review found no issues. Merge verdict OK; committed as `4fc87ce`.
