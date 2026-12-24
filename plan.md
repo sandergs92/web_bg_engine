@@ -24,12 +24,35 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2.4c-3 DONE `e0984d5`:** controlled attribute list with validated defaults, on-blur editing, and explicit type resets.
 
-### 2.5 Appearance and card-layout forms — IN PROGRESS
+- **2.5a DONE `5168549`:** kind-matched appearance updates through shared engine validation and deterministic die-face IDs.
+
+### 2.5b Board/token/die appearance form — IN PROGRESS
 - **Paths:** `apps/editor/src/AppearanceEditor.tsx`; focused tests.
-- **Read:** Board/card/token/die and Card layout sections; R15.
-- **Contract:** edit board image, card front/back title/text/image/icons/fields, token shape/colour/custom points, die sides/faces, and reusable card regions using 2.2 types.
-- **Accept:** all appearance kinds and card fields round-trip exactly; invalid dice/references are rejected; diff under 300 lines.
-- **Out:** zone/layout/canvas/Play.
+- **Read:** 2.5a model and Board/Token/Die sections.
+- **Contract:** edit board image, token shape/colour/custom mm points, die side count and face IDs/text/icons/values with add/remove through the model.
+- **Accept:** SSR controls plus pure valid/invalid updates and exact text; diff under 300 lines.
+- **Out:** card forms/zones/canvas/Play.
+
+### 2.5c Card reference models — NOT STARTED
+- **Paths:** `apps/editor/src/cardEdits.ts`, `attributeEdits.ts` export; focused tests.
+- **Read:** Card layout/fields; 2.4c-2 and 2.5a models.
+- **Contract:** update front/back faces and reusable layouts through appearance validation plus exported card-reference checks; layout edits revalidate every linked card and typed field value.
+- **Accept:** valid Unicode/region edits initialize; broken icons/layouts/regions/bindings/types fail immutably; diff under 300 lines.
+- **Out:** card forms/zones/canvas/Play.
+
+### 2.5d Card-face form — NOT STARTED
+- **Paths:** `apps/editor/src/CardFaceEditor.tsx`; focused tests.
+- **Read:** 2.5c model and Card layout section; R15.
+- **Contract:** edit front/back layout ID, exact title/text/image/icons and typed fields through the model.
+- **Accept:** SSR fields and pure Unicode/reference/type coverage; diff under 300 lines.
+- **Out:** reusable layout form/zones/canvas/Play.
+
+### 2.5e Reusable card-layout form — NOT STARTED
+- **Paths:** `apps/editor/src/CardLayoutEditor.tsx`; focused tests.
+- **Read:** 2.5c model and Card layout section.
+- **Contract:** edit region IDs/kinds/mm geometry/field bindings with deterministic add/remove through the model; revalidate all linked cards.
+- **Accept:** SSR controls and pure geometry/reference failure coverage; diff under 300 lines.
+- **Out:** zones/layout placement/canvas/Play.
 
 ### 2.6 Zone definition forms — NOT STARTED
 - **Paths:** `apps/editor/src/ZoneEditor.tsx`; focused tests.

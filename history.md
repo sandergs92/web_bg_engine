@@ -131,3 +131,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker added the attribute form in 294 lines. Orchestrator independently observed 99 engine + 36 editor tests, root typecheck/lint, editor build, and diff-check passing.
 - Reviewer verified pure defaults/parsing, readOnly IDs, model-backed edits, on-blur defaults, explicit type resets, and alerts. No issues. Merge verdict OK. Browser interactions remain SSR/pure-tested only (nonblocking).
+
+### 2.5a — DONE `5168549`
+
+- Worker added shared appearance model in 205 lines. Orchestrator independently observed 99 engine + 43 editor tests, root typecheck/lint, editor build, and diff-check passing.
+- Reviewer verified shared validation, kind/target checks, detached updates, exact text, invalid dice/token inputs, and deterministic face IDs. No issues. Merge verdict OK.
