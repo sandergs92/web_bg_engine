@@ -433,6 +433,17 @@ describe("initializeGame", () => {
     expect(() =>
       initializeGame(validDerived, "layout", makeSeats(), 1),
     ).not.toThrow();
+    const unused = throughJson(validDerived.zoneDefinitions[0]!);
+    unused.id = "unused-def";
+    Object.assign(unused.adjacency[0]!, { zoneId: unused.id, kind: "bogus" });
+    validDerived.zoneDefinitions.push(unused);
+    expect(() => initializeGame(validDerived, "layout", makeSeats(), 1)).toThrow(/unknown adjacency kind/i);
+    Reflect.deleteProperty(unused.adjacency[0]!, "kind");
+    expect(() => initializeGame(validDerived, "layout", makeSeats(), 1)).toThrow(/unknown adjacency kind/i);
+    Object.assign(unused.adjacency[0]!, { kind: "zone", derivedValueId: null, zoneId: "missing-source" });
+    expect(() => initializeGame(validDerived, "layout", makeSeats(), 1)).toThrow(/unknown source zone/i);
+    Object.assign(unused.adjacency[0]!, { zoneId: unused.id, targetZoneId: "missing-target" });
+    expect(() => initializeGame(validDerived, "layout", makeSeats(), 1)).toThrow(/unknown target zone/i);
   });
 
   it("rejects duplicate seat, zone, component, and definition IDs", () => {

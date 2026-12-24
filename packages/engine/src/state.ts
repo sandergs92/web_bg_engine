@@ -14,6 +14,7 @@ import type {
   Project,
   Seat,
   SeatId,
+  ZoneAdjacency,
   ZoneDefinition,
   ZoneInstance,
 } from "./types.js";
@@ -211,18 +212,30 @@ function validateHostsAndChildren(
   }
 }
 
+function validateAdjacencyKind(project: Project, adjacency: ZoneAdjacency): void {
+  if (adjacency.kind === "zone") {
+    if (adjacency.derivedValueId !== null) throw new Error(`Zone adjacency "${adjacency.id}" must have a null derivedValueId.`);
+  } else if (adjacency.kind === "derived") {
+    if (adjacency.derivedValueId === null) throw new Error(`Derived adjacency "${adjacency.id}" requires a derived value ID.`);
+    if (!project.derivedValues.some((derived) => derived.id === adjacency.derivedValueId)) throw new Error(`Derived adjacency "${adjacency.id}" references an unknown derived value.`);
+  } else {
+    throw new Error(`Adjacency "${adjacency.id}" has unknown adjacency kind.`);
+  }
+}
+
 function validateAdjacency(
   project: Project,
   layout: LayoutDefinition,
 ): void {
+  for (const definition of project.zoneDefinitions) {
+    for (const adjacency of definition.adjacency) {
+      validateAdjacencyKind(project, adjacency);
+    }
+  }
   const definitionIds = project.zoneDefinitions.map((definition) => definition.id);
   const layoutZoneIds = layout.zones.map((zone) => zone.id);
 
-  for (const zone of layout.zones) {
-    const definition = findById(project.zoneDefinitions, zone.definitionId);
-    if (definition === undefined) {
-      continue;
-    }
+  for (const definition of project.zoneDefinitions) {
     assertUniqueIds(
       definition.adjacency.map((adjacency) => adjacency.id),
       `adjacency for zone definition "${definition.id}"`,
@@ -246,28 +259,6 @@ function validateAdjacency(
         throw new Error(
           `Adjacency "${adjacency.id}" references unknown target zone "${adjacency.targetZoneId}".`,
         );
-      }
-      if (adjacency.kind === "zone") {
-        if (adjacency.derivedValueId !== null) {
-          throw new Error(
-            `Zone adjacency "${adjacency.id}" must have a null derivedValueId.`,
-          );
-        }
-      } else {
-        if (adjacency.derivedValueId === null) {
-          throw new Error(
-            `Derived adjacency "${adjacency.id}" requires a derived value ID.`,
-          );
-        }
-        if (
-          !project.derivedValues.some(
-            (derived) => derived.id === adjacency.derivedValueId,
-          )
-        ) {
-          throw new Error(
-            `Derived adjacency "${adjacency.id}" references an unknown derived value.`,
-          );
-        }
       }
     }
   }
