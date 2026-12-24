@@ -50,16 +50,11 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2.8b DONE `b5d53bd`:** accessible canvas drawing with depth ordering, visibility styles, and ownership/state labels.
 
-- **2.9a DONE `ddf89c7`:** local Play sessions with botLabels, normalized seeds, immutable logs, redaction, and exact replay.
+- **2.9a DONE `ddf89c7`:** local Play sessions with bot labels, normalized seeds, immutable logs, redaction, and exact replay.
 
-### 2.9b Local Play UI and log — IN PROGRESS
-- **Paths:** `apps/editor/src/PlayMode.tsx`; focused tests.
-- **Read:** 2.9a controller, Players/local play, Game log.
-- **Contract:** one-click session reset, controlled manual move JSON with invalid-Apply blocking, player/full-log selectors, canvas only for privileged full state, redacted JSON view otherwise, and sequence/actor/cause/result log.
-- **Accept:** SSR controls/log/seat labels and pure move-validation/redaction coverage; diff under 300 lines.
-- **Out:** setup effects/timing/bot AI/online.
+- **2.9b DONE `556fbd3`:** local Play UI with guarded manual moves, privileged/redacted views, and cause-nested log.
 
-### 2.10 Step 2 integration and replay — NOT STARTED
+### 2.10 Step 2 integration and replay — IN PROGRESS
 - **Paths:** `apps/editor/test/editor-replay.test.ts`, `src/App.tsx` only for wiring.
 - **Read:** all step 2 acceptance criteria and Game log replay.
 - **Contract:** wire Design and Play in one view; edit a default project, initialize Play, apply manual moves, switch back without rebuild, and replay the produced stream.

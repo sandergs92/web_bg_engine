@@ -219,3 +219,9 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Initial worker/orchestrator checks passed: 99 engine + 121 editor tests, typecheck/lint/build; diff 222 lines.
 - Review BLOCK (P1): createPlaySession stores original seed while engine normalizes `-0` to `0`. replayPlaySession JSON-clones and returns normalized metadata, so create(-0) followed by replay is not equal under Vitest equality. Required fix: store initialized.state.generator.seed (or equivalent) and add a `-0` regression.
 - Resolution stored initialized.state.generator.seed and added normalized metadata/exact replay/input-purity regression. Orchestrator observed 99 engine + 122 editor tests, typecheck/lint/build; final diff 232 lines. Re-review found no issues. Merge verdict OK; committed as `ddf89c7`.
+
+### 2.9b — in progress
+
+- Initial worker/orchestrator checks passed: 99 engine + 126 editor tests, typecheck/lint/build; diff 253 lines.
+- Review BLOCK (P1): Game log renders every event as a sibling in one `<ol>` and merely prints parentSequence, while design_doc.md:218 requires entries nest under their cause. Normal resolution events have parent links, so flat rendering is observable. Required fix: render a parent/child nested list using parentSequence, preserving sequence order and redaction, with parent/child SSR test. Nonblocking notes: Apply/template advancement, Reset, and full-log toggling lack interaction tests.
+- Resolution added ordered nestEvents with missing/cyclic ancestry guards and recursive EventItems nested lists, plus tree/SSR tests. Orchestrator observed 99 engine + 128 editor tests, typecheck/lint/build; final diff 298 lines. Re-review found no issues. Merge verdict OK; committed as `556fbd3`. Mounted Apply/template/Reset/full-log interactions and cyclic-parent handling remain nonblocking coverage gaps.
