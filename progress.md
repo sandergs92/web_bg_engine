@@ -5,7 +5,7 @@
 - **Step 1 — Engine core: DONE** (`3753388`).
 - **Step 2 — Editor and local Play: DONE** (`44a82a3`).
 - **Step 2b — Interface milestone: DONE** (`77dc3ce`). Responsive shell/panels, Design drag/drop and zone geometry, seat projection, Play click/drag moves, readable nested logs, and independent visibility toggles are complete. Playwright passed in the worker and in an independent rerun. Both 1440×900 screenshots were personally inspected and accepted with nonblocking notes about small canvas labels and default zone overlaps.
-- **Step 3 — in progress.** Task 3.1a-1 passed review and was committed as `1744577`: dynamic Expression/EffectHolder and generated-move contracts with registered sources. Task 3.1a-2 (effect and authored-rule contracts) is in progress. Current baseline: **303 tests**, typecheck, lint, and editor build passing.
+- **Step 3 — in progress.** Tasks 3.1a-1 (`1744577`) and 3.1a-2 (`88e49ff`) passed review: dynamic expressions/generated moves and recursive effect/authored-rule/runtime contracts are complete. Task 3.1b (rule and effect reference validation) is in progress. Current baseline: **305 tests**, typecheck, lint, and editor build passing.
 
 ## Blocked
 

@@ -356,3 +356,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker added revised dynamic Expression/EffectHolder, CoreActionMove/GeneratedMoves, and derived/core-action contracts in 183 lines, with literal-null formula migrations and registered sources. Orchestrator independently observed 101 engine + 202 editor tests, root typecheck/lint, editor build, and diff-check passing.
 - Reviewer verified every expression/operator/query/filter, recursive holders, dynamic payloads, generated moves, Unicode round-trips, omitted optional generatedMoves, and no eventHistory/turnOnly or out-of-scope records. No issues or notes. Merge verdict OK.
+
+### 3.1a-2 — DONE `88e49ff`
+
+- Worker added recursive EffectNode, triggers, modifier templates/scopes/durations, phase/scoring/config records, continuations, current-turn-only optional GameState fields, and legacy-optional PlayerView fields in exactly 299 changed lines. No eventHistory/turnOnly or runtime behavior.
+- Initial reviewer BLOCK: tests covered only turn/end phase kinds and ended status. Same worker compacted fixtures to cover all six phase kinds and both playing/ended statuses without growing the diff. Orchestrator independently observed 103 engine + 202 editor tests (305 total), typecheck, lint, editor build, and diff-check passing. Re-review found prior BLOCK resolved, no issues or notes. Merge verdict OK.
