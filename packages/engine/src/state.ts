@@ -1,5 +1,6 @@
 import { assertValidAttributeValue } from "./attributes.js";
 import { createGenerator } from "./random.js";
+import { validateVisualDefinitions } from "./visual.js";
 import type {
   ApplyResult,
   Attribute,
@@ -573,6 +574,7 @@ export function initializeGame(
   seats: Seat[],
   seed: number,
 ): ApplyResult {
+  validateVisualDefinitions(project);
   validateAttributeInputs(project, layoutId, seats);
   const projectSnapshot = cloneJson(project);
   const seatSnapshot = cloneJson(seats);
