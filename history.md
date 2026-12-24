@@ -399,3 +399,9 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker made CoreActionDefinition.effectTemplateId optional with absent/null handling and restricted replaceEvent to direct custom-move when triggers. Added core-action resolver, phase, and any replacement rejections while preserving valid phase/any triggers without replacement and custom core-action move replacement. Diff 40 lines; orchestrator independently observed 179 engine + 204 editor tests (383 total), typecheck, lint, and diff-check passing.
 - Reviewer verified undefined/reference handling, replacement-template traversal order, and all valid/invalid contexts. No issues. Nonblocking: explicit present-undefined is untested but absent exercises the same branch and JSON cannot represent undefined. Merge verdict OK.
+
+### 3.2a-1a-1 — DONE `e6bb109`
+
+- Initial readable runtime drafts reached 346 and then 311 lines. Per new user instruction, parent narrowed scope rather than allowing budget-driven compaction: zone/seat queries moved to the target slice, then attribute holders moved to a dedicated attribute/query slice. The worker preserved the removed coverage in its session for the next task.
+- Final literal-only slice adds the public ExpressionContext/Item/evaluateExpression API, safe cloned JSON literals, shared fixtures, explicit later-variant rejection, and exports in 215 lines. Orchestrator independently observed 194 engine + 204 editor tests (398 total), typecheck, lint, editor build, and diff-check passing.
+- Reviewer found no issues. Nonblocking: the immutability test snapshots a context but its helper supplies a fresh context, so direct supplied-context mutation coverage remains for the next slice. Merge verdict OK.
