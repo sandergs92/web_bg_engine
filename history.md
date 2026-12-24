@@ -126,3 +126,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Initial worker/orchestrator checks passed: 99 engine + 29 editor tests, typecheck/lint/build; diff 262 lines.
 - Review BLOCK (P1): `validateCardReferences` skips field regions when fieldAttributeId is null, although visual validation requires a nonempty binding. With front.fields={} and rank region binding null, updater succeeds but initializeGame rejects. Required fix: skip only non-field regions; reject null/empty/missing field bindings and add this regression.
 - Resolution rejected null/empty/missing bindings and added the exact regression with valid controls. Orchestrator observed 99 engine + 29 editor tests, typecheck/lint/build; final diff 270 lines. Re-review found no issues. Merge verdict OK; committed as `196773e`.
+
+### 2.4c-3 — DONE `e0984d5`
+
+- Worker added the attribute form in 294 lines. Orchestrator independently observed 99 engine + 36 editor tests, root typecheck/lint, editor build, and diff-check passing.
+- Reviewer verified pure defaults/parsing, readOnly IDs, model-backed edits, on-blur defaults, explicit type resets, and alerts. No issues. Merge verdict OK. Browser interactions remain SSR/pure-tested only (nonblocking).

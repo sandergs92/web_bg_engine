@@ -22,14 +22,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2.4c-2 DONE `196773e`:** shared attribute validation with instance/card reference and field-binding safety.
 
-### 2.4c-3 Attribute list form — IN PROGRESS
-- **Paths:** `apps/editor/src/ComponentAttributesEditor.tsx`; focused tests.
-- **Read:** 2.4c-2 model and existing controlled-form patterns.
-- **Contract:** readOnly IDs, editable names/types/defaults, deterministic add/remove using 2.4c-2; string/number/boolean/JSON inputs and role=alert errors.
-- **Accept:** SSR fields plus pure add/edit/remove/error coverage; diff under 300 lines.
-- **Out:** appearance/zones/canvas/Play.
+- **2.4c-3 DONE `e0984d5`:** controlled attribute list with validated defaults, on-blur editing, and explicit type resets.
 
-### 2.5 Appearance and card-layout forms — NOT STARTED
+### 2.5 Appearance and card-layout forms — IN PROGRESS
 - **Paths:** `apps/editor/src/AppearanceEditor.tsx`; focused tests.
 - **Read:** Board/card/token/die and Card layout sections; R15.
 - **Contract:** edit board image, card front/back title/text/image/icons/fields, token shape/colour/custom points, die sides/faces, and reusable card regions using 2.2 types.
