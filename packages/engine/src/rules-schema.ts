@@ -43,11 +43,18 @@ function expression(value: unknown, context: Context, itemAllowed = false): Json
     case "zoneCount": case "components": idExpression(e.zoneId, context.zones, context, itemAllowed); return e;
     case "item": if (!itemAllowed) throw new Error("item is only valid in a by clause or generated move payload."); return e;
     case "derived": assertReference(e.derivedValueId, context.derived, "derived value"); return e;
-    case "eventCount": text(e.eventType, "eventCount eventType"); return e;
+    case "eventCount":
+      text(e.eventType, "eventCount eventType");
+      if ("condition" in e) expression(e.condition, context, itemAllowed);
+      return e;
     case "eventPayload":
       if (!Array.isArray(e.path) || !e.path.every((part) => typeof part === "string")) throw new Error("eventPayload path must be a string array.");
       return e;
-    case "componentZone": case "componentOwner": idExpression(e.componentId, context.components, context, itemAllowed); return e;
+    case "componentZone": case "componentOwner":
+    case "componentState": case "componentDefinition": case "componentTraits":
+    case "componentCell": case "componentCellRow": case "componentCellColumn":
+    case "componentZoneRole": idExpression(e.componentId, context.components, context, itemAllowed); return e;
+    case "adjacentZones": idExpression(e.zoneId, context.zones, context, itemAllowed); return e;
     case "perSeatZone": idExpression(e.zoneId, context.zones, context, itemAllowed); idExpression(e.seatId, context.seats, context, itemAllowed); return e;
     case "nextSeat": case "previousSeat": idExpression(e.seatId, context.seats, context, itemAllowed); return e;
     case "filter": case "most": case "ties": expression(e.of, context, itemAllowed); expression(e.by, context, true); return e;

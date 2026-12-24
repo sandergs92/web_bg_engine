@@ -75,7 +75,7 @@ export type Expression =
   | { kind: "components"; zoneId: Expression }
   | { kind: "seats" }
   | { kind: "derived"; derivedValueId: EntityId }
-  | { kind: "eventCount"; eventType: string }
+  | { kind: "eventCount"; eventType: string; condition?: Expression }
   | { kind: "activeSeat" }
   | { kind: "currentPhase" }
   | { kind: "item" }
@@ -84,6 +84,14 @@ export type Expression =
   | { kind: "eventPayload"; path: string[] }
   | { kind: "componentZone"; componentId: Expression }
   | { kind: "componentOwner"; componentId: Expression }
+  | { kind: "componentState"; componentId: Expression }
+  | { kind: "componentDefinition"; componentId: Expression }
+  | { kind: "componentTraits"; componentId: Expression }
+  | { kind: "componentCell"; componentId: Expression }
+  | { kind: "componentCellRow"; componentId: Expression }
+  | { kind: "componentCellColumn"; componentId: Expression }
+  | { kind: "componentZoneRole"; componentId: Expression }
+  | { kind: "adjacentZones"; zoneId: Expression }
   | { kind: "perSeatZone"; zoneId: Expression; seatId: Expression }
   | { kind: "nextSeat"; seatId: Expression }
   | { kind: "previousSeat"; seatId: Expression }

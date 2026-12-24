@@ -11,9 +11,19 @@ const expressions: Expression[] = [
   { kind: "attribute", holder: { kind: "seat", seatId: seat }, attributeId: "seat-attr" },
   { kind: "attribute", holder: { kind: "component", componentId: component }, attributeId: "attr" },
   { kind: "zoneCount", zoneId: zone }, of, { kind: "seats" }, { kind: "derived", derivedValueId: "derived" },
-  { kind: "eventCount", eventType: "move" }, { kind: "activeSeat" }, { kind: "currentPhase" }, dynamic,
+  { kind: "eventCount", eventType: "move" },
+  { kind: "eventCount", eventType: "move", condition: l(true) },
+  { kind: "activeSeat" }, { kind: "currentPhase" }, dynamic,
   { kind: "eventActor" }, { kind: "eventPayload", path: ["nested", "value"] },
   { kind: "componentZone", componentId: component }, { kind: "componentOwner", componentId: component },
+  { kind: "componentState", componentId: component },
+  { kind: "componentDefinition", componentId: component },
+  { kind: "componentTraits", componentId: component },
+  { kind: "componentCell", componentId: component },
+  { kind: "componentCellRow", componentId: component },
+  { kind: "componentCellColumn", componentId: component },
+  { kind: "componentZoneRole", componentId: component },
+  { kind: "adjacentZones", zoneId: zone },
   { kind: "perSeatZone", zoneId: zone, seatId: seat }, { kind: "nextSeat", seatId: seat }, { kind: "previousSeat", seatId: seat },
   { kind: "filter", of, by: { kind: "eq", args: [{ kind: "item" }, l(1)] } },
   ...["eq", "neq", "lt", "lte", "gt", "gte", "add", "sub", "mul", "div"].map(binary),
@@ -72,6 +82,22 @@ describe("rule definition reference validation", () => {
     expect(() => initializeGame(p, "layout", s, 1)).not.toThrow();
     expect({ p, s }).toEqual(before);
   });
+  it("accepts dynamic component and zone IDs in read expressions", () => {
+    const dynamicReads: Expression[] = [
+      { kind: "componentState", componentId: dynamic },
+      { kind: "componentDefinition", componentId: dynamic },
+      { kind: "componentTraits", componentId: dynamic },
+      { kind: "componentCell", componentId: dynamic },
+      { kind: "componentCellRow", componentId: dynamic },
+      { kind: "componentCellColumn", componentId: dynamic },
+      { kind: "componentZoneRole", componentId: dynamic },
+      { kind: "adjacentZones", zoneId: dynamic },
+    ];
+    for (const formula of dynamicReads) {
+      const p = edit((p) => { p.derivedValues[0]!.formula = formula; });
+      expect(() => validateRuleDefinitions(p, seats)).not.toThrow();
+    }
+  });
   it.each([
     ["duplicate source", (p: Project) => p.rulebook.sources.push(copy(p.rulebook.sources[0]!))],
     ["duplicate derived", (p: Project) => p.derivedValues.push(copy(p.derivedValues[0]!))],
@@ -84,6 +110,18 @@ describe("rule definition reference validation", () => {
     ["missing source field", (p: Project) => { Reflect.deleteProperty(p.derivedValues[0]!, "sourceId"); }],
     ["unknown zone", (p: Project) => { p.derivedValues[0]!.formula = { kind: "zoneCount", zoneId: l("missing") }; }],
     ["unknown component", (p: Project) => { p.derivedValues[0]!.formula = { kind: "componentZone", componentId: l("missing") }; }],
+    ["unknown componentState", (p: Project) => { p.derivedValues[0]!.formula = { kind: "componentState", componentId: l("missing") }; }],
+    ["unknown componentDefinition", (p: Project) => { p.derivedValues[0]!.formula = { kind: "componentDefinition", componentId: l("missing") }; }],
+    ["unknown componentTraits", (p: Project) => { p.derivedValues[0]!.formula = { kind: "componentTraits", componentId: l("missing") }; }],
+    ["unknown componentCell", (p: Project) => { p.derivedValues[0]!.formula = { kind: "componentCell", componentId: l("missing") }; }],
+    ["unknown componentCellRow", (p: Project) => { p.derivedValues[0]!.formula = { kind: "componentCellRow", componentId: l("missing") }; }],
+    ["unknown componentCellColumn", (p: Project) => { p.derivedValues[0]!.formula = { kind: "componentCellColumn", componentId: l("missing") }; }],
+    ["unknown componentZoneRole", (p: Project) => { p.derivedValues[0]!.formula = { kind: "componentZoneRole", componentId: l("missing") }; }],
+    ["unknown adjacent zone", (p: Project) => { p.derivedValues[0]!.formula = { kind: "adjacentZones", zoneId: l("missing") }; }],
+    ["empty eventCount eventType", (p: Project) => { p.derivedValues[0]!.formula = { kind: "eventCount", eventType: "" }; }],
+    ["unknown eventCount condition reference", (p: Project) => { p.derivedValues[0]!.formula = { kind: "eventCount", eventType: "move", condition: { kind: "componentState", componentId: l("missing") } }; }],
+    ["null eventCount condition", (p: Project) => Object.assign(p.derivedValues[0]!.formula, { kind: "eventCount", eventType: "move", condition: null })],
+    ["non-expression eventCount condition", (p: Project) => Object.assign(p.derivedValues[0]!.formula, { kind: "eventCount", eventType: "move", condition: "move" })],
     ["unknown seat", (p: Project) => { p.derivedValues[0]!.formula = { kind: "nextSeat", seatId: l("missing") }; }],
     ["unknown derived", (p: Project) => { p.derivedValues[0]!.formula = { kind: "derived", derivedValueId: "missing" }; }],
     ["unknown attribute", (p: Project) => { p.derivedValues[0]!.formula = { kind: "attribute", holder: { kind: "game" }, attributeId: "missing" }; }],

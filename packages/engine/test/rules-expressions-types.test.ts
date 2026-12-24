@@ -21,17 +21,27 @@ const attributes: Expression[] = holders.map((holder): Expression => ({
   kind: "attribute", holder, attributeId: "score",
 }));
 const of: Expression = { kind: "components", zoneId: literal };
+const unconditionalEventCount: Expression = { kind: "eventCount", eventType: "component.moved" };
+const conditionalEventCount: Expression = { kind: "eventCount", eventType: "component.moved", condition: literal };
 const by: Expression = { kind: "attribute", holder: { kind: "item" }, attributeId: "score" };
 const expressions: Expression[] = [
   literal, ...attributes,
   { kind: "zoneCount", zoneId: literal }, of, { kind: "seats" },
   { kind: "derived", derivedValueId: "derived" },
-  { kind: "eventCount", eventType: "component.moved" },
+  unconditionalEventCount, conditionalEventCount,
   { kind: "activeSeat" }, { kind: "currentPhase" }, { kind: "item" },
   { kind: "sourceComponent" }, { kind: "eventActor" },
   { kind: "eventPayload", path: ["nested", "Café 東京"] },
   { kind: "componentZone", componentId: literal },
   { kind: "componentOwner", componentId: literal },
+  { kind: "componentState", componentId: literal },
+  { kind: "componentDefinition", componentId: literal },
+  { kind: "componentTraits", componentId: literal },
+  { kind: "componentCell", componentId: literal },
+  { kind: "componentCellRow", componentId: literal },
+  { kind: "componentCellColumn", componentId: literal },
+  { kind: "componentZoneRole", componentId: literal },
+  { kind: "adjacentZones", zoneId: literal },
   { kind: "perSeatZone", zoneId: literal, seatId: literal },
   { kind: "nextSeat", seatId: literal }, { kind: "previousSeat", seatId: literal },
   { kind: "filter", of, by: { kind: "eq", args: [{ kind: "item" }, literal] } },
@@ -76,7 +86,9 @@ describe("dynamic rule JSON contracts", () => {
     expect(roundTrip(generated)).toEqual(generated);
   });
 
-  it("emits nothing for absent optional generatedMoves", () => {
+  it("emits nothing for absent optional fields and preserves Unicode", () => {
     expect(JSON.stringify(legacyAction)).not.toContain('"generatedMoves"');
+    expect(JSON.stringify(unconditionalEventCount)).not.toContain('"condition"');
+    expect(roundTrip(literal)).toEqual({ kind: "literal", value: "Café 東京" });
   });
 });
