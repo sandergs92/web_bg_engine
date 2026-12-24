@@ -27,7 +27,7 @@ History is in `history.md`. Read `rule_contract.md` before every step 3 task. `d
 - **3.2a-1a-2 DONE `be847b5`:** attribute holders and zone/seat/phase queries with unique refs, cloning, and direct context immutability.
 
 ### 3.2a-1a-3 Component and seat targets — IN PROGRESS
-- **Paths:** `packages/engine/src/derived.ts`; `test/derived-targets.test.ts` using shared fixtures.
+- **Paths:** `packages/engine/src/derived.ts`, `test/expressionFixtures.ts`; `test/derived-targets.test.ts`; `test/derived.test.ts` only to remove implemented target rejections.
 - **Contract:** componentZone/Owner, required per-seat copies, and cyclic next/previous seat with authoritative ordering.
 - **Accept:** every target variant, null owners, invalid templates/copies, unknown/empty seats, wraparound, and immutability; readable diff under 300 lines.
 
