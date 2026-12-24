@@ -2,7 +2,7 @@
 
 ## Sources and archives
 
-- `design_doc.md` and `AGENTS.md` are the governing sources; the design document wins over code.
+- `design_doc.md` and `AGENTS.md` are the governing sources; the design document wins over code. Its **User interface** section governs the current step 2b milestone.
 - `rule_contract.md` is the current step 3 JSON/runtime contract, including the latest user-provided revisions. Read it before every step 3 task.
 - `decisions.md` archives rationale only. **Subagents do not read it.**
 - `history.md` contains attempt/review history and is not required reading for workers.
@@ -52,10 +52,18 @@ npm run dev --workspace @web-bg/server
 - Step 3 includes Design editors for phases, core actions, standing rules, derived values, and scoring, plus Play displays for derived values and legal moves.
 - This file contains current facts only; past rationale is archived in `decisions.md`, which subagents do not read.
 
+## Current step 2b interface requirements
+
+- One screen with no page scrolling: top bar, left component/zone/layout list, largest central pan/zoom canvas, and right properties/log panels.
+- Design supports selection, component drag/drop onto zones, and zone move/resize with grid snapping plus precision number fields.
+- Play uses the selected seat’s view, hidden backs/counts, click/drag moves onto highlighted legal zones, and prompt-option buttons.
+- See everything and full-log toggles are independent and never remove the table. Raw JSON is confined to a collapsed debug drawer; errors appear beside their controls.
+- Playwright must load the app, perform a Design edit and Play move by clicking, and save Design/Play screenshots. The orchestrator must inspect both images before accepting step 2b.
+
 ## Current verification baseline
 
 - Build step 1 is complete at `3753388`: deterministic engine core, transactions, replay, and redacted views.
 - Build step 2 is complete at `44a82a3`: editor forms, visual schemas, zones/layouts, canvas, local Play, nested logs, and exact replay. Integration baseline: **233 tests**, typecheck, lint, and editor production build passing.
-- Step 3 has been re-planned around `rule_contract.md`. Revised task 3.1a is ready but **not started**. The paused worker’s superseded schema/fixture edits and new type test were reverted; no worker is active.
+- Step 2b is ready but **not started**; app shell/panels come first, then canvas interaction, then seat-specific Play and readable logs. Step 3 is paused with no active worker and no partial implementation. Resume step 3 only after the step 2b Playwright screenshots are inspected and accepted.
 - Known nonblocking issues: public apply lacks a mocked envelope-metadata failure test; default `board.png`/`card-back.png` have no bundled assets; several browser-mounted form/Play/canvas paths and some geometry/style branches lack direct tests; npm reports three development-toolchain audit vulnerabilities.
 - The latest `AGENTS.md` process edit is uncommitted user work and is excluded from implementation commits.

@@ -4,8 +4,9 @@
 
 - **Step 1 — Engine core: DONE** (`3753388`).
 - **Step 2 — Editor and local Play: DONE** (`44a82a3`): 233 tests, typecheck, lint, and editor production build passing.
-- **Step 3 — re-planned and ready to start.** `rule_contract.md` now includes dynamic targets, generated moves, `replaceEvent`, current-turn-only GameState history, and Design/Play rule editing. Revised task 3.1a-1 (dynamic expression and move contracts) is **ready but not started**, followed by 3.1a-2 effect/authored-rule contracts; no worker is active.
-- The paused worker’s superseded `types.ts`, fixture migrations, and new type test were reverted. Your `AGENTS.md` edit and the revised shared documents were preserved.
+- **Step 2b — ready but not started.** The new `design_doc.md` User interface section requires a full-screen shell/panels, canvas pan/zoom and Design drag/drop, seat-specific Play click/drag moves, readable nested logs, and Playwright screenshots inspected by the orchestrator. Task 2b.1a (app shell and panel selection) is next.
+- **Step 3 — paused.** The revised rule contract and plan are preserved, but no step 3 worker is active and no partial implementation exists. Step 3 resumes only after step 2b screenshot acceptance.
+- The latest paused step 3 worker had not edited any files, so there was no partial schema work to revert or stash. Your `AGENTS.md` and `design_doc.md` edits are preserved and excluded from implementation commits.
 
 ## Blocked
 
