@@ -230,3 +230,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker added initialSession/onSessionChange support in 75 scoped lines. Orchestrator independently observed 99 engine + 130 editor tests, root typecheck/lint, editor build, and diff-check passing.
 - Reviewer verified cloned resume state, next move metadata, mount-reset skipping, reset-without-initialSession, notifications, and exact replay. No issues. Merge verdict OK. Nonblocking note: mounted notification and parent-update loop prevention are not browser-tested.
+
+### 2.10b — DONE `04c7cf4`
+
+- Worker added EditorWorkspace/App wiring in 177 lines. Orchestrator independently observed 99 engine + 133 editor tests, root typecheck/lint, editor build, and diff-check passing.
+- Reviewer verified shared state, all Design editors/canvas, Play session props, edit invalidation, mode-switch preservation, App exports, and SSR modes. No issues. Merge verdict OK. Nonblocking note: mounted resume/invalidation interactions are not tested.

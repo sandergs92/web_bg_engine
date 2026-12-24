@@ -56,14 +56,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2.10a DONE `9a20881`:** resumable initialSession/onSessionChange props with reset-safe replay and move templates.
 
-### 2.10b Design/Play workspace wiring — IN PROGRESS
-- **Paths:** `apps/editor/src/EditorWorkspace.tsx`, `App.tsx`; focused tests.
-- **Read:** all step 2 forms and one-view goal.
-- **Contract:** shared project/layout/seats/mode state, all editor forms and canvas in Design, PlayMode in Play, saved session across mode switches, invalidation on project/layout edits.
-- **Accept:** SSR Design and Play wiring plus mode helper compatibility; diff under 300 lines.
-- **Out:** integration test/steps 3–7.
+- **2.10b DONE `04c7cf4`:** shared Design/Play workspace with all editors, live canvas, and session resume/invalidation.
 
-### 2.10c Step 2 integration and replay — NOT STARTED
+### 2.10c Step 2 integration and replay — IN PROGRESS
 - **Paths:** `apps/editor/test/editor-replay.test.tsx`.
 - **Read:** all step 2 acceptance criteria and Game log replay.
 - **Contract:** edit default project, initialize Play, apply manual move, resume initialSession after mode switch, and replay produced stream.
