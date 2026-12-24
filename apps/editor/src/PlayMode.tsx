@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { EntityId, GameEvent, Move, Project, Seat, SeatId } from "@web-bg/engine";
+import { legalMoves as engineLegalMoves } from "@web-bg/engine";
+import type { EntityId, GameEvent, GameState, Move, Project, Seat, SeatId } from "@web-bg/engine";
 import TableCanvas from "./TableCanvas.js";
 import {
   applyPlayMove,
@@ -7,6 +8,7 @@ import {
   playView,
   type PlaySession,
 } from "./playSession.js";
+import { manualLegalMoves, manualLegalZones } from "./manualMoves.js";
 
 export function parsePlayMove(text: string): Move {
   let parsed: unknown;
@@ -88,6 +90,30 @@ interface PlayUi {
   fullLog: boolean;
   moveNumber: number;
   moveText: string;
+  selectedComponentId?: EntityId;
+  actionError?: string;
+}
+
+export function manualMoveForZone(
+  moves: readonly Move[],
+  componentId: EntityId,
+  zoneId: EntityId,
+): Move | undefined {
+  return moves.find((move) =>
+    move.payload.componentId === componentId && move.payload.toZoneId === zoneId,
+  );
+}
+
+export function movesForComponent(
+  state: GameState,
+  player: SeatId,
+  selectedComponentId: EntityId | undefined,
+  componentId: EntityId,
+  selectedMoves: readonly Move[],
+): Move[] {
+  // Preserve the selected list reference for click moves and highlights.
+  if (componentId === selectedComponentId) return selectedMoves as Move[];
+  return manualLegalMoves(state, player, componentId);
 }
 
 export function freshUi(
@@ -138,12 +164,15 @@ export default function PlayMode({
     if (ui.session !== null) onSessionChange?.(ui.session);
   }, [ui.session, onSessionChange]);
 
-  const { session, player, fullLog, moveText } = ui;
+  const {
+    session, player, fullLog, moveText, selectedComponentId, actionError,
+  } = ui;
   const validationError = validatePlayMoveText(moveText);
   if (session === null) {
     return (
       <main className="play-mode">
         <section className="play-canvas" aria-label="Play canvas">
+          {actionError !== undefined && <p role="alert">{actionError}</p>}
           <p role="alert">No valid player seat is available.</p>
         </section>
         <aside className="play-sidebar" aria-label="Play sidebar">
@@ -154,6 +183,14 @@ export default function PlayMode({
   }
   const validPlayer = session.seats.some((seat) => seat.id === player);
   const view = validPlayer ? playView(session, player, fullLog) : null;
+  const manualMoves = validPlayer
+    ? manualLegalMoves(session.state, player, selectedComponentId)
+    : [];
+  const legalZoneIds = validPlayer && selectedComponentId !== undefined
+    ? manualLegalZones(session.state, player, selectedComponentId)
+    : [];
+  const promptOptions = validPlayer ? engineLegalMoves(session.state, player) : [];
+  const pending = view?.state.pendingDecision ?? null;
 
   function applyMove(): void {
     setUi((current) => {
@@ -171,13 +208,74 @@ export default function PlayMode({
     });
   }
 
+  function setActionError(message: string): void {
+    setUi((current) => ({ ...current, actionError: message }));
+  }
+
+  function selectComponent(componentId: EntityId): void {
+    setUi((current) => {
+      const next: PlayUi = { ...current, selectedComponentId: componentId };
+      delete next.actionError;
+      return next;
+    });
+  }
+
+  function applySelectedMove(move: Move): void {
+    setUi((current) => {
+      const currentPlayer = current.session?.seats.some((seat) => seat.id === current.player) ?? false;
+      if (current.session === null || !currentPlayer) {
+        return { ...current, actionError: "No valid player seat is available." };
+      }
+      const nextNumber = current.moveNumber + 1;
+      const nextSession = applyPlayMove(current.session, move);
+      const firstResultEvent = nextSession.events[current.session.events.length];
+      const next: PlayUi = {
+        ...current,
+        session: nextSession,
+        moveNumber: nextNumber,
+        moveText: moveTemplate(move.actor, nextNumber),
+      };
+      delete next.actionError;
+      if (firstResultEvent?.type === "move.applied") delete next.selectedComponentId;
+      return next;
+    });
+  }
+
+  function applyManualZoneMove(componentId: EntityId | undefined, zoneId: EntityId): void {
+    const moves = componentId === undefined
+      ? manualMoves
+      : movesForComponent(session!.state, player, selectedComponentId, componentId, manualMoves);
+    const move = componentId === undefined
+      ? undefined
+      : manualMoveForZone(moves, componentId, zoneId);
+    if (move === undefined) {
+      setActionError("No legal move matches that component and zone.");
+      return;
+    }
+    applySelectedMove(move);
+  }
+
   return (
     <main className="play-mode">
       <section className="play-canvas" aria-label="Play canvas">
+      {actionError !== undefined && <p role="alert">{actionError}</p>}
       {view === null ? (
         <p role="alert">No valid player seat is available.</p>
       ) : (
-        <TableCanvas state={session.state} player={player} seeEverything={seeEverything} />
+        <TableCanvas
+          state={session.state}
+          player={player}
+          seeEverything={seeEverything}
+          legalZoneIds={legalZoneIds}
+          {...(selectedComponentId === undefined ? {} : { selectedComponentId })}
+          onSelectComponent={selectComponent}
+          onSelectZone={(zoneId) => applyManualZoneMove(selectedComponentId, zoneId)}
+          onComponentMove={(componentId, toZoneId, point) => {
+            void point;
+            applyManualZoneMove(componentId, toZoneId);
+          }}
+          onDropError={setActionError}
+        />
       )}
       </section>
       <aside className="play-sidebar" aria-label="Play sidebar">
@@ -187,6 +285,20 @@ export default function PlayMode({
           <li key={seat.id}>{seat.displayName} ({seat.kind})</li>
         ))}
       </ul>
+      {pending !== null && (
+        <section aria-label="Prompt">
+          {pending.prompt !== null && <h2>{pending.prompt}</h2>}
+          {promptOptions.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              onClick={() => applySelectedMove(option)}
+            >
+              {`${option.id} (${option.type})`}
+            </button>
+          ))}
+        </section>
+      )}
       <label>
         Player
         <select

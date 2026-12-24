@@ -4,12 +4,15 @@ import { describe, expect, it } from "vitest";
 import PlayMode, {
   EventItems,
   freshUi,
+  manualMoveForZone,
+  movesForComponent,
   nestEvents,
   parsePlayMove,
   validatePlayMoveText,
 } from "../src/PlayMode.js";
 import { createDefaultProject, createDefaultSeats } from "../src/project.js";
 import { applyPlayMove, createPlaySession, replayPlaySession } from "../src/playSession.js";
+import { manualLegalMoves } from "../src/manualMoves.js";
 
 const validMove = {
   id: "move-1",
@@ -50,6 +53,36 @@ describe("PlayMode move text", () => {
     expect(validatePlayMoveText(JSON.stringify(missingId))).toMatch(/id/i);
     expect(validatePlayMoveText(JSON.stringify(missingActor))).toMatch(/actor/i);
     expect(validatePlayMoveText(JSON.stringify(missingPayload))).toMatch(/payload/i);
+  });
+});
+
+describe("manual move selection", () => {
+  it("returns the first matching component and zone move, or undefined on a miss", () => {
+    const other = { ...validMove, id: "other", payload: { ...validMove.payload, toZoneId: "stack" } };
+    const moves = [other, validMove];
+    expect(manualMoveForZone(moves, "token", "pool")).toBe(validMove);
+    expect(manualMoveForZone(moves, "missing", "pool")).toBeUndefined();
+    expect(manualMoveForZone(moves, "token", "missing")).toBeUndefined();
+  });
+
+  it("uses the dragged component's own legal moves without changing selected moves", () => {
+    const session = createPlaySession(createDefaultProject(), "layout-default", createDefaultSeats(), 42);
+    const selectedMoves = manualLegalMoves(session.state, "s1", "token");
+    const stateBefore = structuredClone(session.state);
+    const selectedBefore = structuredClone(selectedMoves);
+
+    expect(movesForComponent(session.state, "s1", "token", "token", selectedMoves)).toBe(selectedMoves);
+    const dragMoves = movesForComponent(session.state, "s1", "token", "card", selectedMoves);
+    expect(dragMoves).not.toBe(selectedMoves);
+    expect(dragMoves.length).toBeGreaterThan(0);
+    expect(dragMoves.every((move) => move.payload.componentId === "card")).toBe(true);
+    const target = dragMoves[0]!;
+    expect(manualMoveForZone(dragMoves, "card", String(target.payload.toZoneId))).toBe(target);
+
+    const missingMoves = movesForComponent(session.state, "s1", "token", "missing", selectedMoves);
+    expect(manualMoveForZone(missingMoves, "missing", "pool")).toBeUndefined();
+    expect(session.state).toEqual(stateBefore);
+    expect(selectedMoves).toEqual(selectedBefore);
   });
 });
 
@@ -134,6 +167,42 @@ describe("PlayMode", () => {
     expect(ui.moveNumber).toBe(initialSession.moves.length + 1);
     expect(ui.moveText).toContain(`move-${initialSession.moves.length + 1}`);
     expect(replayPlaySession(initialSession)).toEqual(initialSession);
+  });
+
+  it("server-renders a prompt heading and only legal options for the prompted seat", () => {
+    const project = createDefaultProject();
+    const seats = createDefaultSeats();
+    const initialSession = createPlaySession(project, "layout-default", seats, 42);
+    const valid = { ...validMove, id: "prompt-valid" };
+    const missing = {
+      ...validMove,
+      id: "prompt-missing",
+      payload: { ...validMove.payload, componentId: "missing" },
+    };
+    initialSession.state.pendingDecision = {
+      id: "prompt", kind: "prompt", seatId: "s1", moveId: null,
+      cause: { moveId: null, clauseId: null, effectId: null, parentSequence: null },
+      options: [valid, missing], prompt: "Choose a target",
+    };
+    const html = renderToStaticMarkup(
+      <PlayMode project={project} layoutId="layout-default" seats={seats} initialSession={initialSession} />,
+    );
+    expect(html).toContain("Choose a target");
+    expect(html).toContain("prompt-valid (component.move)");
+    expect(html).not.toContain("prompt-missing");
+
+    const otherSession = structuredClone(initialSession);
+    otherSession.seats.reverse();
+    const otherHtml = renderToStaticMarkup(
+      <PlayMode
+        project={project}
+        layoutId="layout-default"
+        seats={otherSession.seats}
+        initialSession={otherSession}
+      />,
+    );
+    expect(otherHtml).not.toContain("Choose a target");
+    expect(otherHtml).not.toContain("prompt-valid (component.move)");
   });
 
   it("server-renders the resumed move ID and prior component log", () => {

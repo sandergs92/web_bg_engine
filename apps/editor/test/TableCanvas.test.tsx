@@ -42,15 +42,23 @@ function mockContext() {
   const alphas: number[] = [];
   const fills: CanvasRenderingContext2D["fillStyle"][] = [];
   const rectStrokes: CanvasRenderingContext2D["strokeStyle"][] = [];
+  const strokeWidths: number[] = [];
+  const rectStrokeWidths: number[] = [];
   const methods = {
-    clearRect: vi.fn(), strokeRect: vi.fn(() => { rectStrokes.push(context.strokeStyle); }), beginPath: vi.fn(), moveTo: vi.fn(),
+    clearRect: vi.fn(), strokeRect: vi.fn(() => {
+      rectStrokes.push(context.strokeStyle);
+      rectStrokeWidths.push(context.lineWidth);
+    }), beginPath: vi.fn(), moveTo: vi.fn(),
     lineTo: vi.fn(), closePath: vi.fn(), fillText: vi.fn(),
     fillRect: vi.fn(() => { alphas.push(context.globalAlpha); fills.push(context.fillStyle); }),
     setLineDash: vi.fn((value: number[]) => { dash = value; }),
-    stroke: vi.fn(() => { strokes.push({ color: context.strokeStyle, dash: [...dash] }); }),
+    stroke: vi.fn(() => {
+      strokes.push({ color: context.strokeStyle, dash: [...dash] });
+      strokeWidths.push(context.lineWidth);
+    }),
   };
-  const context = Object.assign(methods, { strokeStyle: "", fillStyle: "", globalAlpha: 1 }) as unknown as CanvasRenderingContext2D;
-  return { context, methods, strokes, alphas, fills, rectStrokes };
+  const context = Object.assign(methods, { strokeStyle: "", fillStyle: "", globalAlpha: 1, lineWidth: 1 }) as unknown as CanvasRenderingContext2D;
+  return { context, methods, strokes, alphas, fills, rectStrokes, strokeWidths, rectStrokeWidths };
 }
 
 function orderedZones(state: GameState) {
@@ -187,6 +195,32 @@ describe("table canvas drawing", () => {
     expect(methods.strokeRect).toHaveBeenLastCalledWith(handle.x, handle.y, handle.width, handle.height);
     expect(fills[fills.length - 1]).toBe("#fff");
     expect(rectStrokes[rectStrokes.length - 1]).toBe("#222");
+  });
+
+  it("highlights visible legal zones and selection, but never hidden records", () => {
+    const state = secretGame();
+    const { context, strokes, strokeWidths, rectStrokes, rectStrokeWidths } = mockContext();
+    drawTable(
+      context, state, viewport, undefined, undefined, undefined, "s1", false,
+      ["pool", "hand::s2"], "token",
+    );
+    const legalIndex = strokes.findIndex((stroke) => stroke.color === "#2f9e44");
+    expect(legalIndex).toBeGreaterThanOrEqual(0);
+    expect(strokes.filter((stroke) => stroke.color === "#2f9e44")).toHaveLength(1);
+    expect(strokeWidths[legalIndex]).toBe(3);
+    const selectedIndex = rectStrokes.indexOf("#f08c00");
+    expect(selectedIndex).toBeGreaterThanOrEqual(0);
+    expect(rectStrokes.filter((color) => color === "#f08c00")).toHaveLength(1);
+    expect(rectStrokeWidths[selectedIndex]).toBe(3);
+    expect(context.lineWidth).toBe(1);
+
+    const hidden = mockContext();
+    drawTable(
+      hidden.context, state, viewport, undefined, undefined, undefined, "s1", true,
+      ["hand::s2"], "secret-card",
+    );
+    expect(hidden.strokes.some((stroke) => stroke.color === "#2f9e44")).toBe(false);
+    expect(hidden.rectStrokes).not.toContain("#f08c00");
   });
 
   it("redacts hidden seat records while preserving full and default drawing", () => {

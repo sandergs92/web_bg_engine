@@ -188,12 +188,20 @@ export function drawTable(
   zoneDraft?: ZoneDraw,
   player?: SeatId,
   seeEverything = true,
+  legalZoneIds?: readonly EntityId[],
+  selectedComponentId?: EntityId,
 ): void {
   if (context === null) throw new Error("A canvas rendering context is required to draw the table.");
   const drawingState = zoneDraft === undefined ? state : zoneDraftState(state, zoneDraft);
   const view = seeEverything || player === undefined ? null : viewFor(drawingState, player);
+  const highlightView = legalZoneIds === undefined && selectedComponentId === undefined
+    ? view
+    : player === undefined || view !== null ? view : viewFor(drawingState, player);
   const visibleZones = new Set(view?.zones.map((zone) => zone.id));
   const visibleComponents = new Set(view?.components.map((component) => component.id));
+  const highlightZones = new Set(highlightView?.zones.map((zone) => zone.id));
+  const highlightComponents = new Set(highlightView?.components.map((component) => component.id));
+  const legalZones = new Set(legalZoneIds ?? []);
 
   const scale = tableScale(drawingState, viewport);
   context.clearRect(0, 0, viewport.width, viewport.height);
@@ -213,6 +221,8 @@ export function drawTable(
   for (const { zone } of zones) {
     const definition = drawingState.project.zoneDefinitions.find((candidate) => candidate.id === zone.definitionId)!;
     const hidden = view !== null && !visibleZones.has(zone.id);
+    const legal = !hidden && (player === undefined || highlightZones.has(zone.id)) &&
+      definition.visibility !== "hidden-from-all" && legalZones.has(zone.id);
     const points = zonePolygon(drawingState, zone.id, viewport);
     context.beginPath();
     points.forEach((point, index) => {
@@ -220,11 +230,13 @@ export function drawTable(
       else context.lineTo(point.x, point.y);
     });
     context.closePath();
-    context.strokeStyle = hidden ? "#777" : definition.visibility === "owner-only"
+    context.strokeStyle = legal ? "#2f9e44" : hidden ? "#777" : definition.visibility === "owner-only"
       ? "#1769aa"
       : definition.visibility === "hidden-from-all" ? "#777" : "#222";
     context.setLineDash(hidden || definition.visibility === "hidden-from-all" ? [4, 2] : []);
+    context.lineWidth = legal ? 3 : 1;
     context.stroke();
+    context.lineWidth = 1;
     context.setLineDash([]);
 
     const frame = zoneFrame(drawingState, zone.id, viewport);
@@ -236,13 +248,17 @@ export function drawTable(
       if (view !== null && !visibleComponents.has(id)) continue;
       const component = drawingState.components.find((candidate) => candidate.id === id)!;
       const componentBounds = componentFrame(drawingState, id, viewport);
+      const selected = selectedComponentId === id &&
+        (player === undefined || highlightComponents.has(id)) && definition.visibility !== "hidden-from-all";
       const seatIndex = drawingState.seats.findIndex((seat) => seat.id === component.owner);
       context.fillStyle = component.owner === null || seatIndex < 0
         ? "#999"
         : SEAT_COLORS[seatIndex % SEAT_COLORS.length]!;
       context.fillRect(componentBounds.x, componentBounds.y, componentBounds.width, componentBounds.height);
-      context.strokeStyle = "#222";
+      context.strokeStyle = selected ? "#f08c00" : "#222";
+      context.lineWidth = selected ? 3 : 1;
       context.strokeRect(componentBounds.x, componentBounds.y, componentBounds.width, componentBounds.height);
+      context.lineWidth = 1;
       const suffix = `${component.state === null ? "" : `/${component.state}`}${component.owner === null ? "" : `@${component.owner}`}`;
       context.fillStyle = "#222";
       context.fillText(`${component.id}${suffix}`, componentBounds.x + 2, componentBounds.y + 12);
@@ -284,11 +300,15 @@ export default function TableCanvas({
   onZoneGeometryChange,
   player,
   seeEverything = true,
+  legalZoneIds,
+  selectedComponentId,
 }: {
   state: GameState;
   viewport?: Viewport;
   player?: SeatId;
   seeEverything?: boolean;
+  legalZoneIds?: readonly EntityId[];
+  selectedComponentId?: EntityId;
   onSelectComponent?: (componentId: EntityId) => void;
   onSelectZone?: (zoneId: EntityId) => void;
   onComponentDrop?: (definitionId: EntityId, zoneId: EntityId, point: Point) => void;
@@ -334,8 +354,11 @@ export default function TableCanvas({
   useEffect(() => {
     const context = canvasRef.current?.getContext("2d");
     if (context != null && currentViewport.width > 0 && currentViewport.height > 0)
-      drawTable(context, state, currentViewport, dragGhost, selectedZoneId, zoneDraft, player, seeEverything);
-  }, [state, currentViewport, dragGhost, selectedZoneId, zoneDraft, player, seeEverything]);
+      drawTable(
+        context, state, currentViewport, dragGhost, selectedZoneId, zoneDraft, player, seeEverything,
+        legalZoneIds, selectedComponentId,
+      );
+  }, [state, currentViewport, dragGhost, selectedZoneId, zoneDraft, player, seeEverything, legalZoneIds, selectedComponentId]);
 
   function handleWheel(event: ReactWheelEvent<HTMLCanvasElement>): void {
     event.preventDefault();
