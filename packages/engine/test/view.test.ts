@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { viewFor } from "../src/index.js";
+import { redactEventsFor, viewFor } from "../src/index.js";
 import type {
   ComponentInstance,
+  GameEvent,
   GameState,
   SeatId,
   Visibility,
@@ -72,6 +73,25 @@ function makeState(): GameState {
     openWindows: [{ id: "window-secret", name: "hidden-window", timing: "when", eventSequence: 1, cause: { moveId: "hidden-move", clauseId: null, effectId: null, parentSequence: null }, queuedEffects: [] }],
     generator: { algorithm: "mulberry32", seed: 1, state: 1 },
     sequence: { nextEventSequence: 9, nextMoveSequence: 4 },
+  };
+}
+
+function event(
+  sequence: number,
+  type = "move.applied",
+  visibility: Visibility = "public",
+  payload: GameEvent["payload"] = { moveType: "zone.move" },
+  parentSequence: number | null = null,
+  viewers: SeatId[] = [],
+): GameEvent {
+  return {
+    sequence,
+    actor: "s1",
+    type,
+    cause: { moveId: "move", clauseId: "clause", effectId: "effect", parentSequence },
+    payload,
+    visibility,
+    viewers,
   };
 }
 
@@ -184,5 +204,142 @@ describe("viewFor", () => {
     first.pendingDecision!.prompt = "changed";
     first.sequence.nextEventSequence = 99;
     expect(state).toEqual(before);
+  });
+});
+
+describe("redactEventsFor", () => {
+  it("whitelists public payloads and omits unknown or incomplete events", () => {
+    const known = event(1, "move.applied", "public", {
+      moveType: "zone.move",
+      extra: { secret: "remove" },
+    });
+    const unknown = event(2, "move.rejected");
+    const incomplete = event(3, "game.initialized", "public", { layoutId: "layout" });
+    const result = redactEventsFor([known, unknown, incomplete], makeState(), "s1");
+    expect(result).toHaveLength(1);
+    expect(result[0]?.payload).toEqual({ moveType: "zone.move" });
+    expect(result[0]?.sequence).toBe(1);
+  });
+
+  it("omits hidden nested payloads and their public children", () => {
+    const hidden = event(1, "move.applied", "hidden-from-all", {
+      nested: { secret: "hidden-nested" },
+    });
+    const child = event(2, "move.applied", "public", { moveType: "zone.move" }, 1);
+    const result = redactEventsFor([hidden, child], makeState(), "s1");
+    expect(result).toEqual([]);
+    expect(JSON.stringify(result)).not.toContain("hidden-nested");
+  });
+
+  it("applies owner-only viewer rules conservatively", () => {
+    const sole = event(1, "move.applied", "owner-only", {
+      nested: { secret: "owner-nested" },
+    }, null, ["s1"]);
+    const multi = event(2, "move.applied", "owner-only", { nested: { secret: "multi" } }, null, ["s1", "s2"]);
+    const empty = event(3, "move.applied", "owner-only", { nested: { secret: "empty" } });
+    const state = makeState();
+    const s1 = redactEventsFor([sole, multi, empty], state, "s1");
+    expect(s1).toEqual([sole]);
+    expect(s1[0]?.payload).toEqual({ nested: { secret: "owner-nested" } });
+    expect(redactEventsFor([sole, multi, empty], state, "s2")).toEqual([]);
+  });
+
+  it("omits external, future, self, and cyclic parents", () => {
+    const external = event(1, "move.applied", "public", { moveType: "zone.move" }, 99);
+    const future = event(2, "move.applied", "public", { moveType: "zone.move" }, 3);
+    const self = event(3, "move.applied", "public", { moveType: "zone.move" }, 3);
+    const root = event(4);
+    const cyclicA = event(5, "move.applied", "public", { moveType: "zone.move" }, 6);
+    const cyclicB = event(6, "move.applied", "public", { moveType: "zone.move" }, 5);
+    const result = redactEventsFor([external, future, self, root, cyclicA, cyclicB], makeState(), "s1");
+    expect(result.map((item) => item.sequence)).toEqual([4]);
+  });
+
+  it("retains valid public parents and preserves cause metadata", () => {
+    const parent = event(1);
+    const child = event(2, "component.moved", "public", {
+      componentId: "card", fromZoneId: "a", toZoneId: "b", position: 0, cell: null, extra: "remove",
+    }, 1);
+    const result = redactEventsFor([parent, child], makeState(), "s1");
+    expect(result.map((item) => item.sequence)).toEqual([1, 2]);
+    expect(result[1]?.cause).toEqual({ moveId: "move", clauseId: "clause", effectId: "effect", parentSequence: 1 });
+    expect(result[1]?.payload).toEqual({ componentId: "card", fromZoneId: "a", toZoneId: "b", position: 0, cell: null });
+  });
+
+  it("omits duplicate sequences and descendants", () => {
+    const first = event(1);
+    const duplicate = event(1);
+    const child = event(2, "move.applied", "public", { moveType: "zone.move" }, 1);
+    const root = event(3);
+    const result = redactEventsFor([first, duplicate, child, root], makeState(), "s1");
+    expect(result.map((item) => item.sequence)).toEqual([3]);
+  });
+
+  it("is pure, deterministic, JSON-safe, and deeply cloned", () => {
+    const state = makeState();
+    const events = [
+      event(1, "move.applied", "owner-only", { nested: { secret: "private" } }, null, ["s1"]),
+      event(2, "move.applied", "public", { moveType: "zone.move", extra: "remove" }, 1),
+    ];
+    const eventsBefore = clone(events);
+    const stateBefore = clone(state);
+    const first = redactEventsFor(events, state, "s1");
+    expect(redactEventsFor(events, state, "s1")).toEqual(first);
+    expect(clone(first)).toEqual(first);
+    expect(events).toEqual(eventsBefore);
+    expect(state).toEqual(stateBefore);
+    const owner = first[0]!;
+    const child = first[1]!;
+    expect(owner).not.toBe(events[0]);
+    expect(child).not.toBe(events[1]);
+    (owner.payload.nested as { secret: string }).secret = "changed";
+    owner.cause.moveId = "changed";
+    owner.viewers.push("s2");
+    child.payload.moveType = "changed";
+    expect(events).toEqual(eventsBefore);
+    expect(state).toEqual(stateBefore);
+  });
+
+  it("omits unsafe nested public data and strips extra metadata", () => {
+    const badCell = event(1, "component.moved", "public", {
+      componentId: "card", fromZoneId: "a", toZoneId: "b", position: 0, cell: { row: 0, column: 0, secret: "hidden" },
+    });
+    const goodCell = event(2, "component.moved", "public", {
+      componentId: "card", fromZoneId: "a", toZoneId: "b", position: 0, cell: { row: 1, column: 2 },
+    });
+    const goodHolder = event(3, "attribute.changed", "public", {
+      holder: { kind: "seat", seatId: "s1" }, attributeId: "a", definitionId: "d", value: "ok",
+    });
+    const badHolder = event(4, "attribute.changed", "public", {
+      holder: { kind: "seat", seatId: "s1", secret: "hidden" }, attributeId: "a", definitionId: "d", value: "ok",
+    });
+    const objectValue = event(5, "attribute.changed", "public", {
+      holder: { kind: "game" }, attributeId: "a", definitionId: "d", value: { secret: "hidden" },
+    });
+    const withMetadata = { ...goodCell, extra: "hidden", cause: { ...goodCell.cause, extra: "hidden" } };
+    const result = redactEventsFor([badCell, withMetadata, goodHolder, badHolder, objectValue], makeState(), "s1");
+    expect(result.map((item) => item.sequence)).toEqual([2, 3]);
+    expect(result[0]?.payload.cell).toEqual({ row: 1, column: 2 });
+    expect(result[1]?.payload.holder).toEqual({ kind: "seat", seatId: "s1" });
+    expect(Object.keys(result[0]!)).toEqual(["sequence", "actor", "type", "cause", "payload", "visibility", "viewers"]);
+    expect(Object.keys(result[0]!.cause)).toEqual(["moveId", "clauseId", "effectId", "parentSequence"]);
+  });
+
+  it("retains a multi-level public cause chain", () => {
+    const events = [event(1), event(2, "move.applied", "public", { moveType: "zone.move" }, 1), event(3, "move.applied", "public", { moveType: "zone.move" }, 2)];
+    expect(redactEventsFor(events, makeState(), "s1").map((item) => item.sequence)).toEqual([1, 2, 3]);
+  });
+
+  it("requires string-only shuffle orders", () => {
+    const bad = event(1, "zone.shuffled", "public", { zoneId: "z", order: ["a", 1] });
+    const good = event(2, "zone.shuffled", "public", { zoneId: "z", order: ["a", "b"] });
+    expect(redactEventsFor([bad, good], makeState(), "s1").map((item) => item.sequence)).toEqual([2]);
+  });
+
+  it("requires exactly one matching seat", () => {
+    const state = makeState();
+    expect(() => redactEventsFor([], state, "missing")).toThrow('Unknown player "missing"');
+    state.seats.push(state.seats[0]!);
+    expect(() => redactEventsFor([], state, "s1")).toThrow('Ambiguous player "s1"');
   });
 });

@@ -1,4 +1,5 @@
 import type {
+  GameEvent,
   GameState,
   PlayerView,
   SeatId,
@@ -99,4 +100,141 @@ export function viewFor(state: GameState, player: SeatId): PlayerView {
     openWindows: [],
     sequence: cloneJson(state.sequence),
   };
+}
+
+const publicPayloadFields: Record<string, readonly string[]> = {
+  "game.initialized": ["layoutId", "seed"],
+  "move.applied": ["moveType"],
+  "component.moved": ["componentId", "fromZoneId", "toZoneId", "position", "cell"],
+  "attribute.changed": ["holder", "attributeId", "definitionId", "value"],
+  "attribute.transferred": [
+    "fromHolder",
+    "fromAttributeId",
+    "toHolder",
+    "toAttributeId",
+    "definitionId",
+    "amount",
+    "fromValue",
+    "toValue",
+  ],
+  "zone.shuffled": ["zoneId", "order"],
+};
+
+type PublicValue = GameEvent["payload"][string];
+
+function exactRecord(value: unknown, keys: readonly string[]) {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
+  const record = value as Record<string, unknown>;
+  return Object.keys(record).length === keys.length && keys.every((key) => Object.prototype.hasOwnProperty.call(record, key)) ? record : undefined;
+}
+
+function projectHolder(value: unknown): PublicValue | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
+  const holder = value as Record<string, unknown>;
+  const keys = holder.kind === "game" ? ["kind"] : holder.kind === "seat" ? ["kind", "seatId"] : holder.kind === "component" ? ["kind", "componentId"] : [];
+  if (exactRecord(holder, keys) === undefined) return undefined;
+  if (holder.kind === "game") return { kind: "game" };
+  if (holder.kind === "seat" && typeof holder.seatId === "string" && holder.seatId.length > 0) return { kind: "seat", seatId: holder.seatId };
+  if (holder.kind === "component" && typeof holder.componentId === "string" && holder.componentId.length > 0) return { kind: "component", componentId: holder.componentId };
+  return undefined;
+}
+
+function projectCell(value: unknown): PublicValue | undefined {
+  if (value === null) return null;
+  const cell = exactRecord(value, ["row", "column"]);
+  return cell && typeof cell.row === "number" && typeof cell.column === "number" ? { row: cell.row, column: cell.column } : undefined;
+}
+
+function projectValue(field: string, value: unknown): PublicValue | undefined {
+  if (field === "cell") return projectCell(value);
+  if (field === "holder" || field === "fromHolder" || field === "toHolder") return projectHolder(value);
+  if (field === "order") return Array.isArray(value) && Array.from(value).every((item) => typeof item === "string") ? Array.from(value) : undefined;
+  return value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean" ? value : undefined;
+}
+
+function projectEvent(event: GameEvent, player: SeatId): GameEvent | null {
+  if (event.visibility === "hidden-from-all") return null;
+  if (event.visibility === "owner-only") {
+    return event.viewers.length === 1 && event.viewers[0] === player ? cloneJson(event) : null;
+  }
+  if (event.visibility !== "public") return null;
+  const fields = Object.prototype.hasOwnProperty.call(publicPayloadFields, event.type) ? publicPayloadFields[event.type] : undefined;
+  if (fields === undefined) return null;
+
+  const payload: GameEvent["payload"] = {};
+  for (const field of fields) {
+    const value = event.payload[field];
+    if (value === undefined || !Object.prototype.hasOwnProperty.call(event.payload, field)) return null;
+    const projected = projectValue(field, value);
+    if (projected === undefined) return null;
+    payload[field] = projected;
+  }
+  return cloneJson({
+    sequence: event.sequence,
+    actor: event.actor,
+    type: event.type,
+    cause: {
+      moveId: event.cause.moveId,
+      clauseId: event.cause.clauseId,
+      effectId: event.cause.effectId,
+      parentSequence: event.cause.parentSequence,
+    },
+    payload,
+    visibility: event.visibility,
+    viewers: event.viewers,
+  });
+}
+
+/** Project an authoritative stream without changing its events or state. */
+export function redactEventsFor(
+  events: readonly GameEvent[],
+  state: GameState,
+  player: SeatId,
+): GameEvent[] {
+  const matchingSeats = state.seats.filter((seat) => seat.id === player);
+  if (matchingSeats.length !== 1) {
+    throw new Error(
+      matchingSeats.length === 0
+        ? `Unknown player "${player}".`
+        : `Ambiguous player "${player}".`,
+    );
+  }
+
+  const sequenceCounts = new Map<number, number>();
+  for (const event of events) {
+    sequenceCounts.set(
+      event.sequence,
+      (sequenceCounts.get(event.sequence) ?? 0) + 1,
+    );
+  }
+  const retained = events.map((event) =>
+    sequenceCounts.get(event.sequence) === 1
+      ? projectEvent(event, player)
+      : null,
+  );
+
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const retainedSequences = new Set(
+      retained.flatMap((event) => (event === null ? [] : [event.sequence])),
+    );
+    events.forEach((event, index) => {
+      const parentSequence = event.cause.parentSequence;
+      if (retained[index] === null || parentSequence === null) return;
+      const parents = events.filter(
+        (candidate) => candidate.sequence === parentSequence,
+      );
+      const parent = parents.length === 1 ? parents[0] : undefined;
+      if (
+        parent === undefined ||
+        parent.sequence >= event.sequence ||
+        !retainedSequences.has(parentSequence)
+      ) {
+        retained[index] = null;
+        changed = true;
+      }
+    });
+  }
+  return retained.flatMap((event) => (event === null ? [] : [event]));
 }
