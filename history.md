@@ -56,3 +56,10 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker added pending-option legal moves in 193 lines. Orchestrator independently observed 72 tests, typecheck, lint, and diff-check passing.
 - Reviewer verified original-state independence, seat/actor filtering, acceptance detection, and clone purity. No issues or notes. Merge verdict: OK.
+
+### 1.7b — in progress
+
+- Initial worker/orchestrator checks passed: 76 tests, typecheck, lint, diff-check; 228 added lines.
+- Review BLOCK (P1): `viewFor` selects components only by `component.zoneId`. If hidden-card.zoneId is changed to visible `public` while hidden-card remains listed only in hidden.zone.componentIds, hidden-card and hidden-secret are returned. Required fix: require exactly one consistent membership, visible to the player; conservatively omit ambiguous/hidden memberships and add this regression.
+- Membership fix passed 77 tests independently, but re-review BLOCK (P1): cloning public-card with a different attribute value leaves two component records with the same ID; both pass the single public membership and both attribute sets are returned. Required fix: omit IDs with multiple component records and add a regression. Duplicate zone identities will be handled conservatively in the same small fix.
+- Final identity fix omitted duplicate component/zone IDs and added regressions. Orchestrator observed 78 tests, typecheck, lint, diff-check; cumulative diff 291 lines. Final reviewer found no issues. Merge verdict OK; committed as `fac7fef`.

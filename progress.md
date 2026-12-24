@@ -2,7 +2,7 @@
 
 ## Current
 
-Task 1.5b passed review and was committed as `5c6b1b0`. Task 1.6a passed review and was committed as `e75be41`. Task 1.6b passed review and was committed as `b866501`. Task 1.7a passed review and was committed as `3840538`. Task 1.7b (redacted state views) is in progress, followed by event redaction. Current verified baseline: **72 tests**, typecheck, and lint pass.
+Task 1.7b passed final review and was committed as `fac7fef`. Task 1.7c (event-stream redaction) is in progress. Current verified baseline: **78 tests**, typecheck, and lint pass.
 
 ## Completed
 
@@ -15,7 +15,8 @@ Task 1.5b passed review and was committed as `5c6b1b0`. Task 1.6a passed review 
 - **1.6a `e75be41`:** seeded stack shuffling and public dispatch.
 - **1.6b `b866501`:** deterministic move/game replay and stream verification.
 - **1.7a `3840538`:** pending-decision legal-option filtering.
-- No build step is fully complete. Step 1 integration and steps 2–7 are not started; legal options/views are in progress.
+- **1.7b `fac7fef`:** redacted player state views with identity/membership safety.
+- No build step is fully complete. Step 1 integration and steps 2–7 are not started.
 
 ## Blocked
 

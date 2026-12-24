@@ -20,15 +20,9 @@ Only the current build step appears here. Attempt/review history is in `history.
 
 - **1.7a DONE `3840538`:** pending-seat legal options independently validated through public apply.
 
-### 1.7b Redacted state views — IN PROGRESS
+- **1.7b DONE `fac7fef`:** redacted state DTOs with visibility, membership, identity, prompt, and clone safety.
 
-- **Paths:** `src/view.ts`, `index.ts`; `test/view.test.ts`.
-- **Read:** Engine contract, zone visibility; R13/R15.
-- **Contract:** explicit DTO without project/generator/log; omit hidden zones/components and private prompts; filter child references and unsafe modifiers/windows.
-- **Acceptance:** owners see hands; no nested hidden IDs/attributes leak; JSON/purity; diff under 300 lines.
-- **Test/out:** root checks; no event redaction/bots.
-
-### 1.7c Event-stream redaction — NOT STARTED
+### 1.7c Event-stream redaction — IN PROGRESS
 
 - **Paths:** `src/view.ts`, `index.ts`; `test/view.test.ts` additions.
 - **Read:** Engine contract, Game log hidden redaction.
