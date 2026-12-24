@@ -28,14 +28,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2b.4a-2 DONE `1a8fddb`:** seat-view hidden counts, visible-only hit testing/resize activation, and independent See everything/full-log toggles with canvas always present.
 
-### 2b.4b Play click/drag moves and prompt buttons — IN PROGRESS
-- **Paths:** `apps/editor/src/PlayMode.tsx`, `TableCanvas.tsx`, `manualMoves.ts`; focused tests.
-- **Read:** design_doc.md User interface; 2b.4a provider.
-- **Contract:** click a component then a highlighted legal zone, or drag it onto that zone, to apply the matching move. Highlight legal targets and show pending prompt options as buttons rather than requiring JSON. Keep seat selection and session resume intact.
-- **Accept:** click and drag move application, target highlighting, prompt-button answers, rejected-move logging, and redaction/session tests pass; diff under 300 lines.
-- **Out:** readable log/browser test.
+- **2b.4b DONE `fdfa52d`:** Play click/drag moves with per-dragged-component validation, legal highlights, and filtered prompt buttons.
 
-### 2b.5 Readable nested log and collapsed debug drawer — NOT STARTED
+### 2b.5 Readable nested log and collapsed debug drawer — IN PROGRESS
 - **Paths:** `apps/editor/src/PlayMode.tsx`, `styles.css`; focused tests.
 - **Read:** design_doc.md User interface/Game log.
 - **Contract:** nested log entries use readable actor/action/target sentences with sequence/cause context and raw JSON only inside per-event expandable details. The manual JSON move box moves into a collapsed debug drawer; it is not the primary interaction. Errors stay beside their controls.
