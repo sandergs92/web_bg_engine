@@ -26,14 +26,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2b.4a-1 DONE `eff5e06`:** finite visible-only manual moves with engine filtering and hidden-occupant-safe grid choices.
 
-### 2b.4a-2 Seat canvas projection and independent toggles — IN PROGRESS
-- **Paths:** `apps/editor/src/TableCanvas.tsx`, `PlayMode.tsx`, `EditorWorkspace.tsx`; focused tests.
-- **Read:** 2b.4a-1 provider and design_doc.md User interface.
-- **Contract:** optional player/seeEverything drawing with visible records only and hidden zones as counts without identities, visible-only hit testing, PlayMode canvas always rendered, and independent top-bar See everything versus sidebar full-log toggles.
-- **Accept:** hidden counts/identity redaction, visible hit testing, independent toggles, canvas always present, and existing tests pass; diff under 300 lines.
-- **Out:** Play controls/log/browser test.
+- **2b.4a-2 DONE `1a8fddb`:** seat-view hidden counts, visible-only hit testing/resize activation, and independent See everything/full-log toggles with canvas always present.
 
-### 2b.4b Play click/drag moves and prompt buttons — NOT STARTED
+### 2b.4b Play click/drag moves and prompt buttons — IN PROGRESS
 - **Paths:** `apps/editor/src/PlayMode.tsx`, `TableCanvas.tsx`, `manualMoves.ts`; focused tests.
 - **Read:** design_doc.md User interface; 2b.4a provider.
 - **Contract:** click a component then a highlighted legal zone, or drag it onto that zone, to apply the matching move. Highlight legal targets and show pending prompt options as buttons rather than requiring JSON. Keep seat selection and session resume intact.
