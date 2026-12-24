@@ -4,7 +4,7 @@
 
 - **Step 1 — Engine core: DONE** (`3753388`).
 - **Step 2 — Editor and local Play: DONE** (`44a82a3`): 233 tests, typecheck, lint, and editor production build passing.
-- **Step 2b — in progress.** Shell/panels, Undo/Reset, canvas zoom/pointer controls, Design drop/drag commits, and the complete zone geometry workflow are done through `8738211`. Task 2b.4a-1 passed re-review and was committed as `eff5e06`. Task 2b.4a-2 passed re-review and was committed as `1a8fddb`. Task 2b.5 passed review and was committed as `6b93573`. Task 2b.6 (Playwright browser test and screenshot review) is in progress. Current baseline: **301 tests**, typecheck, lint, and editor build passing.
+- **Step 2b — in progress.** Shell/panels, Undo/Reset, canvas zoom/pointer controls, Design drop/drag commits, and the complete zone geometry workflow are done through `8738211`. Task 2b.4a-1 passed re-review and was committed as `eff5e06`. Task 2b.4a-2 passed re-review and was committed as `1a8fddb`. Task 2b.6a (Playwright setup and browser test) is in progress, followed by orchestrator screenshot review in 2b.6b. The test edits project metadata, clicks a token and empty stack using geometry-derived coordinates, verifies the readable log and no page scroll, and saves Design/Play screenshots. Current baseline: **301 tests**, typecheck, lint, and editor build passing.
 - **Step 3 — paused.** The revised rule contract and plan are preserved, with no active worker or partial implementation. Step 3 resumes only after step 2b screenshot acceptance.
 - Your `AGENTS.md` and `design_doc.md` edits are preserved and excluded from implementation commits.
 

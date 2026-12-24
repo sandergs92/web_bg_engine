@@ -32,11 +32,18 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2b.5 DONE `6b93573`:** readable cause-nested sentences with expandable raw details and a collapsed manual-JSON debug drawer.
 
-### 2b.6 Playwright browser test and screenshot review — IN PROGRESS
-- **Paths:** `apps/editor/playwright.config.ts`, `test-browser/editor.spec.ts`, `package.json`, root `package.json`/lockfile, `screenshots/*`.
+### 2b.6a Playwright setup and browser test — IN PROGRESS
+- **Paths:** `apps/editor/playwright.config.ts`, `test-browser/editor.spec.ts`, `package.json`, root `package.json`/lockfile, `.gitignore`, `screenshots/*`.
 - **Read:** design_doc.md User interface; all step 2b acceptance criteria.
-- **Contract:** install Playwright/Chromium, load the Vite app, perform one Design edit and one Play move by clicking actual controls/canvas, assert visible results/log/no page scroll, and save `screenshots/design-edit.png` and `screenshots/play-move.png`.
-- **Accept:** browser test passes and the orchestrator personally reads both screenshots with the read tool, checks layout/readability/hidden information, and records acceptance or fixes before step 3 resumes.
+- **Contract:** install Playwright/Chromium, load Vite, edit project name in Design, switch to Play, click token and empty stack using geometry-derived coordinates, assert readable move log/no page scroll, and save both screenshots.
+- **Accept:** browser test and screenshot files pass; diff under 300 lines excluding generated screenshots.
+- **Out:** screenshot acceptance/step 3.
+
+### 2b.6b Orchestrator screenshot review — NOT STARTED
+- **Paths:** `screenshots/design-edit.png`, `screenshots/play-move.png`, `progress.md`, `history.md`.
+- **Read:** both images with the read tool and design_doc.md User interface.
+- **Contract:** personally inspect layout, panel proportions, canvas visibility, control readability, log sentences, and hidden-information handling; record acceptance or required fixes before step 3 resumes.
+- **Accept:** orchestrator explicitly accepts screenshots or returns interface fixes to the same worker; no step 3 work until acceptance.
 - **Out:** step 3 until screenshot acceptance.
 
 ## Paused next step
