@@ -351,3 +351,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Orchestrator personally read `apps/editor/screenshots/design-edit.png` and `play-move.png` with the read tool. Accepted the dominant central canvas, working Design/Play controls, independent See everything/full-log toggles, collapsed debug drawer, readable cause-nested move log, and no document scrolling. Nonblocking notes: small canvas labels and default zone overlaps.
 - Step 3 is reopened with revised task 3.1a-1 ready to resume; no step 3 implementation has started.
+
+### 3.1a-1 — DONE `1744577`
+
+- Worker added revised dynamic Expression/EffectHolder, CoreActionMove/GeneratedMoves, and derived/core-action contracts in 183 lines, with literal-null formula migrations and registered sources. Orchestrator independently observed 101 engine + 202 editor tests, root typecheck/lint, editor build, and diff-check passing.
+- Reviewer verified every expression/operator/query/filter, recursive holders, dynamic payloads, generated moves, Unicode round-trips, omitted optional generatedMoves, and no eventHistory/turnOnly or out-of-scope records. No issues or notes. Merge verdict OK.

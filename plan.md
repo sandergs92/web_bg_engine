@@ -8,14 +8,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 ## Step 3 — Phases, timing windows, and core rules
 
-### 3.1a-1 Dynamic expression and move contracts — IN PROGRESS
-- **Paths:** `packages/engine/src/types.ts`; `test/rules-expressions-types.test.ts` and formula fixtures.
-- **Read:** `rule_contract.md` Expressions/Moves and generated options.
-- **Contract:** dynamic Expression/EffectHolder context unions, filtering, CoreActionMove payload expressions, GeneratedMoves, and derived/core-action formula fields with registered sources. No `eventHistory`.
-- **Accept:** every expression/generated-move record is strict-TS and JSON-round-trippable; fixtures use literal expressions and registered sources; diff under 300 lines.
-- **Out:** effect records/validation/evaluation/runtime/editor UI.
+- **3.1a-1 DONE `1744577`:** dynamic Expression/EffectHolder and generated-move contracts with registered formula sources.
 
-### 3.1a-2 Effect and authored-rule contracts — NOT STARTED
+### 3.1a-2 Effect and authored-rule contracts — IN PROGRESS
 - **Paths:** `packages/engine/src/types.ts`; `test/rules-effects-types.test.ts`.
 - **Read:** `rule_contract.md` Effects/Authored rules/Runtime state.
 - **Contract:** dynamic EffectNode including `replaceEvent`, triggers, modifier templates/scopes, phase/scoring records, continuations, and current-turn-only GameState fields. No `eventHistory`.

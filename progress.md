@@ -5,7 +5,7 @@
 - **Step 1 — Engine core: DONE** (`3753388`).
 - **Step 2 — Editor and local Play: DONE** (`44a82a3`).
 - **Step 2b — Interface milestone: DONE** (`77dc3ce`). Responsive shell/panels, Design drag/drop and zone geometry, seat projection, Play click/drag moves, readable nested logs, and independent visibility toggles are complete. Playwright passed in the worker and in an independent rerun. Both 1440×900 screenshots were personally inspected and accepted with nonblocking notes about small canvas labels and default zone overlaps.
-- **Step 3 — in progress.** Task 3.1a-1 (dynamic expression and move contracts) is ready to resume. `rule_contract.md` and the revised plan include dynamic targets, generated moves, `replaceEvent`, current-turn-only GameState history, and Design/Play rule editing. No step 3 implementation has started and no worker is active yet.
+- **Step 3 — in progress.** Task 3.1a-1 passed review and was committed as `1744577`: dynamic Expression/EffectHolder and generated-move contracts with registered sources. Task 3.1a-2 (effect and authored-rule contracts) is in progress. Current baseline: **303 tests**, typecheck, lint, and editor build passing.
 
 ## Blocked
 
