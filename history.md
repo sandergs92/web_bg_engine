@@ -372,3 +372,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker added phase root/parent/next/end/scoring/budget/cap validation, default-100 automaticIterationCap helper, and initialization defaults in 137 lines with 17 focused tests. Existing rules-schema fixture gained a valid end child/next reference. Orchestrator independently observed 159 engine + 202 editor tests (361 total), typecheck, lint, editor build, and diff-check passing.
 - Reviewer verified parent-only cycle detection, allowed round next-cycles, root/null pointer, cloned sole game.initialized turn event, legacy defaults, cap override, and atomic failures. No issues. Nonblocking: explicit actionBudget 0/max-safe and max-safe cap boundary tests are absent although predicates accept them. Merge verdict OK.
+
+### User contract/interface additions — step 3 paused for re-plan
+
+- User added component state/definition/traits/cell/row/column/zone-role/adjacent-zone expressions and conditional eventCount; optional post-cost core-action effects; move-only replacement semantics; per-seat scoring; a JSON-only tic-tac-toe sample and complete-game integration; real browser drag/resize with nonoverlapping defaults; and a requirement to split oversized tasks without compacting code/tests.
+- The active 3.2a-1 worker was interrupted before writing tests. Its uncommitted derived.ts draft was oversized and compacted, so it will be shelved rather than committed. Plan now schedules 2b.7 geometry/browser follow-up, user contract additions, readable expression slices, and split tic-tac-toe JSON/editor/integration tasks.
