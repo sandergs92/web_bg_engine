@@ -82,6 +82,23 @@ describe("rule definition reference validation", () => {
     expect(() => initializeGame(p, "layout", s, 1)).not.toThrow();
     expect({ p, s }).toEqual(before);
   });
+  it("accepts absent and null core-action effect templates", () => {
+    const absent = edit((p) => { Reflect.deleteProperty(p.coreActions[0]!, "effectTemplateId"); });
+    const nullEffect = edit((p) => { p.coreActions[0]!.effectTemplateId = null; });
+    expect(() => validateRuleDefinitions(absent, seats)).not.toThrow();
+    expect(() => validateRuleDefinitions(nullEffect, seats)).not.toThrow();
+  });
+  it.each(["phase", "any"])("accepts %s triggers without replacement", (eventType) => {
+    const p = edit((p) => { p.effectTemplates[0]!.trigger!.eventType = eventType; });
+    expect(() => validateRuleDefinitions(p, seats)).not.toThrow();
+  });
+  it("accepts replacement for a custom core-action move when trigger", () => {
+    const p = edit((p) => {
+      p.coreActions[0]!.moves[0]!.type = "core-action.custom";
+      p.effectTemplates[1]!.trigger!.eventType = "core-action.custom";
+    });
+    expect(() => validateRuleDefinitions(p, seats)).not.toThrow();
+  });
   it("accepts dynamic component and zone IDs in read expressions", () => {
     const dynamicReads: Expression[] = [
       { kind: "componentState", componentId: dynamic },
@@ -126,6 +143,7 @@ describe("rule definition reference validation", () => {
     ["unknown derived", (p: Project) => { p.derivedValues[0]!.formula = { kind: "derived", derivedValueId: "missing" }; }],
     ["unknown attribute", (p: Project) => { p.derivedValues[0]!.formula = { kind: "attribute", holder: { kind: "game" }, attributeId: "missing" }; }],
     ["unknown template", (p: Project) => { p.coreActions[0]!.effectTemplateId = "missing"; }],
+    ["core-action resolver replacement reference", (p: Project) => { p.coreActions[0]!.effectTemplateId = "replacement-template"; }],
     ["unknown action", (p: Project) => { p.phases[0]!.legalMoveIds = ["missing"]; }],
     ["unknown modifier rule", (p: Project) => { start(p).ruleId = "missing"; }],
     ["unknown modifier rule source", (p: Project) => { start(p).ruleSourceId = "missing"; }],
@@ -138,6 +156,8 @@ describe("rule definition reference validation", () => {
     ["scalar generated source", (p: Project) => { p.coreActions[0]!.generatedMoves!.of = l("scalar"); }],
     ["after replacement", (p: Project) => { p.effectTemplates[1]!.trigger!.timing = "after"; }],
     ["no-trigger replacement", (p: Project) => { Reflect.deleteProperty(p.effectTemplates[1]!, "trigger"); }],
+    ["phase-trigger replacement", (p: Project) => { p.effectTemplates[1]!.trigger!.eventType = "phase"; }],
+    ["any-trigger replacement", (p: Project) => { p.effectTemplates[1]!.trigger!.eventType = "any"; }],
     ["standing-rule replacement reference", (p: Project) => { p.standingRules[0]!.effectTemplateId = "replacement-template"; }],
     ["bad trigger order", (p: Project) => Object.assign(p.effectTemplates[0]!.trigger!, { order: "bad" })],
     ["bad trigger condition", (p: Project) => Object.assign(p.effectTemplates[0]!.trigger!, { condition: null })],

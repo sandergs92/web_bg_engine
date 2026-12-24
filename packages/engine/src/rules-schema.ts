@@ -174,7 +174,7 @@ function effect(value: unknown, context: Context, replacementAllowed = false): v
     case "startModifier": modifier(e.modifier, context); return;
     case "endModifier": { const id = expression(e.modifierId, context); if (id.kind === "literal") context.modifierRefs.push(id.value); return; }
     case "endGame": if (typeof e.reason !== "string") throw new Error("endGame reason must be a string."); return;
-    case "replaceEvent": context.replacementTemplates.add(context.templateId); if (!replacementAllowed) throw new Error("replaceEvent is only valid in a when trigger."); if (e.effect !== null) effect(e.effect, context, replacementAllowed); return;
+    case "replaceEvent": context.replacementTemplates.add(context.templateId); if (!replacementAllowed) throw new Error("replaceEvent is only valid in a direct move when trigger."); if (e.effect !== null) effect(e.effect, context, replacementAllowed); return;
     default: throw new Error(`Unknown effect kind "${String(e.kind)}".`);
   }
 }
@@ -197,7 +197,9 @@ export function validateRuleDefinitions(project: Project, seats: readonly Seat[]
   for (const rule of project.derivedValues) { assertReference(rule.sourceId, sources, "rule source"); expression(rule.formula, context); }
   for (const action of project.coreActions) {
     assertReference(action.sourceId, sources, "rule source"); expression(action.condition, context); expression(action.cost, context);
-    if (action.effectTemplateId !== null) assertReference(action.effectTemplateId, templates, "effect template");
+    if (action.effectTemplateId !== null && action.effectTemplateId !== undefined) {
+      assertReference(action.effectTemplateId, templates, "effect template");
+    }
     for (const option of array(action.moves, "core action moves")) move(option, context, false);
     if ("generatedMoves" in action) generated(action.generatedMoves, context);
   }
@@ -211,9 +213,15 @@ export function validateRuleDefinitions(project: Project, seats: readonly Seat[]
       const trigger = asRecord(template.trigger); text(trigger.eventType, "trigger eventType");
       if (trigger.timing !== "when" && trigger.timing !== "after") throw new Error("Invalid trigger timing.");
       if (typeof trigger.optional !== "boolean" || typeof trigger.order !== "number" || !Number.isFinite(trigger.order)) throw new Error("Invalid trigger optional/order.");
-      if ("condition" in trigger) expression(trigger.condition, context); replacementAllowed = trigger.timing === "when";
+      if ("condition" in trigger) expression(trigger.condition, context); replacementAllowed = trigger.timing === "when" && trigger.eventType !== "phase" && trigger.eventType !== "any";
     }
     context.templateId = template.id; effect(template.compiled, context, replacementAllowed);
+  }
+  for (const action of project.coreActions) {
+    const id = action.effectTemplateId;
+    if (id !== null && id !== undefined && context.replacementTemplates.has(id)) {
+      throw new Error("Core-action resolvers cannot reference replacement templates.");
+    }
   }
   for (const rule of project.standingRules) { assertReference(rule.sourceId, sources, "rule source"); expression(rule.condition, context); assertReference(rule.effectTemplateId, templates, "effect template"); if (context.replacementTemplates.has(rule.effectTemplateId)) throw new Error("Standing rules cannot reference replacement templates."); }
   if (project.scoring !== undefined) { const scoring = asRecord(project.scoring); assertReference(scoring.sourceId, sources, "rule source"); expression(scoring.score, context); }

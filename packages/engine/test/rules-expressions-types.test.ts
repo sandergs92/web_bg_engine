@@ -70,7 +70,7 @@ const action: CoreActionDefinition = {
   sourceId: "source-rulebook", moves: [move], generatedMoves: generated, budgetExempt: false,
 };
 const legacyAction: CoreActionDefinition = {
-  id: "legacy", name: "Legacy", condition: literal, cost: literal, effectTemplateId: null,
+  id: "legacy", name: "Legacy", condition: literal, cost: literal,
   sourceId: "source-rulebook", moves: [], budgetExempt: true,
 };
 
@@ -88,6 +88,8 @@ describe("dynamic rule JSON contracts", () => {
 
   it("emits nothing for absent optional fields and preserves Unicode", () => {
     expect(JSON.stringify(legacyAction)).not.toContain('"generatedMoves"');
+    expect(JSON.stringify(legacyAction)).not.toContain('"effectTemplateId"');
+    expect(roundTrip(legacyAction)).not.toHaveProperty("effectTemplateId");
     expect(JSON.stringify(unconditionalEventCount)).not.toContain('"condition"');
     expect(roundTrip(literal)).toEqual({ kind: "literal", value: "Café 東京" });
   });

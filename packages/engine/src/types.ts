@@ -305,7 +305,7 @@ export interface CoreActionDefinition {
   name: string;
   condition: Expression;
   cost: Expression;
-  effectTemplateId: EntityId | null;
+  effectTemplateId?: EntityId | null;
   sourceId: EntityId;
   moves: CoreActionMove[];
   generatedMoves?: GeneratedMoves;
