@@ -173,14 +173,14 @@ export function createDefaultProject(): Project {
       ],
     }],
     zoneDefinitions: [
-      zone("pool", "pool", rectangle(10, 10, 100, 80), { kind: "table" }, false, "public", [
+      zone("pool", "pool", rectangle(10, 10, 300, 200), { kind: "table" }, false, "public", [
         adjacency("pool-stack", "pool", "stack"),
         adjacency("pool-hand", "pool", "hand"),
       ]),
-      zone("stack", "stack", rectangle(120, 10, 100, 80), { kind: "table" }),
-      zone("hand", "hand", rectangle(10, 110, 180, 100), { kind: "table" }, true, "owner-only"),
-      zone("grid", "grid", rectangle(220, 110, 150, 150), { kind: "table" }),
-      zone("board-pool", "pool", rectangle(0, 0, 100, 100), { kind: "board", componentId: "board" }, false, "public", [
+      zone("stack", "stack", rectangle(320, 10, 100, 80), { kind: "table" }),
+      zone("hand", "hand", rectangle(10, 220, 180, 100), { kind: "table" }, true, "owner-only"),
+      zone("grid", "grid", rectangle(320, 110, 150, 150), { kind: "table" }),
+      zone("board-pool", "pool", rectangle(20, 20, 100, 100), { kind: "board", componentId: "board" }, false, "public", [
         adjacency("board-pool-pool", "board-pool", "pool"),
       ]),
     ],

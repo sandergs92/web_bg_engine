@@ -11,9 +11,21 @@ import {
   zoneDepth,
   zoneFrame,
   zonePolygon,
+  type Frame,
 } from "../src/tableGeometry.js";
 
 const viewport = { width: 1200, height: 800 };
+
+function separated(a: Frame, b: Frame): boolean {
+  return a.x + a.width < b.x || b.x + b.width < a.x ||
+    a.y + a.height < b.y || b.y + b.height < a.y;
+}
+
+function contains(outer: Frame, inner: Frame): boolean {
+  return inner.x >= outer.x && inner.y >= outer.y &&
+    inner.x + inner.width <= outer.x + outer.width &&
+    inner.y + inner.height <= outer.y + outer.height;
+}
 
 function game(change?: (project: Project) => void): GameState {
   const project = createDefaultProject();
@@ -44,35 +56,82 @@ describe("table geometry", () => {
     const underflow = game();
     Object.assign(underflow.project.table, { width: Number.MAX_VALUE, height: Number.MAX_VALUE });
     expect(() => tableScale(underflow, { width: Number.MIN_VALUE, height: Number.MIN_VALUE })).toThrow(RangeError);
-    expect(zoneFrame(state, "pool", viewport)).toEqual({ x: 20, y: 20, width: 200, height: 160 });
-    expect(zoneFrame(state, "board-pool", viewport)).toEqual({ x: 20, y: 20, width: 200, height: 200 });
+    expect(zoneFrame(state, "pool", viewport)).toEqual({ x: 20, y: 20, width: 600, height: 400 });
+    expect(zoneFrame(state, "board-pool", viewport)).toEqual({ x: 60, y: 60, width: 200, height: 200 });
     expect(zoneDepth(state, "pool")).toBe(0);
     expect(zoneDepth(state, "board-pool")).toBe(1);
-    const hand = { x: 20, y: 220, width: 360, height: 200 };
+    const hand = { x: 20, y: 440, width: 360, height: 200 };
     expect(zoneFrame(state, "hand::s1", viewport)).toEqual(hand);
     expect(zoneFrame(state, "hand::s2", viewport)).toEqual(hand);
+  });
+
+  it("separates unrelated default zones while allowing intentional containment and per-seat copies", () => {
+    const state = game();
+    const pool = zoneFrame(state, "pool", viewport);
+    const stack = zoneFrame(state, "stack", viewport);
+    const hand = zoneFrame(state, "hand::s1", viewport);
+    const grid = zoneFrame(state, "grid", viewport);
+    const board = componentFrame(state, "board", viewport);
+    const boardPool = zoneFrame(state, "board-pool", viewport);
+    expect(stack).toEqual({ x: 640, y: 20, width: 200, height: 160 });
+    expect(grid).toEqual({ x: 640, y: 220, width: 300, height: 300 });
+
+    const unrelated = [["pool", pool], ["stack", stack], ["hand", hand], ["grid", grid]] as const;
+    for (let left = 0; left < unrelated.length; left++) {
+      for (let right = left + 1; right < unrelated.length; right++) {
+        const [leftName, leftFrame] = unrelated[left]!;
+        const [rightName, rightFrame] = unrelated[right]!;
+        expect(separated(leftFrame, rightFrame), `${leftName} and ${rightName} must have a gap`).toBe(true);
+      }
+    }
+    for (const [name, frame] of [["stack", stack], ["hand", hand], ["grid", grid]] as const) {
+      expect(separated(boardPool, frame), `board-pool and ${name} must not overlap`).toBe(true);
+      expect(separated(board, frame), `board and ${name} must not overlap`).toBe(true);
+    }
+    expect(board).toEqual(pool);
+    expect(contains(pool, board)).toBe(true);
+    expect(contains(board, boardPool)).toBe(true);
+    expect(contains(pool, boardPool)).toBe(true);
+    expect(zoneFrame(state, "hand::s2", viewport)).toEqual(hand);
+  });
+
+  it("keeps default pieces inside their zones and hits canonical empty targets", () => {
+    const state = game();
+    expect(contains(zoneFrame(state, "board-pool", viewport), componentFrame(state, "token", viewport))).toBe(true);
+    expect(contains(zoneFrame(state, "hand::s1", viewport), componentFrame(state, "card", viewport))).toBe(true);
+    expect(state.components.find((component) => component.id === "die")?.cell).toEqual({ row: 0, column: 0 });
+    expect(componentFrame(state, "die", viewport)).toEqual({ x: 640, y: 220, width: 40, height: 40 });
+
+    const scale = tableScale(state, viewport);
+    expect(scale).toBe(2);
+    const gridCenter = { x: 395 * scale, y: 185 * scale };
+    expect(gridCenter).toEqual({ x: 790, y: 370 });
+    expect(hitTest(state, viewport, gridCenter)).toEqual({ componentId: null, zoneId: "grid" });
+    const stackCenter = { x: 370 * scale, y: 50 * scale };
+    expect(stackCenter).toEqual({ x: 740, y: 100 });
+    expect(hitTest(state, viewport, stackCenter)).toEqual({ componentId: null, zoneId: "stack" });
   });
 
   it("uses definition footprints, grid cells, and stack offsets", () => {
     const state = game((project) => {
       project.layouts[0]!.components.find((component) => component.id === "die")!.cell = { row: 1, column: 2 };
     });
-    expect(componentFrame(state, "die", viewport)).toEqual({ x: 520, y: 260, width: 40, height: 40 });
+    expect(componentFrame(state, "die", viewport)).toEqual({ x: 720, y: 260, width: 40, height: 40 });
     const stacked = game();
     add(stacked, "t1", "stack", "token", 2);
-    expect(componentFrame(stacked, "t1", viewport)).toEqual({ x: 240, y: 20, width: 40, height: 40 });
+    expect(componentFrame(stacked, "t1", viewport)).toEqual({ x: 640, y: 20, width: 40, height: 40 });
     add(stacked, "t2", "stack", "token", 1);
-    expect(componentFrame(stacked, "t2", viewport)).toEqual({ x: 244, y: 24, width: 40, height: 40 });
+    expect(componentFrame(stacked, "t2", viewport)).toEqual({ x: 644, y: 24, width: 40, height: 40 });
     const grid = game();
     add(grid, "g1", "grid", "token", 7, { row: 0, column: 0 });
-    expect(componentFrame(grid, "g1", viewport)).toEqual({ x: 444, y: 224, width: 40, height: 40 });
+    expect(componentFrame(grid, "g1", viewport)).toEqual({ x: 644, y: 224, width: 40, height: 40 });
   });
 
   it("flows rows horizontally and wraps pools at the frame width", () => {
     const row = game((project) => { project.zoneDefinitions.find((zone) => zone.id === "stack")!.type = "row"; });
     add(row, "r1", "stack");
     add(row, "r2", "stack", "token", 1);
-    expect(componentFrame(row, "r2", viewport)).toEqual({ x: 284, y: 20, width: 40, height: 40 });
+    expect(componentFrame(row, "r2", viewport)).toEqual({ x: 684, y: 20, width: 40, height: 40 });
 
     const pool = game((project) => {
       const zone = project.zoneDefinitions.find((candidate) => candidate.id === "stack")!;
@@ -82,7 +141,7 @@ describe("table geometry", () => {
     add(pool, "p1", "stack");
     add(pool, "p2", "stack", "token", 1);
     add(pool, "p3", "stack", "token", 2);
-    expect(componentFrame(pool, "p3", viewport)).toEqual({ x: 240, y: 64, width: 40, height: 40 });
+    expect(componentFrame(pool, "p3", viewport)).toEqual({ x: 640, y: 64, width: 40, height: 40 });
   });
 
   it("returns rectangle corners and normalized polygon points with matching bounds", () => {
@@ -97,7 +156,7 @@ describe("table geometry", () => {
       { x: 20, y: 40 }, { x: 60, y: 40 }, { x: 40, y: 100 },
     ]);
     expect(zonePolygon(game(), "stack", viewport)).toEqual([
-      { x: 240, y: 20 }, { x: 440, y: 20 }, { x: 440, y: 180 }, { x: 240, y: 180 },
+      { x: 640, y: 20 }, { x: 840, y: 20 }, { x: 840, y: 180 }, { x: 640, y: 180 },
     ]);
   });
 
@@ -105,11 +164,11 @@ describe("table geometry", () => {
     const state = game();
     const transformed = { ...viewport, zoom: 1.5, offsetX: 7, offsetY: -11 };
     expect(tableScale(state, transformed)).toBe(3);
-    expect(zoneFrame(state, "pool", transformed)).toEqual({ x: 37, y: 19, width: 300, height: 240 });
-    expect(zoneFrame(state, "board-pool", transformed)).toEqual({ x: 37, y: 19, width: 300, height: 300 });
-    expect(componentFrame(state, "token", transformed)).toEqual({ x: 37, y: 19, width: 60, height: 60 });
+    expect(zoneFrame(state, "pool", transformed)).toEqual({ x: 37, y: 19, width: 900, height: 600 });
+    expect(zoneFrame(state, "board-pool", transformed)).toEqual({ x: 97, y: 79, width: 300, height: 300 });
+    expect(componentFrame(state, "token", transformed)).toEqual({ x: 97, y: 79, width: 60, height: 60 });
     expect(zonePolygon(state, "pool", transformed)).toEqual([
-      { x: 37, y: 19 }, { x: 337, y: 19 }, { x: 337, y: 259 }, { x: 37, y: 259 },
+      { x: 37, y: 19 }, { x: 937, y: 19 }, { x: 937, y: 619 }, { x: 37, y: 619 },
     ]);
     const polygon = game((project) => {
       project.zoneDefinitions.find((zone) => zone.id === "pool")!.shape = {
@@ -149,16 +208,16 @@ describe("table geometry", () => {
     const state = game((project) => {
       project.componentDefinitions.find((component) => component.id === "board")!.size = { width: 20, height: 20 };
     });
-    expect(hitTest(state, viewport, { x: 25, y: 25 })).toEqual({ componentId: "token", zoneId: "board-pool" });
-    expect(hitTest(state, viewport, { x: 100, y: 100 })).toEqual({ componentId: null, zoneId: "board-pool" });
-    expect(hitTest(state, viewport, { x: 300, y: 100 })).toEqual({ componentId: null, zoneId: "stack" });
+    expect(hitTest(state, viewport, { x: 65, y: 65 })).toEqual({ componentId: "token", zoneId: "board-pool" });
+    expect(hitTest(state, viewport, { x: 150, y: 150 })).toEqual({ componentId: null, zoneId: "board-pool" });
+    expect(hitTest(state, viewport, { x: 700, y: 100 })).toEqual({ componentId: null, zoneId: "stack" });
     expect(hitTest(state, viewport, { x: 1000, y: 700 })).toEqual({ componentId: null, zoneId: null });
     const transformed = { ...viewport, zoom: 2, offsetX: 100, offsetY: 50 };
-    expect(hitTest(state, transformed, { x: 145, y: 95 })).toEqual({ componentId: "token", zoneId: "board-pool" });
+    expect(hitTest(state, transformed, { x: 260, y: 210 })).toEqual({ componentId: "token", zoneId: "board-pool" });
     const stacked = game();
     add(stacked, "t1", "stack");
     add(stacked, "t2", "stack");
-    expect(hitTest(stacked, viewport, { x: 250, y: 30 })).toEqual({ componentId: "t2", zoneId: "stack" });
+    expect(hitTest(stacked, viewport, { x: 650, y: 30 })).toEqual({ componentId: "t2", zoneId: "stack" });
   });
 
   it("rejects invalid zoom, offsets, and hit-test points", () => {

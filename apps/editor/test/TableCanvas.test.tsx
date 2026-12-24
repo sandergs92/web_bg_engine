@@ -275,7 +275,7 @@ describe("canvas pointer geometry", () => {
     const onError = vi.fn();
     const draft = computeZoneDraft(state, "zone-resize", "board-pool", original,
       { x: 200, y: 200 }, { x: 0, y: 0 }, viewport, onError);
-    expect(draft).toEqual({ zoneId: "board-pool", shape: { kind: "rectangle", x: 0, y: 0, width: 90, height: 90 } });
+    expect(draft).toEqual({ zoneId: "board-pool", shape: { kind: "rectangle", x: 20, y: 20, width: 70, height: 70 } });
     expect(onError).not.toHaveBeenCalled();
   });
 
@@ -332,7 +332,7 @@ describe("canvas drop targets", () => {
     const state = game((project) => {
       project.componentDefinitions.find((component) => component.id === "board")!.size = { width: 20, height: 20 };
     });
-    expect(dropTarget(state, viewport, { x: 300, y: 100 })).toBe("stack");
+    expect(dropTarget(state, viewport, { x: 700, y: 100 })).toBe("stack");
     expect(dropTarget(state, viewport, { x: 1000, y: 700 })).toBeNull();
   });
 });
