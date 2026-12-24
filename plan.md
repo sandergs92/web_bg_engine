@@ -44,14 +44,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2.7b-1 DONE `2a27474`:** atomic layout draft helpers with same-zone normalization and global identity checks.
 
-### 2.7b-2 Layout placement form — IN PROGRESS
-- **Paths:** `apps/editor/src/LayoutEditor.tsx`; focused tests.
-- **Read:** 2.7a model, 2.7b-1 helpers, and Table/zones/layouts.
-- **Contract:** select layouts and edit zone/position/cell/owner/state/attribute overrides/child zones in a local draft using helpers; add/remove instances and real Apply/Reset; setup script remains data.
-- **Accept:** SSR controls and pure valid/invalid placement coverage; diff under 300 lines.
-- **Out:** setup execution/canvas/Play.
+- **2.7b-2 DONE `402aa31`:** layout placement draft form with atomic edits, safe JSON errors, and engine Apply/Reset.
 
-### 2.8 Canvas table renderer — NOT STARTED
+### 2.8 Canvas table renderer — IN PROGRESS
 - **Paths:** `apps/editor/src/TableCanvas.tsx`; focused tests.
 - **Read:** Table/zones/layouts; Open decisions 2D canvas.
 - **Contract:** draw mm-scaled table/grid, rectangle/polygon zones, component footprints/state/ownership and nested/per-seat copies on a 2D canvas; expose pure layout geometry for tests.
