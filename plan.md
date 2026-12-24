@@ -40,11 +40,13 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2.6b DONE `413849c`:** zone draft form with engine Apply, blur geometry, adjacency editing, and polygon error recovery.
 
-### 2.7 Layout placement forms — IN PROGRESS
+- **2.7a DONE `f31f79a`:** selected-layout replacement with deterministic instance IDs and engine validation.
+
+### 2.7b Layout placement form — IN PROGRESS
 - **Paths:** `apps/editor/src/LayoutEditor.tsx`; focused tests.
-- **Read:** Table/zones/layouts; setup/teardown boundaries.
-- **Contract:** select layouts and edit every starting component’s zone/position/cell/owner/state/attribute overrides/child zones while preserving exactly-one-zone and per-seat rules; setup script remains data for step 4.
-- **Accept:** valid placements initialize, ambiguous/invalid placements show errors, inputs immutable; diff under 300 lines.
+- **Read:** 2.7a model and Table/zones/layouts.
+- **Contract:** select layouts and edit zone/position/cell/owner/state/attribute overrides/child zones in a local draft; atomic zoneId/componentIds moves, add/remove instances, real Apply/Reset; setup script remains data.
+- **Accept:** SSR controls and pure valid/invalid placement coverage; diff under 300 lines.
 - **Out:** setup execution/canvas/Play.
 
 ### 2.8 Canvas table renderer — NOT STARTED

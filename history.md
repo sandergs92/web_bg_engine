@@ -181,3 +181,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Initial worker/orchestrator checks passed: 99 engine + 88 editor tests, typecheck/lint/build; diff 298 lines.
 - Review BLOCK (P1): polygon parse errors leave draft.shape unchanged and textarea uncontrolled/keyed by unchanged shape. Apply validates/applies previous valid shape, clears error, and calls onChange while invalid text remains; Reset also fails to remount unchanged JSON. Required fix: track raw polygon text/parse failure, block Apply until valid, and reset/remount raw text on Reset. Nonblocking note: shape note should state actual default 10×10 rectangle/three-point triangle from context.
 - Resolution added controlled raw polygonText and validatePolygonText, blocked invalid Apply, cleared raw state on valid blur/Reset/resync/shape change, and updated the exact default note. Orchestrator observed 99 engine + 89 editor tests, typecheck/lint/build; final diff 290 lines after compaction. Re-review found no issues. Merge verdict OK; committed as `413849c`. Mounted Apply/Reset remains a nonblocking test gap.
+
+### 2.7a — DONE `f31f79a`
+
+- Worker added selected-layout model in 234 lines. Orchestrator independently observed 99 engine + 95 editor tests, root typecheck/lint, editor build, and diff-check passing.
+- Reviewer verified deterministic IDs, immutable target/data shape, detached replacement, selected-only engine validation, atomic add/remove, and invalid-placement coverage. No issues. Merge verdict OK.
