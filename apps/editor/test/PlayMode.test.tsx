@@ -89,6 +89,25 @@ describe("PlayMode", () => {
     expect(html).toContain('aria-label="Game table"');
   });
 
+  it("server-renders a resumed canvas in both seat and full visibility modes", () => {
+    const project = createDefaultProject();
+    const seats = createDefaultSeats();
+    const initialSession = createPlaySession(project, "layout-default", seats, 42);
+    for (const seeEverything of [false, true]) {
+      const html = renderToStaticMarkup(
+        <PlayMode
+          project={project}
+          layoutId="layout-default"
+          seats={seats}
+          initialSession={initialSession}
+          seeEverything={seeEverything}
+        />,
+      );
+      expect(html).toContain('aria-label="Game table"');
+      expect(html).not.toContain("<pre>");
+    }
+  });
+
   it("shows an alert instead of a player view when there are no seats", () => {
     const html = renderToStaticMarkup(
       <PlayMode project={createDefaultProject()} layoutId="layout-default" seats={[]} />,

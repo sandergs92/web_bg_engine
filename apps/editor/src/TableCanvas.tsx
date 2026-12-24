@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from "react";
-import type { EntityId, GameState, Point, ZoneShape } from "@web-bg/engine";
+import { viewFor } from "@web-bg/engine";
+import type { EntityId, GameState, Point, SeatId, ZoneShape } from "@web-bg/engine";
 import {
   componentFrame,
   hitTest,
@@ -138,8 +139,44 @@ export function panViewport(viewport: Viewport, dx: number, dy: number): Viewpor
   return { ...viewport, offsetX: nextOffsetX, offsetY: nextOffsetY };
 }
 
-export function dropTarget(state: GameState, viewport: Viewport, point: Point): EntityId | null {
-  return hitTest(state, viewport, point).zoneId;
+export function hitTestVisible(
+  state: GameState,
+  viewport: Viewport,
+  point: Point,
+  player?: SeatId,
+  seeEverything = true,
+): { componentId: EntityId | null; zoneId: EntityId | null } {
+  const hit = hitTest(state, viewport, point);
+  if (seeEverything || player === undefined) return hit;
+  const view = viewFor(state, player);
+  const hiddenComponent = hit.componentId !== null &&
+    !view.components.some((component) => component.id === hit.componentId);
+  const hiddenZone = hit.zoneId !== null && !view.zones.some((zone) => zone.id === hit.zoneId);
+  return hiddenComponent || hiddenZone ? { componentId: null, zoneId: null } : hit;
+}
+
+export function isVisibleResizeHandle(
+  state: GameState,
+  viewport: Viewport,
+  point: Point,
+  selectedZoneId: EntityId | undefined,
+  player: SeatId | undefined,
+  seeEverything: boolean,
+  hasGeometryHandler: boolean,
+): boolean {
+  if (selectedZoneId === undefined || !hasGeometryHandler) return false;
+  const hit = hitTestVisible(state, viewport, point, player, seeEverything);
+  return hit.zoneId === selectedZoneId && isResizeHandle(state, selectedZoneId, viewport, point);
+}
+
+export function dropTarget(
+  state: GameState,
+  viewport: Viewport,
+  point: Point,
+  player?: SeatId,
+  seeEverything = true,
+): EntityId | null {
+  return hitTestVisible(state, viewport, point, player, seeEverything).zoneId;
 }
 
 export function drawTable(
@@ -149,9 +186,14 @@ export function drawTable(
   ghost?: DragGhost,
   selectedZoneId?: EntityId,
   zoneDraft?: ZoneDraw,
+  player?: SeatId,
+  seeEverything = true,
 ): void {
   if (context === null) throw new Error("A canvas rendering context is required to draw the table.");
   const drawingState = zoneDraft === undefined ? state : zoneDraftState(state, zoneDraft);
+  const view = seeEverything || player === undefined ? null : viewFor(drawingState, player);
+  const visibleZones = new Set(view?.zones.map((zone) => zone.id));
+  const visibleComponents = new Set(view?.components.map((component) => component.id));
 
   const scale = tableScale(drawingState, viewport);
   context.clearRect(0, 0, viewport.width, viewport.height);
@@ -170,6 +212,7 @@ export function drawTable(
 
   for (const { zone } of zones) {
     const definition = drawingState.project.zoneDefinitions.find((candidate) => candidate.id === zone.definitionId)!;
+    const hidden = view !== null && !visibleZones.has(zone.id);
     const points = zonePolygon(drawingState, zone.id, viewport);
     context.beginPath();
     points.forEach((point, index) => {
@@ -177,18 +220,20 @@ export function drawTable(
       else context.lineTo(point.x, point.y);
     });
     context.closePath();
-    context.strokeStyle = definition.visibility === "owner-only"
+    context.strokeStyle = hidden ? "#777" : definition.visibility === "owner-only"
       ? "#1769aa"
       : definition.visibility === "hidden-from-all" ? "#777" : "#222";
-    context.setLineDash(definition.visibility === "hidden-from-all" ? [4, 2] : []);
+    context.setLineDash(hidden || definition.visibility === "hidden-from-all" ? [4, 2] : []);
     context.stroke();
     context.setLineDash([]);
 
     const frame = zoneFrame(drawingState, zone.id, viewport);
-    context.fillStyle = "#222";
-    context.fillText(definition.name, frame.x + 2, frame.y + 12);
+    context.fillStyle = hidden ? "#777" : "#222";
+    context.fillText(hidden ? `Hidden (${zone.componentIds.length})` : definition.name, frame.x + 2, frame.y + 12);
+    if (hidden) continue;
 
     for (const id of zone.componentIds) {
+      if (view !== null && !visibleComponents.has(id)) continue;
       const component = drawingState.components.find((candidate) => candidate.id === id)!;
       const componentBounds = componentFrame(drawingState, id, viewport);
       const seatIndex = drawingState.seats.findIndex((seat) => seat.id === component.owner);
@@ -204,7 +249,7 @@ export function drawTable(
     }
   }
 
-  if (ghost !== undefined) {
+  if (ghost !== undefined && (view === null || visibleComponents.has(ghost.componentId))) {
     const previousAlpha = context.globalAlpha;
     try {
       const frame = componentFrame(drawingState, ghost.componentId, viewport);
@@ -218,7 +263,7 @@ export function drawTable(
     }
   }
 
-  if (selectedZoneId !== undefined) {
+  if (selectedZoneId !== undefined && (view === null || visibleZones.has(selectedZoneId))) {
     const handle = zoneResizeHandle(drawingState, selectedZoneId, viewport);
     context.fillStyle = "#fff";
     context.strokeStyle = "#222";
@@ -237,9 +282,13 @@ export default function TableCanvas({
   onDropError,
   selectedZoneId,
   onZoneGeometryChange,
+  player,
+  seeEverything = true,
 }: {
   state: GameState;
   viewport?: Viewport;
+  player?: SeatId;
+  seeEverything?: boolean;
   onSelectComponent?: (componentId: EntityId) => void;
   onSelectZone?: (zoneId: EntityId) => void;
   onComponentDrop?: (definitionId: EntityId, zoneId: EntityId, point: Point) => void;
@@ -285,8 +334,8 @@ export default function TableCanvas({
   useEffect(() => {
     const context = canvasRef.current?.getContext("2d");
     if (context != null && currentViewport.width > 0 && currentViewport.height > 0)
-      drawTable(context, state, currentViewport, dragGhost, selectedZoneId, zoneDraft);
-  }, [state, currentViewport, dragGhost, selectedZoneId, zoneDraft]);
+      drawTable(context, state, currentViewport, dragGhost, selectedZoneId, zoneDraft, player, seeEverything);
+  }, [state, currentViewport, dragGhost, selectedZoneId, zoneDraft, player, seeEverything]);
 
   function handleWheel(event: ReactWheelEvent<HTMLCanvasElement>): void {
     event.preventDefault();
@@ -325,7 +374,7 @@ export default function TableCanvas({
     try {
       const definitionId = readComponentDrag(event.dataTransfer);
       const point = canvasPoint(canvas.getBoundingClientRect(), event.clientX, event.clientY);
-      const zoneId = dropTarget(state, currentViewport, point);
+      const zoneId = dropTarget(state, currentViewport, point, player, seeEverything);
       if (definitionId === null) onDropError?.("No component definition was provided.");
       else if (zoneId === null) onDropError?.("Component drops must target a zone.");
       else onComponentDrop?.(definitionId, zoneId, point);
@@ -338,12 +387,13 @@ export default function TableCanvas({
     if (event.button !== 0) return;
     const canvas = event.currentTarget;
     const point = canvasPoint(canvas.getBoundingClientRect(), event.clientX, event.clientY);
-    const hit = hitTest(state, currentViewport, point);
+    const hit = hitTestVisible(state, currentViewport, point, player, seeEverything);
     const selectedZone = selectedZoneId === undefined ? undefined : state.zones.find((zone) => zone.id === selectedZoneId);
     const selectedDefinition = selectedZone === undefined ? undefined : state.project.zoneDefinitions
       .find((definition) => definition.id === selectedZone.definitionId);
-    const resizeMode = selectedZoneId !== undefined && selectedDefinition !== undefined &&
-      onZoneGeometryChange !== undefined && isResizeHandle(state, selectedZoneId, currentViewport, point);
+    const resizeMode = isVisibleResizeHandle(
+      state, currentViewport, point, selectedZoneId, player, seeEverything, onZoneGeometryChange !== undefined,
+    );
     const componentMode = hit.componentId !== null && onComponentMove !== undefined;
     const zoneMoveMode = selectedZoneId !== undefined && hit.componentId === null &&
       hit.zoneId === selectedZoneId && onZoneGeometryChange !== undefined;
@@ -407,7 +457,7 @@ export default function TableCanvas({
     try {
       if (drag.moved && drag.mode === "component") {
         const point = canvasPoint(canvas.getBoundingClientRect(), event.clientX, event.clientY);
-        const zoneId = dropTarget(state, currentViewport, point);
+        const zoneId = dropTarget(state, currentViewport, point, player, seeEverything);
         if (drag.componentId === undefined) onDropError?.("Component drag has no component.");
         else if (zoneId === null) onDropError?.("Component moves must target a zone.");
         else onComponentMove?.(drag.componentId, zoneId, point);
@@ -421,7 +471,7 @@ export default function TableCanvas({
       }
       if (drag.moved) return;
       const point = canvasPoint(canvas.getBoundingClientRect(), event.clientX, event.clientY);
-      const hit = hitTest(state, currentViewport, point);
+      const hit = hitTestVisible(state, currentViewport, point, player, seeEverything);
       if (hit.componentId !== null) onSelectComponent?.(hit.componentId);
       else if (hit.zoneId !== null) onSelectZone?.(hit.zoneId);
     } finally {

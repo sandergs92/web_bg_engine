@@ -2,9 +2,9 @@ import { initializeGame } from "@web-bg/engine";
 import type { GameState, Project, ZoneShape } from "@web-bg/engine";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import TableCanvas, { canvasPoint, computeZoneDraft, drawTable, dropTarget, panViewport, zoneDraftState, zonePointInHostSpace } from "../src/TableCanvas.js";
+import TableCanvas, { canvasPoint, computeZoneDraft, drawTable, dropTarget, hitTestVisible, isVisibleResizeHandle, panViewport, zoneDraftState, zonePointInHostSpace } from "../src/TableCanvas.js";
 import { createDefaultProject, createDefaultSeats } from "../src/project.js";
-import { componentFrame, tableScale, zoneDepth, zoneFrame, zonePolygon } from "../src/tableGeometry.js";
+import { componentFrame, hitTest, tableScale, zoneDepth, zoneFrame, zonePolygon } from "../src/tableGeometry.js";
 import { zoneResizeHandle } from "../src/zoneGeometry.js";
 
 const viewport = { width: 1200, height: 800 };
@@ -19,6 +19,21 @@ function game(change?: (project: Project) => void): GameState {
 function add(state: GameState, id: string, zoneId: string): void {
   state.components.push({ id, definitionId: "token", zoneId, position: 0, cell: null, state: null, owner: null, attributes: [], childZoneIds: [] });
   state.zones.find((zone) => zone.id === zoneId)!.componentIds.push(id);
+}
+
+function secretGame(): GameState {
+  const state = game((project) => {
+    project.componentDefinitions.find((component) => component.id === "board")!.size = { width: 20, height: 20 };
+  });
+  const zone = state.zones.find((candidate) => candidate.id === "hand::s2")!;
+  state.components.push({
+    id: "secret-card", definitionId: "card", zoneId: zone.id, position: 1, cell: null,
+    state: "secret-state", owner: "s2",
+    attributes: [{ id: "secret-attribute", definitionId: "rank", name: "secret-attribute", type: "number", value: 99 }],
+    childZoneIds: [],
+  });
+  zone.componentIds.push("secret-card");
+  return state;
 }
 
 function mockContext() {
@@ -174,6 +189,27 @@ describe("table canvas drawing", () => {
     expect(rectStrokes[rectStrokes.length - 1]).toBe("#222");
   });
 
+  it("redacts hidden seat records while preserving full and default drawing", () => {
+    const state = secretGame();
+    const seat = mockContext();
+    drawTable(seat.context, state, viewport, undefined, undefined, undefined, "s1", false);
+    const seatLabels = seat.methods.fillText.mock.calls.map((call) => String(call[0]));
+    expect(seatLabels).toContain("Hidden (1)");
+    expect(seatLabels.join("\\n")).not.toMatch(/secret-card|secret-state|secret-attribute/);
+    expect(seat.strokes).toContainEqual({ color: "#777", dash: [4, 2] });
+
+    const full = mockContext();
+    drawTable(full.context, state, viewport, undefined, undefined, undefined, "s1", true);
+    const fullLabels = full.methods.fillText.mock.calls.map((call) => String(call[0]));
+    expect(fullLabels).toContain("secret-card/secret-state@s2");
+    expect(fullLabels.join("\\n")).not.toContain("Hidden (1)");
+
+    const defaultView = mockContext();
+    drawTable(defaultView.context, state, viewport);
+    expect(defaultView.methods.fillText.mock.calls.map((call) => String(call[0])))
+      .toContain("secret-card/secret-state@s2");
+  });
+
   it("rejects a null context", () => {
     expect(() => drawTable(null as unknown as CanvasRenderingContext2D, game(), viewport))
       .toThrow(/canvas rendering context.*required/i);
@@ -217,6 +253,43 @@ describe("canvas pointer geometry", () => {
       { x: 0, y: 0 }, { x: 0, y: 0 }, viewport, onError);
     expect(result).toBeUndefined();
     expect(onError).toHaveBeenCalledWith("Resized rectangle dimensions must be positive.");
+  });
+});
+
+describe("visible hit testing", () => {
+  it("hides hidden components and zones only in seat view", () => {
+    const state = secretGame();
+    const secretFrame = componentFrame(state, "secret-card", viewport);
+    const componentPoint = { x: secretFrame.x + secretFrame.width / 2, y: secretFrame.y + secretFrame.height / 2 };
+    const handFrame = zoneFrame(state, "hand::s2", viewport);
+    const zonePoint = { x: handFrame.x + handFrame.width - 2, y: handFrame.y + handFrame.height - 2 };
+    for (const point of [componentPoint, zonePoint]) {
+      const fullHit = hitTest(state, viewport, point);
+      expect(fullHit.zoneId).toBe("hand::s2");
+      expect(hitTestVisible(state, viewport, point, "s1", false)).toEqual({ componentId: null, zoneId: null });
+      expect(hitTestVisible(state, viewport, point, "s1", true)).toEqual(fullHit);
+      expect(hitTestVisible(state, viewport, point, "s1")).toEqual(fullHit);
+      expect(hitTestVisible(state, viewport, point, "s2", false)).toEqual(fullHit);
+    }
+    expect(hitTest(state, viewport, componentPoint).componentId).toBe("secret-card");
+    expect(dropTarget(state, viewport, zonePoint, "s1", false)).toBeNull();
+    expect(dropTarget(state, viewport, zonePoint, "s1", true)).toBe("hand::s2");
+  });
+});
+
+describe("visible resize handles", () => {
+  it("rejects hidden selected zones without disabling visible handles", () => {
+    const state = secretGame();
+    const hiddenHandle = zoneResizeHandle(state, "hand::s2", viewport);
+    const hiddenPoint = { x: hiddenHandle.x + hiddenHandle.width / 2, y: hiddenHandle.y + hiddenHandle.height / 2 };
+    expect(isVisibleResizeHandle(state, viewport, hiddenPoint, "hand::s2", "s1", false, true)).toBe(false);
+    expect(isVisibleResizeHandle(state, viewport, hiddenPoint, "hand::s2", "s1", true, true)).toBe(true);
+    expect(isVisibleResizeHandle(state, viewport, hiddenPoint, "hand::s2", "s1", false, false)).toBe(false);
+    expect(isVisibleResizeHandle(state, viewport, hiddenPoint, undefined, "s1", false, true)).toBe(false);
+
+    const visibleHandle = zoneResizeHandle(state, "stack", viewport);
+    const visiblePoint = { x: visibleHandle.x + visibleHandle.width / 2, y: visibleHandle.y + visibleHandle.height / 2 };
+    expect(isVisibleResizeHandle(state, viewport, visiblePoint, "stack", "s1", false, true)).toBe(true);
   });
 });
 

@@ -115,6 +115,7 @@ export default function PlayMode({
   seed = 42,
   initialSession,
   onSessionChange,
+  seeEverything = false,
 }: {
   project: Project;
   layoutId: EntityId;
@@ -122,6 +123,7 @@ export default function PlayMode({
   seed?: number;
   initialSession?: PlaySession;
   onSessionChange?: (session: PlaySession) => void;
+  seeEverything?: boolean;
 }) {
   const [ui, setUi] = useState<PlayUi>(() => freshUi(project, layoutId, seats, seed, initialSession));
   const skipInitialReset = useRef(true);
@@ -174,10 +176,8 @@ export default function PlayMode({
       <section className="play-canvas" aria-label="Play canvas">
       {view === null ? (
         <p role="alert">No valid player seat is available.</p>
-      ) : fullLog ? (
-        <TableCanvas state={session.state} />
       ) : (
-        <pre>{JSON.stringify(view.state, null, 2)}</pre>
+        <TableCanvas state={session.state} player={player} seeEverything={seeEverything} />
       )}
       </section>
       <aside className="play-sidebar" aria-label="Play sidebar">

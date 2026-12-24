@@ -149,6 +149,7 @@ export default function EditorWorkspace({
   const [latestSession, setLatestSession] = useState<PlaySession>();
   const [history, setHistory] = useState<EditorSnapshot[]>([]);
   const [resetVersion, setResetVersion] = useState(0);
+  const [seeEverything, setSeeEverything] = useState(false);
   const [canvasError, setCanvasError] = useState<string | null>(null);
   const component = project.componentDefinitions.find((item) => item.id === componentId);
   const canvasState = useMemo(
@@ -288,6 +289,14 @@ export default function EditorWorkspace({
         </select>
         <button type="button" disabled={!canUndo} onClick={undo}>Undo</button>
         <button type="button" onClick={reset}>Reset</button>
+        <label>
+          <input
+            type="checkbox"
+            checked={seeEverything}
+            onChange={(event) => setSeeEverything(event.currentTarget.checked)}
+          />
+          See everything
+        </label>
       </header>
       {mode === "play" ? (
         <PlayMode
@@ -296,6 +305,7 @@ export default function EditorWorkspace({
           layoutId={layoutId}
           seats={seats}
           seed={42}
+          seeEverything={seeEverything}
           {...(latestSession === undefined ? {} : { initialSession: latestSession })}
           onSessionChange={setLatestSession}
         />

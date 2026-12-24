@@ -65,6 +65,16 @@ describe("EditorWorkspace", () => {
     }
   });
 
+  it("server-renders independent see-everything and full-log toggles", () => {
+    const html = renderToStaticMarkup(<EditorWorkspace initialMode="play" />);
+    const topBar = html.match(/<header class="editor-topbar"[\s\S]*?<\/header>/)?.[0] ?? "";
+    expect(topBar).toContain("See everything");
+    expect(topBar).not.toContain("checked");
+    expect(html).toContain("Full local log (privileged)");
+    expect(html.match(/checked=""/g)).toHaveLength(1);
+    expect(html).toContain('aria-label="Game table"');
+  });
+
   it("restores the latest detached Design snapshot purely", () => {
     const project = createDefaultProject();
     const first = snapshotEditor(project, "layout-default");
