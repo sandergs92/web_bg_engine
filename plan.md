@@ -26,11 +26,13 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2.5a DONE `5168549`:** kind-matched appearance updates through shared engine validation and deterministic die-face IDs.
 
-### 2.5b Board/token/die appearance form — IN PROGRESS
-- **Paths:** `apps/editor/src/AppearanceEditor.tsx`; focused tests.
-- **Read:** 2.5a model and Board/Token/Die sections.
-- **Contract:** edit board image, token shape/colour/custom mm points, die side count and face IDs/text/icons/values with add/remove through the model.
-- **Accept:** SSR controls plus pure valid/invalid updates and exact text; diff under 300 lines.
+- **2.5b-1 DONE `6f72881`:** board image and token shape/colour/custom-point editing through shared validation.
+
+### 2.5b-2 Die appearance form — IN PROGRESS
+- **Paths:** `apps/editor/src/DieAppearanceEditor.tsx`; focused tests.
+- **Read:** 2.5a model and Die section.
+- **Contract:** pure side-count grow/shrink helper plus form for face IDs/text/icons/values and add/remove through the model.
+- **Accept:** deterministic faces, SSR controls, invalid count/reference/value coverage; diff under 300 lines.
 - **Out:** card forms/zones/canvas/Play.
 
 ### 2.5c Card reference models — NOT STARTED

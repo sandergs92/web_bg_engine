@@ -136,3 +136,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker added shared appearance model in 205 lines. Orchestrator independently observed 99 engine + 43 editor tests, root typecheck/lint, editor build, and diff-check passing.
 - Reviewer verified shared validation, kind/target checks, detached updates, exact text, invalid dice/token inputs, and deterministic face IDs. No issues. Merge verdict OK.
+
+### 2.5b-1 — DONE `6f72881`
+
+- Worker added board/token form in 259 lines. Orchestrator independently observed 99 engine + 52 editor tests, root typecheck/lint, editor build, and diff-check passing.
+- Reviewer verified point parsing, target alerts, model-backed edits, and SSR. Merge verdict OK. Nonblocking note: token shape-transition branches lack direct interaction tests under the no-jsdom approach.
