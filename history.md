@@ -225,3 +225,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Initial worker/orchestrator checks passed: 99 engine + 126 editor tests, typecheck/lint/build; diff 253 lines.
 - Review BLOCK (P1): Game log renders every event as a sibling in one `<ol>` and merely prints parentSequence, while design_doc.md:218 requires entries nest under their cause. Normal resolution events have parent links, so flat rendering is observable. Required fix: render a parent/child nested list using parentSequence, preserving sequence order and redaction, with parent/child SSR test. Nonblocking notes: Apply/template advancement, Reset, and full-log toggling lack interaction tests.
 - Resolution added ordered nestEvents with missing/cyclic ancestry guards and recursive EventItems nested lists, plus tree/SSR tests. Orchestrator observed 99 engine + 128 editor tests, typecheck/lint/build; final diff 298 lines. Re-review found no issues. Merge verdict OK; committed as `556fbd3`. Mounted Apply/template/Reset/full-log interactions and cyclic-parent handling remain nonblocking coverage gaps.
+
+### 2.10a — DONE `9a20881`
+
+- Worker added initialSession/onSessionChange support in 75 scoped lines. Orchestrator independently observed 99 engine + 130 editor tests, root typecheck/lint, editor build, and diff-check passing.
+- Reviewer verified cloned resume state, next move metadata, mount-reset skipping, reset-without-initialSession, notifications, and exact replay. No issues. Merge verdict OK. Nonblocking note: mounted notification and parent-update loop prevention are not browser-tested.

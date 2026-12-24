@@ -54,9 +54,18 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2.9b DONE `556fbd3`:** local Play UI with guarded manual moves, privileged/redacted views, and cause-nested log.
 
-### 2.10 Step 2 integration and replay — IN PROGRESS
-- **Paths:** `apps/editor/test/editor-replay.test.ts`, `src/App.tsx` only for wiring.
+- **2.10a DONE `9a20881`:** resumable initialSession/onSessionChange props with reset-safe replay and move templates.
+
+### 2.10b Design/Play workspace wiring — IN PROGRESS
+- **Paths:** `apps/editor/src/EditorWorkspace.tsx`, `App.tsx`; focused tests.
+- **Read:** all step 2 forms and one-view goal.
+- **Contract:** shared project/layout/seats/mode state, all editor forms and canvas in Design, PlayMode in Play, saved session across mode switches, invalidation on project/layout edits.
+- **Accept:** SSR Design and Play wiring plus mode helper compatibility; diff under 300 lines.
+- **Out:** integration test/steps 3–7.
+
+### 2.10c Step 2 integration and replay — NOT STARTED
+- **Paths:** `apps/editor/test/editor-replay.test.tsx`.
 - **Read:** all step 2 acceptance criteria and Game log replay.
-- **Contract:** wire Design and Play in one view; edit a default project, initialize Play, apply manual moves, switch back without rebuild, and replay the produced stream.
-- **Accept:** editor model and engine final state/event stream match replay; root tests/typecheck/lint/review pass; diff under 300 lines.
+- **Contract:** edit default project, initialize Play, apply manual move, resume initialSession after mode switch, and replay produced stream.
+- **Accept:** edited model and engine final state/event stream match replay; root tests/typecheck/lint/review pass; diff under 300 lines.
 - **Out:** steps 3–7.
