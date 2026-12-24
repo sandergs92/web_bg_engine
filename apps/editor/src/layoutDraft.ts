@@ -1,4 +1,4 @@
-import type { ComponentInstance, EntityId, LayoutDefinition } from "@web-bg/engine";
+import type { CellAddress, ComponentInstance, EntityId, LayoutDefinition } from "@web-bg/engine";
 
 type LayoutComponentPatch = Partial<Omit<ComponentInstance, "id" | "definitionId">>;
 
@@ -30,6 +30,39 @@ function assertConsistentMembership(layout: LayoutDefinition, exemptId?: EntityI
         throw new Error(`Zone "${zone.id}" references an unknown or ambiguous component "${id}".`);
       }
     }
+  }
+}
+
+/** Find the first free row-major cell, retaining the grid width of excluded members. */
+export function firstEmptyGridCell(
+  layout: LayoutDefinition,
+  zoneId: EntityId,
+  excludeComponentId?: EntityId,
+): CellAddress {
+  const zones = layout.zones.filter((zone) => zone.id === zoneId);
+  if (zones.length !== 1) {
+    throw new Error(`Zone "${zoneId}" must match exactly one record.`);
+  }
+  const zone = zones[0]!;
+  const members = layout.components.filter(
+    (component) => zone.componentIds.includes(component.id) && component.cell !== null,
+  );
+  const columnCount = members.reduce(
+    (width, component) => Math.max(width, component.cell!.column + 1),
+    1,
+  );
+  if (!Number.isSafeInteger(columnCount) || columnCount < 1) {
+    throw new Error(`Zone "${zoneId}" has an invalid grid width.`);
+  }
+  const occupied = new Set(
+    members
+      .filter((component) => component.id !== excludeComponentId)
+      .map((component) => `${component.cell!.row},${component.cell!.column}`),
+  );
+  for (let index = 0; ; index += 1) {
+    const row = Math.floor(index / columnCount);
+    const column = index % columnCount;
+    if (!occupied.has(`${row},${column}`)) return { row, column };
   }
 }
 

@@ -3,6 +3,7 @@ import type { ComponentInstance, LayoutDefinition } from "@web-bg/engine";
 import { describe, expect, it } from "vitest";
 import {
   addComponentToLayout,
+  firstEmptyGridCell,
   moveComponentInLayout,
   removeComponentFromLayout,
   updateLayoutComponent,
@@ -150,6 +151,35 @@ describe("layout draft helpers", () => {
     zone(mismatch, "stack").componentIds.push("card");
     expect(() => updateLayoutComponent(mismatch, "card", { position: 1 })).toThrow();
     expect(() => moveComponentInLayout(mismatch, "die", "pool")).toThrow();
+  });
+
+  it("finds row-major grid cells with stable width and exclusion", () => {
+    const input = base();
+    expect(firstEmptyGridCell(input, "grid")).toEqual({ row: 1, column: 0 });
+    expect(firstEmptyGridCell(input, "grid", "die")).toEqual({ row: 0, column: 0 });
+
+    const second = clone(component(input, "die"));
+    second.id = "die-2";
+    second.cell = { row: 0, column: 1 };
+    const third = clone(component(input, "die"));
+    third.id = "die-3";
+    third.cell = { row: 1, column: 0 };
+    input.components.push(second, third);
+    zone(input, "grid").componentIds.push("die-2", "die-3");
+    expect(firstEmptyGridCell(input, "grid")).toEqual({ row: 1, column: 1 });
+    expect(firstEmptyGridCell(input, "grid", "die-2")).toEqual({ row: 0, column: 1 });
+
+    const empty = base();
+    zone(empty, "grid").componentIds = [];
+    component(empty, "die").zoneId = "stack";
+    zone(empty, "stack").componentIds.push("die");
+    expect(firstEmptyGridCell(empty, "grid")).toEqual({ row: 0, column: 0 });
+    const before = clone(input);
+    expect(() => firstEmptyGridCell(input, "missing")).toThrow();
+    const duplicate = clone(input);
+    duplicate.zones.push(clone(zone(duplicate, "grid")));
+    expect(() => firstEmptyGridCell(duplicate, "grid")).toThrow();
+    expect(input).toEqual(before);
   });
 
   it("integrates valid drafts with engine initialization and preserves rejected drafts", () => {
