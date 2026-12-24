@@ -20,12 +20,9 @@ History is in `history.md`. Read `rule_contract.md` before every step 3 task. `d
 
 - **3.1a-3a DONE `6badde4`:** component/zone read expressions and conditional eventCount contracts with recursive validation.
 
-### 3.1a-3b User core-action/replacement contracts — IN PROGRESS
-- **Paths:** `packages/engine/src/types.ts`, `rules-schema.ts`; focused type/schema tests.
-- **Contract:** optional core-action effectTemplateId and move-only replacement, including core-action resolver, phase, any-trigger, and standing-rule rejection.
-- **Accept:** absent effect emits nothing; post-cost semantics are documented; every invalid replacement context fails; readable diff under 300 lines.
+- **3.1a-3b DONE `31b4167`:** optional post-cost core-action effects and move-only replacement contracts/validation.
 
-### 3.2a-1a Core values and references — NOT STARTED
+### 3.2a-1a Core values and references — IN PROGRESS
 - **Paths:** `packages/engine/src/derived.ts`, focused helpers if needed, `index.ts`; `test/derived.test.ts`.
 - **Contract:** readable ExpressionContext/evaluateExpression API; literal/attributes, zone/component/seat refs, currentPhase, component zone/owner, per-seat copies, and cyclic next/previous seat.
 - **Accept:** every included variant, Unicode, unknown targets, cloning/immutability, and seat wraparound; readable diff under 300 lines.

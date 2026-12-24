@@ -394,3 +394,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker added eight component/zone read Expression variants and optional eventCount.condition with recursive literal/dynamic reference validation in 77 lines. Type/schema fixtures cover every variant, omitted condition, Unicode, valid initialization, dynamic IDs, unknown literals, and malformed conditions; existing state tests retain derived-adjacency reference coverage. Orchestrator independently observed 172 engine + 204 editor tests (376 total), typecheck, lint, and diff-check passing.
 - Reviewer found no issues. Nonblocking: a focused eventCount condition item-context regression is absent although context forwarding is implemented. Merge verdict OK.
+
+### 3.1a-3b — DONE `31b4167`
+
+- Worker made CoreActionDefinition.effectTemplateId optional with absent/null handling and restricted replaceEvent to direct custom-move when triggers. Added core-action resolver, phase, and any replacement rejections while preserving valid phase/any triggers without replacement and custom core-action move replacement. Diff 40 lines; orchestrator independently observed 179 engine + 204 editor tests (383 total), typecheck, lint, and diff-check passing.
+- Reviewer verified undefined/reference handling, replacement-template traversal order, and all valid/invalid contexts. No issues. Nonblocking: explicit present-undefined is untested but absent exercises the same branch and JSON cannot represent undefined. Merge verdict OK.
