@@ -1,6 +1,12 @@
 import type { ComponentDefinition, ComponentInstance, EntityId, GameState, Point, ZoneDefinition, ZoneInstance } from "@web-bg/engine";
 
-export interface Viewport { width: number; height: number }
+export interface Viewport {
+  width: number;
+  height: number;
+  zoom?: number;
+  offsetX?: number;
+  offsetY?: number;
+}
 export interface Frame { x: number; y: number; width: number; height: number }
 interface Context { scale: number; zones: EntityId[]; components: EntityId[] }
 
@@ -26,6 +32,23 @@ function context(state: GameState, viewport: Viewport): Context {
 }
 function sizeOf(state: GameState, component: ComponentInstance): ComponentDefinition["size"] {
   return one(state.project.componentDefinitions, component.definitionId, "component definition").size;
+}
+function viewportZoom(viewport: Viewport): number {
+  const zoom = viewport.zoom === undefined ? 1 : viewport.zoom;
+  if (!Number.isFinite(zoom) || zoom <= 0) throw new RangeError("Viewport zoom must be positive and finite.");
+  return zoom;
+}
+function viewportOffset(value: number | undefined): number {
+  const offset = value === undefined ? 0 : value;
+  if (!Number.isFinite(offset)) throw new RangeError("Viewport offsets must be finite numbers.");
+  return offset;
+}
+function translateFrame(frame: Frame, viewport: Viewport): Frame {
+  return {
+    ...frame,
+    x: frame.x + viewportOffset(viewport.offsetX),
+    y: frame.y + viewportOffset(viewport.offsetY),
+  };
 }
 
 function validateZoneMembers(state: GameState, zone: ZoneInstance): void {
@@ -98,15 +121,30 @@ function zoneFrameInner(state: GameState, id: EntityId, ctx: Context): Frame {
 export function tableScale(state: GameState, viewport: Viewport): number {
   const dimensions = [state.project.table.width, state.project.table.height, viewport.width, viewport.height];
   if (dimensions.some((value) => !Number.isFinite(value) || value <= 0)) throw new RangeError("Table and viewport dimensions must be positive finite numbers.");
-  const scale = Math.min(viewport.width / state.project.table.width, viewport.height / state.project.table.height);
+  const zoom = viewportZoom(viewport);
+  viewportOffset(viewport.offsetX);
+  viewportOffset(viewport.offsetY);
+  const scale = Math.min(viewport.width / state.project.table.width, viewport.height / state.project.table.height) * zoom;
   if (!Number.isFinite(scale) || scale <= 0) throw new RangeError("Computed table scale must be positive and finite.");
   return scale;
 }
+export function zoomViewport(viewport: Viewport, nextZoom: number, cursor: Point): Viewport {
+  if (!Number.isFinite(nextZoom) || !Number.isFinite(cursor.x) || !Number.isFinite(cursor.y))
+    throw new RangeError("Zoom and cursor coordinates must be finite numbers.");
+  const oldZoom = viewportZoom(viewport);
+  const offsetX = viewportOffset(viewport.offsetX), offsetY = viewportOffset(viewport.offsetY);
+  const zoom = Math.min(4, Math.max(0.25, nextZoom));
+  const worldX = (cursor.x - offsetX) / oldZoom, worldY = (cursor.y - offsetY) / oldZoom;
+  const nextOffsetX = cursor.x - worldX * zoom, nextOffsetY = cursor.y - worldY * zoom;
+  if (![worldX, worldY, nextOffsetX, nextOffsetY].every(Number.isFinite))
+    throw new RangeError("Zoom transform must produce finite coordinates.");
+  return { width: viewport.width, height: viewport.height, zoom, offsetX: nextOffsetX, offsetY: nextOffsetY };
+}
 export function zoneFrame(state: GameState, zoneId: EntityId, viewport: Viewport): Frame {
-  return zoneFrameInner(state, zoneId, context(state, viewport));
+  return translateFrame(zoneFrameInner(state, zoneId, context(state, viewport)), viewport);
 }
 export function componentFrame(state: GameState, componentId: EntityId, viewport: Viewport): Frame {
-  return componentFrameInner(state, componentId, context(state, viewport));
+  return translateFrame(componentFrameInner(state, componentId, context(state, viewport)), viewport);
 }
 export function zonePolygon(state: GameState, zoneId: EntityId, viewport: Viewport): Point[] {
   const frame = zoneFrame(state, zoneId, viewport), { definition } = zoneAndDefinition(state, zoneId);
@@ -116,6 +154,44 @@ export function zonePolygon(state: GameState, zoneId: EntityId, viewport: Viewpo
   ];
   const local = bounds(definition.shape), scale = tableScale(state, viewport);
   return definition.shape.points.map((point) => ({ x: frame.x + (point.x - local.x) * scale, y: frame.y + (point.y - local.y) * scale }));
+}
+export function pointInPolygon(point: Point, polygon: readonly Point[]): boolean {
+  let inside = false;
+  for (let index = 0; index < polygon.length; index++) {
+    const a = polygon[index]!, b = polygon[(index + 1) % polygon.length]!;
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const cross = (point.x - a.x) * dy - (point.y - a.y) * dx;
+    const tolerance = 1e-9 * Math.max(1, Math.abs((point.x - a.x) * dy), Math.abs((point.y - a.y) * dx));
+    if (Math.abs(cross) <= tolerance &&
+        point.x >= Math.min(a.x, b.x) && point.x <= Math.max(a.x, b.x) &&
+        point.y >= Math.min(a.y, b.y) && point.y <= Math.max(a.y, b.y)) return true;
+    if ((a.y > point.y) !== (b.y > point.y)) {
+      const intersectionX = a.x + (point.y - a.y) * dx / dy;
+      if (point.x < intersectionX) inside = !inside;
+    }
+  }
+  return inside;
+}
+function pointInFrame(point: Point, frame: Frame): boolean {
+  return point.x >= frame.x && point.x <= frame.x + frame.width &&
+    point.y >= frame.y && point.y <= frame.y + frame.height;
+}
+export function hitTest(state: GameState, viewport: Viewport, point: Point): { componentId: EntityId | null; zoneId: EntityId | null } {
+  if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) throw new RangeError("Hit-test point coordinates must be finite numbers.");
+  tableScale(state, viewport);
+  const zones = state.zones
+    .map((zone, index) => ({ zone, index, depth: zoneDepth(state, zone.id) }))
+    .sort((a, b) => b.depth - a.depth || b.index - a.index);
+  for (const { zone } of zones) {
+    for (let index = zone.componentIds.length - 1; index >= 0; index--) {
+      const componentId = zone.componentIds[index]!;
+      if (pointInFrame(point, componentFrame(state, componentId, viewport)))
+        return { componentId, zoneId: zone.id };
+    }
+  }
+  for (const { zone } of zones)
+    if (pointInPolygon(point, zonePolygon(state, zone.id, viewport))) return { componentId: null, zoneId: zone.id };
+  return { componentId: null, zoneId: null };
 }
 export function zoneDepth(state: GameState, zoneId: EntityId): number {
   const visiting: EntityId[] = [];

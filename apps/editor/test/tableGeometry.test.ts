@@ -4,7 +4,10 @@ import { describe, expect, it } from "vitest";
 import { createDefaultProject, createDefaultSeats } from "../src/project.js";
 import {
   componentFrame,
+  hitTest,
+  pointInPolygon,
   tableScale,
+  zoomViewport,
   zoneDepth,
   zoneFrame,
   zonePolygon,
@@ -96,6 +99,79 @@ describe("table geometry", () => {
     expect(zonePolygon(game(), "stack", viewport)).toEqual([
       { x: 240, y: 20 }, { x: 440, y: 20 }, { x: 440, y: 180 }, { x: 240, y: 180 },
     ]);
+  });
+
+  it("applies zoom and offsets exactly once at public geometry boundaries", () => {
+    const state = game();
+    const transformed = { ...viewport, zoom: 1.5, offsetX: 7, offsetY: -11 };
+    expect(tableScale(state, transformed)).toBe(3);
+    expect(zoneFrame(state, "pool", transformed)).toEqual({ x: 37, y: 19, width: 300, height: 240 });
+    expect(zoneFrame(state, "board-pool", transformed)).toEqual({ x: 37, y: 19, width: 300, height: 300 });
+    expect(componentFrame(state, "token", transformed)).toEqual({ x: 37, y: 19, width: 60, height: 60 });
+    expect(zonePolygon(state, "pool", transformed)).toEqual([
+      { x: 37, y: 19 }, { x: 337, y: 19 }, { x: 337, y: 259 }, { x: 37, y: 259 },
+    ]);
+    const polygon = game((project) => {
+      project.zoneDefinitions.find((zone) => zone.id === "pool")!.shape = {
+        kind: "polygon", points: [{ x: 10, y: 20 }, { x: 30, y: 20 }, { x: 20, y: 50 }],
+      };
+    });
+    expect(zonePolygon(polygon, "pool", transformed)).toEqual([
+      { x: 37, y: 49 }, { x: 97, y: 49 }, { x: 67, y: 139 },
+    ]);
+  });
+
+  it("zooms around the cursor and clamps to the supported bounds", () => {
+    const initial = { ...viewport, zoom: 2, offsetX: 30, offsetY: -20 };
+    const cursor = { x: 400, y: 300 };
+    const next = zoomViewport(initial, 3, cursor);
+    expect(next).toMatchObject({ width: 1200, height: 800, zoom: 3 });
+    const world = { x: (cursor.x - 30) / 2, y: (cursor.y + 20) / 2 };
+    expect((cursor.x - next.offsetX!) / next.zoom!).toBeCloseTo(world.x);
+    expect((cursor.y - next.offsetY!) / next.zoom!).toBeCloseTo(world.y);
+    expect(zoomViewport(initial, 0, cursor).zoom).toBe(0.25);
+    expect(zoomViewport(initial, 100, cursor).zoom).toBe(4);
+  });
+
+  it("includes rectangle and arbitrary polygon boundaries but not exteriors", () => {
+    const rectangle = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }];
+    expect(pointInPolygon({ x: 5, y: 5 }, rectangle)).toBe(true);
+    expect(pointInPolygon({ x: 10, y: 5 }, rectangle)).toBe(true);
+    expect(pointInPolygon({ x: 0, y: 0 }, rectangle)).toBe(true);
+    expect(pointInPolygon({ x: 11, y: 5 }, rectangle)).toBe(false);
+    const triangle = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 10 }];
+    expect(pointInPolygon({ x: 2, y: 2 }, triangle)).toBe(true);
+    expect(pointInPolygon({ x: 5, y: 5 }, triangle)).toBe(true);
+    expect(pointInPolygon({ x: 6, y: 6 }, triangle)).toBe(false);
+  });
+
+  it("hits components before zones in reverse drawing order", () => {
+    const state = game((project) => {
+      project.componentDefinitions.find((component) => component.id === "board")!.size = { width: 20, height: 20 };
+    });
+    expect(hitTest(state, viewport, { x: 25, y: 25 })).toEqual({ componentId: "token", zoneId: "board-pool" });
+    expect(hitTest(state, viewport, { x: 100, y: 100 })).toEqual({ componentId: null, zoneId: "board-pool" });
+    expect(hitTest(state, viewport, { x: 300, y: 100 })).toEqual({ componentId: null, zoneId: "stack" });
+    expect(hitTest(state, viewport, { x: 1000, y: 700 })).toEqual({ componentId: null, zoneId: null });
+    const transformed = { ...viewport, zoom: 2, offsetX: 100, offsetY: 50 };
+    expect(hitTest(state, transformed, { x: 145, y: 95 })).toEqual({ componentId: "token", zoneId: "board-pool" });
+    const stacked = game();
+    add(stacked, "t1", "stack");
+    add(stacked, "t2", "stack");
+    expect(hitTest(stacked, viewport, { x: 250, y: 30 })).toEqual({ componentId: "t2", zoneId: "stack" });
+  });
+
+  it("rejects invalid zoom, offsets, and hit-test points", () => {
+    const state = game();
+    for (const zoom of [0, -1, Number.NaN, Number.POSITIVE_INFINITY])
+      expect(() => tableScale(state, { ...viewport, zoom })).toThrow(RangeError);
+    expect(() => tableScale(state, { ...viewport, offsetX: Number.NaN })).toThrow(RangeError);
+    expect(() => tableScale(state, { ...viewport, offsetY: Number.POSITIVE_INFINITY })).toThrow(RangeError);
+    expect(() => tableScale(state, { ...viewport, zoom: Number.MAX_VALUE })).toThrow(RangeError);
+    expect(() => tableScale(state, { width: 600, height: 200, zoom: Number.MIN_VALUE })).toThrow(RangeError);
+    expect(() => zoomViewport(viewport, Number.NaN, { x: 0, y: 0 })).toThrow(RangeError);
+    expect(() => zoomViewport(viewport, 1, { x: Number.POSITIVE_INFINITY, y: 0 })).toThrow(RangeError);
+    expect(() => hitTest(state, viewport, { x: 0, y: Number.NaN })).toThrow(RangeError);
   });
 
   it("rejects wrong-zone, duplicate, and omitted reverse memberships", () => {
