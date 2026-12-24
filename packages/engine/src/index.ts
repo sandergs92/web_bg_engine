@@ -1,6 +1,7 @@
 export type * from "./types.js";
 export { apply } from "./apply.js";
 export { legalMoves } from "./legal.js";
+export { viewFor } from "./view.js";
 export { acceptMove, rejectMove } from "./events.js";
 export { initializeGame } from "./state.js";
 export { replayGame, replayMoves } from "./replay.js";
