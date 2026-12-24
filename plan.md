@@ -4,14 +4,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 ## Step 2b — Full editor and Play interface
 
-### 2b.1a App shell and panel selection — READY (not started)
-- **Paths:** `apps/editor/src/EditorWorkspace.tsx`, `App.tsx`, `styles.css`; focused SSR tests.
-- **Read:** design_doc.md User interface; current workspace/forms.
-- **Contract:** one-screen top bar + left list + largest central canvas + right properties/log; no page scrolling. Left component/zone/layout selections open only the relevant right properties. Preserve existing editors and mode helper exports.
-- **Accept:** SSR proves shell regions, selection-driven properties, central canvas, and existing tests/build pass; diff under 300 lines.
-- **Out:** canvas pointer interaction/Play controls/browser test.
+- **2b.1a DONE `51fd238`:** responsive top bar, selectable left lists, central canvas, and selection-driven right properties.
 
-### 2b.1b Top-bar history, reset, and visibility toggles — NOT STARTED
+### 2b.1b Top-bar history, reset, and visibility toggles — IN PROGRESS
 - **Paths:** `apps/editor/src/EditorWorkspace.tsx`, `playSession.ts`; focused tests.
 - **Read:** design_doc.md User interface; current session controller.
 - **Contract:** top-bar project name, Design/Play switch, layout selector, Undo and Reset. Undo reverses the latest Design edit or Play move; Reset restarts the current layout/session without discarding project edits. Separate See everything and full-log toggles never remove the table.

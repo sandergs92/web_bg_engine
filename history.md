@@ -253,3 +253,9 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - A second step 3 type-contract worker was interrupted after the user added `design_doc.md` **User interface**. It had made no file edits, so no step 3 partial implementation exists or needed stashing.
 - The user requires a step 2b milestone before step 3: full-screen app shell/panels first, canvas pan/zoom and Design select/drag/drop/zone geometry second, seat-view Play click/drag moves and readable nested logs third, then a Playwright Design-edit/Play-move browser test with screenshots personally inspected before acceptance.
 - `plan.md` now sequences step 2b tasks and pauses step 3 until screenshot acceptance. `context.md` records current UI requirements, `progress.md` records the paused step, and `decisions.md` records the new user requirement plus reset/manual-move/toggle semantics.
+
+### 2b.1a — in progress
+
+- Initial worker/orchestrator checks passed: 99 engine + 135 editor tests, typecheck/lint/build; diff 260 lines.
+- Review BLOCK (P1): fixed `12rem`/`20rem` Design tracks and `20rem` Play sidebar can exceed the central canvas at 800px/600px, contradicting the requirement that the canvas be the largest area. Required fix: responsive/proportional tracks or a narrow-viewport media query so the centre remains largest; this is shell CSS, not later pan/zoom work.
+- Resolution added dominant proportional centre tracks and a 48rem canvas-first single-column layout with capped internal panel scrolling, plus a static CSS regression. Orchestrator observed 99 engine + 136 editor tests, typecheck/lint/build; cumulative diff 295 lines. Re-review found no issues. Merge verdict OK; committed as `51fd238`. Computed browser layout remains deferred to step 2b.6 screenshots (nonblocking).

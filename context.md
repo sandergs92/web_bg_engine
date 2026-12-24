@@ -64,6 +64,6 @@ npm run dev --workspace @web-bg/server
 
 - Build step 1 is complete at `3753388`: deterministic engine core, transactions, replay, and redacted views.
 - Build step 2 is complete at `44a82a3`: editor forms, visual schemas, zones/layouts, canvas, local Play, nested logs, and exact replay. Integration baseline: **233 tests**, typecheck, lint, and editor production build passing.
-- Step 2b is ready but **not started**; app shell/panels come first, then canvas interaction, then seat-specific Play and readable logs. Step 3 is paused with no active worker and no partial implementation. Resume step 3 only after the step 2b Playwright screenshots are inspected and accepted.
+- Step 2b task 2b.1a is complete at `51fd238`: responsive app shell, selectable left lists, central canvas, and selection-driven properties. Current baseline: **235 tests**, typecheck, lint, and editor build passing. Task 2b.1b (top-bar history/reset/visibility toggles) is in progress. Step 3 remains paused until step 2b Playwright screenshots are inspected and accepted.
 - Known nonblocking issues: public apply lacks a mocked envelope-metadata failure test; default `board.png`/`card-back.png` have no bundled assets; several browser-mounted form/Play/canvas paths and some geometry/style branches lack direct tests; npm reports three development-toolchain audit vulnerabilities.
 - The latest `AGENTS.md` process edit is uncommitted user work and is excluded from implementation commits.
