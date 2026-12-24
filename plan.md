@@ -38,14 +38,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2.6a DONE `f66b79f`:** engine-backed zone edits with geometry, host/owner/placement, and all-definition adjacency validation.
 
-### 2.6b Zone definition form — IN PROGRESS
-- **Paths:** `apps/editor/src/ZoneEditor.tsx`; focused tests.
-- **Read:** 2.6a model and Table/zones/layouts.
-- **Contract:** local draft with name/type/shape/host/per-seat/role/visibility/owner/adjacency fields and real Apply/Reset through the model.
-- **Accept:** SSR controls and pure geometry/reference coverage; diff under 300 lines.
-- **Out:** layout placement/canvas/Play.
+- **2.6b DONE `413849c`:** zone draft form with engine Apply, blur geometry, adjacency editing, and polygon error recovery.
 
-### 2.7 Layout placement forms — NOT STARTED
+### 2.7 Layout placement forms — IN PROGRESS
 - **Paths:** `apps/editor/src/LayoutEditor.tsx`; focused tests.
 - **Read:** Table/zones/layouts; setup/teardown boundaries.
 - **Contract:** select layouts and edit every starting component’s zone/position/cell/owner/state/attribute overrides/child zones while preserving exactly-one-zone and per-seat rules; setup script remains data for step 4.
