@@ -8,12 +8,19 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2b.1b DONE `a11f8d2`:** mode-specific Undo with deep Design history and replayed Play moves, plus reset/remount.
 
-### 2b.2 Canvas pan, zoom, and hit testing — IN PROGRESS
-- **Paths:** `apps/editor/src/tableGeometry.ts`, `TableCanvas.tsx`; focused tests.
+### 2b.2a Canvas transform and hit-test geometry — IN PROGRESS
+- **Paths:** `apps/editor/src/tableGeometry.ts`; focused tests.
 - **Read:** design_doc.md User interface; current geometry/renderer.
-- **Contract:** responsive central canvas with ResizeObserver, wheel zoom around the cursor, pointer pan, clamped positive zoom, and pure point-in-polygon/component/zone hit testing using the same transform as drawing.
-- **Accept:** transform/hit-test unit tests and mocked ResizeObserver/pointer tests cover zoom/pan/select and preserve input state; diff under 300 lines.
-- **Out:** drag/drop/zone geometry/Play moves.
+- **Contract:** optional zoom/offset viewport fields, positive-finite computed scale, offsets applied once at public frame/polygon boundaries, cursor-centered zoom helper, point-in-polygon and component/zone hit testing with drawing order.
+- **Accept:** transform/zoom/hit-test/order/boundary tests and existing geometry tests pass; diff under 300 lines.
+- **Out:** React pointer layer/drag/drop/zone geometry/Play moves.
+
+### 2b.2b Canvas ResizeObserver and pointer layer — NOT STARTED
+- **Paths:** `apps/editor/src/TableCanvas.tsx`; focused tests.
+- **Read:** 2b.2a geometry and design_doc.md User interface.
+- **Contract:** responsive canvas sizing with ResizeObserver fallback, wheel zoom around cursor, pointer-capture pan, click-versus-pan threshold, and optional zone/component selection callbacks using hitTest.
+- **Accept:** pure zoom/pointer helpers and SSR canvas/wrapper tests pass; mounted coverage gaps are recorded; diff under 300 lines.
+- **Out:** drag/drop/zone geometry/Play moves/browser test.
 
 ### 2b.3a Design component drag and drop — NOT STARTED
 - **Paths:** `apps/editor/src/EditorWorkspace.tsx`, `TableCanvas.tsx`, `layoutDraft.ts`; focused tests.

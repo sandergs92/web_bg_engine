@@ -4,7 +4,7 @@
 
 - **Step 1 — Engine core: DONE** (`3753388`).
 - **Step 2 — Editor and local Play: DONE** (`44a82a3`): 233 tests, typecheck, lint, and editor production build passing.
-- **Step 2b — in progress.** Task 2b.1a passed re-review and was committed as `51fd238`: responsive app shell, selectable left lists, central canvas, and selection-driven properties. Task 2b.1b passed re-review and was committed as `a11f8d2`. Task 2b.2 (canvas pan, zoom, and hit testing) is in progress. Current baseline: **240 tests**, typecheck, lint, and editor build passing. See everything/full-log projection toggles remain assigned to 2b.4a.
+- **Step 2b — in progress.** Task 2b.1a passed re-review and was committed as `51fd238`: responsive app shell, selectable left lists, central canvas, and selection-driven properties. Task 2b.1b passed re-review and was committed as `a11f8d2`. Task 2b.2a (canvas transform and hit-test geometry) is in progress, followed by the ResizeObserver/pointer layer in 2b.2b. Zoom preserves the cursor’s world position and offsets are applied once at public geometry boundaries. Current baseline: **240 tests**, typecheck, lint, and editor build passing. See everything/full-log projection toggles remain assigned to 2b.4a.
 - **Step 3 — paused.** The revised rule contract and plan are preserved, but no step 3 worker is active and no partial implementation exists. Step 3 resumes only after step 2b screenshot acceptance.
 - The latest paused step 3 worker had not edited any files, so there was no partial schema work to revert or stash. Your `AGENTS.md` and `design_doc.md` edits are preserved and excluded from implementation commits.
 
