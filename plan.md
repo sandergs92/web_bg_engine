@@ -18,12 +18,9 @@ History is in `history.md`. Read `rule_contract.md` before every step 3 task. `d
 - **3.1b DONE `8ea967c`:** recursive reference validation and when-only replacement checks.
 - **3.1c DONE `1c201c1`:** phase validation, initialization defaults, and automatic-iteration cap.
 
-### 3.1a-3a User component/zone expression contracts — IN PROGRESS
-- **Paths:** `packages/engine/src/types.ts`, `rules-schema.ts`; expression type/schema tests.
-- **Contract:** component state/definition/traits/cell/row/column/zone role/adjacent zones and conditional eventCount, exactly as `rule_contract.md` specifies.
-- **Accept:** every new variant round-trips and validates literal/dynamic refs; per-event condition and derived adjacency rules are tested; readable diff under 300 lines.
+- **3.1a-3a DONE `6badde4`:** component/zone read expressions and conditional eventCount contracts with recursive validation.
 
-### 3.1a-3b User core-action/replacement contracts — NOT STARTED
+### 3.1a-3b User core-action/replacement contracts — IN PROGRESS
 - **Paths:** `packages/engine/src/types.ts`, `rules-schema.ts`; focused type/schema tests.
 - **Contract:** optional core-action effectTemplateId and move-only replacement, including core-action resolver, phase, any-trigger, and standing-rule rejection.
 - **Accept:** absent effect emits nothing; post-cost semantics are documented; every invalid replacement context fails; readable diff under 300 lines.
