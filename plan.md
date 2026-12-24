@@ -6,19 +6,10 @@ History is in `history.md`. Read `rule_contract.md` before every step 3 task. `d
 
 - **Step 2b DONE `77dc3ce`:** responsive interface, Design drag/drop and zone geometry, seat-specific Play, readable logs, and personally accepted Playwright screenshots.
 
-## Current interface follow-up — step 3 paused
+## Completed interface follow-up
 
 - **2b.7a DONE `6fd63c1`:** unrelated default zones separated; host containment and per-seat template copies preserved.
-
-### 2b.7b Real Design drag/resize browser coverage — IN PROGRESS
-- **Paths:** `apps/editor/src/project.ts`, geometry tests.
-- **Contract:** use pool `(10,10,300,200)`, stack `(320,10,100,80)`, hand `(10,220,180,100)`, grid `(320,110,150,150)`, and an on-board child pool inside the board. Preserve IDs, hosts, placements, and canonical hit targets.
-- **Accept:** unrelated table/child zones are disjoint and the board covers no unrelated zone. Host/containment overlap and identical copies of one per-seat template are intentional exemptions. Existing tests/typecheck/lint pass; grid center is an ordinary valid Play target.
-
-### 2b.7b Real Design drag/resize browser coverage — NOT STARTED
-- **Paths:** `apps/editor/test-browser/editor.spec.ts`, Playwright config/artifacts only if needed.
-- **Contract:** add real pointer drag of a component onto a zone and pointer resize of a zone; simplify the existing Play move to ordinary canonical targets, removing overlap-avoidance clicks.
-- **Accept:** all browser cases pass and retain screenshots; orchestrator personally inspects new Design/Play/drag/resize images before commit.
+- **2b.7b DONE `44e3345`:** real Design drag/resize browser coverage, canonical Play targets, and four personally accepted screenshots.
 
 ## Step 3 — Phases, timing windows, and core rules
 
@@ -26,9 +17,8 @@ History is in `history.md`. Read `rule_contract.md` before every step 3 task. `d
 - **3.1a-2 DONE `88e49ff`:** recursive effect/authored-rule/runtime contracts.
 - **3.1b DONE `8ea967c`:** recursive reference validation and when-only replacement checks.
 - **3.1c DONE `1c201c1`:** phase validation, initialization defaults, and automatic-iteration cap.
-- **3.2a-1 draft PAUSED:** interrupted for user contract additions; oversized compacted draft will be shelved, not committed.
 
-### 3.1a-3a User component/zone expression contracts — NOT STARTED
+### 3.1a-3a User component/zone expression contracts — IN PROGRESS
 - **Paths:** `packages/engine/src/types.ts`, `rules-schema.ts`; expression type/schema tests.
 - **Contract:** component state/definition/traits/cell/row/column/zone role/adjacent zones and conditional eventCount, exactly as `rule_contract.md` specifies.
 - **Accept:** every new variant round-trips and validates literal/dynamic refs; per-event condition and derived adjacency rules are tested; readable diff under 300 lines.
