@@ -14,11 +14,18 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2b.3a-1 DONE `53cb69c`:** pure drop model with exact grid helper signature, stable row-major width, owner defaults, and same-zone rejection.
 
-### 2b.3a-2 Canvas and list drag wiring — IN PROGRESS
-- **Paths:** `apps/editor/src/EditorWorkspace.tsx`, `TableCanvas.tsx`, `dragTypes.ts`; focused tests.
+### 2b.3a-2a Canvas drop and ghost handling — IN PROGRESS
+- **Paths:** `apps/editor/src/TableCanvas.tsx`, `dragTypes.ts`; focused tests.
 - **Read:** 2b.3a-1 model and design_doc.md User interface.
-- **Contract:** draggable left definitions, canvas drop hit testing, existing-component pointer drag ghosts, drop errors beside canvas, and model-backed commits.
-- **Accept:** SSR drag attributes/instructions and pure drag-data/ghost/drop-target tests pass; diff under 300 lines.
+- **Contract:** shared drag MIME/read validation, HTML5 canvas drop target hit testing, component-versus-pan pointer modes, drag ghosts, and drop-error callback.
+- **Accept:** drag-data validation, drop targets, ghost drawing, pointer mode preservation, and existing pointer tests pass; diff under 300 lines.
+- **Out:** workspace list commits/zone move/resize/Play interaction.
+
+### 2b.3a-2b Workspace list and commit wiring — NOT STARTED
+- **Paths:** `apps/editor/src/EditorWorkspace.tsx`; focused tests.
+- **Read:** 2b.3a-1 model, 2b.3a-2a canvas contract, and design_doc.md User interface.
+- **Contract:** draggable left definitions with instructions, create/move model handlers validated through updateLayout, and canvas-adjacent error display.
+- **Accept:** SSR draggable attributes/instructions/error region and pure create/move commit tests pass; diff under 300 lines.
 - **Out:** zone move/resize/Play interaction/browser test.
 
 ### 2b.3b Design zone move and resize with snapping — NOT STARTED
