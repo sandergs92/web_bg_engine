@@ -286,6 +286,11 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Target-seat fix passed independently, but re-review BLOCK (P1a): unknown targetSeatId is not validated in either model function; shared targets ignore it and direct per-seat calls can return an unknown owner. Required fix: validate every supplied targetSeatId against seats in both functions and add rejection tests. Re-review BLOCK (P1b): per-seat moves with omitted targetSeatId overwrite an existing owner with firstSeat. Required fallback: targetSeatId ?? component.owner ?? firstSeat(seats), with an existing-owner regression.
 - Resolution added validateTargetSeat at both model entries and changed per-seat owner fallback to validatedTargetSeatId ?? component.owner ?? firstSeat(seats). Tests cover unknown shared/per-seat targets and hand(s2)→pool→hand omitted target finishing in hand::s2. Orchestrator observed 99 engine + 167 editor tests, typecheck/lint/build; total diff 288 lines. Final reviewer found all findings resolved. Merge verdict OK; committed as `9695377`.
 
+### 2b.3b-1 — DONE `12d546c`
+
+- Worker added pure zone snapping/geometry in 271 lines. Orchestrator independently observed 99 engine + 174 editor tests, root typecheck/lint, editor build, and diff-check passing.
+- Reviewer verified finite/positive validation, explicit and derived grid sizing with 1 mm fallback, snapped-delta moves, rectangle/polygon resize bounds/count checks, and inclusive handle hits. No issues or notes. Merge verdict OK.
+
 ### 2b.2a — DONE `736c44f`
 
 - Worker added viewport zoom/offset transforms, cursor-centered zoomViewport, pointInPolygon, and reverse-order hitTest in 160 lines. Orchestrator independently observed 99 engine + 146 editor tests, root typecheck/lint, editor build, and diff-check passing.
