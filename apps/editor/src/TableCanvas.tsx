@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from "react";
-import type { EntityId, GameState, Point } from "@web-bg/engine";
+import type { EntityId, GameState, Point, ZoneShape } from "@web-bg/engine";
 import {
   componentFrame,
   hitTest,
@@ -12,6 +12,13 @@ import {
   type Viewport,
 } from "./tableGeometry.js";
 import { COMPONENT_MIME, readComponentDrag } from "./dragTypes.js";
+import {
+  isResizeHandle,
+  moveZoneShape,
+  resizeZoneShape,
+  snapSizeForZone,
+  zoneResizeHandle,
+} from "./zoneGeometry.js";
 
 const DEFAULT_VIEWPORT: Viewport = { width: 1200, height: 800 };
 const SEAT_COLORS = ["#90caf9", "#ffb74d", "#a5d6a7", "#ce93d8", "#fff59d", "#80cbc4"];
@@ -24,13 +31,84 @@ interface DragState {
   offsetX: number;
   offsetY: number;
   moved: boolean;
-  mode: "pan" | "component";
+  mode: "pan" | "component" | "zone-move" | "zone-resize";
   componentId?: EntityId;
+  zoneId?: EntityId;
+  originalShape?: ZoneShape;
 }
 
 export interface DragGhost {
   componentId: EntityId;
   point: Point;
+}
+
+export interface ZoneDraft {
+  zoneId: EntityId;
+  shape: ZoneShape;
+}
+export type ZoneDraw = ZoneDraft;
+
+function cloneZoneShape(shape: ZoneShape): ZoneShape {
+  return structuredClone(shape);
+}
+
+export function zoneDraftState(state: GameState, draft: ZoneDraft): GameState {
+  const zones = state.zones.filter((zone) => zone.id === draft.zoneId);
+  if (zones.length !== 1) throw new Error(`Zone "${draft.zoneId}" must match exactly one zone instance.`);
+  const selectedId = zones[0]!.definitionId;
+  const definitions = state.project.zoneDefinitions.filter((definition) => definition.id === selectedId);
+  if (definitions.length !== 1) throw new Error(`Zone definition "${selectedId}" must match exactly one record.`);
+  return {
+    ...state,
+    project: {
+      ...state.project,
+      zoneDefinitions: state.project.zoneDefinitions.map((definition) => definition.id === selectedId
+        ? { ...definition, shape: cloneZoneShape(draft.shape) }
+        : definition),
+    },
+  };
+}
+
+export function zonePointInHostSpace(
+  state: GameState,
+  zoneId: EntityId,
+  viewport: Viewport,
+  point: Point,
+): Point {
+  const zone = state.zones.find((candidate) => candidate.id === zoneId);
+  const definition = state.project.zoneDefinitions.find((candidate) => candidate.id === zone?.definitionId);
+  if (zone === undefined || definition === undefined) throw new Error(`Missing zone "${zoneId}".`);
+  const hostId = definition.host.kind === "table" ? null : definition.host.componentId;
+  const host = hostId === null ? undefined : state.components.find((candidate) => candidate.id === hostId);
+  if (hostId !== null && host === undefined) throw new Error(`Missing host component for zone "${zoneId}".`);
+  const origin = host === undefined
+    ? { x: viewport.offsetX ?? 0, y: viewport.offsetY ?? 0 }
+    : componentFrame(state, host.id, viewport);
+  const scale = tableScale(state, viewport);
+  return { x: (point.x - origin.x) / scale, y: (point.y - origin.y) / scale };
+}
+
+export function computeZoneDraft(
+  state: GameState,
+  mode: "zone-move" | "zone-resize",
+  zoneId: EntityId,
+  originalShape: ZoneShape,
+  point: Point,
+  delta: Point,
+  viewport: Viewport,
+  onError: (message: string) => void,
+): ZoneDraft | undefined {
+  try {
+    const snap = snapSizeForZone(state, zoneId);
+    const scale = tableScale(state, viewport);
+    const shape = mode === "zone-move"
+      ? moveZoneShape(originalShape, { x: delta.x / scale, y: delta.y / scale }, snap)
+      : resizeZoneShape(originalShape, zonePointInHostSpace(state, zoneId, viewport, point), snap);
+    return { zoneId, shape };
+  } catch (cause) {
+    onError(cause instanceof Error ? cause.message : String(cause));
+    return undefined;
+  }
 }
 
 function transformFromViewport(viewport: Viewport): Transform {
@@ -69,27 +147,30 @@ export function drawTable(
   state: GameState,
   viewport: Viewport,
   ghost?: DragGhost,
+  selectedZoneId?: EntityId,
+  zoneDraft?: ZoneDraw,
 ): void {
   if (context === null) throw new Error("A canvas rendering context is required to draw the table.");
+  const drawingState = zoneDraft === undefined ? state : zoneDraftState(state, zoneDraft);
 
-  const scale = tableScale(state, viewport);
+  const scale = tableScale(drawingState, viewport);
   context.clearRect(0, 0, viewport.width, viewport.height);
   context.strokeStyle = "#222";
   context.setLineDash([]);
   context.strokeRect(
     viewport.offsetX ?? 0,
     viewport.offsetY ?? 0,
-    state.project.table.width * scale,
-    state.project.table.height * scale,
+    drawingState.project.table.width * scale,
+    drawingState.project.table.height * scale,
   );
 
-  const zones = state.zones
-    .map((zone, index) => ({ zone, index, depth: zoneDepth(state, zone.id) }))
+  const zones = drawingState.zones
+    .map((zone, index) => ({ zone, index, depth: zoneDepth(drawingState, zone.id) }))
     .sort((a, b) => a.depth - b.depth || a.index - b.index);
 
   for (const { zone } of zones) {
-    const definition = state.project.zoneDefinitions.find((candidate) => candidate.id === zone.definitionId)!;
-    const points = zonePolygon(state, zone.id, viewport);
+    const definition = drawingState.project.zoneDefinitions.find((candidate) => candidate.id === zone.definitionId)!;
+    const points = zonePolygon(drawingState, zone.id, viewport);
     context.beginPath();
     points.forEach((point, index) => {
       if (index === 0) context.moveTo(point.x, point.y);
@@ -103,14 +184,14 @@ export function drawTable(
     context.stroke();
     context.setLineDash([]);
 
-    const frame = zoneFrame(state, zone.id, viewport);
+    const frame = zoneFrame(drawingState, zone.id, viewport);
     context.fillStyle = "#222";
     context.fillText(definition.name, frame.x + 2, frame.y + 12);
 
     for (const id of zone.componentIds) {
-      const component = state.components.find((candidate) => candidate.id === id)!;
-      const componentBounds = componentFrame(state, id, viewport);
-      const seatIndex = state.seats.findIndex((seat) => seat.id === component.owner);
+      const component = drawingState.components.find((candidate) => candidate.id === id)!;
+      const componentBounds = componentFrame(drawingState, id, viewport);
+      const seatIndex = drawingState.seats.findIndex((seat) => seat.id === component.owner);
       context.fillStyle = component.owner === null || seatIndex < 0
         ? "#999"
         : SEAT_COLORS[seatIndex % SEAT_COLORS.length]!;
@@ -126,7 +207,7 @@ export function drawTable(
   if (ghost !== undefined) {
     const previousAlpha = context.globalAlpha;
     try {
-      const frame = componentFrame(state, ghost.componentId, viewport);
+      const frame = componentFrame(drawingState, ghost.componentId, viewport);
       context.globalAlpha = 0.5;
       context.fillStyle = "orange";
       context.fillRect(ghost.point.x, ghost.point.y, frame.width, frame.height);
@@ -135,6 +216,14 @@ export function drawTable(
     } finally {
       context.globalAlpha = previousAlpha;
     }
+  }
+
+  if (selectedZoneId !== undefined) {
+    const handle = zoneResizeHandle(drawingState, selectedZoneId, viewport);
+    context.fillStyle = "#fff";
+    context.strokeStyle = "#222";
+    context.fillRect(handle.x, handle.y, handle.width, handle.height);
+    context.strokeRect(handle.x, handle.y, handle.width, handle.height);
   }
 }
 
@@ -146,6 +235,8 @@ export default function TableCanvas({
   onComponentDrop,
   onComponentMove,
   onDropError,
+  selectedZoneId,
+  onZoneGeometryChange,
 }: {
   state: GameState;
   viewport?: Viewport;
@@ -154,6 +245,8 @@ export default function TableCanvas({
   onComponentDrop?: (definitionId: EntityId, zoneId: EntityId, point: Point) => void;
   onComponentMove?: (componentId: EntityId, toZoneId: EntityId, point: Point) => void;
   onDropError?: (message: string) => void;
+  selectedZoneId?: EntityId;
+  onZoneGeometryChange?: (zoneId: EntityId, shape: ZoneShape) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -161,6 +254,7 @@ export default function TableCanvas({
   const [measuredSize, setMeasuredSize] = useState<{ width: number; height: number } | null>(null);
   const [transform, setTransform] = useState<Transform>(() => transformFromViewport(viewport));
   const [dragGhost, setDragGhost] = useState<DragGhost>();
+  const [zoneDraft, setZoneDraft] = useState<ZoneDraft>();
 
   useEffect(() => {
     setTransform(transformFromViewport(viewport));
@@ -191,8 +285,8 @@ export default function TableCanvas({
   useEffect(() => {
     const context = canvasRef.current?.getContext("2d");
     if (context != null && currentViewport.width > 0 && currentViewport.height > 0)
-      drawTable(context, state, currentViewport, dragGhost);
-  }, [state, currentViewport, dragGhost]);
+      drawTable(context, state, currentViewport, dragGhost, selectedZoneId, zoneDraft);
+  }, [state, currentViewport, dragGhost, selectedZoneId, zoneDraft]);
 
   function handleWheel(event: ReactWheelEvent<HTMLCanvasElement>): void {
     event.preventDefault();
@@ -212,6 +306,7 @@ export default function TableCanvas({
     const activePointerId = pointerId ?? dragRef.current?.pointerId;
     dragRef.current = null;
     setDragGhost(undefined);
+    setZoneDraft(undefined);
     if (activePointerId !== undefined && canvas.hasPointerCapture(activePointerId))
       canvas.releasePointerCapture(activePointerId);
   }
@@ -244,7 +339,16 @@ export default function TableCanvas({
     const canvas = event.currentTarget;
     const point = canvasPoint(canvas.getBoundingClientRect(), event.clientX, event.clientY);
     const hit = hitTest(state, currentViewport, point);
+    const selectedZone = selectedZoneId === undefined ? undefined : state.zones.find((zone) => zone.id === selectedZoneId);
+    const selectedDefinition = selectedZone === undefined ? undefined : state.project.zoneDefinitions
+      .find((definition) => definition.id === selectedZone.definitionId);
+    const resizeMode = selectedZoneId !== undefined && selectedDefinition !== undefined &&
+      onZoneGeometryChange !== undefined && isResizeHandle(state, selectedZoneId, currentViewport, point);
     const componentMode = hit.componentId !== null && onComponentMove !== undefined;
+    const zoneMoveMode = selectedZoneId !== undefined && hit.componentId === null &&
+      hit.zoneId === selectedZoneId && onZoneGeometryChange !== undefined;
+    const mode: DragState["mode"] = resizeMode ? "zone-resize" : componentMode ? "component" : zoneMoveMode ? "zone-move" : "pan";
+    const zoneMode = mode === "zone-move" || mode === "zone-resize";
     canvas.setPointerCapture(event.pointerId);
     dragRef.current = {
       pointerId: event.pointerId,
@@ -253,10 +357,12 @@ export default function TableCanvas({
       offsetX: transform.offsetX,
       offsetY: transform.offsetY,
       moved: false,
-      mode: componentMode ? "component" : "pan",
-      ...(componentMode ? { componentId: hit.componentId! } : {}),
+      mode,
+      ...(mode === "component" ? { componentId: hit.componentId! } : {}),
+      ...(zoneMode ? { zoneId: selectedZoneId!, originalShape: cloneZoneShape(selectedDefinition!.shape) } : {}),
     };
     setDragGhost(undefined);
+    setZoneDraft(undefined);
     event.preventDefault();
   }
 
@@ -270,6 +376,20 @@ export default function TableCanvas({
       if (drag.componentId === undefined) return;
       const point = canvasPoint(event.currentTarget.getBoundingClientRect(), event.clientX, event.clientY);
       setDragGhost({ componentId: drag.componentId, point });
+      return;
+    }
+    if (drag.mode === "zone-move" || drag.mode === "zone-resize") {
+      if (drag.zoneId === undefined || drag.originalShape === undefined) return;
+      const point = canvasPoint(event.currentTarget.getBoundingClientRect(), event.clientX, event.clientY);
+      const draft = computeZoneDraft(
+        state, drag.mode, drag.zoneId, drag.originalShape, point, { x: dx, y: dy }, currentViewport,
+        onDropError ?? (() => undefined),
+      );
+      if (draft === undefined) {
+        clearDrag(event.currentTarget, event.pointerId);
+        return;
+      }
+      setZoneDraft(draft);
       return;
     }
     setTransform((current) => transformFromViewport(panViewport({
@@ -291,6 +411,12 @@ export default function TableCanvas({
         if (drag.componentId === undefined) onDropError?.("Component drag has no component.");
         else if (zoneId === null) onDropError?.("Component moves must target a zone.");
         else onComponentMove?.(drag.componentId, zoneId, point);
+        return;
+      }
+      if (drag.moved && (drag.mode === "zone-move" || drag.mode === "zone-resize")) {
+        if (drag.zoneId === undefined || zoneDraft === undefined || zoneDraft.zoneId !== drag.zoneId)
+          onDropError?.("Zone geometry drag has no draft.");
+        else onZoneGeometryChange?.(drag.zoneId, zoneDraft.shape);
         return;
       }
       if (drag.moved) return;

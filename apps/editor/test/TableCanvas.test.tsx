@@ -1,10 +1,11 @@
 import { initializeGame } from "@web-bg/engine";
-import type { GameState, Project } from "@web-bg/engine";
+import type { GameState, Project, ZoneShape } from "@web-bg/engine";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import TableCanvas, { canvasPoint, drawTable, dropTarget, panViewport } from "../src/TableCanvas.js";
+import TableCanvas, { canvasPoint, computeZoneDraft, drawTable, dropTarget, panViewport, zoneDraftState, zonePointInHostSpace } from "../src/TableCanvas.js";
 import { createDefaultProject, createDefaultSeats } from "../src/project.js";
-import { componentFrame, tableScale, zoneDepth, zonePolygon } from "../src/tableGeometry.js";
+import { componentFrame, tableScale, zoneDepth, zoneFrame, zonePolygon } from "../src/tableGeometry.js";
+import { zoneResizeHandle } from "../src/zoneGeometry.js";
 
 const viewport = { width: 1200, height: 800 };
 
@@ -24,15 +25,17 @@ function mockContext() {
   let dash: number[] = [];
   const strokes: { color: CanvasRenderingContext2D["strokeStyle"]; dash: number[] }[] = [];
   const alphas: number[] = [];
+  const fills: CanvasRenderingContext2D["fillStyle"][] = [];
+  const rectStrokes: CanvasRenderingContext2D["strokeStyle"][] = [];
   const methods = {
-    clearRect: vi.fn(), strokeRect: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(),
+    clearRect: vi.fn(), strokeRect: vi.fn(() => { rectStrokes.push(context.strokeStyle); }), beginPath: vi.fn(), moveTo: vi.fn(),
     lineTo: vi.fn(), closePath: vi.fn(), fillText: vi.fn(),
-    fillRect: vi.fn(() => { alphas.push(context.globalAlpha); }),
+    fillRect: vi.fn(() => { alphas.push(context.globalAlpha); fills.push(context.fillStyle); }),
     setLineDash: vi.fn((value: number[]) => { dash = value; }),
     stroke: vi.fn(() => { strokes.push({ color: context.strokeStyle, dash: [...dash] }); }),
   };
   const context = Object.assign(methods, { strokeStyle: "", fillStyle: "", globalAlpha: 1 }) as unknown as CanvasRenderingContext2D;
-  return { context, methods, strokes, alphas };
+  return { context, methods, strokes, alphas, fills, rectStrokes };
 }
 
 function orderedZones(state: GameState) {
@@ -122,6 +125,55 @@ describe("table canvas drawing", () => {
     );
   });
 
+  it("overrides one zone shape with a detached draft and rejects missing zones", () => {
+    const state = game();
+    const shape: ZoneShape = { kind: "rectangle", x: 1, y: 2, width: 30, height: 40 };
+    const before = structuredClone(state);
+    const next = zoneDraftState(state, { zoneId: "pool", shape });
+    const definition = next.project.zoneDefinitions.find((item) => item.id === "pool")!;
+    expect(next).not.toBe(state);
+    expect(next.project).not.toBe(state.project);
+    expect(next.project.zoneDefinitions).not.toBe(state.project.zoneDefinitions);
+    expect(next.zones).toBe(state.zones);
+    expect(next.components).toBe(state.components);
+    expect(definition).not.toBe(state.project.zoneDefinitions.find((item) => item.id === "pool"));
+    expect(definition.shape).toEqual(shape);
+    expect(definition.shape).not.toBe(shape);
+    expect(next.project.zoneDefinitions.find((item) => item.id === "stack"))
+      .toBe(state.project.zoneDefinitions.find((item) => item.id === "stack"));
+    expect(state).toEqual(before);
+    shape.x = 99;
+    expect(definition.shape).toMatchObject({ x: 1 });
+    expect(() => zoneDraftState(state, { zoneId: "missing", shape })).toThrow(/exactly one/);
+  });
+
+  it("draws draft polygons and frames from the overridden shape without mutating input", () => {
+    const state = game();
+    const shape: ZoneShape = { kind: "polygon", points: [{ x: 15, y: 15 }, { x: 75, y: 15 }, { x: 45, y: 65 }] };
+    const draft = { zoneId: "pool", shape };
+    const before = structuredClone(state);
+    const overridden = zoneDraftState(state, draft);
+    const { context, methods } = mockContext();
+    drawTable(context, state, viewport, undefined, undefined, draft);
+    const points = zonePolygon(overridden, "pool", viewport);
+    expect(methods.moveTo).toHaveBeenCalledWith(points[0]!.x, points[0]!.y);
+    for (const point of points.slice(1)) expect(methods.lineTo).toHaveBeenCalledWith(point.x, point.y);
+    const frame = zoneFrame(overridden, "pool", viewport);
+    expect(methods.fillText).toHaveBeenCalledWith("pool", frame.x + 2, frame.y + 12);
+    expect(state).toEqual(before);
+  });
+
+  it("draws the selected zone handle with contrasting fill and stroke", () => {
+    const state = game();
+    const { context, methods, fills, rectStrokes } = mockContext();
+    const handle = zoneResizeHandle(state, "pool", viewport);
+    drawTable(context, state, viewport, undefined, "pool");
+    expect(methods.fillRect).toHaveBeenLastCalledWith(handle.x, handle.y, handle.width, handle.height);
+    expect(methods.strokeRect).toHaveBeenLastCalledWith(handle.x, handle.y, handle.width, handle.height);
+    expect(fills[fills.length - 1]).toBe("#fff");
+    expect(rectStrokes[rectStrokes.length - 1]).toBe("#222");
+  });
+
   it("rejects a null context", () => {
     expect(() => drawTable(null as unknown as CanvasRenderingContext2D, game(), viewport))
       .toThrow(/canvas rendering context.*required/i);
@@ -143,6 +195,28 @@ describe("canvas pointer geometry", () => {
     expect(() => canvasPoint({ left: 0, top: 0 }, Number.POSITIVE_INFINITY, 0)).toThrow(RangeError);
     expect(() => panViewport(viewport, Number.NaN, 0)).toThrow(RangeError);
     expect(() => panViewport(viewport, 0, Number.POSITIVE_INFINITY)).toThrow(RangeError);
+  });
+
+  it("converts hosted resize points to host space and computes a resized draft", () => {
+    const state = game((project) => { project.table.snapGrid = { width: 10, height: 10 }; });
+    expect(zonePointInHostSpace(state, "board-pool", viewport, { x: 212, y: 212 })).toEqual({ x: 96, y: 96 });
+    expect(zonePointInHostSpace(state, "board-pool", viewport, { x: 220, y: 220 })).toEqual({ x: 100, y: 100 });
+    const original = state.project.zoneDefinitions.find((item) => item.id === "board-pool")!.shape;
+    const onError = vi.fn();
+    const draft = computeZoneDraft(state, "zone-resize", "board-pool", original,
+      { x: 200, y: 200 }, { x: 0, y: 0 }, viewport, onError);
+    expect(draft).toEqual({ zoneId: "board-pool", shape: { kind: "rectangle", x: 0, y: 0, width: 90, height: 90 } });
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("reports invalid resize and returns no draft to commit", () => {
+    const state = game((project) => { project.table.snapGrid = { width: 10, height: 10 }; });
+    const original = state.project.zoneDefinitions.find((item) => item.id === "pool")!.shape;
+    const onError = vi.fn();
+    const result = computeZoneDraft(state, "zone-resize", "pool", original,
+      { x: 0, y: 0 }, { x: 0, y: 0 }, viewport, onError);
+    expect(result).toBeUndefined();
+    expect(onError).toHaveBeenCalledWith("Resized rectangle dimensions must be positive.");
   });
 });
 
