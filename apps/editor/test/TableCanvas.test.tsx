@@ -2,9 +2,9 @@ import { initializeGame } from "@web-bg/engine";
 import type { GameState, Project } from "@web-bg/engine";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import TableCanvas, { drawTable } from "../src/TableCanvas.js";
+import TableCanvas, { canvasPoint, drawTable, panViewport } from "../src/TableCanvas.js";
 import { createDefaultProject, createDefaultSeats } from "../src/project.js";
-import { componentFrame, zoneDepth, zonePolygon } from "../src/tableGeometry.js";
+import { componentFrame, tableScale, zoneDepth, zonePolygon } from "../src/tableGeometry.js";
 
 const viewport = { width: 1200, height: 800 };
 
@@ -84,20 +84,56 @@ describe("table canvas drawing", () => {
     expect(labels.indexOf("pool-second")).toBeLessThan(labels.indexOf("pool-first"));
   });
 
+  it("applies the viewport offset to the table outline", () => {
+    const state = game();
+    const { context, methods } = mockContext();
+    const transformed = { ...viewport, zoom: 2, offsetX: 40, offsetY: -30 };
+    drawTable(context, state, transformed);
+    expect(methods.strokeRect).toHaveBeenCalledWith(
+      40, -30, state.project.table.width * tableScale(state, transformed), state.project.table.height * tableScale(state, transformed),
+    );
+  });
+
   it("rejects a null context", () => {
     expect(() => drawTable(null as unknown as CanvasRenderingContext2D, game(), viewport))
       .toThrow(/canvas rendering context.*required/i);
   });
 });
 
+describe("canvas pointer geometry", () => {
+  it("converts client coordinates and returns a detached pan", () => {
+    expect(canvasPoint({ left: 10, top: 20 }, 15, 28)).toEqual({ x: 5, y: 8 });
+    const initial = { ...viewport, zoom: 2, offsetX: 10, offsetY: 20 };
+    const next = panViewport(initial, 5, -7);
+    expect(next).toEqual({ ...initial, offsetX: 15, offsetY: 13 });
+    expect(next).not.toBe(initial);
+    expect(initial.offsetX).toBe(10);
+  });
+
+  it("rejects nonfinite canvas and pan inputs", () => {
+    expect(() => canvasPoint({ left: Number.NaN, top: 0 }, 0, 0)).toThrow(RangeError);
+    expect(() => canvasPoint({ left: 0, top: 0 }, Number.POSITIVE_INFINITY, 0)).toThrow(RangeError);
+    expect(() => panViewport(viewport, Number.NaN, 0)).toThrow(RangeError);
+    expect(() => panViewport(viewport, 0, Number.POSITIVE_INFINITY)).toThrow(RangeError);
+  });
+});
+
 describe("TableCanvas", () => {
-  it("server-renders an accessible canvas with default dimensions and fallback text", () => {
+  it("server-renders an accessible responsive canvas with fallback text", () => {
     const html = renderToStaticMarkup(<TableCanvas state={game()} />);
+    expect(html).toContain('class="canvas-viewport"');
     expect(html).toContain("<canvas");
     expect(html).toContain('role="img"');
     expect(html).toContain('aria-label="Game table"');
     expect(html).toContain('width="1200"');
     expect(html).toContain('height="800"');
+    expect(html).toMatch(/touch-action:\s*none/);
     expect(html).toContain("Your browser does not support canvas.");
+  });
+
+  it("server-renders viewport dimensions", () => {
+    const html = renderToStaticMarkup(<TableCanvas state={game()} viewport={{ width: 640, height: 480 }} />);
+    expect(html).toContain('width="640"');
+    expect(html).toContain('height="480"');
   });
 });
