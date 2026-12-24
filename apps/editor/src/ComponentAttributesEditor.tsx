@@ -29,6 +29,9 @@ export function parseAttributeDefault(type: AttributeType, text: string): JsonVa
       value = text;
       break;
     case "number":
+      if (text !== "" && text.trim() === "") {
+        throw new RangeError("Numeric attribute default cannot be whitespace-only.");
+      }
       value = Number(text);
       break;
     case "boolean":

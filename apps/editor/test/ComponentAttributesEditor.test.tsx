@@ -43,6 +43,7 @@ describe("attribute default helpers", () => {
   });
 
   it("rejects fractional, unsafe, and nonnumeric numbers", () => {
+    expect(() => parseAttributeDefault("number", "   ")).toThrow(/whitespace/);
     for (const text of ["1.5", "9007199254740992", "not-a-number", "Infinity"]) {
       expect(() => parseAttributeDefault("number", text)).toThrow(/safe integer/);
     }
