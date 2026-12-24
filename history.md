@@ -252,6 +252,12 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - A second step 3 type-contract worker was interrupted after the user added `design_doc.md` **User interface**. It had made no file edits, so no step 3 partial implementation exists or needed stashing.
 - The user requires a step 2b milestone before step 3: full-screen app shell/panels first, canvas pan/zoom and Design select/drag/drop/zone geometry second, seat-view Play click/drag moves and readable nested logs third, then a Playwright Design-edit/Play-move browser test with screenshots personally inspected before acceptance.
+- Drop-model supervisor decisions: same-zone moves reject in designDnd.ts without changing engine initialization. The exact firstEmptyGridCell(layout, zoneId, excludeComponentId?) signature is retained with no footprint geometry/API change. Layout-only width is max(1, max occupied column + 1), including excluded cells for stability. Empty zone→(0,0); {(0,0)}→(1,0); {(0,0),(0,1),(1,0)}→(1,1). Exclusion frees a cell without shrinking width. An earlier optional columnCount/footprint suggestion was explicitly superseded.
+
+### 2b.3a-1 — DONE `53cb69c`
+
+- Worker added the pure drop model in 279 lines after supervisor clarification of same-zone behavior and the exact grid-helper signature/traversal. Orchestrator independently observed 99 engine + 155 editor tests, root typecheck/lint, editor build, and diff-check passing.
+- Reviewer verified exact signature, layout-only width including exclusions, required cell examples, detached creation/moves, per-seat defaults, same-zone rejection, invalid targets, and initialization. No issues or notes. Merge verdict OK.
 - `plan.md` now sequences step 2b tasks and pauses step 3 until screenshot acceptance. `context.md` records current UI requirements, `progress.md` records the paused step, and `decisions.md` records the new user requirement plus reset/manual-move/toggle semantics.
 
 ### 2b.1a — in progress

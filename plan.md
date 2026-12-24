@@ -12,14 +12,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2b.2b DONE `59229a4`:** responsive canvas sizing, cursor zoom, pointer pan/selection, and transformed table outline.
 
-### 2b.3a-1 Design drop model — IN PROGRESS
-- **Paths:** `apps/editor/src/designDnd.ts`, `layoutDraft.ts`; focused tests.
-- **Read:** design_doc.md User interface; current layout helpers.
-- **Contract:** pure definition-drop instance creation and existing-component moves with atomic membership, append positions, first-empty row-major grid cells, and first-seat owners only for per-seat starting placements.
-- **Accept:** definition drop/existing move/grid exclusion/owner defaults/invalid targets preserve inputs and initialize; diff under 300 lines.
-- **Out:** drag UI/zone move/resize/Play interaction.
+- **2b.3a-1 DONE `53cb69c`:** pure drop model with exact grid helper signature, stable row-major width, owner defaults, and same-zone rejection.
 
-### 2b.3a-2 Canvas and list drag wiring — NOT STARTED
+### 2b.3a-2 Canvas and list drag wiring — IN PROGRESS
 - **Paths:** `apps/editor/src/EditorWorkspace.tsx`, `TableCanvas.tsx`, `dragTypes.ts`; focused tests.
 - **Read:** 2b.3a-1 model and design_doc.md User interface.
 - **Contract:** draggable left definitions, canvas drop hit testing, existing-component pointer drag ghosts, drop errors beside canvas, and model-backed commits.
