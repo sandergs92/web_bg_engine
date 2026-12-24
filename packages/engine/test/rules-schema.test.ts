@@ -53,7 +53,10 @@ const project: Project = {
   derivedValues: [{ id: "derived", name: "Derived", formula: l(null), sourceId: "source" }, ...expressions.map((formula, index) => ({ id: `d${index}`, name: `D${index}`, formula, sourceId: "source" }))],
   coreActions: [{ id: "action", name: "Action", condition: l(true), cost: l(0), effectTemplateId: "template", sourceId: "source", moves: [move], generatedMoves: generated, budgetExempt: false }],
   standingRules: [{ id: "standing", name: "Standing", condition: l(true), effectTemplateId: "template", sourceId: "source" }],
-  phases: [{ id: "phase", name: "Phase", parentId: null, active: null, legalMoveIds: ["action"], endCondition: null, sourceId: "source", kind: "phase", nextPhaseId: null }],
+  phases: [
+    { id: "phase", name: "Phase", parentId: null, active: null, legalMoveIds: ["action"], endCondition: null, sourceId: "source", kind: "phase", nextPhaseId: "end" },
+    { id: "end", name: "End", parentId: "phase", active: null, legalMoveIds: [], endCondition: null, sourceId: "source", kind: "end", nextPhaseId: null },
+  ],
   effectTemplates: [{ id: "template", name: "Template", textPattern: "", parameters: {}, workspace: {}, compiled, sourceId: "source", trigger: { eventType: "move", timing: "when", optional: false, order: 0, condition: l(true) } }, { id: "replacement-template", name: "Replacement", textPattern: "", parameters: {}, workspace: {}, compiled: replacementCompiled, sourceId: "source", trigger: { eventType: "move", timing: "when", optional: false, order: 1 } }],
   vocabulary: [], scoring: { sourceId: "source", score: l(1), endReason: "done" },
 };

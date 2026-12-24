@@ -86,6 +86,40 @@ function generated(value: unknown, context: Context): void {
   move(g.move, context, true);
 }
 const nonNegative = (value: unknown, positive = false): boolean => Number.isSafeInteger(value) && (positive ? (value as number) > 0 : (value as number) >= 0);
+export function automaticIterationCap(project: Project): number {
+  return project.ruleConfig?.maxAutomaticIterations ?? 100;
+}
+function validatePhases(project: Project): void {
+  if (project.ruleConfig !== undefined && !nonNegative(project.ruleConfig.maxAutomaticIterations, true)) {
+    throw new Error("maxAutomaticIterations must be a positive safe integer.");
+  }
+  if (project.phases.length === 0) return;
+  const byId = new Map(project.phases.map((phase) => [phase.id, phase] as const));
+  if (project.phases.filter((phase) => phase.parentId === null).length !== 1) {
+    throw new Error("Nonempty phases require exactly one root parentId:null.");
+  }
+  for (const phase of project.phases) {
+    const seen = new Set<string>([phase.id]);
+    let parentId = phase.parentId;
+    while (parentId !== null) {
+      const parent = byId.get(parentId);
+      if (parent === undefined) throw new Error(`Phase "${phase.id}" has unknown parent "${parentId}".`);
+      if (seen.has(parentId)) throw new Error(`Phase parent graph contains a cycle at "${parentId}".`);
+      seen.add(parentId);
+      parentId = parent.parentId;
+    }
+    if ("actionBudget" in phase && !nonNegative(phase.actionBudget)) {
+      throw new Error(`Phase "${phase.id}" actionBudget must be a non-negative safe integer.`);
+    }
+    if (phase.kind === "end") {
+      if (phase.nextPhaseId !== null) throw new Error(`End phase "${phase.id}" must have nextPhaseId:null.`);
+    } else if (phase.nextPhaseId === null || !byId.has(phase.nextPhaseId)) {
+      throw new Error(`Non-end phase "${phase.id}" requires an existing nextPhaseId.`);
+    }
+  }
+  if (!project.phases.some((phase) => phase.kind === "end")) throw new Error("Nonempty phases require at least one end phase.");
+  if (project.scoring === undefined) throw new Error("Nonempty phases require project.scoring.");
+}
 function modifier(value: unknown, context: Context): void {
   const m = asRecord(value); text(m.id, "modifier template ID");
   if (context.modifiers.has(m.id as string)) throw new Error(`Duplicate modifier template ID "${String(m.id)}".`);
@@ -145,6 +179,7 @@ export function validateRuleDefinitions(project: Project, seats: readonly Seat[]
   const sources = uniqueIds(project.rulebook.sources, "rule source"), derived = uniqueIds(project.derivedValues, "derived value");
   const actions = uniqueIds(project.coreActions, "core action"), standing = uniqueIds(project.standingRules, "standing rule");
   const phases = uniqueIds(project.phases, "phase"), templates = uniqueIds(project.effectTemplates, "effect template"), seatIds = uniqueIds(seats, "seat");
+  validatePhases(project);
   const zones = new Set(project.zoneDefinitions.map((zone) => zone.id)), components = new Set(project.componentDefinitions.map((component) => component.id));
   for (const layout of project.layouts) { for (const zone of layout.zones) zones.add(zone.id); for (const component of layout.components) components.add(component.id); }
   const attributes = new Set<string>(); addAttributes(attributes, project.attributes);

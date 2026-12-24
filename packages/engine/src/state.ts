@@ -722,7 +722,7 @@ export function initializeGame(
     project: projectSnapshot,
     layoutId,
     seats: seatSnapshot,
-    phasePointer: null,
+    phasePointer: projectSnapshot.phases.find((phase) => phase.parentId === null)?.id ?? null,
     zones,
     components,
     attributes: gameAttributes,
@@ -731,6 +731,12 @@ export function initializeGame(
     openWindows: [],
     generator,
     sequence: { nextEventSequence: 2, nextMoveSequence: 1 },
+    turn: 1,
+    turnEvents: [cloneJson(event)],
+    status: "playing",
+    scores: {},
+    ranking: [],
+    endReason: null,
   };
 
   return { state, events: [event] };
