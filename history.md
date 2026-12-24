@@ -88,3 +88,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker added shell styling/tests and test-inclusive tsconfig in 79 lines. Orchestrator independently observed 93 engine + 2 editor tests, root typecheck/lint, editor build, and diff-check passing.
 - Reviewer verified styling, real mode toggle, server/pure tests, accessibility, and composite/Vite configuration. No issues or notes. Merge verdict OK.
+
+### 2.2a — DONE `3ba98d7`
+
+- Worker added additive visual JSON contracts in 192 lines. Orchestrator independently observed 95 engine + 2 editor tests, typecheck, and lint passing.
+- Reviewer verified exact union shapes, optional backward compatibility, stable IDs/mm/JSON, all region kinds, and Unicode round-trip. No issues or notes. Merge verdict OK.

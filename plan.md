@@ -8,11 +8,13 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2.1b DONE `24f49bf`:** editor shell styling, server/pure mode tests, and test-inclusive tsconfig.
 
-### 2.2 Visual component and card schema — IN PROGRESS
-- **Paths:** `packages/engine/src/types.ts`, `visual.ts`, `state.ts`; `test/visual.test.ts`.
-- **Read:** Projects/components, Card layout, R8/R15; context visual-schema decision.
-- **Contract:** additive optional `ComponentDefinition.appearance` and `Project.cardLayouts`; board/card/token/die union, reusable card regions/faces, die faces. Validate kind, references, and die 2–20 sides without fetching images or changing published text.
-- **Accept:** valid appearances initialize; invalid kinds/references/dice fail; old fixtures still pass; diff under 300 lines.
+- **2.2a DONE `3ba98d7`:** additive board/card/token/die, card-face/layout, and die-face JSON contracts.
+
+### 2.2b Visual definition validation — IN PROGRESS
+- **Paths:** `packages/engine/src/visual.ts`, `state.ts`; `test/visual.test.ts`.
+- **Read:** Projects/components, Card layout, R8/R15; 2.2a types.
+- **Contract:** validate optional appearances during initializeGame: kind match, board image, card layouts/fields/icons/text, token shape/points, die 2–20 sides/face count/IDs/icons/values. No image fetching or text normalization.
+- **Accept:** valid appearances initialize; invalid kinds/references/geometry/dice fail; old fixtures pass; diff under 300 lines.
 - **Out:** editor forms/default factory.
 
 ### 2.3 Default project factory — NOT STARTED
