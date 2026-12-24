@@ -12,12 +12,19 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2b.2b DONE `59229a4`:** responsive canvas sizing, cursor zoom, pointer pan/selection, and transformed table outline.
 
-### 2b.3a Design component drag and drop — IN PROGRESS
-- **Paths:** `apps/editor/src/EditorWorkspace.tsx`, `TableCanvas.tsx`, `layoutDraft.ts`; focused tests.
+### 2b.3a-1 Design drop model — IN PROGRESS
+- **Paths:** `apps/editor/src/designDnd.ts`, `layoutDraft.ts`; focused tests.
 - **Read:** design_doc.md User interface; current layout helpers.
-- **Contract:** drag component definitions from the left list onto a canvas zone to create an instance; drag existing components between zones. Drop hit testing uses canvas coordinates and atomically updates layout membership before engine validation.
-- **Accept:** definition drop, existing-component move, invalid-target errors, membership purity, and engine initialization pass; diff under 300 lines.
-- **Out:** zone move/resize/Play interaction.
+- **Contract:** pure definition-drop instance creation and existing-component moves with atomic membership, append positions, first-empty row-major grid cells, and first-seat owners only for per-seat starting placements.
+- **Accept:** definition drop/existing move/grid exclusion/owner defaults/invalid targets preserve inputs and initialize; diff under 300 lines.
+- **Out:** drag UI/zone move/resize/Play interaction.
+
+### 2b.3a-2 Canvas and list drag wiring — NOT STARTED
+- **Paths:** `apps/editor/src/EditorWorkspace.tsx`, `TableCanvas.tsx`, `dragTypes.ts`; focused tests.
+- **Read:** 2b.3a-1 model and design_doc.md User interface.
+- **Contract:** draggable left definitions, canvas drop hit testing, existing-component pointer drag ghosts, drop errors beside canvas, and model-backed commits.
+- **Accept:** SSR drag attributes/instructions and pure drag-data/ghost/drop-target tests pass; diff under 300 lines.
+- **Out:** zone move/resize/Play interaction/browser test.
 
 ### 2b.3b Design zone move and resize with snapping — NOT STARTED
 - **Paths:** `apps/editor/src/TableCanvas.tsx`, `tableGeometry.ts`, `EditorWorkspace.tsx`; focused tests.
