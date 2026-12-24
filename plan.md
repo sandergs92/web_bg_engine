@@ -12,14 +12,9 @@ Only the current build step appears here. History is in `history.md`; worker dif
 
 - **2.2b DONE `4fc87ce`:** initialization validation for visual kinds, card references/fields, token geometry, and dice.
 
-### 2.3 Default project factory — IN PROGRESS
-- **Paths:** `apps/editor/src/project.ts`; `test/project.test.ts`.
-- **Read:** Data model, Projects/components, Table/zones/layouts.
-- **Contract:** create a valid JSON default project with metadata, visual appearances, card layouts, component/zone definitions, one layout, and mm table/grid; initialize it with two seats.
-- **Accept:** factory is deterministic, editable JSON, engine-valid, and includes every required visual field; diff under 300 lines.
-- **Out:** forms/canvas/Play.
+- **2.3 DONE `203e58f`:** deterministic engine-valid default project/seats with all visual kinds and engine-first scripts.
 
-### 2.4 Project and basic component forms — NOT STARTED
+### 2.4 Project and basic component forms — IN PROGRESS
 - **Paths:** `apps/editor/src/ProjectEditor.tsx`, `ComponentEditor.tsx`; focused tests.
 - **Read:** Projects/components; R8/R15.
 - **Contract:** edit project metadata/rulebook/table and component ID/type/mm size/supply/states/attributes with stable IDs and validation; preserve Unicode text.

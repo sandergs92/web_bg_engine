@@ -2,7 +2,7 @@
 
 ## Current
 
-Build step 1 is complete with 93 tests and end-to-end replay review. Build step 2 task 2.1a passed review and was committed as `568393e`: React/Vite tooling and a real Design/Play shell now build successfully. Task 2.1b passed review and was committed as `24f49bf`. Task 2.2a passed review and was committed as `3ba98d7`. Task 2.2b passed re-review and was committed as `4fc87ce`. Task 2.3 (default project factory) is in progress. Current baseline: **101 tests** across engine and editor, typecheck, lint, and editor build pass.
+Build step 1 is complete with 93 tests and end-to-end replay review. Build step 2 task 2.1a passed review and was committed as `568393e`: React/Vite tooling and a real Design/Play shell now build successfully. Task 2.1b passed review and was committed as `24f49bf`. Task 2.2a passed review and was committed as `3ba98d7`. Task 2.2b passed re-review and was committed as `4fc87ce`. Task 2.3 passed review and was committed as `203e58f`. Task 2.4 (project and basic component forms) is in progress. Current baseline: **104 tests** across engine and editor, typecheck, lint, and editor build pass.
 
 ## Completed steps
 
@@ -17,5 +17,6 @@ None.
 - Nonblocking: public apply has no mocked envelope-metadata failure test.
 - Task 2.1a's tsconfig note was resolved and reviewed in task 2.1b.
 - Step 1 conservatively omits some private/modifier/window/object-valued public details until later visibility models exist.
+- Nonblocking: default `board.png`/`card-back.png` are replaceable filename strings without bundled assets; canvas/assets remain future work.
 - `npm install` reports three development-toolchain audit vulnerabilities; no automatic fix applied.
 - The latest `AGENTS.md` process edit is uncommitted user work and must not be included in implementation commits.

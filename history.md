@@ -99,3 +99,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Initial worker/orchestrator checks passed: 99 engine + 2 editor tests, typecheck, lint; diff 265 lines.
 - Review BLOCK (P1): `CardFace.fields` is required JsonObject, but `validateFace` returned early for undefined and a test deleted fields expecting success. Required fix: require an own fields property and object/plain-JSON validation; missing/undefined must fail, empty `{}` remains valid, and only optional appearance/cardLayouts receive legacy omission coverage.
 - Resolution required an own fields object and added missing/undefined regressions while retaining empty `{}` and legacy optional coverage. Orchestrator observed 99 engine + 2 editor tests, typecheck, lint, diff-check; final diff 263 lines. Re-review found no issues. Merge verdict OK; committed as `4fc87ce`.
+
+### 2.3 — DONE `203e58f`
+
+- Worker added the default project/seats factory and engine-first scripts in 285 lines. Orchestrator independently observed 99 engine + 5 editor tests, root typecheck/lint, editor build, and diff-check passing.
+- Reviewer verified detachment, visuals, zones/placements, initialization, Unicode, and fresh-checkout scripts. No blocking issues. Merge verdict OK. Nonblocking note: default board/card-back filenames have no bundled assets and remain replaceable strings.
