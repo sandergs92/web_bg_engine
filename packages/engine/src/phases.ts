@@ -2,6 +2,7 @@ import { activeSeats, budgetReached } from "./core-actions.js";
 import { evaluateExpression } from "./derived.js";
 import { emit } from "./runtime.js";
 import type { Run } from "./runtime.js";
+import { finishGame } from "./scoring.js";
 import { openWindow } from "./windows.js";
 import type { WindowTrigger } from "./windows.js";
 import type {
@@ -89,6 +90,11 @@ function enterOne(run: Run, phase: PhaseDefinition): void {
     payload: { phaseId: phase.id, kind: phase.kind, nextPhaseId: phase.nextPhaseId },
   });
   openWindow(run, "after", trigger);
+  if (phase.kind === "end") {
+    const scoring = run.state.project.scoring;
+    if (scoring === undefined) throw new Error("An end phase requires scoring.");
+    finishGame(run, scoring.endReason);
+  }
 }
 
 export interface PhaseTransition {

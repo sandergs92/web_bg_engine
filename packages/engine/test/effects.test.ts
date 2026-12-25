@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { expressionContext, runEffect } from "../src/effects.js";
 import type { EffectScope } from "../src/effects.js";
-import { createRun, emit } from "../src/runtime.js";
+import { GameOver, createRun, emit } from "../src/runtime.js";
 import type { Run } from "../src/runtime.js";
 import { answerDecision, executeRun } from "../src/transaction.js";
 import type { RunBody } from "../src/transaction.js";
@@ -401,7 +401,7 @@ describe("effect interpreter", () => {
     expect(result.events.map((event) => event.type)).toEqual(["decision.answered"]);
 
     const run = makeRun();
-    expect(() => runEffect(run, { kind: "endGame", reason: "done" }, scope())).toThrow("endGame needs the scoring runtime.");
+    expect(() => runEffect(run, { kind: "endGame", reason: "done" }, scope())).toThrow(GameOver);
     expect(() => runEffect(run, { kind: "mystery" } as unknown as EffectNode, scope())).toThrow(/Unknown effect kind/);
   });
 });

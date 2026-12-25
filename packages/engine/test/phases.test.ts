@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { runEffect } from "../src/effects.js";
 import type { EffectScope } from "../src/effects.js";
 import { enterPhase, findTransition } from "../src/phases.js";
-import { createRun } from "../src/runtime.js";
+import { GameOver, createRun } from "../src/runtime.js";
 import type { Run } from "../src/runtime.js";
 import { validateRuleDefinitions } from "../src/rules-schema.js";
 import { expressionState } from "./expressionFixtures.js";
@@ -146,7 +146,7 @@ describe("phase entry and exit", () => {
     expect(run.state.turn).toBe(1);
     expect(run.events.some((event) => event.type === "turn.changed")).toBe(false);
 
-    enterPhase(run, "turn2");
+    expect(() => enterPhase(run, "turn2")).toThrow(GameOver);
     expect(run.state.turn).toBe(2);
     expect(run.state.turnEvents?.[0]).toMatchObject({
       type: "turn.changed", payload: { previous: 1, turn: 2 },
@@ -175,7 +175,7 @@ describe("phase entry and exit", () => {
       template("after", { kind: "noop" }, "after", matches),
     ];
     const run = makeRun(state);
-    enterPhase(run, "root");
+    expect(() => enterPhase(run, "root")).toThrow(GameOver);
     expect(run.events.filter((event) => event.type === "effect.resolved")
       .map((event) => event.payload.templateId)).toEqual(["before", "after"]);
     expect(run.events.filter((event) => event.type === "window.opened"))

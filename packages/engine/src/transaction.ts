@@ -8,9 +8,10 @@ import {
 import type { AvailableAction } from "./core-actions.js";
 import { runEffect } from "./effects.js";
 import { rejectMove } from "./events.js";
+import { enterPhase, findTransition } from "./phases.js";
 import { expireModifiers } from "./modifiers.js";
 import { isPrimitiveMove, resolvePrimitive, resolverReason } from "./primitives.js";
-import { GameOver, Suspended, createRun, emit, performMove } from "./runtime.js";
+import { GameOver, Suspended, countIteration, createRun, emit, performMove } from "./runtime.js";
 import type { Run } from "./runtime.js";
 import type { ApplyResult, ContinuationEntry, EventCause, GameEvent, GameState, Move, Project, SeatId, Visibility } from "./types.js";
 import { checkStandingRules } from "./standing-rules.js";
@@ -93,6 +94,10 @@ export function executeRun(
       throw new Error("Replay divergence: the run ended with unused recorded answers.");
     }
   } catch (error) {
+    if (error instanceof GameOver) {
+      run.state.pendingDecision = null;
+      return { run, suspended: false };
+    }
     if (!(error instanceof Suspended)) throw error;
     const pending = run.state.pendingDecision;
     if (!pending) throw new Error("Suspended run has no pending decision.");
@@ -127,6 +132,8 @@ function checkAction(run: Run, available: AvailableAction, move: Move, trigger: 
   } catch (error) {
     // A cost prompt must be answered by the real run, not by the legality probe.
     if (error instanceof Suspended) return null;
+    // A scratch endGame makes the move legal; the real run performs the ending.
+    if (error instanceof GameOver) return [];
     throw error;
   }
 }
@@ -273,7 +280,11 @@ const settleBody: RunBody = (run) => {
     const modifiersChanged = expireModifiers(run);
     const triggersChanged = resolveEventTriggers(run, eventIndex);
     eventIndex = run.events.length;
-    if (!standingChanged && !modifiersChanged && !triggersChanged) return;
+    if (standingChanged || modifiersChanged || triggersChanged) continue;
+    const transition = findTransition(run);
+    if (transition === null) return;
+    countIteration(run);
+    enterPhase(run, transition.nextPhaseId, transition.endedPhaseId);
   }
 };
 
@@ -288,6 +299,9 @@ function finishMove(
   result: { run: Run; suspended: boolean }, emittedCount: number,
 ): ApplyResult {
   if (result.suspended) {
+    return { state: result.run.state, events: result.run.events.slice(emittedCount) };
+  }
+  if (result.run.state.status === "ended") {
     return { state: result.run.state, events: result.run.events.slice(emittedCount) };
   }
   const settled = runSettle(result.run.state);
@@ -370,7 +384,8 @@ export function runMove(state: GameState, move: Move): ApplyResult {
   try {
     const result = executeRun("move", state, move, [], moveBody);
     const finished = finishMove(result, 0);
-    if (legacyPending !== null && !result.suspended && finished.state.pendingDecision === null) {
+    if (legacyPending !== null && !result.suspended && finished.state.status !== "ended" &&
+      finished.state.pendingDecision === null) {
       finished.state.pendingDecision = legacyPending;
     }
     return finished;

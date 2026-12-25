@@ -6,6 +6,7 @@ import { NoChangeError } from "./no-change.js";
 import { isPrimitiveMove } from "./primitives.js";
 import { askPrompt } from "./prompts.js";
 import { countIteration, emit, performMove } from "./runtime.js";
+import { finishGame } from "./scoring.js";
 import type { Run } from "./runtime.js";
 import { zoneDefinitionFor } from "./zones.js";
 import type {
@@ -317,7 +318,8 @@ export function runEffect(run: Run, node: EffectNode, scope: EffectScope): void 
       endPhase(run, node, scope);
       return;
     case "endGame":
-      throw new Error("endGame needs the scoring runtime.");
+      finishGame(run, node.reason, scope.cause);
+      return;
     case "repeat": {
       const times = evaluateExpression(node.times, expressionContext(run, scope));
       if (typeof times !== "number" || !Number.isSafeInteger(times) || times < 0) {
