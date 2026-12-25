@@ -172,7 +172,7 @@ The most recently started modifier that applies wins.
 - Fields that name a component, zone or seat are expressions. Attribute, template, phase and rule IDs are literal.
 - **Position** is null, an index, `"top"`, `"bottom"` or an expression giving one of these. The top of a stack is the last component; index 0 is the bottom. Null means the end. **Cell** is an address, null or an expression.
 - **Authority.** Effects are not limited by hand ownership; players' own moves are.
-- **Templates** see none of the caller's items. A template must not reach itself. A reached template's own trigger is ignored.
+- **Templates** see none of the caller's items. A template must not reach itself. Running a template, from a `template` node, a core action, a standing rule or a setup step, does not look at its trigger. If it has one, that still works on its own in windows, so a shared step that should run only when called has no trigger.
 - **Loops** may nest and contain prompts. Every pass counts against `maxAutomaticIterations` for the whole run.
 - **`prompt`** performs the chosen option if its type is primitive, then runs `then` with `answer` set. A required prompt with no options fails. An optional one is skipped.
 - **`endPhase`** ends the current phase whatever its end condition says. Its own next phase follows, or the named one, which may be an ancestor to start afresh. The rest of the effect still runs. The last request wins. It is an error without a current phase.

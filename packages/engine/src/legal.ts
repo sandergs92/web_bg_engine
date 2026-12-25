@@ -1,4 +1,6 @@
 import { apply } from "./apply.js";
+import { availableActions } from "./core-actions.js";
+import { usesRuleRuntime } from "./transaction.js";
 import type { ApplyFunction, GameState, Move, SeatId } from "./types.js";
 
 function cloneMove(move: Move): Move {
@@ -17,13 +19,17 @@ export function legalMovesUsing(
   player: SeatId,
 ): Move[] {
   const pending = state.pendingDecision;
-  if (
-    pending === null ||
-    pending.seatId !== player ||
-    !state.seats.some((seat) => seat.id === player)
-  ) {
-    return [];
+  if (!state.seats.some((seat) => seat.id === player)) return [];
+  if (pending === null) {
+    if (state.status === "ended" || !usesRuleRuntime(state.project)) return [];
+    const available: Move[] = [];
+    for (const entry of availableActions(state, player)) available.push(...entry.moves);
+    return available.filter((move) => {
+      const result = applyMove(state, move);
+      return !result.events.some((event) => event.type === "move.rejected" || event.type === "move.cancelled");
+    }).map(cloneMove);
   }
+  if (pending.seatId !== player) return [];
 
   const legal: Move[] = [];
   for (const option of pending.options) {

@@ -225,6 +225,9 @@ describe("prompt continuation", () => {
     expect(legalMoves(initial.run.state, "s1")).toEqual([]);
 
     const legacy = expressionState();
+    // Free manual moves exist only without phases.
+    legacy.project.phases = [];
+    legacy.phasePointer = null;
     const legacyPending = clone(initial.run.state.pendingDecision!);
     delete legacyPending.continuation;
     legacyPending.options = [setMove("good", 3), setMove("bad", 1.5)];

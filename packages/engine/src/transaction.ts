@@ -1,3 +1,5 @@
+import { matchAction } from "./core-actions.js";
+import type { AvailableAction } from "./core-actions.js";
 import { runEffect } from "./effects.js";
 import { rejectMove } from "./events.js";
 import { isPrimitiveMove, resolvePrimitive, resolverReason } from "./primitives.js";
@@ -110,10 +112,83 @@ function replacementCause(
   };
 }
 
+function actionCause(move: Move, actionId: string, effectId: string | null = null, parentSequence: number | null = null): EventCause {
+  return {
+    moveId: move.id,
+    clauseId: null,
+    effectId,
+    parentSequence,
+    rule: { kind: "coreAction", id: actionId },
+  };
+}
+
+function payActionCost(run: Run, available: AvailableAction, move: Move, trigger: WindowTrigger): void {
+  const cost = available.action.costEffect;
+  if (cost == null) return;
+  runEffect(run, cost, {
+    sourceComponentId: null,
+    event: trigger.event,
+    parameters: {},
+    cause: actionCause(move, available.action.id),
+  });
+}
+
+function performActionPrimitive(run: Run, available: AvailableAction, move: Move, parentSequence: number | null): void {
+  if (!isPrimitiveMove(move.type)) return;
+  performMove(run, move, {
+    authority: "player",
+    actor: move.actor,
+    cause: actionCause(move, available.action.id, null, parentSequence),
+  });
+}
+
+/** Check an action without publishing its scratch events or consuming answers. */
+function checkAction(run: Run, available: AvailableAction, move: Move, trigger: WindowTrigger): GameEvent[] | null {
+  const scratch = createRun("move", run.state, move, []);
+  try {
+    payActionCost(scratch, available, move, trigger);
+    const firstPrimitiveEvent = scratch.events.length;
+    performActionPrimitive(scratch, available, move, null);
+    return scratch.events.slice(firstPrimitiveEvent);
+  } catch (error) {
+    // A cost prompt must be answered by the real run, not by the legality probe.
+    if (error instanceof Suspended) return null;
+    throw error;
+  }
+}
+
+function runActionEffect(run: Run, available: AvailableAction, move: Move, trigger: WindowTrigger, parentSequence: number): void {
+  const templateId = available.action.effectTemplateId;
+  if (templateId == null) return;
+  const template = run.state.project.effectTemplates.find((candidate) => candidate.id === templateId);
+  if (template === undefined) throw new Error(`Unknown effect template "${templateId}".`);
+  runEffect(run, template.compiled, {
+    sourceComponentId: null,
+    event: trigger.event,
+    parameters: cloneJson(template.parameters),
+    cause: actionCause(move, available.action.id, template.id, parentSequence),
+  });
+}
+
+function unsupportedMove(error: unknown): string | null {
+  if (!(error instanceof Error)) return null;
+  return error.message === "Move is not available." || error.message === "Unsupported move type."
+    ? error.message
+    : null;
+}
+
 const moveBody: RunBody = (run) => {
   const move = run.move;
   if (move === null) throw new Error("A move run requires an original move.");
-  const cause = { moveId: move.id, clauseId: null, effectId: null, parentSequence: null };
+  const matched = matchAction(run.state, move);
+  if (matched === null) {
+    if (run.state.project.phases.length > 0) throw new Error("Move is not available.");
+    if (!isPrimitiveMove(move.type)) throw new Error("Unsupported move type.");
+  }
+
+  const cause: EventCause = matched === null
+    ? { moveId: move.id, clauseId: null, effectId: null, parentSequence: null }
+    : actionCause(move, matched.action.id);
   const trigger: WindowTrigger = {
     type: move.type,
     isPhase: false,
@@ -130,8 +205,26 @@ const moveBody: RunBody = (run) => {
   };
   const originalState = cloneJson(run.state);
   // A move must be legal when it is made; only then do windows open for it.
-  const originalResolution = resolvePrimitive(run.state, move);
-  const originalVisibility = envelopeVisibility(originalResolution.events);
+  let originalVisibility: { visibility: Visibility; viewers: SeatId[] } = { visibility: "public", viewers: [] };
+  if (matched === null) {
+    const originalResolution = resolvePrimitive(run.state, move);
+    originalVisibility = envelopeVisibility(originalResolution.events);
+  } else if (isPrimitiveMove(move.type)) {
+    const scratchEvents = checkAction(run, matched, move, trigger);
+    if (scratchEvents !== null) {
+      originalVisibility = envelopeVisibility(scratchEvents);
+    } else {
+      // A prompt skips the combined probe. The primitive can still provide visibility.
+      try {
+        originalVisibility = envelopeVisibility(resolvePrimitive(run.state, move).events);
+      } catch {
+        // The real cost and primitive remain authoritative after the window.
+      }
+    }
+  } else {
+    checkAction(run, matched, move, trigger);
+  }
+
   run.replaceable = true;
   try {
     openWindow(run, "when", trigger);
@@ -171,15 +264,30 @@ const moveBody: RunBody = (run) => {
     return;
   }
 
-  const resolution = resolvePrimitive(run.state, move);
-  const visibility = envelopeVisibility(resolution.events);
+  if (matched !== null) payActionCost(run, matched, move, trigger);
+  let visibility = originalVisibility;
+  if (isPrimitiveMove(move.type)) {
+    // Resolve at the actual point so a cost or earlier effect cannot invalidate visibility.
+    visibility = envelopeVisibility(resolvePrimitive(run.state, move).events);
+  }
   const applied = emit(run, {
-    type: "move.applied", actor: move.actor, cause: { ...cause, parentSequence: null },
+    type: "move.applied", actor: move.actor,
+    cause: matched === null ? { ...cause, parentSequence: null } : actionCause(move, matched.action.id),
     payload: { moveType: move.type }, visibility: visibility.visibility, viewers: visibility.viewers,
   });
-  performMove(run, move, {
-    authority: "player", actor: move.actor, cause: { ...cause, parentSequence: applied.sequence },
-  });
+  if (matched === null) {
+    performMove(run, move, {
+      authority: "player", actor: move.actor, cause: { ...cause, parentSequence: applied.sequence },
+    });
+  } else {
+    performActionPrimitive(run, matched, move, applied.sequence);
+    const taken = emit(run, {
+      type: "action.taken", actor: move.actor,
+      cause: actionCause(move, matched.action.id, null, applied.sequence),
+      payload: { actionId: matched.action.id, budgetExempt: matched.budgetExempt },
+    });
+    runActionEffect(run, matched, move, trigger, taken.sequence);
+  }
   openWindow(run, "after", trigger);
   resolveEventTriggers(run);
 };
@@ -245,12 +353,11 @@ export function answerDecision(state: GameState, move: Move, body?: RunBody): Ap
     return { state: result.run.state, events: result.run.events.slice(emittedCount) };
   } catch (error) {
     if (error instanceof GameOver) throw error;
-    return rejectAnswer(state, move, resolverReason(error));
+    return rejectAnswer(state, move, unsupportedMove(error) ?? resolverReason(error));
   }
 }
 
 export function runMove(state: GameState, move: Move): ApplyResult {
-  if (!isPrimitiveMove(move.type)) return rejectRuntimeMove(state, move, "Unsupported move type.");
   const legacyPending = state.pendingDecision !== null && state.pendingDecision.continuation === undefined
     ? cloneJson(state.pendingDecision) : null;
   try {
@@ -259,6 +366,6 @@ export function runMove(state: GameState, move: Move): ApplyResult {
     return { state: result.run.state, events: result.run.events };
   } catch (error) {
     if (error instanceof GameOver) throw error;
-    return rejectRuntimeMove(state, move, resolverReason(error));
+    return rejectRuntimeMove(state, move, unsupportedMove(error) ?? resolverReason(error));
   }
 }
