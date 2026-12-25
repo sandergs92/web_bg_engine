@@ -469,3 +469,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.6a1 — DONE `62a3be7`
 
 - 329 engine tests. Reviewer found no issues.
+
+### 3.6a2 — DONE `689227c`
+
+- 340 engine tests. Reviewer BLOCK on two special cases (muting an action template's trigger, legacy decisions with phases); the orchestrator removed both and clarified the contract; the re-review was OK.
