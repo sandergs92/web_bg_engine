@@ -152,10 +152,21 @@ function projectValue(field: string, value: unknown): PublicValue | undefined {
   return value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean" ? value : undefined;
 }
 
-function projectEvent(event: GameEvent, player: SeatId): GameEvent | null {
+/** Copy an owner-only event; a cause may name a card this viewer cannot see. */
+function projectOwnerEvent(event: GameEvent, state: GameState, player: SeatId): GameEvent {
+  const projected = cloneJson(event);
+  const componentId = projected.cause.componentId;
+  if (typeof componentId !== "string") return projected;
+  const component = state.components.find((candidate) => candidate.id === componentId);
+  const zone = state.zones.find((candidate) => candidate.id === component?.zoneId);
+  if (zone === undefined || !isVisible(state, zone, player)) delete projected.cause.componentId;
+  return projected;
+}
+
+function projectEvent(event: GameEvent, state: GameState, player: SeatId): GameEvent | null {
   if (event.visibility === "hidden-from-all") return null;
   if (event.visibility === "owner-only") {
-    return event.viewers.length === 1 && event.viewers[0] === player ? cloneJson(event) : null;
+    return event.viewers.length === 1 && event.viewers[0] === player ? projectOwnerEvent(event, state, player) : null;
   }
   if (event.visibility !== "public") return null;
   const fields = Object.prototype.hasOwnProperty.call(publicPayloadFields, event.type) ? publicPayloadFields[event.type] : undefined;
@@ -209,7 +220,7 @@ export function redactEventsFor(
   }
   const retained = events.map((event) =>
     sequenceCounts.get(event.sequence) === 1
-      ? projectEvent(event, player)
+      ? projectEvent(event, state, player)
       : null,
   );
 

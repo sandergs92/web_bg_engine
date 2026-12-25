@@ -1,6 +1,7 @@
 import { automaticIterationCap } from "./rules-schema.js";
 import { resolvePrimitive } from "./primitives.js";
-import type { ContinuationEntry, EventCause, GameEvent, GameState, JsonObject, JsonValue, Move, SeatId, Visibility } from "./types.js";
+import type { EffectScope } from "./effects.js";
+import type { ContinuationEntry, EffectNode, EntityId, EventCause, GameEvent, GameState, JsonObject, JsonValue, Move, SeatId, Visibility } from "./types.js";
 
 export interface Run {
   stage: "setup" | "move" | "settle";
@@ -11,6 +12,12 @@ export interface Run {
   cursor: number;
   iterations: number;
   answer: JsonValue;
+  replacement: {
+    effect: EffectNode | null;
+    scope: EffectScope;
+    templateId: EntityId;
+  } | null;
+  replaceable: boolean;
 }
 
 function cloneJson<T>(value: T): T {
@@ -28,6 +35,8 @@ export function createRun(stage: Run["stage"], state: GameState, move: Move | nu
     cursor: 0,
     iterations: 0,
     answer: null,
+    replacement: null,
+    replaceable: false,
   };
 }
 

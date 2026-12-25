@@ -1,8 +1,9 @@
+import { runEffect } from "./effects.js";
 import { rejectMove } from "./events.js";
 import { isPrimitiveMove, resolvePrimitive, resolverReason } from "./primitives.js";
 import { GameOver, Suspended, createRun, emit, performMove } from "./runtime.js";
 import type { Run } from "./runtime.js";
-import type { ApplyResult, ContinuationEntry, GameEvent, GameState, Move, Project, SeatId, Visibility } from "./types.js";
+import type { ApplyResult, ContinuationEntry, EventCause, GameEvent, GameState, Move, Project, SeatId, Visibility } from "./types.js";
 import { openWindow } from "./windows.js";
 import type { WindowTrigger } from "./windows.js";
 
@@ -98,6 +99,17 @@ export function executeRun(
   return { run, suspended: false };
 }
 
+function replacementCause(
+  replacement: NonNullable<Run["replacement"]>, parentSequence: number | null,
+): EventCause {
+  return {
+    ...cloneJson(replacement.scope.cause),
+    effectId: replacement.templateId,
+    parentSequence,
+    rule: { kind: "effectTemplate", id: replacement.templateId },
+  };
+}
+
 const moveBody: RunBody = (run) => {
   const move = run.move;
   if (move === null) throw new Error("A move run requires an original move.");
@@ -116,9 +128,48 @@ const moveBody: RunBody = (run) => {
     },
     cause: cloneJson(cause),
   };
+  const originalState = cloneJson(run.state);
   // A move must be legal when it is made; only then do windows open for it.
-  resolvePrimitive(run.state, move);
-  openWindow(run, "when", trigger);
+  const originalResolution = resolvePrimitive(run.state, move);
+  const originalVisibility = envelopeVisibility(originalResolution.events);
+  run.replaceable = true;
+  try {
+    openWindow(run, "when", trigger);
+  } finally {
+    run.replaceable = false;
+  }
+
+  const replacement = run.replacement;
+  if (replacement !== null) {
+    if (replacement.effect === null) {
+      const sequence = run.state.sequence;
+      const turnEvents = run.state.turnEvents;
+      run.state = {
+        ...cloneJson(originalState),
+        project: run.state.project,
+        sequence,
+        turnEvents: turnEvents ?? [],
+      };
+      emit(run, {
+        type: "move.cancelled", actor: move.actor, cause: replacementCause(replacement, null),
+        payload: { moveId: move.id, cancelled: true, replacementEffectId: null },
+        visibility: originalVisibility.visibility, viewers: originalVisibility.viewers,
+      });
+      return;
+    }
+    const replaced = emit(run, {
+      type: "move.replaced", actor: move.actor, cause: replacementCause(replacement, null),
+      payload: { moveId: move.id, cancelled: false, replacementEffectId: replacement.templateId },
+      visibility: originalVisibility.visibility, viewers: originalVisibility.viewers,
+    });
+    runEffect(run, replacement.effect, {
+      ...replacement.scope,
+      cause: replacementCause(replacement, replaced.sequence),
+    });
+    openWindow(run, "after", trigger);
+    return;
+  }
+
   const resolution = resolvePrimitive(run.state, move);
   const visibility = envelopeVisibility(resolution.events);
   const applied = emit(run, {

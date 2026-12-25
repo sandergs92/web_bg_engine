@@ -38,11 +38,12 @@ export function legalMovesUsing(
     }
     const result = applyMove(state, option);
     if (pending.continuation !== undefined) {
+      // An accepted answer is legal even if it cancels the move it responds to.
       if (result.events[0]?.type === "decision.answered") legal.push(cloneMove(option));
       continue;
     }
-    if (result.events.some((event) => event.type === "move.rejected")) continue;
-    const applied = result.events.some((event) => event.type === "move.applied");
+    if (result.events.some((event) => event.type === "move.rejected" || event.type === "move.cancelled")) continue;
+    const applied = result.events.some((event) => event.type === "move.applied" || event.type === "move.replaced");
     const suspendedInWhen = result.state.pendingDecision?.continuation !== undefined && !applied;
     if (applied || suspendedInWhen) legal.push(cloneMove(option));
   }

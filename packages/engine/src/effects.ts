@@ -318,9 +318,23 @@ export function runEffect(run: Run, node: EffectNode, scope: EffectScope): void 
         runEffect(run, node.do, scope);
       }
     }
+    case "replaceEvent": {
+      if (!run.replaceable) {
+        throw new Error("replaceEvent is only available while a player's move when window resolves.");
+      }
+      const templateId = scope.cause.effectId ?? scope.cause.rule?.id;
+      if (templateId === undefined || templateId === null) {
+        throw new Error("replaceEvent requires an effect template cause.");
+      }
+      run.replacement = {
+        effect: node.effect === null ? null : cloneJson(node.effect),
+        scope: cloneJson(scope),
+        templateId,
+      };
+      return;
+    }
     case "startModifier":
     case "endModifier":
-    case "replaceEvent":
       return unavailable(node.kind);
     default: {
       const kind = (node as { kind?: unknown }).kind;
