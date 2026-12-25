@@ -428,3 +428,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.2d — DONE `ca9728b`
 
 - 220 engine tests. Reviewer BLOCK: zone links with a derived value ID were accepted; the orchestrator made them throw and added a test.
+
+### 3.2e — DONE `17dc3b8`
+
+- 227 engine tests. Reviewer found no issues.
