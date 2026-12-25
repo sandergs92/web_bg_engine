@@ -330,7 +330,7 @@ function itemAt(depth: number | undefined, context: ExpressionContext): Expressi
 function itemValue(item: ExpressionItem): JsonValue {
   return item.kind === "value" ? cloneJson(item.value) : item.id;
 }
-function withItem(context: ExpressionContext, item: ExpressionItem): ExpressionContext {
+export function withItem(context: ExpressionContext, item: ExpressionItem): ExpressionContext {
   return {
     ...context,
     item,
