@@ -1,3 +1,4 @@
+import { hasLegalMove } from "./core-actions.js";
 import { adjacentZoneIds, grantedRoleFor } from "./zones.js";
 import type {
   Attribute,
@@ -99,8 +100,11 @@ function booleanValue(value: JsonValue, label: string): boolean {
   return value;
 }
 
+/** A definition that depends on itself. Never treated as an ordinary refusal. */
+export class ExpressionCycleError extends Error {}
+
 function cycleError(key: string): Error {
-  return new Error(`Expression cycle detected at "${key}".`);
+  return new ExpressionCycleError(`Expression cycle detected at "${key}".`);
 }
 
 function evaluateDerived(
@@ -447,6 +451,12 @@ export function evaluateExpression(
     }
     case "derived":
       return evaluateDerived(expression, context);
+    case "hasLegalMove": {
+      const stack = context.derivedStack ?? [];
+      if (stack.includes("hasLegalMove")) throw cycleError("hasLegalMove");
+      const seatId = readId(expression.seatId, context, "hasLegalMove seat ID");
+      return hasLegalMove(context.state, seatId, [...stack, "hasLegalMove"]);
+    }
     case "eq": case "neq": {
       const left = evaluateExpression(expression.args[0], context);
       const right = evaluateExpression(expression.args[1], context);

@@ -18,6 +18,8 @@ export interface Run {
     templateId: EntityId;
   } | null;
   replaceable: boolean;
+  /** Expression guards of the evaluation that started a scratch run. */
+  derivedStack?: readonly EntityId[];
 }
 
 function cloneJson<T>(value: T): T {

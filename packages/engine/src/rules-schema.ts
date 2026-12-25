@@ -14,17 +14,38 @@ export const EMITTED_EVENT_TYPES: readonly string[] = [
 ];
 
 type JsonRecord = Record<string, unknown>;
+interface ExpressionCapture {
+  hasLegalMove: boolean;
+  derived: Set<string>;
+  templates: Set<string>;
+}
 interface Context {
   zones: Set<string>; components: Set<string>; seats: Set<string>; derived: Set<string>;
   attributes: Set<string>; templates: Set<string>; actions: Set<string>; modifiers: Set<string>;
   rules: Set<string>; sources: Set<string>; modifierRefs: unknown[];
   replacementTemplates: Set<string>; directMoveWhen: Set<string>;
   templateLinks: Map<string, Set<string>>;
+  /** Derived values that enable zone links, read by every adjacentZones. */
+  linkValues: string[];
+  capture?: ExpressionCapture;
 }
 const asRecord = (value: unknown): JsonRecord => {
   if (typeof value !== "object" || value === null || Array.isArray(value)) throw new Error("Expected a JSON record.");
   return value as JsonRecord;
 };
+const newExpressionCapture = (): ExpressionCapture => ({
+  hasLegalMove: false, derived: new Set(), templates: new Set(),
+});
+function withExpressionCapture<T>(context: Context, capture: ExpressionCapture, body: () => T): T {
+  const previous = context.capture;
+  context.capture = capture;
+  try {
+    return body();
+  } finally {
+    if (previous === undefined) delete context.capture;
+    else context.capture = previous;
+  }
+}
 const text = (value: unknown, label: string): void => {
   if (typeof value !== "string" || value.length === 0) throw new Error(`${label} must be a non-empty string.`);
 };
@@ -65,6 +86,11 @@ function stringPath(value: unknown, label: string): void {
 }
 function expression(value: unknown, context: Context, itemLevels = 0): JsonRecord {
   const e = asRecord(value);
+  if (context.capture !== undefined) {
+    if (e.kind === "hasLegalMove") context.capture.hasLegalMove = true;
+    if (e.kind === "derived") context.capture.derived.add(String(e.derivedValueId));
+    if (e.kind === "adjacentZones") for (const id of context.linkValues) context.capture.derived.add(id);
+  }
   if (["seats", "activeSeat", "currentPhase", "sourceComponent", "eventActor", "turn"].includes(String(e.kind))) return e;
   switch (e.kind) {
     case "literal": if (!("value" in e) || !json(e.value)) throw new Error("Literal expression requires a JSON value."); return e;
@@ -77,6 +103,7 @@ function expression(value: unknown, context: Context, itemLevels = 0): JsonRecor
     case "item": checkItemDepth(e.depth, itemLevels, "item"); return e;
     case "at": expression(e.of, context, itemLevels); expression(e.index, context, itemLevels); return e;
     case "derived": assertReference(e.derivedValueId, context.derived, "derived value"); if ("seatId" in e) idExpression(e.seatId, context.seats, context, itemLevels); return e;
+    case "hasLegalMove": idExpression(e.seatId, context.seats, context, itemLevels); return e;
     case "eventCount":
       text(e.eventType, "eventCount eventType");
       if ("condition" in e) expression(e.condition, context, itemLevels);
@@ -244,6 +271,7 @@ function effect(
         context.templateLinks.set(ownerTemplateId, links);
       }
       references?.add(id as string);
+      context.capture?.templates.add(id as string);
       if ("parameters" in e) {
         for (const parameter of Object.values(asRecord(e.parameters))) expression(parameter, context, itemLevels);
       }
@@ -317,6 +345,38 @@ function validateSeatRange(project: Project): void {
 function addAttributes(target: Set<string>, records: readonly unknown[]): void {
   for (const value of array(records, "attributes")) { const record = asRecord(value); for (const key of ["id", "definitionId"]) if (typeof record[key] === "string") target.add(record[key] as string); }
 }
+interface UsageCaptures {
+  derived: ReadonlyMap<string, ExpressionCapture>;
+  templates: ReadonlyMap<string, ExpressionCapture>;
+  actions: ReadonlyMap<string, ExpressionCapture>;
+  phases: ReadonlyMap<string, ExpressionCapture>;
+}
+function reachesHasLegalMove(start: ExpressionCapture, captures: UsageCaptures): boolean {
+  const visited = new Set<ExpressionCapture>();
+  const waiting = [start];
+  while (waiting.length > 0) {
+    const capture = waiting.pop()!;
+    if (visited.has(capture)) continue;
+    visited.add(capture);
+    if (capture.hasLegalMove) return true;
+    for (const id of capture.derived) waiting.push(captures.derived.get(id) ?? newExpressionCapture());
+    for (const id of capture.templates) waiting.push(captures.templates.get(id) ?? newExpressionCapture());
+  }
+  return false;
+}
+function validateHasLegalMoveUsage(captures: UsageCaptures): void {
+  for (const [id, capture] of captures.actions) {
+    if (reachesHasLegalMove(capture, captures)) {
+      throw new Error(`Core action "${id}" cannot reach hasLegalMove in its condition, cost, costEffect, moves, or generatedMoves.`);
+    }
+  }
+  for (const [id, capture] of captures.phases) {
+    if (reachesHasLegalMove(capture, captures)) {
+      throw new Error(`Phase "${id}" active cannot reach hasLegalMove directly or through a derived value.`);
+    }
+  }
+}
+
 /** Validate authored rule references and expression/effect JSON without evaluating it. */
 export function validateRuleDefinitions(project: Project, seats: readonly Seat[]): void {
   const sources = uniqueIds(project.rulebook.sources, "rule source"), derived = uniqueIds(project.derivedValues, "derived value");
@@ -332,18 +392,42 @@ export function validateRuleDefinitions(project: Project, seats: readonly Seat[]
   for (const definition of project.componentDefinitions) addAttributes(attributes, definition.attributes);
   for (const seat of seats) addAttributes(attributes, seat.attributes);
   for (const layout of project.layouts) for (const component of layout.components) addAttributes(attributes, component.attributes);
-  const context: Context = { zones, components, seats: seatIds, derived, attributes, templates, actions, modifiers: new Set(), rules: new Set([...derived, ...actions, ...standing, ...phases, ...templates]), sources, modifierRefs: [], replacementTemplates: new Set(), directMoveWhen: new Set(), templateLinks: new Map() };
-  for (const rule of project.derivedValues) { assertReference(rule.sourceId, sources, "rule source"); expression(rule.formula, context, rule.perSeat === true ? 1 : 0); }
+  const context: Context = { zones, components, seats: seatIds, derived, attributes, templates, actions, modifiers: new Set(), rules: new Set([...derived, ...actions, ...standing, ...phases, ...templates]), sources, modifierRefs: [], replacementTemplates: new Set(), directMoveWhen: new Set(), templateLinks: new Map(),
+    linkValues: project.zoneDefinitions.flatMap((zone) => zone.adjacency.flatMap((link) =>
+      link.kind === "derived" && link.derivedValueId !== null ? [link.derivedValueId] : [])),
+  };
+  const derivedCaptures = new Map<string, ExpressionCapture>();
+  const actionCaptures = new Map<string, ExpressionCapture>();
+  const phaseCaptures = new Map<string, ExpressionCapture>();
+  const templateCaptures = new Map<string, ExpressionCapture>();
+  for (const rule of project.derivedValues) {
+    assertReference(rule.sourceId, sources, "rule source");
+    const capture = newExpressionCapture();
+    derivedCaptures.set(rule.id, capture);
+    withExpressionCapture(context, capture, () => expression(rule.formula, context, rule.perSeat === true ? 1 : 0));
+  }
   for (const action of project.coreActions) {
-    assertReference(action.sourceId, sources, "rule source"); expression(action.condition, context); expression(action.cost, context);
-    if (action.effectTemplateId !== null && action.effectTemplateId !== undefined) {
-      assertReference(action.effectTemplateId, templates, "effect template");
-    }
-    for (const option of array(action.moves, "core action moves")) move(option, context, 0);
-    if ("generatedMoves" in action) generated(action.generatedMoves, context);
+    assertReference(action.sourceId, sources, "rule source");
+    const capture = newExpressionCapture();
+    actionCaptures.set(action.id, capture);
+    withExpressionCapture(context, capture, () => {
+      expression(action.condition, context); expression(action.cost, context);
+      if (action.effectTemplateId !== null && action.effectTemplateId !== undefined) {
+        assertReference(action.effectTemplateId, templates, "effect template");
+      }
+      for (const option of array(action.moves, "core action moves")) move(option, context, 0);
+      if ("generatedMoves" in action) generated(action.generatedMoves, context);
+    });
   }
   for (const phase of project.phases) {
-    assertReference(phase.sourceId, sources, "rule source"); if (phase.active !== null) expression(phase.active, context); if (phase.endCondition !== null) expression(phase.endCondition, context);
+    assertReference(phase.sourceId, sources, "rule source");
+    const active = phase.active;
+    if (active !== null) {
+      const capture = newExpressionCapture();
+      phaseCaptures.set(phase.id, capture);
+      withExpressionCapture(context, capture, () => expression(active, context));
+    }
+    if (phase.endCondition !== null) expression(phase.endCondition, context);
     for (const id of array(phase.legalMoveIds, "phase legalMoveIds")) assertReference(id, actions, "core action");
   }
   for (const template of project.effectTemplates) {
@@ -358,16 +442,21 @@ export function validateRuleDefinitions(project: Project, seats: readonly Seat[]
       if ("condition" in trigger) expression(trigger.condition, context); replacementAllowed = trigger.timing === "when" && trigger.eventType !== "phase" && trigger.eventType !== "any";
     }
     if (replacementAllowed) context.directMoveWhen.add(template.id);
-    effect(template.compiled, context, 0, replacementAllowed, template.id);
+    const capture = newExpressionCapture();
+    templateCaptures.set(template.id, capture);
+    withExpressionCapture(context, capture, () => effect(template.compiled, context, 0, replacementAllowed, template.id));
   }
   validateTemplateGraph(project, context);
   for (const action of project.coreActions) {
     const id = action.effectTemplateId;
     if (id !== null && id !== undefined && context.replacementTemplates.has(id)) throw new Error("Core-action resolvers cannot reference replacement templates.");
     if ("costEffect" in action) {
-      const references = new Set<string>();
-      effect(action.costEffect, context, 0, false, "", references);
-      assertNoReplacementReferences(references, context, "Core-action costs cannot reference replacement templates.");
+      const capture = actionCaptures.get(action.id);
+      withExpressionCapture(context, capture ?? newExpressionCapture(), () => {
+        const references = new Set<string>();
+        effect(action.costEffect, context, 0, false, "", references);
+        assertNoReplacementReferences(references, context, "Core-action costs cannot reference replacement templates.");
+      });
     }
   }
   for (const rule of project.standingRules) { assertReference(rule.sourceId, sources, "rule source"); expression(rule.condition, context); assertReference(rule.effectTemplateId, templates, "effect template"); if (context.replacementTemplates.has(rule.effectTemplateId)) throw new Error("Standing rules cannot reference replacement templates."); }
@@ -377,4 +466,7 @@ export function validateRuleDefinitions(project: Project, seats: readonly Seat[]
   }
   if (project.scoring !== undefined) { const scoring = asRecord(project.scoring); assertReference(scoring.sourceId, sources, "rule source"); expression(scoring.score, context, 1); if ("result" in scoring) expression(scoring.result, context, 1); }
   for (const id of context.modifierRefs) assertReference(id, context.modifiers, "modifier template");
+  validateHasLegalMoveUsage({
+    derived: derivedCaptures, templates: templateCaptures, actions: actionCaptures, phases: phaseCaptures,
+  });
 }

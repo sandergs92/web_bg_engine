@@ -1,8 +1,14 @@
-import { evaluateExpression } from "./derived.js";
+import { evaluateExpression, ExpressionCycleError } from "./derived.js";
 import type { ExpressionContext } from "./derived.js";
+import { runEffect } from "./effects.js";
 import { generateMoves } from "./generated-moves.js";
+import { isPrimitiveMove } from "./primitives.js";
+import { createRun, GameOver, performMove, Suspended } from "./runtime.js";
+import type { Run } from "./runtime.js";
 import type {
   CoreActionDefinition,
+  EntityId,
+  EventCause,
   GameEvent,
   GameState,
   Move,
@@ -17,7 +23,11 @@ export interface AvailableAction {
   moves: Move[];
 }
 
-function actionContext(state: GameState, seat: SeatId): ExpressionContext {
+function actionContext(
+  state: GameState,
+  seat: SeatId,
+  derivedStack?: readonly EntityId[],
+): ExpressionContext {
   const event: GameEvent = {
     sequence: 0,
     actor: seat,
@@ -27,7 +37,7 @@ function actionContext(state: GameState, seat: SeatId): ExpressionContext {
     viewers: [],
     cause: { moveId: null, clauseId: null, effectId: null, parentSequence: null },
   };
-  return { state, event };
+  return { state, event, ...(derivedStack === undefined ? {} : { derivedStack }) };
 }
 
 function currentPhase(state: GameState): PhaseDefinition | null {
@@ -37,9 +47,15 @@ function currentPhase(state: GameState): PhaseDefinition | null {
   return phase;
 }
 
-export function activeSeats(state: GameState): SeatId[] {
+export function activeSeats(
+  state: GameState,
+  derivedStack?: readonly EntityId[],
+): SeatId[] {
   if (state.project.phases.length === 0) return state.seats.map((seat) => seat.id);
-  const value = evaluateExpression({ kind: "activeSeat" }, { state });
+  const value = evaluateExpression({ kind: "activeSeat" }, {
+    state,
+    ...(derivedStack === undefined ? {} : { derivedStack }),
+  });
   if (value === null) return [];
   let ids: string[];
   if (typeof value === "string") {
@@ -84,7 +100,11 @@ function budgetReached(state: GameState, phase: PhaseDefinition): boolean {
   return taken >= phase.actionBudget;
 }
 
-export function availableActions(state: GameState, seat: SeatId): AvailableAction[] {
+export function availableActions(
+  state: GameState,
+  seat: SeatId,
+  derivedStack?: readonly EntityId[],
+): AvailableAction[] {
   if (state.status === "ended") return [];
   if (!state.seats.some((candidate) => candidate.id === seat)) {
     throw new Error(`Unknown seat "${seat}".`);
@@ -93,13 +113,13 @@ export function availableActions(state: GameState, seat: SeatId): AvailableActio
   const phase = hasPhases ? currentPhase(state) : null;
   let actions = state.project.coreActions;
   if (hasPhases) {
-    if (phase === null || !activeSeats(state).includes(seat)) return [];
+    if (phase === null || !activeSeats(state, derivedStack).includes(seat)) return [];
     actions = actions.filter((action) => phase.legalMoveIds.includes(action.id));
   }
   const exhausted = phase !== null && budgetReached(state, phase);
   const result: AvailableAction[] = [];
   for (const action of actions) {
-    const context = actionContext(state, seat);
+    const context = actionContext(state, seat, derivedStack);
     const condition = evaluateExpression(action.condition, context);
     if (typeof condition !== "boolean") {
       throw new TypeError(`Core action "${action.id}" condition must be boolean.`);
@@ -113,6 +133,118 @@ export function availableActions(state: GameState, seat: SeatId): AvailableActio
     result.push({ action, cost, budgetExempt: action.budgetExempt, moves });
   }
   return result;
+}
+
+function cloneJson<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+export function actionCause(
+  move: Move,
+  actionId: string,
+  effectId: string | null = null,
+  parentSequence: number | null = null,
+): EventCause {
+  return {
+    moveId: move.id,
+    clauseId: null,
+    effectId,
+    parentSequence,
+    rule: { kind: "coreAction", id: actionId },
+  };
+}
+
+function actionEvent(move: Move, actionId: string): GameEvent {
+  return {
+    sequence: 0,
+    actor: move.actor,
+    type: move.type,
+    cause: actionCause(move, actionId),
+    payload: cloneJson(move.payload),
+    visibility: "public",
+    viewers: [],
+  };
+}
+
+export function payActionCost(
+  run: Run,
+  available: AvailableAction,
+  move: Move,
+  event: GameEvent,
+): void {
+  const cost = available.action.costEffect;
+  if (cost == null) return;
+  runEffect(run, cost, {
+    sourceComponentId: null,
+    event,
+    parameters: {},
+    cause: actionCause(move, available.action.id),
+  });
+}
+
+export function performActionPrimitive(
+  run: Run,
+  available: AvailableAction,
+  move: Move,
+  parentSequence: number | null,
+): void {
+  if (!isPrimitiveMove(move.type)) return;
+  performMove(run, move, {
+    authority: "player",
+    actor: move.actor,
+    cause: actionCause(move, available.action.id, null, parentSequence),
+  });
+}
+
+/**
+ * Try a cost and primitive on an isolated run. The transaction uses the
+ * default suspended-cost behaviour; legality probes can treat it as payable.
+ */
+export function probeAction(
+  state: GameState,
+  available: AvailableAction,
+  move: Move,
+  event: GameEvent,
+  suspendedCost: "error" | "payable" = "error",
+  derivedStack?: readonly EntityId[],
+): GameEvent[] {
+  const scratch = createRun("move", state, move, []);
+  if (derivedStack !== undefined) scratch.derivedStack = derivedStack;
+  if (suspendedCost === "payable") {
+    try {
+      payActionCost(scratch, available, move, event);
+    } catch (error) {
+      if (!(error instanceof Suspended)) throw error;
+    }
+  } else {
+    payActionCost(scratch, available, move, event);
+  }
+  const firstPrimitiveEvent = scratch.events.length;
+  performActionPrimitive(scratch, available, move, null);
+  return scratch.events.slice(firstPrimitiveEvent);
+}
+
+/** Whether any currently offered move can pay its cost and be performed. */
+export function hasLegalMove(
+  state: GameState,
+  seat: SeatId,
+  derivedStack: readonly EntityId[] = [],
+): boolean {
+  const available = availableActions(state, seat, derivedStack);
+  for (const entry of available) {
+    for (const move of entry.moves) {
+      const event = actionEvent(move, entry.action.id);
+      try {
+        probeAction(state, entry, move, event, "payable", derivedStack);
+        return true;
+      } catch (error) {
+        if (error instanceof GameOver) return true;
+        // apply would refuse this move too; a cycle is a mistake in the rules.
+        if (error instanceof ExpressionCycleError) throw error;
+      }
+    }
+  }
+  return false;
 }
 
 function deepEqual(left: unknown, right: unknown): boolean {

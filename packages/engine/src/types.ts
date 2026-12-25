@@ -76,6 +76,7 @@ export type Expression =
   | { kind: "cellComponents"; zoneId: Expression; cell: Expression }
   | { kind: "seats" }
   | { kind: "derived"; derivedValueId: EntityId; seatId?: Expression }
+  | { kind: "hasLegalMove"; seatId: Expression }
   | { kind: "eventCount"; eventType: string; condition?: Expression }
   | { kind: "activeSeat" }
   | { kind: "currentPhase" }

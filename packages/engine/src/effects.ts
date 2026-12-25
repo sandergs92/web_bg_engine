@@ -39,6 +39,7 @@ export function expressionContext(run: Run, scope: EffectScope): ExpressionConte
     parameters: scope.parameters,
     sourceComponentId: scope.sourceComponentId,
     event: scope.event,
+    ...(run.derivedStack === undefined ? {} : { derivedStack: run.derivedStack }),
   };
 }
 
