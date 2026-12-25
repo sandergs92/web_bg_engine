@@ -461,3 +461,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.5b1 — DONE `d2df34b`
 
 - 312 engine tests. Reviewer BLOCK: a replacing card in a hidden hand was named in the mover's log. The orchestrator fixed that and a legalMoves bug that made optional cancellations impossible to accept; the re-review was OK.
+
+### 3.5b2 — DONE `028a0cc`
+
+- 319 engine tests. Reviewer found no issues.
