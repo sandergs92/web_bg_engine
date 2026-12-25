@@ -54,6 +54,10 @@ function expression(value: unknown, context: Context, itemLevels = 0): JsonRecor
     case "literal": if (!("value" in e) || !json(e.value)) throw new Error("Literal expression requires a JSON value."); return e;
     case "attribute": holder(e.holder, context, itemLevels); assertReference(e.attributeId, context.attributes, "attribute"); return e;
     case "zoneCount": case "components": idExpression(e.zoneId, context.zones, context, itemLevels); return e;
+    case "cellComponents":
+      idExpression(e.zoneId, context.zones, context, itemLevels);
+      expression(e.cell, context, itemLevels);
+      return e;
     case "item": checkItemDepth(e.depth, itemLevels, "item"); return e;
     case "at": expression(e.of, context, itemLevels); expression(e.index, context, itemLevels); return e;
     case "derived": assertReference(e.derivedValueId, context.derived, "derived value"); if ("seatId" in e) idExpression(e.seatId, context.seats, context, itemLevels); return e;

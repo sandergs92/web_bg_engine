@@ -1,5 +1,7 @@
+import { adjacentZoneIds, grantedRoleFor } from "./zones.js";
 import type {
   Attribute,
+  CellAddress,
   EffectHolder,
   EntityId,
   Expression,
@@ -180,6 +182,97 @@ function componentFor(expression: Expression, context: ExpressionContext) {
   return byId(context.state.components, id, "component");
 }
 
+function componentCellFor(
+  componentId: Expression,
+  context: ExpressionContext,
+): CellAddress | null {
+  const component = componentFor(componentId, context);
+  if (component.cell === null) return null;
+  const row = integer(component.cell.row, "Component cell row");
+  const column = integer(component.cell.column, "Component cell column");
+  return { row, column };
+}
+
+function evaluatedCell(value: JsonValue): CellAddress {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new TypeError("cellComponents cell must evaluate to a cell object.");
+  }
+  const record = value as Record<string, JsonValue>;
+  if (
+    Object.keys(record).length !== 2 ||
+    !Object.prototype.hasOwnProperty.call(record, "row") ||
+    !Object.prototype.hasOwnProperty.call(record, "column")
+  ) {
+    throw new Error("cellComponents cell must contain exactly row and column.");
+  }
+  const row = integer(record.row as JsonValue, "cellComponents row");
+  const column = integer(record.column as JsonValue, "cellComponents column");
+  if (row < 0 || column < 0) {
+    throw new RangeError("cellComponents row and column must be non-negative.");
+  }
+  return { row, column };
+}
+
+function cellComponentsFor(
+  zoneExpression: Expression,
+  cellExpression: Expression,
+  context: ExpressionContext,
+): EntityId[] {
+  const zone = concreteZone(zoneExpression, context);
+  const definition = byId(
+    context.state.project.zoneDefinitions,
+    zone.definitionId,
+    "zone definition",
+  );
+  if (definition.type !== "grid") {
+    throw new Error(`Zone "${zone.id}" is not a concrete grid zone.`);
+  }
+  const cell = evaluatedCell(evaluateExpression(cellExpression, context));
+  const result: EntityId[] = [];
+  for (const id of zone.componentIds) {
+    const component = byId(
+      context.state.components,
+      id,
+      `component in grid zone "${zone.id}"`,
+    );
+    if (component.zoneId !== zone.id) {
+      throw new Error(`Component "${id}" does not belong to zone "${zone.id}".`);
+    }
+    if (component.cell === null) {
+      throw new Error(`Component "${id}" in grid zone "${zone.id}" has no cell.`);
+    }
+    if (component.cell.row === cell.row && component.cell.column === cell.column) {
+      result.push(id);
+    }
+  }
+  return result;
+}
+
+function adjacentZonesFor(
+  zoneExpression: Expression,
+  context: ExpressionContext,
+): EntityId[] {
+  const zone = concreteZone(zoneExpression, context);
+  return adjacentZoneIds(context.state, zone.id, (link) => {
+    if (link.kind === "zone") {
+      if (link.derivedValueId !== null) {
+        throw new Error("Zone adjacency link must have a null derived value ID.");
+      }
+      return true;
+    }
+    if (link.kind !== "derived" || link.derivedValueId === null) {
+      throw new Error("Derived adjacency link requires a derived value ID.");
+    }
+    const value = evaluateExpression(
+      { kind: "derived", derivedValueId: link.derivedValueId },
+      { state: context.state, derivedStack: context.derivedStack ?? [] },
+    );
+    if (value === true) return true;
+    if (value === false || value === null) return false;
+    throw new TypeError("Derived adjacency link must evaluate to boolean or null.");
+  });
+}
+
 function perSeatZone(
   zoneExpression: Expression,
   seatExpression: Expression,
@@ -247,7 +340,9 @@ function withItem(context: ExpressionContext, item: ExpressionItem): ExpressionC
   };
 }
 function sourceItemKind(expression: Expression): ExpressionItem["kind"] {
-  if (expression.kind === "components") return "component";
+  if (expression.kind === "components" || expression.kind === "cellComponents") {
+    return "component";
+  }
   if (expression.kind === "seats") return "seat";
   return expression.kind === "filter" || expression.kind === "most"
     ? sourceItemKind(expression.of) : "value";
@@ -447,6 +542,38 @@ export function evaluateExpression(
       }
       return count;
     }
+    case "componentState":
+      return componentFor(expression.componentId, context).state;
+    case "componentDefinition":
+    case "componentTraits": {
+      const component = componentFor(expression.componentId, context);
+      const definition = byId(
+        context.state.project.componentDefinitions,
+        component.definitionId,
+        "component definition",
+      );
+      return expression.kind === "componentDefinition"
+        ? definition.id
+        : [...definition.traits];
+    }
+    case "componentCell":
+    case "componentCellRow":
+    case "componentCellColumn": {
+      const cell = componentCellFor(expression.componentId, context);
+      if (cell === null) return null;
+      if (expression.kind === "componentCell") {
+        return { row: cell.row, column: cell.column };
+      }
+      return expression.kind === "componentCellRow" ? cell.row : cell.column;
+    }
+    case "componentZoneRole": {
+      const component = componentFor(expression.componentId, context);
+      return grantedRoleFor(context.state, component.id);
+    }
+    case "cellComponents":
+      return cellComponentsFor(expression.zoneId, expression.cell, context);
+    case "adjacentZones":
+      return adjacentZonesFor(expression.zoneId, context);
     case "componentZone": {
       const component = componentFor(expression.componentId, context);
       const zone = byId(context.state.zones, component.zoneId, "concrete zone");

@@ -8,6 +8,7 @@ import type {
   LayoutDefinition,
   Move,
   SeatId,
+  ZoneAdjacency,
   ZoneDefinition,
   ZoneInstance,
 } from "./types.js";
@@ -248,6 +249,57 @@ export function areDirectlyAdjacent(
     }
   }
   return false;
+}
+
+/**
+ * Return concrete zones connected to a concrete zone, in authoritative order.
+ * The callback supplies derived-link enablement without importing the derived
+ * evaluator into this module.
+ */
+export function adjacentZoneIds(
+  state: GameState,
+  zoneId: EntityId,
+  isEnabled: (link: ZoneAdjacency) => boolean,
+): EntityId[] {
+  const zone = requireById(state.zones, zoneId, "concrete zone");
+  const adjacent = new Set<EntityId>();
+
+  for (const definition of state.project.zoneDefinitions) {
+    for (const link of definition.adjacency) {
+      const source = resolveZoneReference(state, link.zoneId);
+      const target = resolveZoneReference(state, link.targetZoneId);
+      if (source === null) throw new Error(`Unknown zone "${link.zoneId}".`);
+      if (target === null) throw new Error(`Unknown zone "${link.targetZoneId}".`);
+
+      const fromSource = source.zones.some((candidate) => candidate.id === zone.id);
+      const fromTarget = target.zones.some((candidate) => candidate.id === zone.id);
+      if (!fromSource && !fromTarget) continue;
+      if (!isEnabled(link)) continue;
+
+      if (fromSource) {
+        for (const candidate of target.zones) {
+          if (candidate.id !== zone.id) adjacent.add(candidate.id);
+        }
+      }
+      if (fromTarget) {
+        for (const candidate of source.zones) {
+          if (candidate.id !== zone.id) adjacent.add(candidate.id);
+        }
+      }
+    }
+  }
+
+  const result: EntityId[] = [];
+  const seen = new Set<EntityId>();
+  for (const candidate of state.zones) {
+    if (
+      candidate.id !== zone.id && adjacent.has(candidate.id) && !seen.has(candidate.id)
+    ) {
+      seen.add(candidate.id);
+      result.push(candidate.id);
+    }
+  }
+  return result;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

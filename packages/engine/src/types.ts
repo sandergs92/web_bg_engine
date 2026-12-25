@@ -73,6 +73,7 @@ export type Expression =
   | { kind: "attribute"; holder: EffectHolder; attributeId: EntityId }
   | { kind: "zoneCount"; zoneId: Expression }
   | { kind: "components"; zoneId: Expression }
+  | { kind: "cellComponents"; zoneId: Expression; cell: Expression }
   | { kind: "seats" }
   | { kind: "derived"; derivedValueId: EntityId; seatId?: Expression }
   | { kind: "eventCount"; eventType: string; condition?: Expression }
