@@ -420,3 +420,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker added operators, if, mod, turn, activeSeat and derived values. It also ran `rm -rf -- example_rulebooks` after its test runs, treating the user's new folder as test output, and deleted the user's PDF twice. The run was stopped, the PDF restored from the publisher's site (same size, dates and page renders) and context.md now forbids touching files a worker did not create.
 - Reviewer BLOCK: `turn` skipped the safe-integer check, and a derived value named "activeSeat" collided with the cycle sentinel. The orchestrator fixed both with regression tests.
+
+### 3.2c — DONE `2d328af`
+
+- 213 engine tests. Reviewer found no issues. The orchestrator removed a leftover "not implemented" branch for item holders.

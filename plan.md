@@ -11,8 +11,8 @@ Limit: about 300 changed lines per task including tests. Split instead of compac
 ## Tasks
 
 - 3.2b operators and derived values: `c5cc3f2`
-- 3.2c (IN PROGRESS) items with depth, `at`, filter/count/sum with `by`/most/ties, eventCount, event/source/answer/parameter context
-- 3.2d component reads, adjacentZones, cellComponents
+- 3.2c items, queries and context: `2d328af`
+- 3.2d (IN PROGRESS) component reads, adjacentZones, cellComponents
 - 3.2e finite generated moves
 - 3.3a contract types and validation: loops, `template`, position and cell Expressions, prompt `then`, costEffect, seatAttributes, seatRange, scoring result, continuation
 - 3.3b runtime core: run context, emit, turnEvents, primitive moves, commit
