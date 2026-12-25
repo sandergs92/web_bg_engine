@@ -17,6 +17,19 @@ All expressions are plain JSON with a string `kind`.
 - `eventCount` counts only `GameState.turnEvents` for the current turn. Its optional condition is evaluated once per candidate event with `eventActor` and `eventPayload` rebound to that event, and must return boolean true to count it. The complete authoritative stream remains outside GameState.
 - Evaluation is exposed as `evaluateExpression(expression, context):JsonValue`; context carries GameState plus optional item `{kind:"component"|"seat",id}`, source component ID, triggering event, and derived-cycle stack. Evaluation is pure and deterministic and returns JSON values without retaining mutable state references. Type errors, unknown IDs/kinds, invalid per-seat templates, division by zero, unsafe numbers, and derived cycles throw. A player projection marks a derived value hidden if evaluation touches information that player cannot see; hidden derived values are omitted rather than leaked.
 
+### Expression additions (orchestrator, see context.md decisions)
+
+- `item {depth?:number}` and holder `{kind:"item",depth?:number}`: depth 0 (default) is the innermost item, 1 the next enclosing item, and so on. A missing depth throws. This makes "who controls a zone" expressible: per seat, count components whose owner equals the outer item.
+- Items are `{kind:"component"|"seat",id}` or `{kind:"value",value:JsonValue}`. Elements of `components`/`cellComponents` are component items, elements of `seats` are seat items, `filter`/`most` keep the item kind of their source, and every other array yields value items. `item` evaluates to the ID or the value. An item holder on a value item throws.
+- `at {of,index}`: element of an array, or null when out of range. `of` must be an array and `index` a safe integer.
+- `if {condition,then,else}`: `condition` must be boolean; only the chosen branch is evaluated.
+- `mod {args}`: safe-integer remainder with a nonnegative result; divisor must be positive.
+- `turn`: the current turn number (default 1).
+- `answer {path:string[]}`: value inside the payload of the most recent prompt answer, or null.
+- `cellComponents {zoneId,cell:Expression}`: component IDs in that grid cell in zone order. `cell` must evaluate to `{row,column}`; a non-grid zone throws.
+- `derived {derivedValueId,seatId?:Expression}` and `DerivedValueDefinition.perSeat?:boolean`: a per-seat formula is evaluated with that seat as item 0 and requires `seatId`; a shared formula forbids it. A derived formula never sees the caller's items, event, source component or answer. The cycle key is `id` or `id::seat`.
+- `and`/`or` short-circuit left to right and require booleans. `lt`/`lte`/`gt`/`gte` require safe integers. `eq`/`neq` compare JSON deeply, ignoring object key order.
+
 ## Moves and generated options
 
 `CoreActionMove` is `{type:string,payload:Record<string,Expression>}`. Payload values are evaluated before a move is emitted, producing an ordinary JSON `Move.payload`. Static alternatives use deterministic `actionId:index` IDs.
@@ -34,7 +47,7 @@ All expressions are plain JSON with a string `kind`.
 - `setAttribute {holder:EffectHolder,attributeId,value:Expression}`.
 - `transferAttribute {fromHolder:EffectHolder,fromAttributeId,toHolder:EffectHolder,toAttributeId,amount:Expression}`.
 - `shuffle {zoneId:Expression}`.
-- `prompt {seatId:Expression,prompt:string,required:boolean,options:CoreActionMove[],generatedOptions?:GeneratedMoves}`.
+- `prompt {seatId:Expression,prompt:string,required:boolean,options:CoreActionMove[],generatedOptions?:GeneratedMoves,then?:EffectNode}`. The chosen option is executed if its type is a primitive move; then `then` runs with `answer` bound to the option payload.
 - `startModifier {modifier:ModifierTemplate}`.
 - `endModifier {modifierId:Expression}`.
 - `endGame {reason:string}`.
@@ -58,6 +71,9 @@ Every effect field naming a component, zone, or seat is an Expression, including
 
 - `DerivedValueDefinition`: `formula:Expression` and required `sourceId`.
 - `CoreActionDefinition`: `condition` and `cost` are Expressions; required `sourceId`, `moves`, and `budgetExempt:boolean`; optional `generatedMoves`; and optional `effectTemplateId:EntityId|null` (absent/null means no effect). During the original resolver, its effect template resolves immediately after cost payment and before after windows. Effect failure rolls back the entire attempt, including cost. Replacement happens before cost in a separate move `when` trigger.
+- **Cost:** `cost` evaluates to null, or a nonnegative safe integer shown to the player. `CoreActionDefinition.costEffect?:EffectNode` performs the payment (`transferAttribute` to the bank or a seat, `moveComponent` to a zone). A cost above 0 without `costEffect` makes the action illegal. Any payment failure makes the whole move roll back.
+- **Global triggers:** a template with a `trigger` whose rule source has kind other than `component` is a rulebook rule: it triggers once per matching window with no source component. Templates whose source kind is `component` trigger only through components that reference them.
+- **Modifier values:** the latest started modifier that applies wins. By the kind of `ruleId`: derived value, `value` replaces the result; core action, boolean replaces the condition result, or `{condition?:boolean,budgetExempt?:boolean}`; standing rule, boolean replaces the condition result; phase, nonnegative safe integer replaces `actionBudget`; effect template, `false` suppresses it. Seat scope matches the acting seat (or the seat of a per-seat derived value), component scope the source component, zone scope a source component currently in that zone.
 - `StandingRuleDefinition`: `condition:Expression`, required `sourceId`, and `effectTemplateId` selecting the compiled effect.
 - `PhaseDefinition`: `active` and `endCondition` are `Expression|null`; add required `sourceId`, `kind:"setup"|"round"|"phase"|"turn"|"step"|"end"`, `nextPhaseId:EntityId|null`, and optional `actionBudget:number` (nonnegative safe integer). Non-end phases require an existing `nextPhaseId`; end phases use null. Parent IDs define nesting and must be acyclic. Exactly one root (`parentId:null`) is required when phases exist. Next-phase cycles are allowed for rounds.
 - `Project.scoring?: {sourceId,score:Expression,endReason:string}` and `Project.ruleConfig?: {maxAutomaticIterations:number}`. `scoring.score` is evaluated independently once for every seat in authoritative seat order with item context `{kind:"seat",id:seatId}`; `item` therefore returns that seat ID and item holders read that seat. Each result must be a safe integer. Scores are stored by seat and ranking is descending score with ties broken by authoritative seat order. New phase-based projects require scoring and at least one end phase. The default automatic iteration cap is 100 and is designer-overridable; an override must be a positive safe integer. Exceeding it rejects the move atomically.
@@ -67,7 +83,35 @@ Every effect field naming a component, zone, or seat is an Expression, including
 
 New optional `GameState` fields (legacy hand-built states use defaults): `turn` (default 1), `turnEvents` (default `[]`), `status:"playing"|"ended"` (default playing), `scores:Record<SeatId,number>` (default `{}`), `ranking:SeatId[]` (default `[]`), and `endReason:string|null` (default null). New initialization writes `turn:1`, `turnEvents:[game.initialized]`, `status:"playing"`, `scores:{}`, `ranking:[]`, and `endReason:null`; `phasePointer` is the unique root phase ID or null for legacy empty phases. **There is no `eventHistory` field.** The authoritative full stream stays outside GameState in PlaySession/server/replay storage. `turnEvents` contains only the current turn. Entering a `turn` phase increments `turn`, emits `turn.changed`, and starts a fresh `turnEvents` containing that event.
 
-`PendingDecision` gains optional `required` (default true) and `continuation`. `MoveContinuation` contains `originalState`, `move`, `stage:"when"|"resolver"|"after"`, `windowId`, and `queue:QueuedEffect[]`. `originalState.continuation` is absent to avoid recursive nesting. `QueuedEffect` gains optional `order` (legacy default 0) and optional `sourceComponentId`.
+### Prompts and resuming (replaces the earlier queue-based continuation)
+
+Resolution is deterministic, so a suspended move resumes by **re-running it from its original state with the recorded answers**, not by storing a position inside the effect tree.
+
+- `PendingDecision` gains optional `required` (default true) and `continuation`.
+- `MoveContinuation` is `{originalState:GameState,move:Move|null,entries:ContinuationEntry[],emittedCount:number}`. `move` is null only while a setup script runs. `originalState` has no `pendingDecision.continuation`.
+- `ContinuationEntry` is `{kind:"answer",move:Move}` or `{kind:"rejected",events:GameEvent[]}`. Rejected answers are recorded so that a re-run reproduces the same sequence numbers.
+- A re-run produces every event again; `apply` returns only the events after `emittedCount`.
+- `decision.decline` (empty payload) declines. On an optional prompt it skips that effect. On a required prompt it rolls the whole move back. During setup a required decline is a rejected answer.
+- An answer must match an offered option by actor, type and payload.
+- `continuation` is authoritative-only and is always removed from a `PlayerView`.
+
+`QueuedEffect` gains optional `order` (legacy default 0) and optional `sourceComponentId`.
+
+### When the rule runtime applies
+
+A project with no phases, core actions, standing rules, derived values or triggered templates keeps the step 1 behaviour and event shapes exactly: free manual moves, no window events. Any of those collections being nonempty turns the rule runtime on. With phases, only moves produced by a core action listed in the current phase are legal, and only for active seats. Without phases, primitive moves stay legal and core actions are offered as well.
+
+A move belongs to a core action when actor, type and payload equal one of its currently generated moves; move IDs are not trusted. The runtime emits `action.taken {actionId,budgetExempt}` for it.
+
+Trigger expressions see a synthetic event: `eventActor` is the move actor and `eventPayload` reads the move payload. For phase windows the actor is null and the payload is `{phaseId,kind}`.
+
+### Phase flow
+
+- Entering a phase with children immediately enters its first child in authored order. `phasePointer` is always the innermost entered phase.
+- After each settled move, end conditions are checked from the outermost ancestor inwards. The first true one exits that phase and everything inside it, then enters its `nextPhaseId`, entering or leaving shared ancestors as needed.
+- A null `endCondition` means: end when the action budget is used up, or at once if the phase has neither children nor legal actions. Otherwise only an ancestor ends it.
+- Used budget is the number of nonexempt `action.taken` events since the last `phase.entered` for that phase in `turnEvents`.
+- `initializeGame` enters the root phase and settles automatically, counting against the automatic iteration cap.
 
 Every public apply attempt consumes exactly one `nextMoveSequence`, including attempts that later prompt, cancel, replace, or reject. `beginAttempt` performs that increment before windows/effects. Resolvers accept `countMove=false` for public/automatic calls; their direct-call default remains true for compatibility. `acceptMove` and `rejectMove` accept `moveAlreadyCounted` so public apply never double-counts. Internal effect resolvers never increment move sequence.
 
