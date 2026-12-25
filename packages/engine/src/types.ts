@@ -314,6 +314,7 @@ export interface CoreActionDefinition {
   condition: Expression;
   cost: Expression;
   effectTemplateId?: EntityId | null;
+  costEffect?: EffectNode;
   sourceId: EntityId;
   moves: CoreActionMove[];
   generatedMoves?: GeneratedMoves;
@@ -332,12 +333,16 @@ export type EffectNode =
   | { kind: "noop" }
   | { kind: "sequence"; nodes: EffectNode[] }
   | { kind: "if"; condition: Expression; then: EffectNode; else?: EffectNode }
+  | { kind: "repeat"; times: Expression; do: EffectNode }
+  | { kind: "forEach"; of: Expression; do: EffectNode }
+  | { kind: "while"; condition: Expression; do: EffectNode }
+  | { kind: "template"; effectTemplateId: EntityId; parameters?: Record<string, Expression> }
   | {
       kind: "moveComponent";
       componentId: Expression;
       toZoneId: Expression;
-      position: number | null;
-      cell: CellAddress | null;
+      position: number | null | "top" | "bottom" | Expression;
+      cell: CellAddress | null | Expression;
     }
   | { kind: "setAttribute"; holder: EffectHolder; attributeId: EntityId; value: Expression }
   | {
@@ -356,6 +361,7 @@ export type EffectNode =
       required: boolean;
       options: CoreActionMove[];
       generatedOptions?: GeneratedMoves;
+      then?: EffectNode;
     }
   | { kind: "startModifier"; modifier: ModifierTemplate }
   | { kind: "endModifier"; modifierId: Expression }
@@ -387,8 +393,11 @@ export interface PhaseDefinition {
 export interface ScoringDefinition {
   sourceId: EntityId;
   score: Expression;
+  result?: Expression;
   endReason: string;
 }
+
+export type SeatResult = "win" | "loss" | "draw";
 
 export interface RuleConfig {
   maxAutomaticIterations: number;
@@ -514,12 +523,16 @@ export interface QueuedEffect {
   sourceComponentId?: EntityId;
 }
 
+export type ContinuationEntry =
+  | { kind: "answer"; move: Move }
+  | { kind: "rejected"; events: GameEvent[] };
+
 export interface MoveContinuation {
+  stage: "setup" | "move" | "settle";
   originalState: GameState;
-  move: Move;
-  stage: "when" | "resolver" | "after";
-  windowId: EntityId;
-  queue: QueuedEffect[];
+  move: Move | null;
+  entries: ContinuationEntry[];
+  emittedCount: number;
 }
 
 export interface OpenWindow {
@@ -586,6 +599,8 @@ export interface GameState {
   status?: "playing" | "ended";
   scores?: Record<SeatId, number>;
   ranking?: SeatId[];
+  ranks?: Record<SeatId, number>;
+  results?: Record<SeatId, SeatResult>;
   endReason?: string | null;
 }
 
@@ -600,6 +615,8 @@ export interface Project {
   zoneDefinitions: ZoneDefinition[];
   layouts: LayoutDefinition[];
   attributes: AttributeDefinition[];
+  seatAttributes?: AttributeDefinition[];
+  seatRange?: { minimum: number; maximum: number };
   derivedValues: DerivedValueDefinition[];
   coreActions: CoreActionDefinition[];
   standingRules: StandingRuleDefinition[];
@@ -632,6 +649,9 @@ export interface PlayerView {
   sequence: SequenceMetadata;
   derivedValues?: Record<string, JsonValue>;
   ranking?: SeatId[];
+  ranks?: Record<SeatId, number>;
+  results?: Record<SeatId, SeatResult>;
+  endReason?: string | null;
   legalMoves?: Move[];
 }
 

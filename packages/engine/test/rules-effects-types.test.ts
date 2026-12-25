@@ -122,8 +122,9 @@ const queuedEffects: QueuedEffect[] = [
   { id: "queued-new", clauseId: "clause", effectTemplateId: "template", optional: false, parameters: {}, order: 2, sourceComponentId: "card" },
   { id: "queued-legacy", clauseId: null, effectTemplateId: "template", optional: true, parameters: {} },
 ];
-const continuations: MoveContinuation[] = (["when", "resolver", "after"] as const).map((stage): MoveContinuation => ({
-  originalState, move, stage, windowId: "window", queue: queuedEffects,
+const continuations: MoveContinuation[] = (["setup", "move", "settle"] as const).map((stage): MoveContinuation => ({
+  originalState, move: stage === "move" ? move : null, stage,
+  entries: [{ kind: "answer", move }, { kind: "rejected", events: [event] }], emittedCount: 2,
 }));
 const pending: PendingDecision = {
   id: "decision", kind: "prompt", seatId: "s1", moveId: "move", cause: event.cause,
