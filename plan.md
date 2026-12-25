@@ -24,8 +24,8 @@ Limit: about 300 changed lines per task including tests. Split instead of compac
 - 3.5b2 after triggers on emitted events: `028a0cc`
 - 3.6a1 core action module: `62a3be7`
 - 3.6a2 core actions in the move transaction: `689227c`
-- 3.6b (IN PROGRESS) `hasLegalMove` with its circularity guard
-- 3.7a modifiers: start, end, expiry
+- 3.6b hasLegalMove with its circularity guard: `3bcc0ac`
+- 3.7a (IN PROGRESS) modifiers: start, end, expiry
 - 3.7b applying modifier values
 - 3.8a standing rules to a fixed point
 - 3.8b commit point and settle run
