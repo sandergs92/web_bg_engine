@@ -477,3 +477,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.6b — DONE `3bcc0ac`
 
 - 355 engine tests. Reviewer BLOCK: use through derived zone links was missed. The orchestrator fixed that, use through templates in costs, and the runtime guard inside effects; the re-review was OK.
+
+### 3.7a — DONE `fdee628`
+
+- 364 engine tests. Reviewer found no issues.
