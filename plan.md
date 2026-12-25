@@ -17,8 +17,8 @@ Limit: about 300 changed lines per task including tests. Split instead of compac
 - 3.3a contract types and validation: `00feb22`
 - 3.3b runtime core for moves: `1129370`
 - 3.3c prompts, answers and re-run: `a7fc78d`
-- 3.4a (IN PROGRESS) effect interpreter: moves with top/bottom, attributes, shuffle, if, sequence, template, endGame; `cause.rule`
-- 3.4b loops with the iteration cap and prompts inside loops
+- 3.4a effect interpreter: `d95ba5a`
+- 3.4b (IN PROGRESS) loops with the iteration cap and prompts inside loops
 - 3.5a windows, trigger collection, ordering ties, optional prompts
 - 3.5b move replacement and `after` triggers on emitted events
 - 3.6a core actions: matching, conditions, costs, budgets, legalMoves
