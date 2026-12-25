@@ -40,6 +40,16 @@ interface EmitEvent {
   viewers?: SeatId[];
 }
 
+function appendEvent(run: Run, event: GameEvent): void {
+  run.events.push(cloneJson(event));
+  run.state.turnEvents ??= [];
+  run.state.turnEvents.push(cloneJson(event));
+  run.state.sequence = {
+    ...run.state.sequence,
+    nextEventSequence: event.sequence + 1,
+  };
+}
+
 export function emit(run: Run, input: EmitEvent): GameEvent {
   const event: GameEvent = {
     sequence: run.state.sequence.nextEventSequence,
@@ -50,11 +60,17 @@ export function emit(run: Run, input: EmitEvent): GameEvent {
     visibility: input.visibility ?? "public",
     viewers: [...(input.viewers ?? [])],
   };
-  run.state.sequence = { ...run.state.sequence, nextEventSequence: event.sequence + 1 };
-  run.events.push(cloneJson(event));
-  run.state.turnEvents ??= [];
-  run.state.turnEvents.push(cloneJson(event));
+  appendEvent(run, event);
   return event;
+}
+
+/** Replay a recorded event without assigning a new sequence or cause. */
+export function emitRecorded(run: Run, event: GameEvent): void {
+  const expected = run.state.sequence.nextEventSequence;
+  if (event.sequence !== expected) {
+    throw new Error(`Replay divergence: expected event sequence ${expected}, got ${event.sequence}.`);
+  }
+  appendEvent(run, event);
 }
 
 export function performMove(

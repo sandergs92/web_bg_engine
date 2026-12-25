@@ -1,5 +1,5 @@
 import { apply } from "./apply.js";
-import type { GameState, Move, SeatId } from "./types.js";
+import type { ApplyFunction, GameState, Move, SeatId } from "./types.js";
 
 function cloneMove(move: Move): Move {
   return JSON.parse(JSON.stringify(move)) as Move;
@@ -7,6 +7,15 @@ function cloneMove(move: Move): Move {
 
 /** Return only executable options for the seat currently being prompted. */
 export function legalMoves(state: GameState, player: SeatId): Move[] {
+  return legalMovesUsing(apply, state, player);
+}
+
+/** Internal: check the offered options with the given apply function. */
+export function legalMovesUsing(
+  applyMove: ApplyFunction,
+  state: GameState,
+  player: SeatId,
+): Move[] {
   const pending = state.pendingDecision;
   if (
     pending === null ||
@@ -16,6 +25,8 @@ export function legalMoves(state: GameState, player: SeatId): Move[] {
     return [];
   }
 
+  // The first new event proves that the answer or move was accepted.
+  const accepted = pending.continuation === undefined ? "move.applied" : "decision.answered";
   const legal: Move[] = [];
   for (const option of pending.options) {
     // Runtime options can be malformed even though the persisted type is Move.
@@ -27,8 +38,7 @@ export function legalMoves(state: GameState, player: SeatId): Move[] {
     ) {
       continue;
     }
-    const result = apply(state, option);
-    if (result.events[0]?.type === "move.applied") {
+    if (applyMove(state, option).events[0]?.type === accepted) {
       legal.push(cloneMove(option));
     }
   }

@@ -1,6 +1,7 @@
 import { acceptMove, rejectMove } from "./events.js";
 import { isPrimitiveMove, resolvePrimitive, resolverReason } from "./primitives.js";
-import { rejectRuntimeMove, runMove, usesRuleRuntime } from "./transaction.js";
+import { answerDecision, rejectAnswer, rejectRuntimeMove, runMove, usesRuleRuntime } from "./transaction.js";
+import type { RunBody } from "./transaction.js";
 import type { ApplyResult, GameState, Move } from "./types.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -29,11 +30,18 @@ function validateMove(state: GameState, move: unknown): asserts move is Move {
   }
 }
 
-/** Validate and dispatch one primitive move as an atomic public transaction. */
+/** Validate and dispatch one move as an atomic public transaction. */
 export function apply(state: GameState, move: Move): ApplyResult {
+  return applyWithBody(state, move);
+}
+
+/** Internal: `body` replaces the registered run body when a decision resumes. */
+export function applyWithBody(state: GameState, move: Move, body?: RunBody): ApplyResult {
   const runtime = usesRuleRuntime(state.project);
-  const reject = (reason: string): ApplyResult =>
-    runtime ? rejectRuntimeMove(state, move, reason) : rejectMove(state, move, reason);
+  const reject = (reason: string): ApplyResult => {
+    if (state.pendingDecision?.continuation) return rejectAnswer(state, move, reason);
+    return runtime ? rejectRuntimeMove(state, move, reason) : rejectMove(state, move, reason);
+  };
   try {
     validateMove(state, move);
   } catch {
@@ -41,6 +49,7 @@ export function apply(state: GameState, move: Move): ApplyResult {
   }
 
   if (state.status === "ended") return reject("Game has ended.");
+  if (state.pendingDecision?.continuation) return answerDecision(state, move, body);
   if (runtime) return runMove(state, move);
 
   if (!isPrimitiveMove(move.type)) return reject("Unsupported move type.");
