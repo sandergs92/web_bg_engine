@@ -26,8 +26,8 @@ Limit: about 300 changed lines per task including tests. Split instead of compac
 - 3.6a2 core actions in the move transaction: `689227c`
 - 3.6b hasLegalMove with its circularity guard: `3bcc0ac`
 - 3.7a modifiers: start, end, expiry: `fdee628`
-- 3.7b (IN PROGRESS) applying modifier values
-- 3.8a standing rules to a fixed point
+- 3.7b applying modifier values: `9c1ac34`
+- 3.8a (IN PROGRESS) standing rules to a fixed point
 - 3.8b commit point and settle run
 - 3.9a1 entering and leaving phases, `endPhase`, turns
 - 3.9a2 phase changes in the settle run, end of game
