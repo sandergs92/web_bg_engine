@@ -449,3 +449,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.4a — DONE `d95ba5a`
 
 - 281 engine tests; about 700 changed lines, kept whole and reviewed in two parts. Reviewer BLOCK twice: no-ops were recognised by message text, then a small inconsistent stack was skipped. The orchestrator added NoChangeError and reordered the check; the re-review was OK.
+
+### 3.4b — DONE `cfd2063`
+
+- 289 engine tests. Reviewer found no issues.

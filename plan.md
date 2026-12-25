@@ -18,8 +18,8 @@ Limit: about 300 changed lines per task including tests. Split instead of compac
 - 3.3b runtime core for moves: `1129370`
 - 3.3c prompts, answers and re-run: `a7fc78d`
 - 3.4a effect interpreter: `d95ba5a`
-- 3.4b (IN PROGRESS) loops with the iteration cap and prompts inside loops
-- 3.5a windows, trigger collection, ordering ties, optional prompts
+- 3.4b loop effects with prompts: `cfd2063`
+- 3.5a (IN PROGRESS) windows, trigger collection, ordering ties, optional prompts
 - 3.5b move replacement and `after` triggers on emitted events
 - 3.6a core actions: matching, conditions, costs, budgets, legalMoves
 - 3.6b `hasLegalMove` with its circularity guard
