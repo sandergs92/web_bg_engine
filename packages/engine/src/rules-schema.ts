@@ -34,64 +34,82 @@ function uniqueIds(items: readonly unknown[], label: string): Set<string> {
 const assertReference = (id: unknown, namespace: ReadonlySet<string>, label: string): void => {
   if (typeof id !== "string" || id.length === 0 || !namespace.has(id)) throw new Error(`Unknown ${label} "${String(id)}".`);
 };
-function expression(value: unknown, context: Context, itemAllowed = false): JsonRecord {
+function checkItemDepth(value: unknown, levels: number, label: "item" | "item holder"): void {
+  const depth = value === undefined ? 0 : value;
+  const valid = typeof depth === "number" && Number.isSafeInteger(depth) && depth >= 0;
+  if (!valid || (depth as number) >= levels) {
+    if (valid && levels === 0) {
+      throw new Error(`${label} is only valid in a by clause or generated move payload.`);
+    }
+    throw new Error(`${label} depth must be a non-negative safe integer below the available item depth.`);
+  }
+}
+function stringPath(value: unknown, label: string): void {
+  if (!Array.isArray(value) || !value.every((part) => typeof part === "string")) throw new Error(`${label} path must be a string array.`);
+}
+function expression(value: unknown, context: Context, itemLevels = 0): JsonRecord {
   const e = asRecord(value);
   if (["seats", "activeSeat", "currentPhase", "sourceComponent", "eventActor", "turn"].includes(String(e.kind))) return e;
   switch (e.kind) {
     case "literal": if (!("value" in e) || !json(e.value)) throw new Error("Literal expression requires a JSON value."); return e;
-    case "attribute": holder(e.holder, context, itemAllowed); assertReference(e.attributeId, context.attributes, "attribute"); return e;
-    case "zoneCount": case "components": idExpression(e.zoneId, context.zones, context, itemAllowed); return e;
-    case "item": if (!itemAllowed) throw new Error("item is only valid in a by clause or generated move payload."); return e;
-    case "derived": assertReference(e.derivedValueId, context.derived, "derived value"); if ("seatId" in e) idExpression(e.seatId, context.seats, context, itemAllowed); return e;
+    case "attribute": holder(e.holder, context, itemLevels); assertReference(e.attributeId, context.attributes, "attribute"); return e;
+    case "zoneCount": case "components": idExpression(e.zoneId, context.zones, context, itemLevels); return e;
+    case "item": checkItemDepth(e.depth, itemLevels, "item"); return e;
+    case "at": expression(e.of, context, itemLevels); expression(e.index, context, itemLevels); return e;
+    case "derived": assertReference(e.derivedValueId, context.derived, "derived value"); if ("seatId" in e) idExpression(e.seatId, context.seats, context, itemLevels); return e;
     case "eventCount":
       text(e.eventType, "eventCount eventType");
-      if ("condition" in e) expression(e.condition, context, itemAllowed);
+      if ("condition" in e) expression(e.condition, context, itemLevels);
       return e;
-    case "eventPayload":
-      if (!Array.isArray(e.path) || !e.path.every((part) => typeof part === "string")) throw new Error("eventPayload path must be a string array.");
-      return e;
+    case "eventPayload": stringPath(e.path, "eventPayload"); return e;
+    case "answer": stringPath(e.path, "answer"); return e;
+    case "parameter": text(e.name, "parameter name"); return e;
     case "componentZone": case "componentOwner":
     case "componentState": case "componentDefinition": case "componentTraits":
     case "componentCell": case "componentCellRow": case "componentCellColumn":
-    case "componentZoneRole": idExpression(e.componentId, context.components, context, itemAllowed); return e;
-    case "adjacentZones": idExpression(e.zoneId, context.zones, context, itemAllowed); return e;
-    case "perSeatZone": idExpression(e.zoneId, context.zones, context, itemAllowed); idExpression(e.seatId, context.seats, context, itemAllowed); return e;
-    case "nextSeat": case "previousSeat": idExpression(e.seatId, context.seats, context, itemAllowed); return e;
-    case "filter": case "most": case "ties": expression(e.of, context, itemAllowed); expression(e.by, context, true); return e;
-    case "count": case "sum": expression(e.of, context, itemAllowed); return e;
+    case "componentZoneRole": idExpression(e.componentId, context.components, context, itemLevels); return e;
+    case "adjacentZones": idExpression(e.zoneId, context.zones, context, itemLevels); return e;
+    case "perSeatZone": idExpression(e.zoneId, context.zones, context, itemLevels); idExpression(e.seatId, context.seats, context, itemLevels); return e;
+    case "nextSeat": case "previousSeat": idExpression(e.seatId, context.seats, context, itemLevels); return e;
+    case "filter": case "most": case "ties": expression(e.of, context, itemLevels); expression(e.by, context, itemLevels + 1); return e;
+    case "count": expression(e.of, context, itemLevels); return e;
+    case "sum":
+      expression(e.of, context, itemLevels);
+      if ("by" in e) expression(e.by, context, itemLevels + 1);
+      return e;
     case "eq": case "neq": case "lt": case "lte": case "gt": case "gte":
     case "add": case "sub": case "mul": case "div": case "mod": {
       const args = array(e.args, `${String(e.kind)} args`);
       if (args.length !== 2) throw new Error(`${String(e.kind)} requires exactly two args.`);
-      for (const arg of args) expression(arg, context, itemAllowed); return e;
+      for (const arg of args) expression(arg, context, itemLevels); return e;
     }
-    case "and": case "or": for (const arg of array(e.args, `${String(e.kind)} args`)) expression(arg, context, itemAllowed); return e;
-    case "not": expression(e.arg, context, itemAllowed); return e;
-    case "if": expression(e.condition, context, itemAllowed); expression(e.then, context, itemAllowed); expression(e.else, context, itemAllowed); return e;
+    case "and": case "or": for (const arg of array(e.args, `${String(e.kind)} args`)) expression(arg, context, itemLevels); return e;
+    case "not": expression(e.arg, context, itemLevels); return e;
+    case "if": expression(e.condition, context, itemLevels); expression(e.then, context, itemLevels); expression(e.else, context, itemLevels); return e;
     default: throw new Error(`Unknown expression kind "${String(e.kind)}".`);
   }
 }
-function idExpression(value: unknown, namespace: ReadonlySet<string>, context: Context, itemAllowed = false): JsonRecord {
-  const e = expression(value, context, itemAllowed); if (e.kind === "literal") assertReference(e.value, namespace, "ID"); return e;
+function idExpression(value: unknown, namespace: ReadonlySet<string>, context: Context, itemLevels = 0): JsonRecord {
+  const e = expression(value, context, itemLevels); if (e.kind === "literal") assertReference(e.value, namespace, "ID"); return e;
 }
-function holder(value: unknown, context: Context, itemAllowed: boolean): void {
+function holder(value: unknown, context: Context, itemLevels = 0): void {
   const h = asRecord(value);
   switch (h.kind) {
     case "game": return;
-    case "seat": idExpression(h.seatId, context.seats, context, itemAllowed); return;
-    case "component": idExpression(h.componentId, context.components, context, itemAllowed); return;
-    case "item": if (!itemAllowed) throw new Error("item holder is only valid in a by clause or generated move payload."); return;
+    case "seat": idExpression(h.seatId, context.seats, context, itemLevels); return;
+    case "component": idExpression(h.componentId, context.components, context, itemLevels); return;
+    case "item": checkItemDepth(h.depth, itemLevels, "item holder"); return;
     default: throw new Error(`Unknown effect holder kind "${String(h.kind)}".`);
   }
 }
-function move(value: unknown, context: Context, itemAllowed: boolean): void {
+function move(value: unknown, context: Context, itemLevels = 0): void {
   const m = asRecord(value); text(m.type, "move type");
-  for (const value of Object.values(asRecord(m.payload))) expression(value, context, itemAllowed);
+  for (const value of Object.values(asRecord(m.payload))) expression(value, context, itemLevels);
 }
 function generated(value: unknown, context: Context): void {
   const g = asRecord(value), source = expression(g.of, context);
   if (source.kind === "literal" && !Array.isArray(source.value)) throw new Error("Generated move source must be an array expression.");
-  move(g.move, context, true);
+  move(g.move, context, 1);
 }
 const nonNegative = (value: unknown, positive = false): boolean => Number.isSafeInteger(value) && (positive ? (value as number) > 0 : (value as number) >= 0);
 export function automaticIterationCap(project: Project): number {
@@ -163,14 +181,14 @@ function effect(value: unknown, context: Context, replacementAllowed = false): v
       if (e.position !== null && !nonNegative(e.position)) throw new Error("moveComponent position must be a non-negative safe integer or null.");
       if (e.cell !== null) { const cell = asRecord(e.cell); if (!nonNegative(cell.row) || !nonNegative(cell.column)) throw new Error("moveComponent cell must contain non-negative safe integers."); }
       if (e.position !== null && e.cell !== null) throw new Error("moveComponent position and cell are mutually exclusive"); return;
-    case "setAttribute": holder(e.holder, context, false); assertReference(e.attributeId, context.attributes, "attribute"); expression(e.value, context); return;
+    case "setAttribute": holder(e.holder, context, 0); assertReference(e.attributeId, context.attributes, "attribute"); expression(e.value, context); return;
     case "transferAttribute":
-      holder(e.fromHolder, context, false); holder(e.toHolder, context, false); assertReference(e.fromAttributeId, context.attributes, "attribute"); assertReference(e.toAttributeId, context.attributes, "attribute"); expression(e.amount, context); return;
+      holder(e.fromHolder, context, 0); holder(e.toHolder, context, 0); assertReference(e.fromAttributeId, context.attributes, "attribute"); assertReference(e.toAttributeId, context.attributes, "attribute"); expression(e.amount, context); return;
     case "shuffle": idExpression(e.zoneId, context.zones, context); return;
     case "prompt":
       idExpression(e.seatId, context.seats, context);
       if (typeof e.prompt !== "string" || typeof e.required !== "boolean") throw new Error("prompt requires prompt and required fields.");
-      for (const option of array(e.options, "prompt options")) move(option, context, false);
+      for (const option of array(e.options, "prompt options")) move(option, context, 0);
       if ("generatedOptions" in e) generated(e.generatedOptions, context); return;
     case "startModifier": modifier(e.modifier, context); return;
     case "endModifier": { const id = expression(e.modifierId, context); if (id.kind === "literal") context.modifierRefs.push(id.value); return; }
@@ -195,13 +213,13 @@ export function validateRuleDefinitions(project: Project, seats: readonly Seat[]
   for (const seat of seats) addAttributes(attributes, seat.attributes);
   for (const layout of project.layouts) for (const component of layout.components) addAttributes(attributes, component.attributes);
   const context: Context = { zones, components, seats: seatIds, derived, attributes, templates, actions, modifiers: new Set(), rules: new Set([...derived, ...actions, ...standing, ...phases, ...templates]), sources, modifierRefs: [], replacementTemplates: new Set(), templateId: "" };
-  for (const rule of project.derivedValues) { assertReference(rule.sourceId, sources, "rule source"); expression(rule.formula, context, rule.perSeat === true); }
+  for (const rule of project.derivedValues) { assertReference(rule.sourceId, sources, "rule source"); expression(rule.formula, context, rule.perSeat === true ? 1 : 0); }
   for (const action of project.coreActions) {
     assertReference(action.sourceId, sources, "rule source"); expression(action.condition, context); expression(action.cost, context);
     if (action.effectTemplateId !== null && action.effectTemplateId !== undefined) {
       assertReference(action.effectTemplateId, templates, "effect template");
     }
-    for (const option of array(action.moves, "core action moves")) move(option, context, false);
+    for (const option of array(action.moves, "core action moves")) move(option, context, 0);
     if ("generatedMoves" in action) generated(action.generatedMoves, context);
   }
   for (const phase of project.phases) {

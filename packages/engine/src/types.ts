@@ -66,7 +66,7 @@ export type EffectHolder =
   | { kind: "game" }
   | { kind: "seat"; seatId: Expression }
   | { kind: "component"; componentId: Expression }
-  | { kind: "item" };
+  | { kind: "item"; depth?: number };
 
 export type Expression =
   | { kind: "literal"; value: JsonValue }
@@ -78,10 +78,13 @@ export type Expression =
   | { kind: "eventCount"; eventType: string; condition?: Expression }
   | { kind: "activeSeat" }
   | { kind: "currentPhase" }
-  | { kind: "item" }
+  | { kind: "item"; depth?: number }
+  | { kind: "at"; of: Expression; index: Expression }
   | { kind: "sourceComponent" }
   | { kind: "eventActor" }
   | { kind: "eventPayload"; path: string[] }
+  | { kind: "answer"; path: string[] }
+  | { kind: "parameter"; name: string }
   | { kind: "componentZone"; componentId: Expression }
   | { kind: "componentOwner"; componentId: Expression }
   | { kind: "componentState"; componentId: Expression }
@@ -113,7 +116,7 @@ export type Expression =
   | { kind: "if"; condition: Expression; then: Expression; else: Expression }
   | { kind: "turn" }
   | { kind: "count"; of: Expression }
-  | { kind: "sum"; of: Expression }
+  | { kind: "sum"; of: Expression; by?: Expression }
   | { kind: "most"; of: Expression; by: Expression }
   | { kind: "ties"; of: Expression; by: Expression };
 

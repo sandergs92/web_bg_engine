@@ -8,14 +8,16 @@ import type {
   JsonValue,
 } from "./types.js";
 
-export interface ExpressionItem {
-  kind: "component" | "seat";
-  id: EntityId;
-}
+export type ExpressionItem =
+  | { kind: "component" | "seat"; id: EntityId }
+  | { kind: "value"; value: JsonValue };
 
 export interface ExpressionContext {
   state: GameState;
   item?: ExpressionItem;
+  outerItems?: readonly ExpressionItem[];
+  answer?: JsonValue;
+  parameters?: Record<string, JsonValue>;
   sourceComponentId?: EntityId | null;
   event?: GameEvent | null;
   derivedStack?: readonly EntityId[];
@@ -108,7 +110,7 @@ function evaluateDerived(
     expression.derivedValueId,
     "derived value",
   );
-  let item: ExpressionItem | undefined;
+  let item: { kind: "seat"; id: EntityId } | undefined;
   if (definition.perSeat === true) {
     if (expression.seatId === undefined) {
       throw new Error(`Per-seat derived value "${definition.id}" requires seatId.`);
@@ -150,7 +152,12 @@ function attributesFor(
 ): readonly Attribute[] {
   if (holder.kind === "game") return context.state.attributes;
   if (holder.kind === "item") {
-    throw new Error('Attribute holder "item" is not implemented.');
+    const item = itemAt(holder.depth, context);
+    if (item.kind === "component") {
+      return byId(context.state.components, item.id, "component").attributes;
+    }
+    if (item.kind === "seat") return byId(context.state.seats, item.id, "seat").attributes;
+    throw new Error('Attribute holder "item" requires a component or seat item.');
   }
   if (holder.kind === "seat") {
     const id = readId(holder.seatId, context, "Seat holder ID");
@@ -220,6 +227,71 @@ function adjacentSeat(
   return byId(context.state.seats, targetSeat.id, "seat").id;
 }
 
+function itemAt(depth: number | undefined, context: ExpressionContext): ExpressionItem {
+  const level = depth === undefined ? 0 : depth;
+  if (!Number.isSafeInteger(level) || level < 0) throw new RangeError("Item depth must be a non-negative safe integer.");
+  const item = level === 0 ? context.item : context.outerItems?.[level - 1];
+  if (item === undefined) throw new Error(`No item exists at depth ${level}.`);
+  return item;
+}
+function itemValue(item: ExpressionItem): JsonValue {
+  return item.kind === "value" ? cloneJson(item.value) : item.id;
+}
+function withItem(context: ExpressionContext, item: ExpressionItem): ExpressionContext {
+  return {
+    ...context,
+    item,
+    outerItems: context.item === undefined
+      ? [...(context.outerItems ?? [])]
+      : [context.item, ...(context.outerItems ?? [])],
+  };
+}
+function sourceItemKind(expression: Expression): ExpressionItem["kind"] {
+  if (expression.kind === "components") return "component";
+  if (expression.kind === "seats") return "seat";
+  return expression.kind === "filter" || expression.kind === "most"
+    ? sourceItemKind(expression.of) : "value";
+}
+function arrayValue(value: JsonValue, label: string): JsonValue[] {
+  if (!Array.isArray(value)) throw new TypeError(`${label} must evaluate to an array.`);
+  return value;
+}
+export function evaluateItems(of: Expression, context: ExpressionContext): ExpressionItem[] {
+  const values = arrayValue(evaluateExpression(of, context), "Query source");
+  const kind = sourceItemKind(of);
+  return values.map((value): ExpressionItem => kind === "value"
+    ? { kind: "value", value }
+    : { kind, id: value as EntityId });
+}
+function mostItems(items: readonly ExpressionItem[], by: Expression, context: ExpressionContext): ExpressionItem[] {
+  if (items.length === 0) return [];
+  const scored = items.map((item) => ({
+    item,
+    score: integer(evaluateExpression(by, withItem(context, item)), "most by"),
+  }));
+  let maximum = scored[0]!.score;
+  for (const entry of scored) if (entry.score > maximum) maximum = entry.score;
+  return scored.filter((entry) => entry.score === maximum).map((entry) => entry.item);
+}
+function pathValue(value: JsonValue | undefined, path: readonly string[]): JsonValue {
+  let current = value;
+  for (const part of path) {
+    if (current === null || current === undefined) return null;
+    if (Array.isArray(current)) {
+      const index = Number(part);
+      if (!Number.isSafeInteger(index) || index < 0 || String(index) !== part ||
+        index >= current.length || !Object.prototype.hasOwnProperty.call(current, index)) return null;
+      current = current[index];
+    } else if (typeof current === "object") {
+      const prototype = Object.getPrototypeOf(current);
+      if ((prototype !== Object.prototype && prototype !== null) ||
+        !Object.prototype.hasOwnProperty.call(current, part)) return null;
+      current = (current as Record<string, JsonValue>)[part];
+    } else return null;
+  }
+  return current === undefined ? null : cloneJson(current);
+}
+
 export function evaluateExpression(
   expression: Expression,
   context: ExpressionContext,
@@ -227,6 +299,8 @@ export function evaluateExpression(
   switch (expression.kind) {
     case "literal":
       return cloneJson(safeNumber(expression.value, "Literal"));
+    case "item":
+      return itemValue(itemAt(expression.depth, context));
     case "attribute": {
       const attribute = unique(
         attributesFor(expression.holder, context),
@@ -246,6 +320,12 @@ export function evaluateExpression(
     }
     case "seats":
       return context.state.seats.map((seat) => seat.id);
+    case "at": {
+      const values = arrayValue(evaluateExpression(expression.of, context), "at source");
+      const index = integer(evaluateExpression(expression.index, context), "at index");
+      const target = index < 0 ? values.length + index : index;
+      return target < 0 || target >= values.length ? null : cloneJson(values[target]!);
+    }
     case "currentPhase": {
       const phaseId = context.state.phasePointer;
       if (phaseId === null) return null;
@@ -256,6 +336,20 @@ export function evaluateExpression(
       return evaluateActiveSeat(context);
     case "turn":
       return integer(context.state.turn ?? 1, "Turn");
+    case "sourceComponent":
+      return context.sourceComponentId ?? null;
+    case "eventActor":
+      return context.event?.actor ?? null;
+    case "eventPayload":
+      return pathValue(context.event?.payload, expression.path);
+    case "answer":
+      return pathValue(context.answer, expression.path);
+    case "parameter": {
+      const parameters = context.parameters;
+      if (parameters === undefined || !Object.prototype.hasOwnProperty.call(parameters, expression.name)) return null;
+      const value = parameters[expression.name];
+      return value === undefined ? null : cloneJson(value);
+    }
     case "derived":
       return evaluateDerived(expression, context);
     case "eq": case "neq": {
@@ -314,6 +408,44 @@ export function evaluateExpression(
         "if condition",
       );
       return evaluateExpression(condition ? expression.then : expression.else, context);
+    }
+    case "count":
+      return evaluateItems(expression.of, context).length;
+    case "sum": {
+      const items = evaluateItems(expression.of, context);
+      let total = 0;
+      for (const item of items) {
+        const value = expression.by === undefined
+          ? itemValue(item)
+          : evaluateExpression(expression.by, withItem(context, item));
+        total = integer(total + integer(value, "Sum argument"), "Sum result");
+      }
+      return total;
+    }
+    case "filter": {
+      const items = evaluateItems(expression.of, context);
+      return items.filter((item) => booleanValue(
+        evaluateExpression(expression.by, withItem(context, item)), "filter by",
+      )).map(itemValue);
+    }
+    case "most":
+      return mostItems(evaluateItems(expression.of, context), expression.by, context).map(itemValue);
+    case "ties":
+      return mostItems(evaluateItems(expression.of, context), expression.by, context).length > 1;
+    case "eventCount": {
+      let count = 0;
+      for (const event of context.state.turnEvents ?? []) {
+        if (event.type !== expression.eventType) continue;
+        if (expression.condition !== undefined) {
+          const matches = booleanValue(
+            evaluateExpression(expression.condition, { ...context, event }),
+            "eventCount condition",
+          );
+          if (!matches) continue;
+        }
+        count += 1;
+      }
+      return count;
     }
     case "componentZone": {
       const component = componentFor(expression.componentId, context);

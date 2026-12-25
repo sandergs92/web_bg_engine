@@ -57,7 +57,7 @@ describe("attribute and zone/seat expressions", () => {
       fails(attribute({ kind: "seat", seatId: literal(value) }, "name"), expressionState(), /non-empty string ID/);
       fails(attribute({ kind: "component", componentId: literal(value) }, "data"), expressionState(), /non-empty string ID/);
     }
-    fails(attribute({ kind: "item" }, "data"), expressionState(), /not implemented/);
+    fails(attribute({ kind: "item" }, "data"), expressionState(), /No item exists/);
   });
 
   it("rejects unsafe numeric attribute results", () => {

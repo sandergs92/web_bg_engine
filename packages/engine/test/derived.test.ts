@@ -38,14 +38,6 @@ describe("literal expression evaluation", () => {
     fails(literal(1.5), expressionState(), /safe integer/);
   });
 
-  it.each([
-    ["eventCount", { kind: "eventCount", eventType: "move" }],
-    ["item", { kind: "item" }],
-    ["query", { kind: "count", of: literal([]) }],
-  ] as Array<[string, Expression]>)("explicitly rejects later %s expressions", (_name, expression) => {
-    fails(expression, expressionState(), /not implemented/);
-  });
-
   it("rejects unknown expression kinds", () => {
     fails({ kind: "mystery" } as unknown as Expression, expressionState(), /unknown/);
   });
