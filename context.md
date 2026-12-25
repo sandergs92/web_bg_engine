@@ -4,6 +4,7 @@
 
 - `design_doc.md` and `AGENTS.md` are the governing sources; the design document wins over code. Its **User interface** section governs the current step 2b milestone.
 - `rule_contract.md` is the current step 3 JSON/runtime contract, including the latest user-provided revisions. Read it before every step 3 task.
+- `runtime_design.md` says where the rule runtime code lives and how it fits together. Read it before tasks 3.3 to 3.9.
 - `decisions.md` archives rationale only. **Subagents do not read it.**
 - `history.md` contains attempt/review history and is not required reading for workers.
 

@@ -424,3 +424,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.2c — DONE `2d328af`
 
 - 213 engine tests. Reviewer found no issues. The orchestrator removed a leftover "not implemented" branch for item holders.
+
+### 3.2d — DONE `ca9728b`
+
+- 220 engine tests. Reviewer BLOCK: zone links with a derived value ID were accepted; the orchestrator made them throw and added a test.
