@@ -463,6 +463,9 @@ export interface ModifierInstance {
   scope: ModifierScope;
   duration: ModifierDuration;
   value: JsonValue;
+  sourceZoneId?: EntityId;
+  startSequence?: number;
+  templateId?: EntityId;
 }
 
 export type SeatKind = "human" | "bot" | "open";

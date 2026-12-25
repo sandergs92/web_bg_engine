@@ -402,7 +402,7 @@ describe("effect interpreter", () => {
 
     const run = makeRun();
     expect(() => runEffect(run, { kind: "endGame", reason: "done" }, scope())).toThrow("endGame needs the scoring runtime.");
-    for (const kind of ["startModifier", "endModifier", "endPhase"]) {
+    for (const kind of ["endPhase"]) {
       expect(() => runEffect(run, { kind } as unknown as EffectNode, scope())).toThrow(/not available yet/);
     }
     expect(() => runEffect(run, { kind: "mystery" } as unknown as EffectNode, scope())).toThrow(/Unknown effect kind/);

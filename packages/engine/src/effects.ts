@@ -1,6 +1,7 @@
 import { evaluateExpression, evaluateItems } from "./derived.js";
 import type { ExpressionContext, ExpressionItem } from "./derived.js";
 import { generateMoves } from "./generated-moves.js";
+import { endModifier, startModifier } from "./modifiers.js";
 import { NoChangeError } from "./no-change.js";
 import { isPrimitiveMove } from "./primitives.js";
 import { askPrompt } from "./prompts.js";
@@ -335,8 +336,15 @@ export function runEffect(run: Run, node: EffectNode, scope: EffectScope): void 
       return;
     }
     case "startModifier":
-    case "endModifier":
-      return unavailable(node.kind);
+      startModifier(run, node.modifier, scope);
+      return;
+    case "endModifier": {
+      const modifierId = readId(
+        evaluateExpression(node.modifierId, expressionContext(run, scope)), "Modifier ID",
+      );
+      endModifier(run, modifierId, scope);
+      return;
+    }
     default: {
       const kind = (node as { kind?: unknown }).kind;
       if (kind === "endPhase") return unavailable(kind);
