@@ -440,3 +440,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.3b — DONE `1129370`
 
 - 260 engine tests. Reviewer BLOCK: runtime rejections bypassed `emit`, and no replay test covered the runtime. The orchestrator fixed both.
+
+### 3.3c — DONE `a7fc78d`
+
+- 270 engine tests. First review BLOCK with four findings, the main one a duplicate event number after a malformed answer; the worker fixed them. Second review BLOCK: `legalMoves` accepted answers a run body had ignored. The orchestrator fixed that, removed the test-only third parameter of `apply` and `legalMoves`, and the third review was OK.
+- The same reviewer also approved the orchestrator's earlier unreviewed fixes in 3.2b and 3.3b. From now on such fixes are always reviewed before commit.

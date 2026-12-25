@@ -1,186 +1,292 @@
-# Step 3 rule contract
+# Rule contract
 
-`design_doc.md` is the source of truth. This contract fills unspecified JSON/runtime details, including user-provided revisions, and never executes generated code. Step 3 implements only the primitive rule runtime below. Setup scripts run in step 3; step 4 adds Blockly workspaces and full template compilation/validation.
+The JSON and runtime contract for phases, timing windows and core rules. `design_doc.md` is the source of truth; this document fills in what it leaves open. `runtime_design.md` says where the code lives.
 
-## Expressions
+Nothing here executes generated code. Blockly workspaces and full template compilation belong to step 4.
 
-All expressions are plain JSON with a string `kind`.
+## 1. Expressions
 
-- Basic values: `literal {value}`, `attribute {holder,attributeId}`, `zoneCount {zoneId:Expression}`, `components {zoneId:Expression}` (ID array), `seats` (ID array), `derived {derivedValueId}`, `eventCount {eventType,condition?:Expression}`, `activeSeat`, `currentPhase`, and `item`. `activeSeat` evaluates the current phase’s authored `active` expression, so it can return a seat ID or the authored all-seats array; it returns null when there is no current phase/active value.
-- Dynamic context: `sourceComponent` (effect source component ID or null), `eventActor` (triggering event actor or null), `eventPayload {path:string[]}` (nested triggering payload value or null), `componentZone {componentId:Expression}`, `componentOwner {componentId:Expression}` (owner or null), `perSeatZone {zoneId:Expression,seatId:Expression}` (required per-seat template; returns `${templateZoneId}::${seatId}`), `nextSeat {seatId:Expression}`, and `previousSeat {seatId:Expression}`. Next/previous wrap cyclically in authoritative seat order; unknown seats throw.
-- Component/zone reads: `componentState {componentId}` returns state ID or null; `componentDefinition {componentId}` returns definition ID; `componentTraits {componentId}` returns definition trait IDs in authored order; `componentCell {componentId}` returns `{row,column}` or null; `componentCellRow` and `componentCellColumn` return the corresponding safe-integer coordinate or null; `componentZoneRole {componentId}` returns the current zone definition’s `roleGranted` or null. `adjacentZones {zoneId}` returns deduplicated concrete zone IDs in authoritative zone order. Direct links work in both directions. A derived link is enabled only when its derived value evaluates to boolean true; false/null disables it and other types throw. Unknown IDs and invalid links throw.
-- Holders are `EffectHolder`: `{kind:"game"}`, `{kind:"seat",seatId:Expression}`, `{kind:"component",componentId:Expression}`, or `{kind:"item"}`. `components` sets item kind to component and `seats` sets it to seat for query/filter evaluation.
-- Comparisons: `eq`, `neq`, `lt`, `lte`, `gt`, `gte`, each with two `args`.
-- Logic: `and`/`or` with `args`, and `not` with `arg`.
-- Arithmetic: `add`, `sub`, `mul`, `div` with two `args`. Numeric results must be safe integers; division must be exact and nonzero.
-- Queries: `count`/`sum` with `of`; `most`/`ties` with `of` and `by`; and `filter {of,by}`. `of` returns an array. `by` is evaluated per item; `most`/`ties` require a safe-integer result and `filter` requires a boolean. `most` returns all items tied for the maximum, `ties` returns whether that result has multiple items, and `filter` returns items whose condition is true. Empty `sum`/`most`/`ties` return 0/`[]`/false. `item` is valid only in `by` and generated-move payloads.
-- `eventCount` counts only `GameState.turnEvents` for the current turn. Its optional condition is evaluated once per candidate event with `eventActor` and `eventPayload` rebound to that event, and must return boolean true to count it. The complete authoritative stream remains outside GameState.
-- Evaluation is exposed as `evaluateExpression(expression, context):JsonValue`; context carries GameState plus optional item `{kind:"component"|"seat",id}`, source component ID, triggering event, and derived-cycle stack. Evaluation is pure and deterministic and returns JSON values without retaining mutable state references. Type errors, unknown IDs/kinds, invalid per-seat templates, division by zero, unsafe numbers, and derived cycles throw. A player projection marks a derived value hidden if evaluation touches information that player cannot see; hidden derived values are omitted rather than leaked.
+An expression is plain JSON with a string `kind`. `evaluateExpression(expression, context)` is pure and deterministic and returns JSON without references into the state. Unknown IDs, wrong types, unsafe numbers and cycles throw.
 
-### Expression additions (orchestrator, see context.md decisions)
+### Values and context
 
-- `item {depth?:number}` and holder `{kind:"item",depth?:number}`: depth 0 (default) is the innermost item, 1 the next enclosing item, and so on. A missing depth throws. This makes "who controls a zone" expressible: per seat, count components whose owner equals the outer item.
-- Items are `{kind:"component"|"seat",id}` or `{kind:"value",value:JsonValue}`. Elements of `components`/`cellComponents` are component items, elements of `seats` are seat items, `filter`/`most` keep the item kind of their source, and every other array yields value items. `item` evaluates to the ID or the value. An item holder on a value item throws.
-- `at {of,index}`: element of an array, or null when out of range. `of` must be an array and `index` a safe integer. Negative indexes count from the end, so `-1` is the last element.
-- `sum {of,by?:Expression}`: with `by`, sums the safe integer evaluated per item; without it, sums the array itself. Empty is 0.
-- `parameter {name}`: a parameter of the running effect template (setup step, clause, icon or `template` node), or null when absent.
-- `if {condition,then,else}`: `condition` must be boolean; only the chosen branch is evaluated.
-- `mod {args}`: safe-integer remainder with a nonnegative result; divisor must be positive.
-- `turn`: the current turn number (default 1).
-- `answer {path:string[]}`: value inside the payload of the most recent prompt answer in this run, or null. Declining an optional prompt binds `{declined:true}`.
-- `cellComponents {zoneId,cell:Expression}`: component IDs in that grid cell in zone order. `cell` must evaluate to `{row,column}`; a non-grid zone throws.
-- `hasLegalMove {seatId:Expression}`: true when that seat has at least one available move from a core action in the current phase. The seat must be active, the action's condition true, budget left, its cost payable, and one of its moves accepted by the primitive resolver. Later effects and windows are not simulated. Without phases it covers core actions only. It may not be used, directly or through a derived value or a phase's `active`, in a core action's condition, cost, cost effect or moves: the validator rejects that, and evaluation throws a cycle error as a second guard. Prefer it in phase triggers over standing rules, because it is costly.
-- `derived {derivedValueId,seatId?:Expression}` and `DerivedValueDefinition.perSeat?:boolean`: a per-seat formula is evaluated with that seat as item 0 and requires `seatId`; a shared formula forbids it. A derived formula never sees the caller's items, event, source component or answer. The cycle key is `id` or `id::seat`.
-- `and`/`or` short-circuit left to right and require booleans. `lt`/`lte`/`gt`/`gte` require safe integers. `eq`/`neq` compare JSON deeply, ignoring object key order.
+| Kind | Result |
+| --- | --- |
+| `literal {value}` | The JSON value; numbers must be safe integers |
+| `attribute {holder,attributeId}` | An attribute's value; `attributeId` is the definition ID |
+| `derived {derivedValueId,seatId?}` | A derived value; see "Derived values" |
+| `turn` | Current turn number, default 1 |
+| `currentPhase` | Innermost entered phase ID, or null |
+| `activeSeat` | The current phase's `active`: a seat ID, an array of seat IDs, or null |
+| `item {depth?}` | The current item; see "Items" |
+| `sourceComponent` | The component an effect comes from, or null |
+| `eventActor` | The seat behind the triggering event, or null |
+| `eventPayload {path}` | A value inside the triggering event's payload, or null |
+| `answer {path}` | A value inside the latest prompt answer of this run, or null; `{declined:true}` after a declined optional prompt |
+| `parameter {name}` | A parameter of the running effect template, or null |
+| `hasLegalMove {seatId}` | Whether that seat has an available move; see below |
 
-### Where `eventActor` comes from
+Paths are string arrays. They read own properties and array indexes only.
 
-Core action conditions, costs and generated moves, and the prompts and effects they start, see the acting (or considered) seat as `eventActor`. This is how "my hand" is written: `perSeatZone(hand, eventActor)`.
+In core action conditions, costs and generated moves, and in the effects they start, `eventActor` is the acting or considered seat. "My hand" is `perSeatZone(hand, eventActor)`.
 
-## Moves and generated options
+### Reading the table
 
-`CoreActionMove` is `{type:string,payload:Record<string,Expression>}`. Payload values are evaluated before a move is emitted, producing an ordinary JSON `Move.payload`. Static alternatives use deterministic `actionId:index` IDs.
+- **Zones:** `components {zoneId}` and `zoneCount {zoneId}`; `cellComponents {zoneId,cell}` for one grid cell, where `cell` gives `{row,column}`; `perSeatZone {zoneId,seatId}` for a seat's copy of a per-seat zone; `adjacentZones {zoneId}`.
+- **Components:** `componentZone`, `componentOwner`, `componentState`, `componentDefinition`, `componentTraits`, `componentCell`, `componentCellRow`, `componentCellColumn` and `componentZoneRole`, each with `{componentId}`. Owner, state, cell, row, column and role can be null.
+- **Seats:** `seats`, `nextSeat {seatId}` and `previousSeat {seatId}`. Seat order wraps around.
 
-`GeneratedMoves` is `{of:Expression,move:CoreActionMove}`. `of` must return a finite array. One move is generated per item with item context and deterministic `actionId:generated:index` IDs. `CoreActionDefinition` has `moves:CoreActionMove[]` and optional `generatedMoves:GeneratedMoves`. Prompt effects have `options:CoreActionMove[]` and optional `generatedOptions:GeneratedMoves`. `legalMoves` evaluates both finite sources, assigns the actor, filters illegal/unaffordable options through public apply, and never enumerates unbounded primitive domains.
+`adjacentZones` returns concrete zone IDs in state order without duplicates or the zone itself. Links work both ways. A derived link counts when its derived value is true, and not when false or null; any other type throws.
 
-## Effects and triggers
+### Holders and items
 
-`EffectNode` is one of:
+A holder is `{kind:"game"}`, `{kind:"seat",seatId}`, `{kind:"component",componentId}` or `{kind:"item",depth?}`.
 
-- `noop`.
-- `sequence {nodes:EffectNode[]}`.
-- `if {condition:Expression,then:EffectNode,else?:EffectNode}`.
-- `moveComponent {componentId:Expression,toZoneId:Expression,position:number|null,cell:CellAddress|null}`.
-- `setAttribute {holder:EffectHolder,attributeId,value:Expression}`.
-- `transferAttribute {fromHolder:EffectHolder,fromAttributeId,toHolder:EffectHolder,toAttributeId,amount:Expression}`.
-- `shuffle {zoneId:Expression}`.
-- `prompt {seatId:Expression,prompt:string,required:boolean,options:CoreActionMove[],generatedOptions?:GeneratedMoves,then?:EffectNode}`. The chosen option is executed if its type is a primitive move; then `then` runs with `answer` bound to the option payload.
-- `startModifier {modifier:ModifierTemplate}`.
-- `endModifier {modifierId:Expression}`.
-- `endGame {reason:string}`.
-- `replaceEvent {effect:EffectNode|null}`.
+An item is a component, a seat or a plain value. Depth 0 is the innermost item, 1 the next one out; a missing depth throws. Items come from:
 
-Every effect field naming a component, zone, or seat is an Expression, including holder IDs, modifier source/scope IDs, and source-zone IDs. Attribute/rule/template IDs remain stable literal IDs unless explicitly represented by an Expression.
+- `by` clauses of `filter`, `sum`, `most` and `ties`
+- payloads of generated moves
+- the bodies of `repeat` and `forEach`
+- per-seat derived values and scoring, where the item is the seat
 
-`EffectTemplateDefinition` uses `compiled:EffectNode`, required `sourceId`, and optional `trigger {eventType,timing:"when"|"after",optional:boolean,order:number,condition?:Expression}`. `eventType` is a move type, `phase`, or `any`. Mapped component clauses, icons, and keyword IDs referencing the template are trigger sources. Authored `order` wins. Ties prompt the active seat to choose the next effect one at a time.
+`components` and `cellComponents` give component items and `seats` gives seat items. `filter` and `most` keep the kind of their source. Every other array gives value items. `item` evaluates to the ID or the value. An item holder needs a component or seat item.
 
-`ModifierTemplate` contains `id`, `sourceId:Expression`, `ruleId`, `ruleSourceId`, `scope:EffectModifierScope`, `duration`, `value:Expression`, and optional `sourceZoneId:Expression`. `EffectModifierScope` is `{kind:"all"}`, `{kind:"seat",seatId:Expression}`, `{kind:"component",componentId:Expression}`, or `{kind:"zone",zoneId:Expression}`. `duration:source` requires `sourceZoneId` and expires when that component leaves the zone. `duration:event` expires after the named event type. `duration:sequence` retains the legacy absolute end sequence. `duration:events {count}` expires after that many subsequent events.
+### Operators and queries
 
-### Effect additions
+- **Comparison:** `eq` and `neq` compare JSON deeply and ignore key order. `lt`, `lte`, `gt` and `gte` need safe integers.
+- **Logic:** `and`, `or` (short-circuit) and `not` need booleans. `if {condition,then,else}` evaluates only the chosen branch.
+- **Arithmetic:** `add`, `sub`, `mul`, `div` and `mod` on safe integers. Division must be exact. `mod` needs a positive divisor and is never negative.
+- **Arrays:** `at {of,index}` counts negative indexes from the end and gives null out of range. `count {of}`, `sum {of,by?}`, `filter {of,by}`, `most {of,by}` (all items tied for the maximum) and `ties {of,by}` (whether there is more than one). Empty input gives 0, `[]` or false.
+- **Turn memory:** `eventCount {eventType,condition?}` counts events of the current turn. The condition sees each event as the triggering event.
 
-- `repeat {times:Expression,do:EffectNode}`: `times` is a nonnegative safe integer evaluated once. Item 0 is the zero-based index as a value item.
-- `forEach {of:Expression,do:EffectNode}`: `of` is evaluated once, then `do` runs per element with that element as item 0.
-- `while {condition:Expression,do:EffectNode}`: `condition` is evaluated before every pass and must be boolean.
-- Loops nest, may contain prompts, and push onto the item stack, so `item` is valid inside them everywhere, including prompt options. Every pass of every loop counts against `maxAutomaticIterations` for the whole move (or settle, or setup script). Exceeding it rejects the move, or throws during setup.
-- `template {effectTemplateId,parameters?:Record<string,Expression>}` runs another template's effect with its own parameters, so a shared step is written once (R11). It ignores that template's trigger. Template references must not form a cycle.
-- `moveComponent.position` is null, a nonnegative integer, `"top"`, `"bottom"` or an Expression that evaluates to one of these. The **top of a stack is the last component ID** and position 0 is the bottom; the canvas draws and picks the last component on top. Null means top for ordered zones. `cell` may also be an Expression that evaluates to `{row,column}` or null.
-- `shuffle` on a zone with fewer than two components does nothing and is not an error.
-- Effects act with the authority of the rules: hand ownership is not checked for moves made by effects, only for moves made by players.
-- `endPhase {nextPhaseId?:EntityId}` ends the current phase, whatever its end condition says. Without `nextPhaseId` the phase's own next phase follows; with it, any phase can follow, including an ancestor, which starts it afresh. The request is stored as `GameState.phaseRequest?:{nextPhaseId:EntityId}` with an event `phase.requested {phaseId,nextPhaseId}`, and the last request wins. The rest of the effect still runs. The settle run carries it out after standing rules and before end conditions. If it was made while entering a phase, the children of that phase are not entered. Without a current phase it is an error.
-- `endGame` finalizes scoring at once and stops everything else in the run.
+### Derived values
 
-### Commit points
+`DerivedValueDefinition` is `{id,name,formula,sourceId,perSeat?}`. Derived values are evaluated on demand and never stored. With `perSeat`, `seatId` is required and is the formula's item; without it, `seatId` is forbidden. A formula does not see the caller's items, event, source component, answer or parameters. A derived value that depends on itself throws.
 
-A player may take a move back by refusing a required prompt (`decision.decline`), but only until the move has resolved. Then the engine commits, and everything that follows (standing rules, phase changes, effects triggered by phases) runs as a separate **settle** run with no move. Refusing a required prompt in a settle or setup run is a rejected answer. So a player cannot undo a move after seeing what later steps revealed.
+### `hasLegalMove`
 
-### Replacement semantics
+True when the seat is active and a core action of the current phase has its condition true, budget left, a payable cost, and a move the primitive resolver accepts. Later effects and windows are not simulated. Without phases it covers core actions only.
 
-`replaceEvent` applies to moves only, including core-action moves in a separate direct `when` trigger before their cost/resolver. It does not apply to phase changes. Using it in `after`, with no trigger, in an `any` or `phase` trigger, in a core-action resolver template, or through a standing-rule reference is a validation error. Phase-triggered effects may react but cannot cancel or replace a phase transition.
+It may not be used, directly or through a derived value or a phase's `active`, in a core action's condition, cost, cost effect or moves. The validator rejects that, and evaluation throws a cycle error as a second guard. It is costly: use it in phase triggers, not in standing rules.
 
-- `effect:null` cancels the triggering move. Game data rolls back to `continuation.originalState` (or the pre-attempt state), preserving only sequence metadata and emitting `move.cancelled` with `{moveId,cancelled:true,replacementEffectId:null}`. Costs and the original resolver are not spent.
-- A non-null `effect` skips the original resolver and executes that effect instead. The engine emits `move.replaced` with `{moveId,cancelled:false,replacementEffectId}` before replacement events, then continues with after windows, standing rules, and scoring.
-- `move.cancelled` and `move.replaced` use the original move envelope’s visibility. Failure of a replacement rolls back the entire attempt. Required-choice refusal still rolls back; optional decline skips only the optional effect.
+## 2. Authored records
 
-## Authored rules and phases
+Every record names a `sourceId` registered in `rulebook.sources`.
 
-- `DerivedValueDefinition`: `formula:Expression` and required `sourceId`.
-- `CoreActionDefinition`: `condition` and `cost` are Expressions; required `sourceId`, `moves`, and `budgetExempt:boolean`; optional `generatedMoves`; and optional `effectTemplateId:EntityId|null` (absent/null means no effect). During the original resolver, its effect template resolves immediately after cost payment and before after windows. Effect failure rolls back the entire attempt, including cost. Replacement happens before cost in a separate move `when` trigger.
-- **Cost:** `cost` evaluates to null, or a nonnegative safe integer shown to the player. `CoreActionDefinition.costEffect?:EffectNode` performs the payment (`transferAttribute` to the bank or a seat, `moveComponent` to a zone). A cost above 0 without `costEffect` makes the action illegal. Any payment failure makes the whole move roll back.
-- **Global triggers:** a template with a `trigger` whose rule source has kind other than `component` is a rulebook rule: it triggers once per matching window with no source component. Templates whose source kind is `component` trigger only through components that reference them.
-- **Modifier values:** the latest started modifier that applies wins. By the kind of `ruleId`: derived value, `value` replaces the result; core action, boolean replaces the condition result, or `{condition?:boolean,budgetExempt?:boolean}`; standing rule, boolean replaces the condition result; phase, nonnegative safe integer replaces `actionBudget`; effect template, `false` suppresses it. Seat scope matches the acting seat (or the seat of a per-seat derived value), component scope the source component, zone scope a source component currently in that zone.
-- `StandingRuleDefinition`: `condition:Expression`, required `sourceId`, and `effectTemplateId` selecting the compiled effect.
-- `PhaseDefinition`: `active` and `endCondition` are `Expression|null`; add required `sourceId`, `kind:"setup"|"round"|"phase"|"turn"|"step"|"end"`, `nextPhaseId:EntityId|null`, and optional `actionBudget:number` (nonnegative safe integer). Non-end phases require an existing `nextPhaseId`; end phases use null. Parent IDs define nesting and must be acyclic. Exactly one root (`parentId:null`) is required when phases exist. Next-phase cycles are allowed for rounds.
-- `Project.scoring?: {sourceId,score:Expression,endReason:string}` and `Project.ruleConfig?: {maxAutomaticIterations:number}`. `scoring.score` is evaluated independently once for every seat in authoritative seat order with item context `{kind:"seat",id:seatId}`; `item` therefore returns that seat ID and item holders read that seat. Each result must be a safe integer. Scores are stored by seat and ranking is descending score with ties broken by authoritative seat order. New phase-based projects require scoring and at least one end phase. The default automatic iteration cap is 100 and is designer-overridable; an override must be a positive safe integer. Exceeding it rejects the move atomically.
-- Every new authored rule/template/phase/scoring record requires a `sourceId` registered in `rulebook.sources`. Legacy empty collections remain valid. Legacy runtime modifier records may omit `ruleSourceId`; new modifier templates require it.
+### Moves and generated moves
 
-## Runtime state and metadata
+`CoreActionMove` is `{type,payload}` with an expression per payload field. `GeneratedMoves` is `{of,move}`: one move per element of the finite array `of`, with that element as item. IDs are `sourceId:index` for listed moves and `sourceId:generated:index` for generated ones.
 
-New optional `GameState` fields (legacy hand-built states use defaults): `turn` (default 1), `turnEvents` (default `[]`), `status:"playing"|"ended"` (default playing), `scores:Record<SeatId,number>` (default `{}`), `ranking:SeatId[]` (default `[]`), and `endReason:string|null` (default null). New initialization writes `turn:1`, `turnEvents:[game.initialized]`, `status:"playing"`, `scores:{}`, `ranking:[]`, and `endReason:null`; `phasePointer` is the unique root phase ID or null for legacy empty phases. **There is no `eventHistory` field.** The authoritative full stream stays outside GameState in PlaySession/server/replay storage. `turnEvents` contains only the current turn. Entering a `turn` phase increments `turn`, emits `turn.changed`, and starts a fresh `turnEvents` containing that event.
+### Core actions
 
-### Prompts and resuming (replaces the earlier queue-based continuation)
+`CoreActionDefinition` is `{id,name,condition,cost,costEffect?,moves,generatedMoves?,effectTemplateId?,budgetExempt,sourceId}`.
 
-Resolution is deterministic, so a suspended move resumes by **re-running it from its original state with the recorded answers**, not by storing a position inside the effect tree.
+- **Tied to a phase by the phase.** `PhaseDefinition.legalMoveIds` lists core action IDs. An action is available only while a phase that lists it is the current, innermost phase, and only to that phase's active seats. Listing it on a parent phase does not make it available in the children. Without phases, every core action is available to every seat.
+- **Recognised by content.** A player's move belongs to an action when its actor, type and payload equal one of the moves the action currently offers. Move IDs are not trusted.
+- **Move types** are primitive (`component.move`, `attribute.set`, `attribute.transfer`, `zone.shuffle`) or any custom name. A custom move changes nothing itself; its effect template does the work.
+- **Cost.** `cost` is null or the nonnegative amount shown to the player. `costEffect` pays it: to the bank or a seat with `transferAttribute`, to a zone with `moveComponent`. An amount above 0 without `costEffect` makes the action unavailable.
+- **Effect.** `effectTemplateId` runs right after the move itself.
+- **Budget.** Taking an action emits `action.taken {actionId,budgetExempt}`. The number of nonexempt ones since the phase was entered counts against its `actionBudget`.
 
-- `PendingDecision` gains optional `required` (default true) and `continuation`.
-- `MoveContinuation` is `{stage:"setup"|"move"|"settle",originalState:GameState,move:Move|null,entries:ContinuationEntry[],emittedCount:number}`. `move` is set only in stage `move`. For `settle`, `originalState` is the state at the commit point. `originalState` has no `pendingDecision.continuation`.
-- `ContinuationEntry` is `{kind:"answer",move:Move}` or `{kind:"rejected",events:GameEvent[]}`. Rejected answers are recorded so that a re-run reproduces the same sequence numbers.
-- A re-run produces every event again; `apply` returns only the events after `emittedCount`.
-- `decision.decline` (empty payload) declines. On an optional prompt it skips that effect. On a required prompt it rolls the whole move back. During setup a required decline is a rejected answer.
-- An answer must match an offered option by actor, type and payload.
-- `continuation` is authoritative-only and is always removed from a `PlayerView`.
+### Phases
 
-`QueuedEffect` gains optional `order` (legacy default 0) and optional `sourceComponentId`.
+`PhaseDefinition` is `{id,name,kind,parentId,active,legalMoveIds,endCondition,nextPhaseId,actionBudget?,sourceId}` with kind `setup`, `round`, `phase`, `turn`, `step` or `end`.
 
-### When the rule runtime applies
+- There is exactly one root, and parents do not form cycles.
+- An `end` phase has no next phase; every other phase has one. Next phases may form cycles.
+- A project with phases needs at least one `end` phase and `scoring`.
 
-A project with no phases, core actions, standing rules, derived values or triggered templates keeps the step 1 behaviour and event shapes exactly: free manual moves, no window events. Any of those collections being nonempty turns the rule runtime on. With phases, only moves produced by a core action listed in the current phase are legal, and only for active seats. Without phases, primitive moves stay legal and core actions are offered as well.
+### Standing rules
 
-A move belongs to a core action when actor, type and payload equal one of its currently generated moves; move IDs are not trusted. The runtime emits `action.taken {actionId,budgetExempt}` for it.
+`StandingRuleDefinition` is `{id,name,condition,effectTemplateId,sourceId}`. It has no trigger. The engine checks all of them after a move and between phase changes, repeatedly, until none applies.
 
-Entering a phase opens the `when` and `after` windows for `phase`; leaving does not. Trigger expressions see a synthetic event: `eventActor` is the move actor and `eventPayload` reads the move payload. For phase windows the actor is null and the payload is `{phaseId,kind}`.
+### Effect templates and triggers
+
+`EffectTemplateDefinition` is `{id,name,textPattern,parameters,workspace,compiled,sourceId,trigger?}`, where `compiled` is an effect. `trigger` is `{eventType,timing,optional,order,condition?}`.
+
+| `eventType` | `when` | `after` |
+| --- | --- | --- |
+| A move type, such as `component.move` or a custom name | yes | yes |
+| `phase`: a phase is entered | yes | yes |
+| `any`: every move and every phase entry | yes | yes |
+| An emitted event: `component.moved`, `attribute.changed`, `attribute.transferred`, `zone.shuffled`, `action.taken`, `phase.exited`, `turn.changed`, `modifier.started`, `modifier.ended`, `score.changed` | no | yes |
+
+`when` and `after` windows open for a player's move and for entering a phase. Changes made by effects open no windows of their own; the last row of the table is how a rule reacts to them.
+
+What the trigger sees as `eventActor` and `eventPayload`:
+
+- for a move, the mover and the move's payload
+- for a phase, null and `{phaseId,kind}`
+- for an emitted event, that event's actor and payload
+
+Who triggers:
+
+- A template whose source kind is not `component` is a rulebook rule. It triggers once per matching window, with no source component.
+- A template whose source kind is `component` triggers once for each component whose definition refers to it through a mapped clause, an icon or a keyword ID equal to the template ID. Components in a zone hidden from all do not trigger. Clause and icon parameters override the template's own.
+
+Resolution order: a lower `order` first. In a tie, the first active seat picks the next effect. An optional effect asks its controller: the source component's owner, else the event actor, else the first active seat, else the first seat. Forced effects never ask.
+
+### Modifiers
+
+`ModifierTemplate` is `{id,sourceId,ruleId,ruleSourceId,scope,duration,value,sourceZoneId?}`.
+
+- **Scope:** all, a seat, a component or a zone. A seat scope matches the acting seat or the seat of a per-seat derived value. A component scope matches the source component. A zone scope matches a source component in that zone.
+- **Duration:** `source` (while the source stays in `sourceZoneId`, which is then required), `event {eventType}` (until that event), `events {count}` (for that many events) or `sequence {endSequence}`.
+- **Value,** by the kind of rule in `ruleId`:
+  - derived value: replaces the result
+  - core action: a boolean replaces the condition, or `{condition?,budgetExempt?}`
+  - standing rule: a boolean replaces the condition
+  - phase: a nonnegative integer replaces the action budget
+  - effect template: `false` suppresses it
+
+The most recently started modifier that applies wins.
+
+### Setup, seats, scoring and limits
+
+- `LayoutDefinition.setupScript` is a list of `{id,effectTemplateId,parameters}`.
+- `Project.seatAttributes?` defines attributes that every seat gets, unless the supplied seat already has a value. `Project.seatRange?` is `{minimum,maximum}`.
+- `Project.scoring` is `{sourceId,score,result?,endReason}`. `score` and `result` are evaluated per seat.
+- `Project.ruleConfig?` is `{maxAutomaticIterations}`, default 100.
+
+## 3. Effects
+
+| Kind | Fields and meaning |
+| --- | --- |
+| `noop` | Nothing |
+| `sequence` | `nodes`, in order |
+| `if` | `condition`, `then`, `else?` |
+| `repeat` | `times`, `do`; the item is the zero-based pass number |
+| `forEach` | `of`, `do`; `of` is evaluated once, the item is the element |
+| `while` | `condition`, `do`; the condition is checked before every pass |
+| `template` | `effectTemplateId`, `parameters?`; runs another template's effect |
+| `moveComponent` | `componentId`, `toZoneId`, `position`, `cell` |
+| `setAttribute` | `holder`, `attributeId`, `value` |
+| `transferAttribute` | `fromHolder`, `fromAttributeId`, `toHolder`, `toAttributeId`, `amount` |
+| `shuffle` | `zoneId`; fewer than two components is not an error |
+| `prompt` | `seatId`, `prompt`, `required`, `options`, `generatedOptions?`, `then?` |
+| `startModifier`, `endModifier` | `modifier`; `modifierId` |
+| `endPhase` | `nextPhaseId?` |
+| `endGame` | `reason` |
+| `replaceEvent` | `effect`, or null to cancel |
+
+- Fields that name a component, zone or seat are expressions. Attribute, template, phase and rule IDs are literal.
+- **Position** is null, an index, `"top"`, `"bottom"` or an expression giving one of these. The top of a stack is the last component; index 0 is the bottom. Null means the end. **Cell** is an address, null or an expression.
+- **Authority.** Effects are not limited by hand ownership; players' own moves are.
+- **Templates** see none of the caller's items. A template must not reach itself. A reached template's own trigger is ignored.
+- **Loops** may nest and contain prompts. Every pass counts against `maxAutomaticIterations` for the whole run.
+- **`prompt`** performs the chosen option if its type is primitive, then runs `then` with `answer` set. A required prompt with no options fails. An optional one is skipped.
+- **`endPhase`** ends the current phase whatever its end condition says. Its own next phase follows, or the named one, which may be an ancestor to start afresh. The rest of the effect still runs. The last request wins. It is an error without a current phase.
+- **`endGame`** finalizes scoring at once and stops everything else.
+
+### Replacing a move
+
+`replaceEvent` is allowed only in a template with a `when` trigger on a move type, not for `phase` or `any`. No core action, cost, standing rule, setup step or other template may reach one.
+
+- With null the move is cancelled: game data returns to the original state, no cost is paid, and `move.cancelled` is emitted.
+- With an effect, `move.replaced` is emitted and the effect runs instead of the cost, the move and the action's effect. The `after` window and everything later still follow.
+- Both events have the visibility the original move would have had.
+
+## 4. Running a move
+
+### Two modes
+
+A project without phases, core actions, standing rules, derived values and triggered templates allows free manual moves, with the step 1 event shapes. Any of these turns the rule runtime on. Then:
+
+- with phases, a player's move must belong to an available core action
+- without phases, primitive moves stay legal and core actions are offered as well
+
+### Order
+
+1. The move's structure and actor are checked. An ended game rejects everything. A pending decision accepts only an answer.
+2. The `when` window opens, its effects resolve, and it closes.
+3. Unless cancelled or replaced: the cost is paid, the move itself happens, and the action's effect runs.
+4. The `after` window opens, its effects resolve, and it closes. Triggers on emitted events are resolved with it.
+5. The move is committed.
+6. The settle run repeats until nothing changes: standing rules, expiry of modifiers, a requested phase change, end conditions. Then scores are evaluated again.
+
+Every public attempt uses exactly one move number, whether it is accepted, rejected or an answer. Every event has the next event number and is added to `turnEvents` once.
+
+Any error, such as a failed cost or an exceeded iteration cap, rolls the game data back and emits `move.rejected`. If a settle run fails before any answer was given in it, the whole move is rejected.
+
+### Prompts and resuming
+
+Resolution is deterministic, so a suspended run resumes by running again from its original state with the recorded answers.
+
+- `PendingDecision.continuation` is `{stage,originalState,move,entries,emittedCount}`. `stage` is `setup`, `move` or `settle`; `move` is set only for `move`; `originalState` contains no continuation.
+- An entry is `{kind:"answer",move}` or `{kind:"rejected",events}`. Rejected answers are kept so that a new run gives the same numbers.
+- `apply` returns only events after `emittedCount`.
+- An answer must match an offered option by actor, type and payload. Otherwise it is rejected and the decision stays pending. The same happens when the option fails.
+- `decision.decline` with an empty payload declines. An optional prompt then skips its effect. A required prompt rolls the whole move back in stage `move`, and is a rejected answer in the other stages.
+
+Because the move is committed before the settle run, a player cannot take a move back after seeing what later steps reveal.
 
 ### Phase flow
 
-- Entering a phase with children immediately enters its first child in authored order. `phasePointer` is always the innermost entered phase.
-- After each settled move, end conditions are checked from the outermost ancestor inwards. The first true one exits that phase and everything inside it, then enters its `nextPhaseId`, entering or leaving shared ancestors as needed.
-- A null `endCondition` means: end when the action budget is used up, or at once if the phase has neither children nor legal actions. Otherwise only an ancestor ends it.
-- Used budget is the number of nonexempt `action.taken` events since the last `phase.entered` for that phase in `turnEvents`.
-- The target of `nextPhaseId` may be an ancestor of the current phase. It is then left and entered again.
-- `initializeGame` runs the setup script, then enters the root phase and settles.
+- `phasePointer` is the innermost entered phase, or null without phases. Entering a phase with children goes on into its first child.
+- End conditions are checked from the outermost ancestor inwards. The first true one exits that phase and everything inside it, then enters its next phase, leaving and entering shared ancestors as needed.
+- A null end condition means: end when the budget is used up, or at once if the phase has neither children nor actions. Otherwise only `endPhase` or an ancestor ends it.
+- A requested change comes before end conditions. If it was made while a phase was being entered, that phase's children are not entered.
+- The first turn phase entered is turn 1. Each later one adds 1, emits `turn.changed` and starts a new `turnEvents` list.
+- Entering an `end` phase finishes the game with `scoring.endReason`.
 
-### Setup and seats
+### Starting a game
 
-- `LayoutDefinition.setupScript` runs in step 3, in order, after `game.initialized` and before the first phase. Each step runs its template's effect with the step's `parameters`. Setup can read the player count with `count(seats)` and may prompt; `initializeGame` then returns a state with a pending decision. Step 4 only adds the Blockly editing of these templates.
-- `Project.seatAttributes?:AttributeDefinition[]`: each seat gets these with their defaults, unless the supplied seat already has a value.
-- `Project.seatRange?:{minimum:number,maximum:number}`: `initializeGame` rejects other seat counts, and the editor offers only these.
+`initializeGame` checks the seat count, creates the state with seat attributes, emits `game.initialized`, runs the setup script in order, enters the root phase and settles. It may return a state with a pending decision. An error during setup throws.
 
-### Shared outcomes
+### Scoring and ending a game
 
-- `ranking` keeps its order (score descending, then seat order). `GameState.ranks?:Record<SeatId,number>` keeps ties: equal scores share the best rank, so a cooperative result ranks every seat 1.
-- A shared rank alone cannot tell a shared win from a shared loss. `ScoringDefinition.result?:Expression` is evaluated per seat like `score` and returns `"win"`, `"loss"` or `"draw"`, stored in `GameState.results?:Record<SeatId,string>`. Without it, a sole rank 1 is a win, a shared rank 1 is a draw and the rest are losses. Bots use `results` and `ranks`.
-- `PlayerView` carries `ranks`, `results` and `endReason`.
+- Scores are evaluated per seat at the end of every settle run and when the game ends. A changed score emits `score.changed` and updates `scores`, `ranking` and `ranks`. `ranking` is by score, highest first, then seat order.
+- `ranks` keeps ties: equal scores share the best rank, so a cooperative result ranks every seat 1.
+- When the game ends, `results` holds `"win"`, `"loss"` or `"draw"` per seat, from `scoring.result`. Without it, a sole rank 1 wins, a shared rank 1 draws and the rest lose. This is what tells a shared win from a shared loss.
+- `status` becomes `ended` and `endReason` is set.
+
+### State fields
+
+Optional in `GameState`, with defaults for older states: `turn` 1, `turnEvents` `[]`, `status` `"playing"`, `scores` `{}`, `ranking` `[]`, `ranks` `{}`, `results` `{}`, `endReason` null, and `phaseRequest`, absent unless a phase change is requested. `turnEvents` holds the current turn only. Older modifier records may lack `ruleSourceId`. The full event stream stays outside the state, with the session, server or replay.
+
+## 5. Events
+
+| Type | Payload |
+| --- | --- |
+| `move.applied`, `move.rejected` | `moveType`; and `reason` when rejected |
+| `move.cancelled`, `move.replaced` | `moveId`, `cancelled`, `replacementEffectId` |
+| `window.opened`, `window.closed` | `windowId`, `windowName`, `timing`, `moveType` |
+| `effect.queued`, `effect.resolved` | `effectId`, `clauseId`, `templateId`, `optional`, `order`, `answer` |
+| `decision.prompted` | `decisionId`, `seatId`, `prompt`, `required` |
+| `decision.answered` | `decisionId`, `seatId`, `moveType`, `declined` |
+| `action.taken` | `actionId`, `budgetExempt` |
+| `phase.requested` | `phaseId`, `nextPhaseId` |
+| `phase.exited`, `phase.entered` | `phaseId`, `kind`, `nextPhaseId` |
+| `turn.changed` | `previous`, `turn` |
+| `standingRule.checked` | `ruleId`, `matched`, `iteration` |
+| `modifier.started`, `modifier.ended` | `modifierId`, `ruleId`, `sourceId` |
+| `derived.changed` | `derivedValueId`, `value` |
+| `score.changed` | `seatId`, `previous`, `value` |
+| `game.ended` | `reason`, `ranking` |
+
+The step 1 events (`game.initialized`, `component.moved`, `attribute.changed`, `attribute.transferred`, `zone.shuffled`) are unchanged.
 
 ### Which rule caused an event
 
-- `EventCause` gains optional `rule?:{kind:RuleKind,id:EntityId}` and `componentId?:EntityId|null`. `RuleKind` is `"coreAction"`, `"standingRule"`, `"phase"`, `"effectTemplate"`, `"setupStep"`, `"modifier"` or `"scoring"`.
-- Every event emitted while an authored rule runs carries the rule that started it. A core action's cost, move and effect name the core action; a triggered effect names its template; a standing rule, setup step, phase change or score change names itself. Effects reached through a `template` node keep the starting rule.
-- `effectId` is the ID of the effect template that is running. For a card, `clauseId` is the clause and `componentId` the card it is on, so together they find the exact text.
-- `PlayerView` events keep `rule`. `componentId` is kept only when the viewer can see that component.
+- `EventCause.rule?` is `{kind,id}` with kind `coreAction`, `standingRule`, `phase`, `effectTemplate`, `setupStep`, `modifier` or `scoring`. Every event emitted while an authored rule runs names the rule that started it. A `template` node does not change it.
+- `effectId` is the effect template that is running.
+- For card text, `clauseId` is the clause and `componentId?` the card it is on.
 
-### Movement events per viewer
+### What each viewer sees
 
-A `component.moved` event records full data. For each viewer, `redactEventsFor` keeps it whole when the viewer can see the source or target zone, and otherwise keeps it with `componentId`, `position` and `cell` set to null. `zone.shuffled` is likewise kept without its order when the zone is hidden from the viewer. This lets every seat follow draws and discards without learning hidden identities.
+- `component.moved` is complete for a viewer who can see the source or target zone. For others, `componentId`, `position` and `cell` are null.
+- `zone.shuffled` keeps its order only for viewers who can see the zone.
+- Prompt events are for the prompted seat only.
+- `cause.rule` is always kept. `cause.componentId` is kept when the viewer can see the component.
+- Derived value, score and modifier events are as restricted as the most hidden thing they depend on.
+- Unknown event types and object-valued attribute changes are left out.
 
-Every public apply attempt consumes exactly one `nextMoveSequence`, including attempts that later prompt, cancel, replace, or reject. `beginAttempt` performs that increment before windows/effects. Resolvers accept `countMove=false` for public/automatic calls; their direct-call default remains true for compatibility. `acceptMove` and `rejectMove` accept `moveAlreadyCounted` so public apply never double-counts. Internal effect resolvers never increment move sequence.
+## 6. Player view
 
-Sequence-bearing windows, decisions, and modifiers are created only AFTER `acceptMove` inserts the move envelope. Resolvers must not create sequence-bearing records before that point, so no backward remapping is needed. Every emitted event advances `nextEventSequence` and is appended to current `turnEvents` exactly once. The external authoritative session appends the same events to its full stream exactly once.
+`PlayerView` has `derivedValues`, `ranking`, `ranks`, `results`, `endReason` and `legalMoves` besides the step 1 fields.
 
-## Apply/window order
-
-1. Validate structure/actor; early validation failure uses ordinary `rejectMove` and consumes one move sequence.
-2. `beginAttempt` increments move sequence once. Open the `when` window and emit `window.opened`; queue matching triggered effects in authored order.
-3. Resolve the `when` queue, including replacements, required/optional prompts, generated options, and active-seat order ties, then emit `window.closed`.
-4. Unless cancelled/replaced, dispatch the primitive move with `countMove=false`; call `acceptMove(...,moveAlreadyCounted=true)` to insert `move.applied` and parent resolution events. Cancellation emits `move.cancelled`; replacement emits `move.replaced` and replacement events instead.
-5. Open the `after` window, queue/resolve its effects, and emit `window.closed`.
-6. Recheck standing rules repeatedly, modifiers, phase end conditions, and scoring before continuing. Entering a turn updates current-turn memory; entering an end phase finalizes scoring/ranking and sets `status:"ended"`.
-7. Any error or required-choice refusal rolls back to `continuation.originalState` (or the pre-attempt state), preserving only sequence metadata and emitting `move.rejected`. Optional decline skips only that effect and resumes. Ended games reject further moves.
-
-`when` effects, including replacements, run before the primitive resolver. `after` effects run after it. Forced effects resolve automatically; optional effects prompt their controller and never resolve automatically. Prompt answers, including generated options, are moves in the tree. A required refusal rolls back the original move; optional decline resumes without that effect.
-
-## Projection, editor, and events
-
-- `PlayerView` gains optional `derivedValues:Record<string,JsonValue>` (legacy default `{}`), `ranking:SeatId[]` (legacy default `[]`), and `legalMoves:Move[]` (legacy default `[]`); new projection code writes all three. Derived values are evaluated on demand, never stored. Hidden dependencies omit the derived value. Ranking is descending safe-integer score with ties broken by authoritative seat order. Play displays derived values and the current seat’s legal moves, including generated options.
-- Modifier projection requires visible source and target records. Window projection includes ID/name/timing/eventSequence/cause but empties `queuedEffects`; the prompted seat alone receives full `pendingDecision` options.
-- Design mode gains editors for phases and scoring, core actions (static and generated moves), standing rules, and derived values. Editors emit the same JSON contracts and validate references before applying changes.
-- New public event allowlists use primitive payloads: `window.opened/closed` (`windowId`, `windowName`, `timing`, `moveType`), `effect.queued/resolved` (`effectId`, `clauseId`, `templateId`, `optional`, `order`, `answer`), `phase.exited/entered` (`phaseId`, `kind`, `nextPhaseId`), `derived.changed` (`derivedValueId`, `value`), `modifier.started/ended` (`modifierId`, `ruleId`, `sourceId`), `standingRule.checked` (`ruleId`, `matched`, `iteration`), `score.changed` (`seatId`, `previous`, `value`), `turn.changed` (`previous`, `turn`), `game.ended` (`reason`, `ranking`), `move.cancelled` and `move.replaced` (`moveId`, `cancelled`, `replacementEffectId`). Prompt events are owner-only for the prompted seat.
-- Derived/modifier events use the most restrictive visibility of their dependencies. Unknown public event types remain omitted. Object-valued public attribute changes remain omitted under the step-1 policy unless a later schema explicitly approves them.
+- A derived value that depends on something the viewer cannot see is left out.
+- A modifier is shown when its source and target are visible.
+- Windows are shown without their queued effects.
+- Only the prompted seat sees the pending decision, and never its continuation.
+- `legalMoves` lists the seat's moves from available core actions, or its prompt options, each checked with `apply`.

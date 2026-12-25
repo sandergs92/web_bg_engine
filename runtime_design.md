@@ -61,7 +61,7 @@ interface EffectScope {          // what expressions inside an effect can see
 
 1. `apply` validates structure and actor. An ended game rejects. A pending decision only accepts an answer.
 2. `runMove`: `when` window, then cost, primitive move, action effect, then `after` window.
-3. Commit. `runSettle` starts from the committed state: standing rules to a fixed point, modifier expiry, a requested phase change (`endPhase`), then end conditions, repeated until nothing changes.
+3. Commit. `runSettle` starts from the committed state: standing rules to a fixed point, modifier expiry, a requested phase change (`endPhase`), then end conditions, repeated until nothing changes. Scores are evaluated last.
 4. If a run suspends, its state gets `pendingDecision` with a continuation, and `apply` returns the events so far.
 5. If a run throws, a move rolls back to its original state. A settle run that throws rejects the whole move as well, because no answer has been given yet; after an answer was given it rejects only that answer.
 
@@ -71,6 +71,6 @@ interface EffectScope {          // what expressions inside an effect can see
 - **Which components trigger:** a template with a component source triggers once per component whose definition refers to it through a mapped clause, an icon or a keyword ID equal to the template ID. Components in a zone that is hidden from all do not trigger. A template's own `parameters` are defaults; clause and icon parameters override them.
 - **Controller of an optional effect:** the source component's owner, else the event actor, else the first active seat, else the first seat.
 - **Ordering ties:** the first active seat chooses, else the event actor, else the first seat.
-- **What opens windows:** a player's move and entering a phase. Changes made by effects do not open `when` windows, but a template may use an event type such as `component.moved` as an `after` trigger; it is checked for every event emitted in the run. `eventPayload` then reads that event's payload.
+- **What opens windows:** a player's move and entering a phase. Changes made by effects do not open `when` windows, but a template may use one of the emitted event types listed in `rule_contract.md` as an `after` trigger; it is checked for every such event emitted in the run. `eventPayload` then reads that event's payload.
 - **Turn number:** the first turn phase entered keeps turn 1. Each later one adds 1, emits `turn.changed` and starts a new `turnEvents` list.
 - **Drawing the line on failure:** an unknown reference, a failed cost or an exceeded cap throws, and the transaction layer rolls back.

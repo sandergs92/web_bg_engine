@@ -16,8 +16,8 @@ Limit: about 300 changed lines per task including tests. Split instead of compac
 - 3.2e generated moves: `17dc3b8`
 - 3.3a contract types and validation: `00feb22`
 - 3.3b runtime core for moves: `1129370`
-- 3.3c (IN PROGRESS) prompts: suspend, answers, decline, re-run
-- 3.4a effect interpreter: moves with top/bottom, attributes, shuffle, if, sequence, template, endGame; `cause.rule`
+- 3.3c prompts, answers and re-run: `a7fc78d`
+- 3.4a (IN PROGRESS) effect interpreter: moves with top/bottom, attributes, shuffle, if, sequence, template, endGame; `cause.rule`
 - 3.4b loops with the iteration cap and prompts inside loops
 - 3.5a windows, trigger collection, ordering ties, optional prompts
 - 3.5b move replacement and `after` triggers on emitted events
@@ -29,7 +29,7 @@ Limit: about 300 changed lines per task including tests. Split instead of compac
 - 3.9b scoring, tied ranks, results, end of game
 - 3.9c setup scripts, seat attributes and seat range in initializeGame
 - 3.10a player view: derived values, legal moves, hidden counts, outcome
-- 3.10b event redaction per viewer, new event types, and a test that every rule-caused event names its rule
+- 3.10b event redaction per viewer, new event types, `derived.changed`, and a test that every rule-caused event names its rule
 
 Then, in this order:
 
