@@ -34,6 +34,28 @@ Engine contract:
 - All randomness comes from a seeded generator stored in the state.
 - State, moves and events are plain JSON.
 
+## User interface
+
+- One screen with no page scrolling. A top bar holds the project name, the
+  Design/Play switch, the layout selector, undo and reset.
+- The table canvas is the centre and the largest area in both modes, with
+  pan and zoom.
+- Design mode: a left panel lists components, zones and layouts. Selecting
+  one opens its properties in a right panel. Zones are drawn, moved and
+  resized on the canvas with grid snapping. Components are placed by dragging
+  them from the list onto a zone. Number fields stay in the properties panel
+  for precision.
+- Play mode: the canvas shows `viewFor` the selected seat, with hidden
+  components drawn as backs or counts. A move is made by clicking or dragging
+  a component onto a highlighted legal zone. A prompt shows its options as
+  buttons. A right panel shows the log as readable nested sentences, with raw
+  detail on expand.
+- "See everything" is a separate toggle from the log and never removes the
+  table.
+- Raw JSON is never the only way to do something. A JSON move box exists only
+  in a collapsed debug drawer.
+- Errors appear next to the control that caused them.
+
 ## Data model
 
 All lengths are in millimetres.
@@ -242,3 +264,4 @@ The design assumes these defaults until decided otherwise.
 | Simultaneous effects | An authored order wins. Otherwise the active player chooses the order                                                              |
 | Accounts             | The owner signs in. Guests join by link with a display name                                                                        |
 | Parser assistance    | Pattern matching only. Suggested mappings from a language model could come later, always confirmed by the designer                 |
+| Rule authoring       | Blockly with mechanic-level blocks only: no value or expression blocks. Sentences are the readout. Design in authoring_design.md   |

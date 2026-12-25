@@ -25,6 +25,10 @@ These come from the design document and apply to all code in this repository.
 - Every build step ships with tests that replay event streams.
 - If a task needs a decision the design document does not cover, stop and
   report it. Do not decide it yourself.
+- Never delete, move, clean or revert a file or folder you did not create in
+  your own task, even if it is untracked. Never run `rm -rf`, `git clean`,
+  `git stash`, or `git checkout` / `git restore` on files outside your task.
+  Report anything unexpected instead.
 
 ## For the main session only (orchestrator)
 
@@ -44,7 +48,11 @@ Subagents:
 All subagents share one local model, so run one at a time and keep tasks
 small. Do not use `researcher` or `evidence-auditor`; they need web access
 that is not installed. Fix something yourself only when it is a few lines;
-anything larger goes back to a worker.
+anything larger goes back to a worker. You may fix a reviewer's finding
+yourself when the fix is small. Rerun the tests and typecheck, and record
+the fix in `history.md`. Send it back to `reviewer` when it touches player
+views, event redaction or anything else that hides information. Anything
+larger goes back to a worker.
 
 Shared files. Every subagent starts with a fresh context and sees none of
 your conversation, so these files are its only memory. Keep them current:
@@ -57,6 +65,16 @@ your conversation, so these files are its only memory. Keep them current:
 Build order. Follow the seven steps under "Build order" in the design
 document, in order. Do not start a step until the previous step's tests and
 typecheck pass.
+
+Keep shared files short, because every subagent reads them in full:
+
+- `plan.md` holds only the current build step. Write each task as a short
+  list, not a paragraph. When a task is done, reduce it to one line with its
+  commit hash.
+- Attempt history and review output go in `history.md`, which subagents do
+  not read.
+- Keep each worker task under about 300 changed lines including tests. Split
+  anything larger before delegating.
 
 Writing a worker task. Each task must stand on its own:
 
