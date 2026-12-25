@@ -453,3 +453,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.4b — DONE `cfd2063`
 
 - 289 engine tests. Reviewer found no issues.
+
+### 3.5a — DONE `f395865`
+
+- 302 engine tests, about 800 changed lines (the spec was too large; later tasks are split). Reviewer BLOCK: malformed moves opened windows before being refused. The orchestrator made moves legal-checked first; the re-review was OK.

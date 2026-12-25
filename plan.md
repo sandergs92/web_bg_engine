@@ -19,9 +19,11 @@ Limit: about 300 changed lines per task including tests. Split instead of compac
 - 3.3c prompts, answers and re-run: `a7fc78d`
 - 3.4a effect interpreter: `d95ba5a`
 - 3.4b loop effects with prompts: `cfd2063`
-- 3.5a (IN PROGRESS) windows, trigger collection, ordering ties, optional prompts
-- 3.5b move replacement and `after` triggers on emitted events
-- 3.6a core actions: matching, conditions, costs, budgets, legalMoves
+- 3.5a windows, triggers, ordering and optional prompts: `f395865`
+- 3.5b1 (IN PROGRESS) move replacement and cancelling
+- 3.5b2 `after` triggers on emitted events
+- 3.6a1 core action module: active seats, availability, budget, matching
+- 3.6a2 core actions in the move transaction, costs, legalMoves
 - 3.6b `hasLegalMove` with its circularity guard
 - 3.7 modifiers: start, end, durations, applied values
 - 3.8 standing rules to a fixed point with the iteration cap
