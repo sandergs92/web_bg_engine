@@ -30,8 +30,8 @@ Limit: about 300 changed lines per task including tests. Split instead of compac
 - 3.8a standing rules to a fixed point: `51323e6`
 - 3.8b commit point and settle run: `0eb11db`
 - 3.9a1 entering and leaving phases, endPhase, turns: `3923d2d`
-- 3.9a2 (IN PROGRESS) phase changes in the settle run, end of game
-- 3.9b scoring, tied ranks, results, end of game
+- 3.9a2 phase changes in the settle run, end of game: `d4d1b86`
+- 3.9b (IN PROGRESS) scoring, tied ranks, results, end of game
 - 3.9c setup scripts, seat attributes and seat range in initializeGame
 - 3.10a1 hidden-read tracking, derived values and outcome in the view
 - 3.10a2 decisions, legal moves and modifiers in the view

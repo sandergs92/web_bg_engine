@@ -497,3 +497,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.9a1 — DONE `3923d2d`
 
 - 403 engine tests. Reviewer BLOCK: a phase whose next phase is inside it was not left. The orchestrator made transitions name the ended phase; the re-review was OK.
+
+### 3.9a2 — DONE `d4d1b86`
+
+- 411 engine tests. Reviewer found no issues. Windows left open by an ending game are handled in 3.9b.
