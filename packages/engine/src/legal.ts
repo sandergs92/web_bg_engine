@@ -25,8 +25,6 @@ export function legalMovesUsing(
     return [];
   }
 
-  // The first new event proves that the answer or move was accepted.
-  const accepted = pending.continuation === undefined ? "move.applied" : "decision.answered";
   const legal: Move[] = [];
   for (const option of pending.options) {
     // Runtime options can be malformed even though the persisted type is Move.
@@ -38,9 +36,15 @@ export function legalMovesUsing(
     ) {
       continue;
     }
-    if (applyMove(state, option).events[0]?.type === accepted) {
-      legal.push(cloneMove(option));
+    const result = applyMove(state, option);
+    if (pending.continuation !== undefined) {
+      if (result.events[0]?.type === "decision.answered") legal.push(cloneMove(option));
+      continue;
     }
+    if (result.events.some((event) => event.type === "move.rejected")) continue;
+    const applied = result.events.some((event) => event.type === "move.applied");
+    const suspendedInWhen = result.state.pendingDecision?.continuation !== undefined && !applied;
+    if (applied || suspendedInWhen) legal.push(cloneMove(option));
   }
   return legal;
 }

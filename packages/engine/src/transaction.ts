@@ -3,6 +3,8 @@ import { isPrimitiveMove, resolvePrimitive, resolverReason } from "./primitives.
 import { GameOver, Suspended, createRun, emit, performMove } from "./runtime.js";
 import type { Run } from "./runtime.js";
 import type { ApplyResult, ContinuationEntry, GameEvent, GameState, Move, Project, SeatId, Visibility } from "./types.js";
+import { openWindow } from "./windows.js";
+import type { WindowTrigger } from "./windows.js";
 
 function cloneJson<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -99,9 +101,26 @@ export function executeRun(
 const moveBody: RunBody = (run) => {
   const move = run.move;
   if (move === null) throw new Error("A move run requires an original move.");
+  const cause = { moveId: move.id, clauseId: null, effectId: null, parentSequence: null };
+  const trigger: WindowTrigger = {
+    type: move.type,
+    isPhase: false,
+    event: {
+      sequence: 0,
+      actor: move.actor,
+      type: move.type,
+      cause: cloneJson(cause),
+      payload: cloneJson(move.payload),
+      visibility: "public",
+      viewers: [],
+    },
+    cause: cloneJson(cause),
+  };
+  // A move must be legal when it is made; only then do windows open for it.
+  resolvePrimitive(run.state, move);
+  openWindow(run, "when", trigger);
   const resolution = resolvePrimitive(run.state, move);
   const visibility = envelopeVisibility(resolution.events);
-  const cause = { moveId: move.id, clauseId: null, effectId: null };
   const applied = emit(run, {
     type: "move.applied", actor: move.actor, cause: { ...cause, parentSequence: null },
     payload: { moveType: move.type }, visibility: visibility.visibility, viewers: visibility.viewers,
@@ -109,6 +128,7 @@ const moveBody: RunBody = (run) => {
   performMove(run, move, {
     authority: "player", actor: move.actor, cause: { ...cause, parentSequence: applied.sequence },
   });
+  openWindow(run, "after", trigger);
 };
 
 function bodyForStage(stage: Run["stage"], body: RunBody | undefined): RunBody {

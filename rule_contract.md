@@ -197,7 +197,7 @@ A project without phases, core actions, standing rules, derived values and trigg
 
 ### Order
 
-1. The move's structure and actor are checked. An ended game rejects everything. A pending decision accepts only an answer.
+1. The move is checked: structure, actor, and whether it is legal at this moment. An illegal move is rejected before any window opens. An ended game rejects everything. A pending decision accepts only an answer.
 2. The `when` window opens, its effects resolve, and it closes.
 3. Unless cancelled or replaced: the cost is paid, the move itself happens, and the action's effect runs.
 4. The `after` window opens, its effects resolve, and it closes. Triggers on emitted events are resolved with it.

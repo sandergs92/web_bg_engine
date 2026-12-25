@@ -56,7 +56,12 @@ describe("rule runtime core", () => {
     const result = apply(runtime, move);
     expect(usesRuleRuntime(legacy.project)).toBe(false);
     expect(usesRuleRuntime(runtime.project)).toBe(true);
-    expect(result.events).toEqual(oldResult.events);
+    expect(result.events.map((event) => event.type)).toEqual([
+      "window.opened", "window.closed", "move.applied", "attribute.changed", "window.opened", "window.closed",
+    ]);
+    expect(result.events.filter((event) => !event.type.startsWith("window.")).map((event) => ({
+      type: event.type, payload: event.payload,
+    }))).toEqual(oldResult.events.map((event) => ({ type: event.type, payload: event.payload })));
     expect(result.state.turnEvents).toEqual(result.events);
     expect(result.state.turnEvents?.[0]).not.toBe(result.events[0]);
     expect(runtime).toEqual(before);
@@ -72,8 +77,8 @@ describe("rule runtime core", () => {
       expect(result.state.sequence.nextMoveSequence).toBe(index + 2);
       current = result.state;
     }
-    expect(sequences).toEqual([1, 2, 3, 4]);
-    expect(current.sequence).toEqual({ nextEventSequence: 5, nextMoveSequence: 3 });
+    expect(sequences).toEqual(Array.from({ length: 12 }, (_, index) => index + 1));
+    expect(current.sequence).toEqual({ nextEventSequence: 13, nextMoveSequence: 3 });
     expect(current.turnEvents?.map((event) => event.sequence)).toEqual(sequences);
   });
 
@@ -105,7 +110,9 @@ describe("rule runtime core", () => {
     }
     const replayed = replayMoves(initial, moves, events);
     expect(replayed.events.map((event) => event.type)).toEqual([
-      "move.applied", "attribute.changed", "move.rejected", "move.applied", "component.moved",
+      "window.opened", "window.closed", "move.applied", "attribute.changed", "window.opened", "window.closed",
+      "move.rejected",
+      "window.opened", "window.closed", "move.applied", "component.moved", "window.opened", "window.closed",
     ]);
     expect(replayed.state).toEqual(current);
     expect(replayed.state.turnEvents).toEqual(events);
@@ -114,11 +121,13 @@ describe("rule runtime core", () => {
 
   it("uses restrictive visibility for owner-only and hidden envelopes", () => {
     const owner = apply(state(), card("owner", "s1", "hand::s1"));
-    expect(owner.events[0]).toMatchObject({ visibility: "owner-only", viewers: ["s1"] });
+    expect(owner.events.find((event) => event.type === "move.applied"))
+      .toMatchObject({ visibility: "owner-only", viewers: ["s1"] });
     const hiddenState = state();
     hiddenState.project.zoneDefinitions.find((zone) => zone.id === "zone-def")!.visibility = "hidden-from-all";
     const hidden = apply(hiddenState, card("hidden", "s1", "hand::s1"));
-    expect(hidden.events[0]).toMatchObject({ visibility: "hidden-from-all", viewers: [] });
+    expect(hidden.events.find((event) => event.type === "move.applied"))
+      .toMatchObject({ visibility: "hidden-from-all", viewers: [] });
   });
 
   it("allows rules authority to leave another seat's hand", () => {
