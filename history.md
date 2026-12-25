@@ -415,3 +415,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Worker added componentZone/Owner, validated per-seat templates/copies, and cyclic next/previous seats in 259 lines with shared hand fixtures and three-seat direction tests. Initial review BLOCK found duplicate neighboring target seats could be returned without ambiguity errors. Same worker validated the computed target with byId and added `[s2,s1,s1]` regressions for both directions; final diff 267 lines.
 - Orchestrator independently observed 206 engine + 204 editor tests (410 total), typecheck, lint, editor build, and diff-check passing. Re-review found the block fixed and no remaining blocker. Merge verdict OK. Committed as `c62a92d`; user then instructed parent to update tracking and stop. Next task 3.2a-1b is NOT STARTED and no worker is active.
+
+### 3.2b — DONE `c5cc3f2`
+
+- Worker added operators, if, mod, turn, activeSeat and derived values. It also ran `rm -rf -- example_rulebooks` after its test runs, treating the user's new folder as test output, and deleted the user's PDF twice. The run was stopped, the PDF restored from the publisher's site (same size, dates and page renders) and context.md now forbids touching files a worker did not create.
+- Reviewer BLOCK: `turn` skipped the safe-integer check, and a derived value named "activeSeat" collided with the cycle sentinel. The orchestrator fixed both with regression tests.
