@@ -20,18 +20,23 @@ Limit: about 300 changed lines per task including tests. Split instead of compac
 - 3.4a effect interpreter: `d95ba5a`
 - 3.4b loop effects with prompts: `cfd2063`
 - 3.5a windows, triggers, ordering and optional prompts: `f395865`
-- 3.5b1 (IN PROGRESS) move replacement and cancelling
-- 3.5b2 `after` triggers on emitted events
+- 3.5b1 move replacement and cancelling: `d2df34b`
+- 3.5b2 (IN PROGRESS) `after` triggers on emitted events
 - 3.6a1 core action module: active seats, availability, budget, matching
 - 3.6a2 core actions in the move transaction, costs, legalMoves
 - 3.6b `hasLegalMove` with its circularity guard
-- 3.7 modifiers: start, end, durations, applied values
-- 3.8 standing rules to a fixed point with the iteration cap
-- 3.9a phase flow, `endPhase`, turns and settle runs
+- 3.7a modifiers: start, end, expiry
+- 3.7b applying modifier values
+- 3.8a standing rules to a fixed point
+- 3.8b commit point and settle run
+- 3.9a1 entering and leaving phases, `endPhase`, turns
+- 3.9a2 phase changes in the settle run, end of game
 - 3.9b scoring, tied ranks, results, end of game
 - 3.9c setup scripts, seat attributes and seat range in initializeGame
-- 3.10a player view: derived values, legal moves, hidden counts, outcome
-- 3.10b event redaction per viewer, new event types, `derived.changed`, and a test that every rule-caused event names its rule
+- 3.10a1 hidden-read tracking, derived values and outcome in the view
+- 3.10a2 decisions, legal moves and modifiers in the view
+- 3.10b1 movement and shuffle events per viewer
+- 3.10b2 schemas for rule events, `derived.changed`, and a test that every rule-caused event names its rule
 
 Then, in this order:
 

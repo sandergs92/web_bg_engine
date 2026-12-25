@@ -457,3 +457,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.5a — DONE `f395865`
 
 - 302 engine tests, about 800 changed lines (the spec was too large; later tasks are split). Reviewer BLOCK: malformed moves opened windows before being refused. The orchestrator made moves legal-checked first; the re-review was OK.
+
+### 3.5b1 — DONE `d2df34b`
+
+- 312 engine tests. Reviewer BLOCK: a replacing card in a hidden hand was named in the mover's log. The orchestrator fixed that and a legalMoves bug that made optional cancellations impossible to accept; the re-review was OK.
