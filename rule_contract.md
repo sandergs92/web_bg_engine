@@ -29,6 +29,7 @@ All expressions are plain JSON with a string `kind`.
 - `turn`: the current turn number (default 1).
 - `answer {path:string[]}`: value inside the payload of the most recent prompt answer in this run, or null. Declining an optional prompt binds `{declined:true}`.
 - `cellComponents {zoneId,cell:Expression}`: component IDs in that grid cell in zone order. `cell` must evaluate to `{row,column}`; a non-grid zone throws.
+- `hasLegalMove {seatId:Expression}`: true when that seat has at least one available move from a core action in the current phase. The seat must be active, the action's condition true, budget left, its cost payable, and one of its moves accepted by the primitive resolver. Later effects and windows are not simulated. Without phases it covers core actions only. It may not be used, directly or through a derived value or a phase's `active`, in a core action's condition, cost, cost effect or moves: the validator rejects that, and evaluation throws a cycle error as a second guard. Prefer it in phase triggers over standing rules, because it is costly.
 - `derived {derivedValueId,seatId?:Expression}` and `DerivedValueDefinition.perSeat?:boolean`: a per-seat formula is evaluated with that seat as item 0 and requires `seatId`; a shared formula forbids it. A derived formula never sees the caller's items, event, source component or answer. The cycle key is `id` or `id::seat`.
 - `and`/`or` short-circuit left to right and require booleans. `lt`/`lte`/`gt`/`gte` require safe integers. `eq`/`neq` compare JSON deeply, ignoring object key order.
 
@@ -72,9 +73,10 @@ Every effect field naming a component, zone, or seat is an Expression, including
 - `while {condition:Expression,do:EffectNode}`: `condition` is evaluated before every pass and must be boolean.
 - Loops nest, may contain prompts, and push onto the item stack, so `item` is valid inside them everywhere, including prompt options. Every pass of every loop counts against `maxAutomaticIterations` for the whole move (or settle, or setup script). Exceeding it rejects the move, or throws during setup.
 - `template {effectTemplateId,parameters?:Record<string,Expression>}` runs another template's effect with its own parameters, so a shared step is written once (R11). It ignores that template's trigger. Template references must not form a cycle.
-- `moveComponent.position` is null, a nonnegative integer, `"top"`, `"bottom"` or an Expression that evaluates to one of these. The **top of a stack is the last component ID**, which is also what the canvas draws on top. Null means top for ordered zones. `cell` may also be an Expression that evaluates to `{row,column}` or null.
+- `moveComponent.position` is null, a nonnegative integer, `"top"`, `"bottom"` or an Expression that evaluates to one of these. The **top of a stack is the last component ID** and position 0 is the bottom; the canvas draws and picks the last component on top. Null means top for ordered zones. `cell` may also be an Expression that evaluates to `{row,column}` or null.
 - `shuffle` on a zone with fewer than two components does nothing and is not an error.
 - Effects act with the authority of the rules: hand ownership is not checked for moves made by effects, only for moves made by players.
+- `endPhase {nextPhaseId?:EntityId}` ends the current phase, whatever its end condition says. Without `nextPhaseId` the phase's own next phase follows; with it, any phase can follow, including an ancestor, which starts it afresh. The request is stored as `GameState.phaseRequest?:{nextPhaseId:EntityId}` with an event `phase.requested {phaseId,nextPhaseId}`, and the last request wins. The rest of the effect still runs. The settle run carries it out after standing rules and before end conditions. If it was made while entering a phase, the children of that phase are not entered. Without a current phase it is an error.
 - `endGame` finalizes scoring at once and stops everything else in the run.
 
 ### Commit points
@@ -147,6 +149,13 @@ Entering a phase opens the `when` and `after` windows for `phase`; leaving does 
 - `ranking` keeps its order (score descending, then seat order). `GameState.ranks?:Record<SeatId,number>` keeps ties: equal scores share the best rank, so a cooperative result ranks every seat 1.
 - A shared rank alone cannot tell a shared win from a shared loss. `ScoringDefinition.result?:Expression` is evaluated per seat like `score` and returns `"win"`, `"loss"` or `"draw"`, stored in `GameState.results?:Record<SeatId,string>`. Without it, a sole rank 1 is a win, a shared rank 1 is a draw and the rest are losses. Bots use `results` and `ranks`.
 - `PlayerView` carries `ranks`, `results` and `endReason`.
+
+### Which rule caused an event
+
+- `EventCause` gains optional `rule?:{kind:RuleKind,id:EntityId}` and `componentId?:EntityId|null`. `RuleKind` is `"coreAction"`, `"standingRule"`, `"phase"`, `"effectTemplate"`, `"setupStep"`, `"modifier"` or `"scoring"`.
+- Every event emitted while an authored rule runs carries the rule that started it. A core action's cost, move and effect name the core action; a triggered effect names its template; a standing rule, setup step, phase change or score change names itself. Effects reached through a `template` node keep the starting rule.
+- `effectId` is the ID of the effect template that is running. For a card, `clauseId` is the clause and `componentId` the card it is on, so together they find the exact text.
+- `PlayerView` events keep `rule`. `componentId` is kept only when the viewer can see that component.
 
 ### Movement events per viewer
 

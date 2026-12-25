@@ -15,30 +15,39 @@ Limit: about 300 changed lines per task including tests. Split instead of compac
 - 3.2d component reads, cells and adjacency: `ca9728b`
 - 3.2e generated moves: `17dc3b8`
 - 3.3a contract types and validation: `00feb22`
-- 3.3b (IN PROGRESS) runtime core: run context, emit, turnEvents, primitive moves, commit
-- 3.3c prompts: suspend, answers, decline, re-run
-- 3.4a effect interpreter: moves, attributes, shuffle, if, sequence, template, endGame
+- 3.3b runtime core for moves: `1129370`
+- 3.3c (IN PROGRESS) prompts: suspend, answers, decline, re-run
+- 3.4a effect interpreter: moves with top/bottom, attributes, shuffle, if, sequence, template, endGame; `cause.rule`
 - 3.4b loops with the iteration cap and prompts inside loops
 - 3.5a windows, trigger collection, ordering ties, optional prompts
 - 3.5b move replacement and `after` triggers on emitted events
-- 3.6 core actions, costs, budgets, legalMoves
+- 3.6a core actions: matching, conditions, costs, budgets, legalMoves
+- 3.6b `hasLegalMove` with its circularity guard
 - 3.7 modifiers: start, end, durations, applied values
 - 3.8 standing rules to a fixed point with the iteration cap
-- 3.9a phase flow, turns and settle runs
+- 3.9a phase flow, `endPhase`, turns and settle runs
 - 3.9b scoring, tied ranks, results, end of game
 - 3.9c setup scripts, seat attributes and seat range in initializeGame
 - 3.10a player view: derived values, legal moves, hidden counts, outcome
-- 3.10b event redaction per viewer and new event types
-- 3.11a phase and scoring editors
-- 3.11b core action and standing rule editors
-- 3.11c derived value editor
-- 3.12a Play: legal moves on the canvas including grid cells, prompts as buttons
-- 3.12b Play: derived values, ranking, outcome, log sentences, seat count
+- 3.10b event redaction per viewer, new event types, and a test that every rule-caused event names its rule
+
+Then, in this order:
+
 - 3.13a tic-tac-toe as project JSON only, with an engine test that plays it
-- 3.13b sample loader in the editor and a browser test of the full game
-- 3.14a Regicide JSON: components, zones, layout, setup script, attributes
+- 3.14a Regicide JSON: components, zones, layout, setup script, attributes; test that the first enemy is a Jack
 - 3.14b Regicide JSON: play, combos, suit powers, immunity, enemy defeat, Jester
 - 3.14c Regicide JSON: damage, yielding, losing, solo flips, victory levels
 - 3.14d Regicide rule tests, one group per rule section
 - 3.14e Regicide full seeded games for 1 to 4 seats: exact replay and hidden hands and decks
-- 3.14f Regicide in the sample loader and a browser test of several turns
+- 3.12a Play: legal moves on the canvas including grid cells, prompts as buttons
+- 3.12b Play: derived values, ranking, outcome, log sentences, seat count
+- 3.13b sample loader in the editor with both games
+- 3.13c browser tests: a full tic-tac-toe game and several Regicide turns
+
+**Stop after 3.13c and report to the user. Do not start step 4 or 5.**
+
+## On hold: pending authoring redesign
+
+- 3.11a phase and scoring editors
+- 3.11b core action and standing rule editors
+- 3.11c derived value editor

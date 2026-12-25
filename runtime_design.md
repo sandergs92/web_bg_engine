@@ -14,7 +14,7 @@ How `packages/engine/src` implements `rule_contract.md`. The contract says what 
 | `prompts.ts` | `askPrompt`, answer matching, continuation building |
 | `effects.ts` | `runEffect(run, node, scope)` for every `EffectNode` |
 | `windows.ts` | `openWindow(run, timing, trigger)`: collect, order, ask, resolve |
-| `core-actions.ts` | matching a move to an action, conditions, cost, budget |
+| `core-actions.ts` | matching a move to an action, conditions, cost, budget, `hasLegalMove` |
 | `generated-moves.ts` | `CoreActionMove` and `GeneratedMoves` to `Move[]` |
 | `modifiers.ts` | start, end, expiry, `modifiedValue` |
 | `standing-rules.ts` | `checkStandingRules(run)` |
@@ -22,7 +22,7 @@ How `packages/engine/src` implements `rule_contract.md`. The contract says what 
 | `scoring.ts` | scores, ranking, tied ranks, results, `finishGame` |
 | `transaction.ts` | `runMove`, `runSettle`, `runSetup`, rollback, resume; used by `apply` and `initializeGame` |
 
-Import direction is top to bottom of what each needs; no cycles. `effects.ts` never imports `windows.ts`, `phases.ts` or `transaction.ts`.
+Import direction is top to bottom of what each needs; no cycles, with one exception: `derived.ts` calls `core-actions.ts` for `hasLegalMove`. `effects.ts` never imports `windows.ts`, `phases.ts` or `transaction.ts`.
 
 ## Core types
 
@@ -53,6 +53,7 @@ interface EffectScope {          // what expressions inside an effect can see
 - Only `emit` appends events. It assigns `sequence`, advances `nextEventSequence`, and appends to both `run.events` and `state.turnEvents`.
 - State changes happen next to the `emit` that records them.
 - `performMove` calls the existing primitive resolvers, then re-emits their events with the scope's cause. It keeps `nextMoveSequence` unchanged; `transaction.ts` advances it once per public attempt.
+- Every `cause` passed to `emit` names the authored rule in `cause.rule` when one is running. Pass it through `EffectScope.cause`.
 - Errors are thrown. Only `transaction.ts` catches them and turns them into `move.rejected`.
 - `Suspended` and `GameOver` must never be swallowed by other catch blocks.
 
@@ -60,7 +61,7 @@ interface EffectScope {          // what expressions inside an effect can see
 
 1. `apply` validates structure and actor. An ended game rejects. A pending decision only accepts an answer.
 2. `runMove`: `when` window, then cost, primitive move, action effect, then `after` window.
-3. Commit. `runSettle` starts from the committed state: standing rules to a fixed point, modifier expiry, phase changes, repeated until nothing changes.
+3. Commit. `runSettle` starts from the committed state: standing rules to a fixed point, modifier expiry, a requested phase change (`endPhase`), then end conditions, repeated until nothing changes.
 4. If a run suspends, its state gets `pendingDecision` with a continuation, and `apply` returns the events so far.
 5. If a run throws, a move rolls back to its original state. A settle run that throws rejects the whole move as well, because no answer has been given yet; after an answer was given it rejects only that answer.
 

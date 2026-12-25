@@ -436,3 +436,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.3a — DONE `00feb22`
 
 - 253 engine tests. Reviewer found no issues.
+
+### 3.3b — DONE `1129370`
+
+- 260 engine tests. Reviewer BLOCK: runtime rejections bypassed `emit`, and no replay test covered the runtime. The orchestrator fixed both.

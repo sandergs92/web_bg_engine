@@ -53,7 +53,9 @@ npm run dev --workspace @web-bg/server
 ## User requirements that still apply
 
 - `replaceEvent` applies only to moves in a direct `when` trigger, never to phase changes.
-- Step 3 includes Design editors for phases, core actions, standing rules, derived values and scoring, and Play displays for derived values and legal moves.
+- The Design editors for phases, core actions, standing rules, derived values and scoring are on hold, pending an authoring redesign. Do not start them, and do not start steps 4 or 5.
+- Order after the runtime tasks: tic-tac-toe JSON with its engine test, Regicide JSON and engine tests, Play mode, then the sample loader and browser tests for both games. When both games pass, stop and report to the user.
+- `authoring_design.md` is the user's draft for a later step. Do not build from it, edit it, commit it or revert it.
 - Step 3.13 ships a complete tic-tac-toe game as project JSON only: two seats alternate on a 3x3 grid, three in a row wins and ranks first. If something is inexpressible, extend the contract, never the engine with game-specific rules.
 - After tic-tac-toe, step 3 also ships Regicide for 1 to 4 seats as project JSON only, loadable as a sample. Rules: `example_rulebooks/regicide_rules.md`. How each rule is expressed: `example_rulebooks/regicide_mapping.md`. Nothing Regicide-specific in the engine. Table talk limits are not enforced.
 - Interface: one screen without page scrolling, canvas dominant, raw JSON only in the collapsed debug drawer, errors beside their control. Playwright covers real drag, resize and play; the orchestrator inspects screenshots.
@@ -74,5 +76,8 @@ npm run dev --workspace @web-bg/server
 - **Shared outcomes need `results` next to tied `ranks`.** If every seat ranks 1 after both a win and a loss, bots cannot tell them apart.
 - **Setup scripts move from step 4 to step 3**, since Regicide needs them. Only their Blockly editing stays in step 4.
 - **Projects define seat attributes and a seat range**, because a sample must work for any allowed seat count.
-- **The top of a stack is the last component ID**, matching how the canvas draws stacks.
+- **The top of a stack is the last component ID.** Position 0 is the bottom. The code already behaved this way: a null position appends, the canvas draws the last card on top, and clicking a stack picks the last card. One step 1 test title called position 0 the top; only its title was wrong and it is corrected. Tests pin the convention.
+- **`endPhase` effect, accepted.** It ends the current step or names the next phase, so "skip to" and "take another turn" need no flag attributes. It takes effect after the move has resolved and standing rules were checked.
+- **`hasLegalMove` expression, accepted, but not for standing rules.** It tries every available action, which is too costly to repeat after every event. Regicide rule 1.4 asks it once, on entering step `attack`. That is also more exact: a standing rule would see an empty hand right after a player plays their last card, and end the game wrongly. It checks conditions, budget, cost and the primitive move, not later effects, because those could ask the same question again.
+- **Events did not identify every rule.** A cause had a clause and an effect ID, but nothing for core actions, standing rules, phase effects, setup steps or modifiers. `EventCause.rule` adds the kind and ID of the authored rule.
 - **Card moves are logged per viewer** with the identity removed when hidden. The old rule hid a card played from a hand from everyone else's log.

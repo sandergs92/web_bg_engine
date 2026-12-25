@@ -306,7 +306,7 @@ describe("zone queries", () => {
 });
 
 describe("ordered and unordered zone moves", () => {
-  it("inserts at the top, appends, and reindexes stack/row/track/hand", () => {
+  it("inserts at the start, appends at the end, and reindexes stack/row/track/hand", () => {
     const state = makeState();
     const inserted = resolveZoneMove(state, move("c", "table", 0));
     expect(zone(inserted.state, "table").componentIds).toEqual([
