@@ -4,7 +4,7 @@ import { isPrimitiveMove, resolvePrimitive, resolverReason } from "./primitives.
 import { GameOver, Suspended, createRun, emit, performMove } from "./runtime.js";
 import type { Run } from "./runtime.js";
 import type { ApplyResult, ContinuationEntry, EventCause, GameEvent, GameState, Move, Project, SeatId, Visibility } from "./types.js";
-import { openWindow } from "./windows.js";
+import { openWindow, resolveEventTriggers } from "./windows.js";
 import type { WindowTrigger } from "./windows.js";
 
 function cloneJson<T>(value: T): T {
@@ -167,6 +167,7 @@ const moveBody: RunBody = (run) => {
       cause: replacementCause(replacement, replaced.sequence),
     });
     openWindow(run, "after", trigger);
+    resolveEventTriggers(run);
     return;
   }
 
@@ -180,6 +181,7 @@ const moveBody: RunBody = (run) => {
     authority: "player", actor: move.actor, cause: { ...cause, parentSequence: applied.sequence },
   });
   openWindow(run, "after", trigger);
+  resolveEventTriggers(run);
 };
 
 function bodyForStage(stage: Run["stage"], body: RunBody | undefined): RunBody {

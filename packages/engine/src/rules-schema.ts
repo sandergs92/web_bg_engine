@@ -1,4 +1,18 @@
 import type { Project, Seat } from "./types.js";
+
+export const EMITTED_EVENT_TYPES: readonly string[] = [
+  "component.moved",
+  "attribute.changed",
+  "attribute.transferred",
+  "zone.shuffled",
+  "action.taken",
+  "phase.exited",
+  "turn.changed",
+  "modifier.started",
+  "modifier.ended",
+  "score.changed",
+];
+
 type JsonRecord = Record<string, unknown>;
 interface Context {
   zones: Set<string>; components: Set<string>; seats: Set<string>; derived: Set<string>;
@@ -337,6 +351,9 @@ export function validateRuleDefinitions(project: Project, seats: readonly Seat[]
     if (template.trigger !== undefined) {
       const trigger = asRecord(template.trigger); text(trigger.eventType, "trigger eventType");
       if (trigger.timing !== "when" && trigger.timing !== "after") throw new Error("Invalid trigger timing.");
+      if (trigger.timing === "when" && typeof trigger.eventType === "string" && EMITTED_EVENT_TYPES.includes(trigger.eventType)) {
+        throw new Error(`Emitted event "${trigger.eventType}" cannot use a when trigger.`);
+      }
       if (typeof trigger.optional !== "boolean" || typeof trigger.order !== "number" || !Number.isFinite(trigger.order)) throw new Error("Invalid trigger optional/order.");
       if ("condition" in trigger) expression(trigger.condition, context); replacementAllowed = trigger.timing === "when" && trigger.eventType !== "phase" && trigger.eventType !== "any";
     }

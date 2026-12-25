@@ -2,7 +2,8 @@ import { evaluateExpression } from "./derived.js";
 import { expressionContext, runEffect } from "./effects.js";
 import type { EffectScope } from "./effects.js";
 import { askPrompt } from "./prompts.js";
-import { emit } from "./runtime.js";
+import { EMITTED_EVENT_TYPES } from "./rules-schema.js";
+import { countIteration, emit } from "./runtime.js";
 import type { Run } from "./runtime.js";
 import type {
   ComponentDefinition,
@@ -21,6 +22,7 @@ import type {
 export interface WindowTrigger {
   type: string;
   isPhase: boolean;
+  isEmitted?: boolean;
   event: GameEvent;
   cause: EventCause;
 }
@@ -153,8 +155,9 @@ function collect(run: Run, timing: "when" | "after", trigger: WindowTrigger): Co
   const collected: CollectedEffect[] = [];
   for (const template of run.state.project.effectTemplates) {
     const definition = template.trigger;
-    if (definition === undefined || definition.timing !== timing ||
-      (definition.eventType !== trigger.type && definition.eventType !== "any")) continue;
+    if (definition === undefined || definition.timing !== timing) continue;
+    if (definition.eventType !== trigger.type &&
+      (definition.eventType !== "any" || trigger.isEmitted === true)) continue;
     const source = run.state.project.rulebook.sources.find((candidate) => candidate.id === template.sourceId);
     if (source === undefined) throw new Error(`Unknown rule source "${template.sourceId}".`);
     const candidates: Array<{ clauseId: string | null; parameters: JsonObject; componentId: string | null }> = [];
@@ -359,4 +362,33 @@ export function openWindow(run: Run, timing: "when" | "after", trigger: WindowTr
     payload,
   });
   run.state.openWindows = run.state.openWindows.filter((candidate) => candidate.id !== windowId);
+}
+
+export function resolveEventTriggers(run: Run, fromIndex = 0): boolean {
+  const afterTypes = new Set(
+    run.state.project.effectTemplates
+      .filter((template) => template.trigger?.timing === "after")
+      .map((template) => template.trigger!.eventType),
+  );
+  let opened = false;
+  for (let index = fromIndex; index < run.events.length; index += 1) {
+    const event = run.events[index]!;
+    if (!EMITTED_EVENT_TYPES.includes(event.type) || !afterTypes.has(event.type)) continue;
+    countIteration(run);
+    const cause: EventCause = {
+      moveId: event.cause.moveId,
+      clauseId: null,
+      effectId: null,
+      parentSequence: event.sequence,
+    };
+    openWindow(run, "after", {
+      type: event.type,
+      isPhase: false,
+      isEmitted: true,
+      event,
+      cause,
+    });
+    opened = true;
+  }
+  return opened;
 }
