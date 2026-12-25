@@ -681,17 +681,17 @@ function eventVisibility(
  * Resolve the core component.move transaction. The public apply dispatcher in
  * the next task translates these descriptive errors into move.rejected events.
  */
-export function resolveZoneMove(state: GameState, move: Move): ApplyResult {
+export function resolveZoneMove(state: GameState, move: Move, authority: "player" | "rules" = "player"): ApplyResult {
   if (!isRecord(move) || move.type !== "component.move") {
     throw new Error(`Unsupported move type "${String((move as Move | null)?.type)}".`);
   }
   if (typeof move.id !== "string" || move.id.length === 0) {
     throw new Error("Move ID must be a non-empty string.");
   }
-  if (typeof move.actor !== "string" || move.actor.length === 0) {
+  if (typeof move.actor !== "string" || (authority === "player" && move.actor.length === 0)) {
     throw new Error("Move actor must be a non-empty seat ID.");
   }
-  if (!state.seats.some((seat) => seat.id === move.actor)) {
+  if (authority === "player" && !state.seats.some((seat) => seat.id === move.actor)) {
     throw new Error(`Unknown move actor seat "${move.actor}".`);
   }
   const placement = readMovePlacement(move);
@@ -711,8 +711,8 @@ export function resolveZoneMove(state: GameState, move: Move): ApplyResult {
   const targetZone = target.zone;
   const targetDefinition = target.definition;
 
-  assertHandAccess(sourceZone, sourceDefinition, move.actor, "Source");
-  assertHandAccess(targetZone, targetDefinition, move.actor, "Target");
+  if (authority === "player") assertHandAccess(sourceZone, sourceDefinition, move.actor, "Source");
+  if (authority === "player") assertHandAccess(targetZone, targetDefinition, move.actor, "Target");
   assertValidTargetPlacement(targetDefinition, placement);
 
   const memberships = state.zones.filter((zone) =>
@@ -866,7 +866,10 @@ export function resolveZoneMove(state: GameState, move: Move): ApplyResult {
   );
   const event: GameEvent = {
     sequence: state.sequence.nextEventSequence,
-    actor: move.actor,
+    actor:
+      authority === "rules" && !state.seats.some((seat) => seat.id === move.actor)
+        ? null
+        : move.actor,
     type: "component.moved",
     cause: {
       moveId: move.id,

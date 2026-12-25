@@ -26,7 +26,7 @@ function requireOne<T extends { id: string }>(
   return matches[0] as T;
 }
 
-function readZoneId(move: Move): string {
+function readZoneId(move: Move, authority: "player" | "rules"): string {
   if (!isRecord(move) || move.type !== "zone.shuffle") {
     const actual = isRecord(move) ? String(move.type) : "unknown";
     throw new Error(`Unsupported move type "${actual}".`);
@@ -34,7 +34,7 @@ function readZoneId(move: Move): string {
   if (typeof move.id !== "string" || move.id.length === 0) {
     throw new Error("Move ID must be a non-empty string.");
   }
-  if (typeof move.actor !== "string" || move.actor.length === 0) {
+  if (typeof move.actor !== "string" || (authority === "player" && move.actor.length === 0)) {
     throw new Error("Move actor must be a non-empty seat ID.");
   }
   if (!isRecord(move.payload)) {
@@ -51,7 +51,8 @@ function readZoneId(move: Move): string {
   return zoneId;
 }
 
-function assertActor(state: GameState, move: Move): void {
+function assertActor(state: GameState, move: Move, authority: "player" | "rules"): void {
+  if (authority === "rules") return;
   const actors = state.seats.filter((seat) => seat.id === move.actor);
   if (actors.length === 0) throw new Error(`Unknown move actor seat "${move.actor}".`);
   if (actors.length > 1) throw new Error(`Ambiguous move actor seat "${move.actor}".`);
@@ -85,9 +86,9 @@ function assertStackMembership(state: GameState, zone: ZoneInstance): void {
 }
 
 /** Resolve a concrete stack shuffle without exposing resolver diagnostics publicly. */
-export function resolveZoneShuffle(state: GameState, move: Move): ApplyResult {
-  const zoneId = readZoneId(move);
-  assertActor(state, move);
+export function resolveZoneShuffle(state: GameState, move: Move, authority: "player" | "rules" = "player"): ApplyResult {
+  const zoneId = readZoneId(move, authority);
+  assertActor(state, move, authority);
   const zone = requireOne(state.zones, zoneId, "concrete zone");
   const definition = requireOne(state.project.zoneDefinitions, zone.definitionId, "zone definition");
   if (definition.type !== "stack") throw new Error(`Zone "${zone.id}" is not a stack.`);
@@ -109,7 +110,10 @@ export function resolveZoneShuffle(state: GameState, move: Move): ApplyResult {
   const owner = zone.seatId ?? definition.owner;
   const event: GameEvent = {
     sequence: state.sequence.nextEventSequence,
-    actor: move.actor,
+    actor:
+      authority === "rules" && !state.seats.some((seat) => seat.id === move.actor)
+        ? null
+        : move.actor,
     type: "zone.shuffled",
     cause: { moveId: move.id, clauseId: null, effectId: null, parentSequence: null },
     payload: { zoneId: zone.id, order: shuffled.items },

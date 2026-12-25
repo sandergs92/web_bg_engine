@@ -1,7 +1,6 @@
-import { resolveAttributeSet, resolveAttributeTransfer } from "./attributes.js";
 import { acceptMove, rejectMove } from "./events.js";
-import { resolveZoneMove } from "./zones.js";
-import { resolveZoneShuffle } from "./random-actions.js";
+import { isPrimitiveMove, resolvePrimitive, resolverReason } from "./primitives.js";
+import { rejectRuntimeMove, runMove, usesRuleRuntime } from "./transaction.js";
 import type { ApplyResult, GameState, Move } from "./types.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -30,65 +29,32 @@ function validateMove(state: GameState, move: unknown): asserts move is Move {
   }
 }
 
-type Resolver = (state: GameState, move: Move) => ApplyResult;
-
-/** Convert resolver diagnostics to fixed, non-sensitive public categories. */
-function resolverReason(error: unknown): string {
-  const message = (error instanceof Error ? error.message : String(error)).toLowerCase();
-  if (message.includes("insufficient")) return "insufficient";
-  if (message.includes("per-seat hand") || message.includes("hand access")) return "hand access";
-  if (message.includes("descendant") || message.includes("cyclic") || message.includes("cycle")) return "descendant/cycle";
-  if (
-    message.includes("position") ||
-    message.includes("cell") ||
-    message.includes("placement") ||
-    message.includes("grid") ||
-    message.includes("pool") ||
-    message.includes("componentid") ||
-    message.includes("tozoneid")
-  ) return "placement";
-  if (message.includes("safe integer") || message.includes("non-integer")) return "safe integer";
-  if (message.includes("unknown") || message.includes("ambiguous")) return "unknown/ambiguous";
-  if (message.includes("already") || message.includes("no-op")) return "no-op";
-  return "resolver refused";
-}
-
 /** Validate and dispatch one primitive move as an atomic public transaction. */
 export function apply(state: GameState, move: Move): ApplyResult {
+  const runtime = usesRuleRuntime(state.project);
+  const reject = (reason: string): ApplyResult =>
+    runtime ? rejectRuntimeMove(state, move, reason) : rejectMove(state, move, reason);
   try {
     validateMove(state, move);
   } catch {
-    return rejectMove(state, move, "Invalid move structure or actor.");
+    return reject("Invalid move structure or actor.");
   }
 
-  let resolver: Resolver;
-  switch (move.type) {
-    case "component.move":
-      resolver = resolveZoneMove;
-      break;
-    case "attribute.set":
-      resolver = resolveAttributeSet;
-      break;
-    case "attribute.transfer":
-      resolver = resolveAttributeTransfer;
-      break;
-    case "zone.shuffle":
-      resolver = resolveZoneShuffle;
-      break;
-    default:
-      return rejectMove(state, move, "Unsupported move type.");
-  }
+  if (state.status === "ended") return reject("Game has ended.");
+  if (runtime) return runMove(state, move);
+
+  if (!isPrimitiveMove(move.type)) return reject("Unsupported move type.");
 
   let resolution: ApplyResult;
   try {
-    resolution = resolver(state, move);
+    resolution = resolvePrimitive(state, move);
   } catch (error) {
-    return rejectMove(state, move, resolverReason(error));
+    return reject(resolverReason(error));
   }
 
   try {
     return acceptMove(state, move, resolution);
   } catch {
-    return rejectMove(state, move, "Move envelope failed; rolled back.");
+    return reject("Move envelope failed; rolled back.");
   }
 }

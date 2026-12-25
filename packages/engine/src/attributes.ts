@@ -177,7 +177,7 @@ function assertExactFields(
   }
 }
 
-function readMovePayload(state: GameState, move: Move, type: string): Record<string, unknown> {
+function readMovePayload(state: GameState, move: Move, type: string, authority: "player" | "rules"): Record<string, unknown> {
   if (!isRecord(move) || move.type !== type) {
     const actualType = isRecord(move) ? String(move.type) : "unknown";
     throw new Error(`Unsupported move type "${actualType}".`);
@@ -185,14 +185,14 @@ function readMovePayload(state: GameState, move: Move, type: string): Record<str
   if (typeof move.id !== "string" || move.id.length === 0) {
     throw new Error("Move ID must be a non-empty string.");
   }
-  if (typeof move.actor !== "string" || move.actor.length === 0) {
+  if (typeof move.actor !== "string" || (authority === "player" && move.actor.length === 0)) {
     throw new Error("Move actor must be a non-empty seat ID.");
   }
-  const actors = state.seats.filter((seat) => seat.id === move.actor);
-  if (actors.length === 0) {
+  const actors = authority === "player" ? state.seats.filter((seat) => seat.id === move.actor) : [];
+  if (authority === "player" && actors.length === 0) {
     throw new Error(`Unknown move actor seat "${move.actor}".`);
   }
-  if (actors.length > 1) {
+  if (authority === "player" && actors.length > 1) {
     throw new Error(`Ambiguous move actor seat "${move.actor}".`);
   }
   if (!isRecord(move.payload)) {
@@ -391,13 +391,13 @@ function advanceSequences(state: GameState, eventCount: number): void {
 }
 
 /** Resolve an attribute.set transaction; public apply will handle rejection. */
-export function resolveAttributeSet(state: GameState, move: Move): ApplyResult {
-  const payload = readMovePayload(state, move, "attribute.set");
+export function resolveAttributeSet(state: GameState, move: Move, authority: "player" | "rules" = "player"): ApplyResult {
+  const payload = readMovePayload(state, move, "attribute.set", authority);
   assertExactFields(payload, ["holder", "attributeId", "value"], "attribute.set payload");
   const holder = readHolder(payload.holder, "attribute.set holder");
   const attributeId = readId(payload.attributeId, "attribute.set attributeId");
   const location = resolveHolder(state, holder);
-  assertHandAccess(state, location.component, move.actor);
+  if (authority === "player") assertHandAccess(state, location.component, move.actor);
   const attribute = requireAttribute(location, holder, attributeId);
   assertValidAttributeValue(
     attribute.value,
@@ -420,7 +420,10 @@ export function resolveAttributeSet(state: GameState, move: Move): ApplyResult {
   const visibility = visibilityForHolder(nextState, holder);
   const event: GameEvent = {
     sequence: state.sequence.nextEventSequence,
-    actor: move.actor,
+    actor:
+      authority === "rules" && !state.seats.some((seat) => seat.id === move.actor)
+        ? null
+        : move.actor,
     type: "attribute.changed",
     cause: cause(move),
     payload: {
@@ -456,8 +459,9 @@ function sameHolder(first: AttributeHolder, second: AttributeHolder): boolean {
 export function resolveAttributeTransfer(
   state: GameState,
   move: Move,
+  authority: "player" | "rules" = "player",
 ): ApplyResult {
-  const payload = readMovePayload(state, move, "attribute.transfer");
+  const payload = readMovePayload(state, move, "attribute.transfer", authority);
   assertExactFields(
     payload,
     [
@@ -493,8 +497,8 @@ export function resolveAttributeTransfer(
 
   const fromLocation = resolveHolder(state, fromHolder);
   const toLocation = resolveHolder(state, toHolder);
-  assertHandAccess(state, fromLocation.component, move.actor);
-  assertHandAccess(state, toLocation.component, move.actor);
+  if (authority === "player") assertHandAccess(state, fromLocation.component, move.actor);
+  if (authority === "player") assertHandAccess(state, toLocation.component, move.actor);
   const fromAttribute = requireAttribute(
     fromLocation,
     fromHolder,
@@ -569,7 +573,10 @@ export function resolveAttributeTransfer(
   );
   const event: GameEvent = {
     sequence: state.sequence.nextEventSequence,
-    actor: move.actor,
+    actor:
+      authority === "rules" && !state.seats.some((seat) => seat.id === move.actor)
+        ? null
+        : move.actor,
     type: "attribute.transferred",
     cause: cause(move),
     payload: {
