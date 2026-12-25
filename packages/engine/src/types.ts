@@ -473,11 +473,27 @@ export interface Seat {
   attributes: Attribute[];
 }
 
+export type RuleKind =
+  | "coreAction"
+  | "standingRule"
+  | "phase"
+  | "effectTemplate"
+  | "setupStep"
+  | "modifier"
+  | "scoring";
+
+export interface RuleReference {
+  kind: RuleKind;
+  id: EntityId;
+}
+
 export interface EventCause {
   moveId: EntityId | null;
   clauseId: EntityId | null;
   effectId: EntityId | null;
   parentSequence: number | null;
+  rule?: RuleReference;
+  componentId?: EntityId | null;
 }
 
 export interface GameEvent {

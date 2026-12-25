@@ -1,3 +1,4 @@
+import { NoChangeError } from "./no-change.js";
 import { shuffle } from "./random.js";
 import type {
   ApplyResult,
@@ -62,9 +63,6 @@ function assertStackMembership(state: GameState, zone: ZoneInstance): void {
   if (!Array.isArray(zone.componentIds) || zone.componentIds.some((id) => typeof id !== "string" || id.length === 0)) {
     throw new Error(`Stack "${zone.id}" has invalid component IDs.`);
   }
-  if (zone.componentIds.length < 2) {
-    throw new Error(`Stack "${zone.id}" must contain at least two components to shuffle.`);
-  }
   for (const id of zone.componentIds) {
     if (zone.componentIds.filter((member) => member === id).length !== 1) {
       throw new Error(`Stack "${zone.id}" contains duplicate component "${id}".`);
@@ -82,6 +80,10 @@ function assertStackMembership(state: GameState, zone: ZoneInstance): void {
   }
   if (state.components.some((component) => component.zoneId === zone.id && !zone.componentIds.includes(component.id))) {
     throw new Error(`Stack "${zone.id}" omits a component that names it as its zone.`);
+  }
+  // Last, so that a small but inconsistent stack is still reported as an error.
+  if (zone.componentIds.length < 2) {
+    throw new NoChangeError(`Stack "${zone.id}" must contain at least two components to shuffle.`);
   }
 }
 

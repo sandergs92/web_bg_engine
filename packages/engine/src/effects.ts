@@ -1,0 +1,296 @@
+import { evaluateExpression } from "./derived.js";
+import type { ExpressionContext, ExpressionItem } from "./derived.js";
+import { generateMoves } from "./generated-moves.js";
+import { NoChangeError } from "./no-change.js";
+import { isPrimitiveMove } from "./primitives.js";
+import { askPrompt } from "./prompts.js";
+import { performMove } from "./runtime.js";
+import type { Run } from "./runtime.js";
+import { zoneDefinitionFor } from "./zones.js";
+import type {
+  Attribute,
+  AttributeHolder,
+  EffectHolder,
+  EffectNode,
+  EntityId,
+  EventCause,
+  Expression,
+  GameEvent,
+  JsonValue,
+  Move,
+  SeatId,
+} from "./types.js";
+
+export interface EffectScope {
+  item?: ExpressionItem;
+  outerItems?: readonly ExpressionItem[];
+  sourceComponentId: EntityId | null;
+  event: GameEvent | null;
+  parameters: Record<string, JsonValue>;
+  cause: EventCause;
+}
+
+export function expressionContext(run: Run, scope: EffectScope): ExpressionContext {
+  return {
+    state: run.state,
+    ...(scope.item === undefined ? {} : { item: scope.item }),
+    ...(scope.outerItems === undefined ? {} : { outerItems: scope.outerItems }),
+    answer: run.answer,
+    parameters: scope.parameters,
+    sourceComponentId: scope.sourceComponentId,
+    event: scope.event,
+  };
+}
+
+function cloneJson<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+function uniqueById<T extends { id: EntityId }>(
+  items: readonly T[], id: EntityId, label: string,
+): T {
+  const matches = items.filter((item) => item.id === id);
+  if (matches.length === 0) throw new Error(`Unknown ${label} "${id}".`);
+  if (matches.length > 1) throw new Error(`Ambiguous ${label} "${id}".`);
+  return matches[0] as T;
+}
+
+function readId(value: JsonValue, label: string): EntityId {
+  if (typeof value !== "string" || value.length === 0) {
+    throw new Error(`${label} must evaluate to a non-empty string ID.`);
+  }
+  return value;
+}
+
+function actingSeat(scope: EffectScope): SeatId | null {
+  return scope.event?.actor ?? null;
+}
+
+function itemAt(scope: EffectScope, depth: number | undefined): ExpressionItem {
+  const level = depth === undefined ? 0 : depth;
+  if (!Number.isSafeInteger(level) || level < 0) {
+    throw new RangeError("Item depth must be a non-negative safe integer.");
+  }
+  const item = level === 0 ? scope.item : scope.outerItems?.[level - 1];
+  if (item === undefined) throw new Error(`No item exists at depth ${level}.`);
+  return item;
+}
+
+function concreteHolder(
+  holder: EffectHolder, scope: EffectScope, context: ExpressionContext,
+): AttributeHolder {
+  if (holder.kind === "game") return { kind: "game" };
+  if (holder.kind === "item") {
+    const item = itemAt(scope, holder.depth);
+    if (item.kind === "value") {
+      throw new Error('Attribute holder "item" requires a component or seat item.');
+    }
+    if (item.kind === "seat") return { kind: "seat", seatId: item.id };
+    return { kind: "component", componentId: item.id };
+  }
+  if (holder.kind === "seat") {
+    return {
+      kind: "seat",
+      seatId: readId(evaluateExpression(holder.seatId, context), "Seat holder ID"),
+    };
+  }
+  if (holder.kind === "component") {
+    return {
+      kind: "component",
+      componentId: readId(
+        evaluateExpression(holder.componentId, context), "Component holder ID",
+      ),
+    };
+  }
+  throw new Error(`Unknown attribute holder kind "${String((holder as { kind?: unknown }).kind)}".`);
+}
+
+function resolveAttribute(
+  run: Run, holder: EffectHolder, definitionId: EntityId, scope: EffectScope,
+): { holder: AttributeHolder; attribute: Attribute } {
+  const context = expressionContext(run, scope);
+  const concrete = concreteHolder(holder, scope, context);
+  const attributes = concrete.kind === "game"
+    ? run.state.attributes
+    : concrete.kind === "seat"
+      ? uniqueById(run.state.seats, concrete.seatId, "seat").attributes
+      : uniqueById(run.state.components, concrete.componentId, "component").attributes;
+  const matches = attributes.filter((attribute) => attribute.definitionId === definitionId);
+  if (matches.length === 0) {
+    throw new Error(`Unknown attribute definition "${definitionId}" for ${concrete.kind} holder.`);
+  }
+  if (matches.length > 1) {
+    throw new Error(`Ambiguous attribute definition "${definitionId}" for ${concrete.kind} holder.`);
+  }
+  return { holder: concrete, attribute: matches[0] as Attribute };
+}
+
+function performPrimitive(
+  run: Run, move: Move, scope: EffectScope, authority: "player" | "rules",
+): void {
+  performMove(run, { ...move, id: scope.cause.moveId ?? "rule" }, {
+    authority,
+    // A prompted seat acts for itself; otherwise the triggering seat does.
+    actor: authority === "player" ? move.actor : actingSeat(scope),
+    cause: scope.cause,
+  });
+}
+
+/** Perform a rule's primitive change; a change with no effect is skipped. */
+function performEffectPrimitive(
+  run: Run, type: string, payload: Record<string, JsonValue>, scope: EffectScope,
+): void {
+  try {
+    performPrimitive(run, {
+      id: "rule", type, actor: actingSeat(scope) ?? "", payload,
+    }, scope, "rules");
+  } catch (error) {
+    if (!(error instanceof NoChangeError)) throw error;
+  }
+}
+
+function positionValue(value: JsonValue): number | null {
+  if (value === null || value === "top") return null;
+  if (value === "bottom") return 0;
+  if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) return value;
+  throw new RangeError("Move position must be null, top, bottom, or a non-negative safe integer.");
+}
+
+function isExpression(value: unknown): value is Expression {
+  return typeof value === "object" && value !== null && !Array.isArray(value) &&
+    typeof (value as { kind?: unknown }).kind === "string";
+}
+
+function moveComponent(run: Run, node: Extract<EffectNode, { kind: "moveComponent" }>, scope: EffectScope): void {
+  const context = expressionContext(run, scope);
+  const componentId = readId(evaluateExpression(node.componentId, context), "Component ID");
+  const toZoneId = readId(evaluateExpression(node.toZoneId, context), "Zone ID");
+  const rawPosition = isExpression(node.position)
+    ? evaluateExpression(node.position, context)
+    : node.position;
+  let position = positionValue(rawPosition);
+  let cell: JsonValue;
+  if (isExpression(node.cell)) cell = evaluateExpression(node.cell, context);
+  else if (node.cell === null) cell = null;
+  else cell = { row: node.cell.row, column: node.cell.column };
+  const definition = zoneDefinitionFor(run.state, toZoneId);
+  if (definition.type === "pool") position = null;
+  if (definition.type === "grid") {
+    if (cell === null) throw new RangeError("Grid moves require a non-null cell address.");
+    position = null;
+  }
+  performEffectPrimitive(run, "component.move", { componentId, toZoneId, position, cell }, scope);
+}
+
+function setAttribute(run: Run, node: Extract<EffectNode, { kind: "setAttribute" }>, scope: EffectScope): void {
+  const { holder, attribute } = resolveAttribute(run, node.holder, node.attributeId, scope);
+  const value = evaluateExpression(node.value, expressionContext(run, scope));
+  performEffectPrimitive(run, "attribute.set", {
+    holder, attributeId: attribute.id, value,
+  }, scope);
+}
+
+function transferAttribute(
+  run: Run, node: Extract<EffectNode, { kind: "transferAttribute" }>, scope: EffectScope,
+): void {
+  const from = resolveAttribute(run, node.fromHolder, node.fromAttributeId, scope);
+  const to = resolveAttribute(run, node.toHolder, node.toAttributeId, scope);
+  const amount = evaluateExpression(node.amount, expressionContext(run, scope));
+  performEffectPrimitive(run, "attribute.transfer", {
+    fromHolder: from.holder,
+    fromAttributeId: from.attribute.id,
+    toHolder: to.holder,
+    toAttributeId: to.attribute.id,
+    amount,
+  }, scope);
+}
+
+function runTemplate(run: Run, node: Extract<EffectNode, { kind: "template" }>, scope: EffectScope): void {
+  const template = uniqueById(run.state.project.effectTemplates, node.effectTemplateId, "effect template");
+  const context = expressionContext(run, scope);
+  const supplied = Object.fromEntries(Object.entries(node.parameters ?? {}).map(([name, expression]) => [
+    name, cloneJson(evaluateExpression(expression, context)),
+  ]));
+  const parameters = cloneJson({ ...template.parameters, ...supplied });
+  runEffect(run, template.compiled, {
+    sourceComponentId: scope.sourceComponentId,
+    event: scope.event,
+    parameters,
+    cause: { ...scope.cause, effectId: template.id },
+  });
+}
+
+function prompt(run: Run, node: Extract<EffectNode, { kind: "prompt" }>, scope: EffectScope): void {
+  const context = expressionContext(run, scope);
+  const seatId = readId(evaluateExpression(node.seatId, context), "Prompt seat ID");
+  const options = generateMoves({
+    id: "prompt",
+    moves: node.options,
+    ...(node.generatedOptions === undefined ? {} : { generatedMoves: node.generatedOptions }),
+  }, seatId, context);
+  const selected = askPrompt(run, {
+    seatId, prompt: node.prompt, required: node.required, options, cause: scope.cause,
+  });
+  if (selected === null) return;
+  if (isPrimitiveMove(selected.type)) {
+    performPrimitive(run, selected, scope, "player");
+  }
+  if (node.then !== undefined) runEffect(run, node.then, scope);
+}
+
+function unavailable(kind: string): never {
+  throw new Error(`Effect kind "${kind}" is not available yet.`);
+}
+
+export function runEffect(run: Run, node: EffectNode, scope: EffectScope): void {
+  switch (node.kind) {
+    case "noop":
+      return;
+    case "sequence":
+      for (const child of node.nodes) runEffect(run, child, scope);
+      return;
+    case "if": {
+      const condition = evaluateExpression(node.condition, expressionContext(run, scope));
+      if (typeof condition !== "boolean") throw new TypeError("if condition must be boolean.");
+      const branch = condition ? node.then : node.else;
+      if (branch !== undefined) runEffect(run, branch, scope);
+      return;
+    }
+    case "template":
+      runTemplate(run, node, scope);
+      return;
+    case "moveComponent":
+      moveComponent(run, node, scope);
+      return;
+    case "setAttribute":
+      setAttribute(run, node, scope);
+      return;
+    case "transferAttribute":
+      transferAttribute(run, node, scope);
+      return;
+    case "shuffle": {
+      const zoneId = readId(
+        evaluateExpression(node.zoneId, expressionContext(run, scope)), "Zone ID",
+      );
+      performEffectPrimitive(run, "zone.shuffle", { zoneId }, scope);
+      return;
+    }
+    case "prompt":
+      prompt(run, node, scope);
+      return;
+    case "endGame":
+      throw new Error("endGame needs the scoring runtime.");
+    case "repeat":
+    case "forEach":
+    case "while":
+    case "startModifier":
+    case "endModifier":
+    case "replaceEvent":
+      return unavailable(node.kind);
+    default: {
+      const kind = (node as { kind?: unknown }).kind;
+      if (kind === "endPhase") return unavailable(kind);
+      throw new Error(`Unknown effect kind "${String(kind)}".`);
+    }
+  }
+}

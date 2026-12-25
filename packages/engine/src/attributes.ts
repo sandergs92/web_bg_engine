@@ -1,3 +1,4 @@
+import { NoChangeError } from "./no-change.js";
 import type {
   ApplyResult,
   Attribute,
@@ -410,7 +411,7 @@ export function resolveAttributeSet(state: GameState, move: Move, authority: "pl
     `attribute.set value for "${attributeId}"`,
   );
   if (jsonEquals(attribute.value, payload.value)) {
-    throw new Error(`Attribute "${attributeId}" is already set to the requested value.`);
+    throw new NoChangeError(`Attribute "${attributeId}" is already set to the requested value.`);
   }
 
   const nextState = cloneJson(state);

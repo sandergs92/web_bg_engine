@@ -1,3 +1,4 @@
+import { NoChangeError } from "./no-change.js";
 import type {
   ApplyResult,
   CellAddress,
@@ -787,7 +788,7 @@ export function resolveZoneMove(state: GameState, move: Move, authority: "player
 
   if (nextTargetDefinition.type === "pool") {
     if (nextSource.id === nextTarget.id) {
-      throw new Error(`Component "${component.id}" is already in pool "${nextTarget.id}".`);
+      throw new NoChangeError(`Component "${component.id}" is already in pool "${nextTarget.id}".`);
     }
     nextTarget.componentIds.push(nextComponent.id);
     nextComponent.zoneId = nextTarget.id;
@@ -816,7 +817,7 @@ export function resolveZoneMove(state: GameState, move: Move, authority: "player
       cellsEqual(originalCell, cell) &&
       finalPosition === originalCellIndex
     ) {
-      throw new Error(`Component "${component.id}" is already at the requested grid position.`);
+      throw new NoChangeError(`Component "${component.id}" is already at the requested grid position.`);
     }
     const insertionIndex = gridInsertionIndex(
       nextTarget,
@@ -842,7 +843,7 @@ export function resolveZoneMove(state: GameState, move: Move, authority: "player
       nextSource.id === nextTarget.id &&
       finalPosition === originalIndex
     ) {
-      throw new Error(`Component "${component.id}" is already at the requested position.`);
+      throw new NoChangeError(`Component "${component.id}" is already at the requested position.`);
     }
     nextTarget.componentIds.splice(finalPosition, 0, nextComponent.id);
     nextComponent.zoneId = nextTarget.id;
