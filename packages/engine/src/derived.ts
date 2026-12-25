@@ -63,6 +63,87 @@ function readId(
   return value;
 }
 
+function deepEqual(left: JsonValue, right: JsonValue): boolean {
+  if (left === right) return true;
+  if (
+    typeof left !== "object" || left === null ||
+    typeof right !== "object" || right === null
+  ) return false;
+  if (Array.isArray(left) || Array.isArray(right)) {
+    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) {
+      return false;
+    }
+    return left.every((value, index) => deepEqual(value, right[index]!));
+  }
+  const leftKeys = Object.keys(left);
+  const rightKeys = Object.keys(right);
+  return leftKeys.length === rightKeys.length && leftKeys.every((key) =>
+    Object.prototype.hasOwnProperty.call(right, key) &&
+    deepEqual(left[key]!, right[key]!),
+  );
+}
+
+function integer(value: JsonValue, label: string): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value)) {
+    throw new RangeError(`${label} must be a safe integer.`);
+  }
+  return value === 0 ? 0 : value;
+}
+
+function booleanValue(value: JsonValue, label: string): boolean {
+  if (typeof value !== "boolean") throw new TypeError(`${label} must be boolean.`);
+  return value;
+}
+
+function cycleError(key: string): Error {
+  return new Error(`Expression cycle detected at "${key}".`);
+}
+
+function evaluateDerived(
+  expression: Extract<Expression, { kind: "derived" }>,
+  context: ExpressionContext,
+): JsonValue {
+  const definition = byId(
+    context.state.project.derivedValues,
+    expression.derivedValueId,
+    "derived value",
+  );
+  let item: ExpressionItem | undefined;
+  if (definition.perSeat === true) {
+    if (expression.seatId === undefined) {
+      throw new Error(`Per-seat derived value "${definition.id}" requires seatId.`);
+    }
+    const seatId = readId(expression.seatId, context, "Derived value seat ID");
+    byId(context.state.seats, seatId, "seat");
+    item = { kind: "seat", id: seatId };
+  } else if ("seatId" in expression) {
+    throw new Error(`Shared derived value "${definition.id}" forbids seatId.`);
+  }
+  // The prefix keeps authored IDs apart from the activeSeat sentinel.
+  const key = `derived ${definition.id}${item === undefined ? "" : `::${item.id}`}`;
+  const stack = context.derivedStack ?? [];
+  if (stack.includes(key)) throw cycleError(key);
+  const formulaContext: ExpressionContext = {
+    state: context.state,
+    derivedStack: [...stack, key],
+    ...(item === undefined ? {} : { item }),
+  };
+  return cloneJson(evaluateExpression(definition.formula, formulaContext));
+}
+
+function evaluateActiveSeat(context: ExpressionContext): JsonValue {
+  const phaseId = context.state.phasePointer;
+  if (phaseId === null) return null;
+  const phase = byId(context.state.project.phases, phaseId, "current phase");
+  if (phase.active === null) return null;
+  const stack = context.derivedStack ?? [];
+  if (stack.includes("activeSeat")) throw cycleError("activeSeat");
+  return cloneJson(evaluateExpression(phase.active, {
+    ...context,
+    derivedStack: [...stack, "activeSeat"],
+  }));
+}
+
 function attributesFor(
   holder: EffectHolder,
   context: ExpressionContext,
@@ -170,6 +251,69 @@ export function evaluateExpression(
       if (phaseId === null) return null;
       byId(context.state.project.phases, phaseId, "current phase");
       return phaseId;
+    }
+    case "activeSeat":
+      return evaluateActiveSeat(context);
+    case "turn":
+      return integer(context.state.turn ?? 1, "Turn");
+    case "derived":
+      return evaluateDerived(expression, context);
+    case "eq": case "neq": {
+      const left = evaluateExpression(expression.args[0], context);
+      const right = evaluateExpression(expression.args[1], context);
+      const equal = deepEqual(left, right);
+      return expression.kind === "eq" ? equal : !equal;
+    }
+    case "lt": case "lte": case "gt": case "gte": {
+      const left = integer(evaluateExpression(expression.args[0], context), "Comparison argument");
+      const right = integer(evaluateExpression(expression.args[1], context), "Comparison argument");
+      if (expression.kind === "lt") return left < right;
+      if (expression.kind === "lte") return left <= right;
+      if (expression.kind === "gt") return left > right;
+      return left >= right;
+    }
+    case "and": case "or": {
+      for (const arg of expression.args) {
+        const value = booleanValue(
+          evaluateExpression(arg, context),
+          `${expression.kind} argument`,
+        );
+        if (expression.kind === "and" && !value) return false;
+        if (expression.kind === "or" && value) return true;
+      }
+      return expression.kind === "and";
+    }
+    case "not":
+      return !booleanValue(evaluateExpression(expression.arg, context), "not argument");
+    case "add": case "sub": case "mul": {
+      const left = integer(evaluateExpression(expression.args[0], context), "Arithmetic argument");
+      const right = integer(evaluateExpression(expression.args[1], context), "Arithmetic argument");
+      let result: number;
+      if (expression.kind === "add") result = left + right;
+      else if (expression.kind === "sub") result = left - right;
+      else result = left * right;
+      return integer(result, "Arithmetic result");
+    }
+    case "div": {
+      const left = integer(evaluateExpression(expression.args[0], context), "Arithmetic argument");
+      const right = integer(evaluateExpression(expression.args[1], context), "Arithmetic argument");
+      if (right === 0) throw new RangeError("Division divisor must be nonzero.");
+      if (left % right !== 0) throw new RangeError("Division must be exact.");
+      return integer(left / right, "Division result");
+    }
+    case "mod": {
+      const left = integer(evaluateExpression(expression.args[0], context), "Arithmetic argument");
+      const right = integer(evaluateExpression(expression.args[1], context), "Arithmetic argument");
+      if (right <= 0) throw new RangeError("Modulo divisor must be positive.");
+      const remainder = left % right;
+      return integer(remainder < 0 ? remainder + right : remainder, "Modulo result");
+    }
+    case "if": {
+      const condition = booleanValue(
+        evaluateExpression(expression.condition, context),
+        "if condition",
+      );
+      return evaluateExpression(condition ? expression.then : expression.else, context);
     }
     case "componentZone": {
       const component = componentFor(expression.componentId, context);

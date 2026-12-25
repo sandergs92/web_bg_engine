@@ -39,10 +39,8 @@ describe("literal expression evaluation", () => {
   });
 
   it.each([
-    ["derived", { kind: "derived", derivedValueId: "x" }],
     ["eventCount", { kind: "eventCount", eventType: "move" }],
     ["item", { kind: "item" }],
-    ["operator", { kind: "add", args: [literal(1), literal(2)] }],
     ["query", { kind: "count", of: literal([]) }],
   ] as Array<[string, Expression]>)("explicitly rejects later %s expressions", (_name, expression) => {
     fails(expression, expressionState(), /not implemented/);

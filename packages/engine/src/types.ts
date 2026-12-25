@@ -74,7 +74,7 @@ export type Expression =
   | { kind: "zoneCount"; zoneId: Expression }
   | { kind: "components"; zoneId: Expression }
   | { kind: "seats" }
-  | { kind: "derived"; derivedValueId: EntityId }
+  | { kind: "derived"; derivedValueId: EntityId; seatId?: Expression }
   | { kind: "eventCount"; eventType: string; condition?: Expression }
   | { kind: "activeSeat" }
   | { kind: "currentPhase" }
@@ -109,6 +109,9 @@ export type Expression =
   | { kind: "sub"; args: [Expression, Expression] }
   | { kind: "mul"; args: [Expression, Expression] }
   | { kind: "div"; args: [Expression, Expression] }
+  | { kind: "mod"; args: [Expression, Expression] }
+  | { kind: "if"; condition: Expression; then: Expression; else: Expression }
+  | { kind: "turn" }
   | { kind: "count"; of: Expression }
   | { kind: "sum"; of: Expression }
   | { kind: "most"; of: Expression; by: Expression }
@@ -298,6 +301,7 @@ export interface DerivedValueDefinition {
   name: string;
   formula: Expression;
   sourceId: EntityId;
+  perSeat?: boolean;
 }
 
 export interface CoreActionDefinition {

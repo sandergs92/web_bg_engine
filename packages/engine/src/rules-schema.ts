@@ -36,13 +36,13 @@ const assertReference = (id: unknown, namespace: ReadonlySet<string>, label: str
 };
 function expression(value: unknown, context: Context, itemAllowed = false): JsonRecord {
   const e = asRecord(value);
-  if (["seats", "activeSeat", "currentPhase", "sourceComponent", "eventActor"].includes(String(e.kind))) return e;
+  if (["seats", "activeSeat", "currentPhase", "sourceComponent", "eventActor", "turn"].includes(String(e.kind))) return e;
   switch (e.kind) {
     case "literal": if (!("value" in e) || !json(e.value)) throw new Error("Literal expression requires a JSON value."); return e;
     case "attribute": holder(e.holder, context, itemAllowed); assertReference(e.attributeId, context.attributes, "attribute"); return e;
     case "zoneCount": case "components": idExpression(e.zoneId, context.zones, context, itemAllowed); return e;
     case "item": if (!itemAllowed) throw new Error("item is only valid in a by clause or generated move payload."); return e;
-    case "derived": assertReference(e.derivedValueId, context.derived, "derived value"); return e;
+    case "derived": assertReference(e.derivedValueId, context.derived, "derived value"); if ("seatId" in e) idExpression(e.seatId, context.seats, context, itemAllowed); return e;
     case "eventCount":
       text(e.eventType, "eventCount eventType");
       if ("condition" in e) expression(e.condition, context, itemAllowed);
@@ -60,13 +60,14 @@ function expression(value: unknown, context: Context, itemAllowed = false): Json
     case "filter": case "most": case "ties": expression(e.of, context, itemAllowed); expression(e.by, context, true); return e;
     case "count": case "sum": expression(e.of, context, itemAllowed); return e;
     case "eq": case "neq": case "lt": case "lte": case "gt": case "gte":
-    case "add": case "sub": case "mul": case "div": {
+    case "add": case "sub": case "mul": case "div": case "mod": {
       const args = array(e.args, `${String(e.kind)} args`);
       if (args.length !== 2) throw new Error(`${String(e.kind)} requires exactly two args.`);
       for (const arg of args) expression(arg, context, itemAllowed); return e;
     }
     case "and": case "or": for (const arg of array(e.args, `${String(e.kind)} args`)) expression(arg, context, itemAllowed); return e;
     case "not": expression(e.arg, context, itemAllowed); return e;
+    case "if": expression(e.condition, context, itemAllowed); expression(e.then, context, itemAllowed); expression(e.else, context, itemAllowed); return e;
     default: throw new Error(`Unknown expression kind "${String(e.kind)}".`);
   }
 }
@@ -194,7 +195,7 @@ export function validateRuleDefinitions(project: Project, seats: readonly Seat[]
   for (const seat of seats) addAttributes(attributes, seat.attributes);
   for (const layout of project.layouts) for (const component of layout.components) addAttributes(attributes, component.attributes);
   const context: Context = { zones, components, seats: seatIds, derived, attributes, templates, actions, modifiers: new Set(), rules: new Set([...derived, ...actions, ...standing, ...phases, ...templates]), sources, modifierRefs: [], replacementTemplates: new Set(), templateId: "" };
-  for (const rule of project.derivedValues) { assertReference(rule.sourceId, sources, "rule source"); expression(rule.formula, context); }
+  for (const rule of project.derivedValues) { assertReference(rule.sourceId, sources, "rule source"); expression(rule.formula, context, rule.perSeat === true); }
   for (const action of project.coreActions) {
     assertReference(action.sourceId, sources, "rule source"); expression(action.condition, context); expression(action.cost, context);
     if (action.effectTemplateId !== null && action.effectTemplateId !== undefined) {
