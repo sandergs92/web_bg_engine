@@ -33,6 +33,11 @@ function scope(): EffectScope {
   return { sourceComponentId: null, event: null, parameters: {}, cause };
 }
 
+function withoutScoring(state: GameState): GameState {
+  delete state.project.scoring;
+  return state;
+}
+
 function execute(state: GameState, node: EffectNode, effectScope = scope()) {
   const run = createRun("move", state, null, []);
   runEffect(run, node, effectScope);
@@ -129,7 +134,7 @@ describe("loop effects", () => {
       },
     };
     const body = bodyFor(node);
-    const first = executeRun("move", expressionState(), original, [], body);
+    const first = executeRun("move", withoutScoring(expressionState()), original, [], body);
     expect(first.suspended).toBe(true);
     let current = first.run.state;
     const published = [...first.run.events];
@@ -144,7 +149,7 @@ describe("loop effects", () => {
     expect(current.pendingDecision).toBeNull();
     expect(gameValue(current, "game-name")).toBe("done");
     expect(published.map((event) => event.sequence)).toEqual(published.map((_, index) => index + 1));
-    const replay = executeRun("move", expressionState(), original, entries, body);
+    const replay = executeRun("move", withoutScoring(expressionState()), original, entries, body);
     expect(replay.suspended).toBe(false);
     expect(published).toEqual(replay.run.events);
     expect(published).toEqual(current.turnEvents);
@@ -166,7 +171,7 @@ describe("loop effects", () => {
       ] },
     };
     const body = bodyFor(node);
-    const first = executeRun("move", expressionState(), original, [], body);
+    const first = executeRun("move", withoutScoring(expressionState()), original, [], body);
     const declined: Move = { id: "decline", type: "decision.decline", actor: "s1", payload: {} };
     const result = answerDecision(first.run.state, declined, body);
     expect(result.state.pendingDecision).toBeNull();

@@ -42,6 +42,11 @@ function scope(actor: SeatId | null = "s2"): EffectScope {
   };
 }
 
+function withoutScoring(state: GameState): GameState {
+  delete state.project.scoring;
+  return state;
+}
+
 function makeRun(state: GameState = expressionState()): Run {
   return createRun("move", state, null, []);
 }
@@ -344,7 +349,7 @@ describe("effect interpreter", () => {
   });
 
   it("suspends and resumes static and generated prompt options with primitive and custom answers", () => {
-    const state = expressionState();
+    const state = withoutScoring(expressionState());
     state.attributes.find((entry) => entry.definitionId === "round")!.id = "game-round-instance";
     const primitive: CoreActionMove = {
       type: "attribute.set",
@@ -393,7 +398,7 @@ describe("effect interpreter", () => {
       then: { kind: "setAttribute", holder: { kind: "game" }, attributeId: "game-name", value: l("wrong") },
     };
     const body = promptBody(node);
-    const first = executeRun("move", expressionState(), original, [], body);
+    const first = executeRun("move", withoutScoring(expressionState()), original, [], body);
     const declined: Move = { id: "decline", type: "decision.decline", actor: "s1", payload: {} };
     const result = answerDecision(first.run.state, declined, body);
     expect(result.state.pendingDecision).toBeNull();

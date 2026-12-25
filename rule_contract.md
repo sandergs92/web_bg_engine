@@ -202,7 +202,7 @@ A project without phases, core actions, standing rules, derived values and trigg
 3. Unless cancelled or replaced: the cost is paid, the move itself happens, and the action's effect runs.
 4. The `after` window opens, its effects resolve, and it closes. Triggers on emitted events are resolved with it.
 5. The move is committed.
-6. The settle run repeats until nothing changes: standing rules, expiry of modifiers, a requested phase change, end conditions. Then scores are evaluated again.
+6. The settle run repeats until nothing changes: standing rules, expiry of modifiers, a requested phase change, end conditions. Then scores are evaluated again; if one changed, it settles once more.
 
 Every public attempt uses exactly one move number, whether it is accepted, rejected or an answer. Every event has the next event number and is added to `turnEvents` once.
 
@@ -262,7 +262,7 @@ Optional in `GameState`, with defaults for older states: `turn` 1, `turnEvents` 
 | `modifier.started`, `modifier.ended` | `modifierId`, `ruleId`, `sourceId` |
 | `derived.changed` | `derivedValueId`, `value` |
 | `score.changed` | `seatId`, `previous`, `value` |
-| `game.ended` | `reason`, `ranking` |
+| `game.ended` | `reason`, `ranking`, `ranks`, `results` |
 
 The step 1 events (`game.initialized`, `component.moved`, `attribute.changed`, `attribute.transferred`, `zone.shuffled`) are unchanged.
 

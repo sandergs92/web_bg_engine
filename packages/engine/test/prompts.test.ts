@@ -16,6 +16,11 @@ function setMove(id: string, value: number, actor = "s1"): Move {
   return { id, type: "attribute.set", actor, payload: { holder: { kind: "game" }, attributeId: "game-round", value } };
 }
 function originalMove(): Move { return setMove("original", 1); }
+function promptState(): GameState {
+  const state = expressionState();
+  delete state.project.scoring;
+  return state;
+}
 function cause(moveId: string) { return { moveId, clauseId: null, effectId: null, parentSequence: null }; }
 function decline(actor = "s1"): Move { return { id: "decline", type: "decision.decline", actor, payload: {} }; }
 function value(state: GameState): number { return state.attributes.find((attribute) => attribute.id === "game-round")!.value as number; }
@@ -39,9 +44,9 @@ function basicBody(run: Run): void {
   const choice = ask(run, "s1", [setMove("good", 3), setMove("bad", 1.5), setMove("other", 4)]);
   if (choice) perform(run, choice);
 }
-function start(body: RunBody = basicBody) { return executeRun("move", expressionState(), originalMove(), [], body); }
+function start(body: RunBody = basicBody) { return executeRun("move", promptState(), originalMove(), [], body); }
 function uninterrupted(body: RunBody, entries: ContinuationEntry[]) {
-  return executeRun("move", expressionState(), originalMove(), entries, body).run.events;
+  return executeRun("move", promptState(), originalMove(), entries, body).run.events;
 }
 function drive(body: RunBody, count: number) {
   const initial = start(body);
@@ -62,7 +67,7 @@ function drive(body: RunBody, count: number) {
 
 describe("prompt continuation", () => {
   it("suspends and resumes with detached inputs, JSON round trip, and deep matching", () => {
-    const state = expressionState();
+    const state = promptState();
     const move = originalMove();
     const stateBefore = clone(state);
     const moveBefore = clone(move);

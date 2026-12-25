@@ -32,6 +32,7 @@ function action(id: string, overrides: Partial<CoreActionDefinition> = {}): Core
 
 function stateWith(actions: CoreActionDefinition[], phases = true): GameState {
   const state = expressionState();
+  delete state.project.scoring;
   state.project.coreActions = actions;
   if (!phases) {
     state.project.phases = [];

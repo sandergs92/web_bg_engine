@@ -307,7 +307,7 @@ describe("ending a game", () => {
     expect(result.state.status).toBe("ended");
     expect(result.state.endReason).toBe("standing-end");
     expect(result.events.at(-1)).toMatchObject({
-      type: "game.ended", payload: { reason: "standing-end", ranking: [] },
+      type: "game.ended", payload: { reason: "standing-end", ranking: ["s2", "s1"] },
     });
     expect(result.events.at(-1)?.cause.rule).toEqual({ kind: "standingRule", id: "finish" });
   });

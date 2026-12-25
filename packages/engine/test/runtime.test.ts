@@ -13,6 +13,7 @@ function clone<T>(value: T): T {
 
 function state(withDerived = true): GameState {
   const result = expressionState();
+  delete result.project.scoring;
   result.project.phases = [];
   result.phasePointer = null;
   if (withDerived) {

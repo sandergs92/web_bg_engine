@@ -15,6 +15,7 @@ import { GameOver, Suspended, countIteration, createRun, emit, performMove } fro
 import type { Run } from "./runtime.js";
 import type { ApplyResult, ContinuationEntry, EventCause, GameEvent, GameState, Move, Project, SeatId, Visibility } from "./types.js";
 import { checkStandingRules } from "./standing-rules.js";
+import { updateScores } from "./scoring.js";
 import { openWindow, resolveEventTriggers } from "./windows.js";
 import type { WindowTrigger } from "./windows.js";
 
@@ -282,9 +283,16 @@ const settleBody: RunBody = (run) => {
     eventIndex = run.events.length;
     if (standingChanged || modifiersChanged || triggersChanged) continue;
     const transition = findTransition(run);
-    if (transition === null) return;
+    if (transition !== null) {
+      countIteration(run);
+      enterPhase(run, transition.nextPhaseId, transition.endedPhaseId);
+      continue;
+    }
+
+    // A changed score is an event like any other: triggers, modifiers and
+    // conditions may depend on it, so settling starts another round.
+    if (!updateScores(run)) return;
     countIteration(run);
-    enterPhase(run, transition.nextPhaseId, transition.endedPhaseId);
   }
 };
 

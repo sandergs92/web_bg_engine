@@ -20,6 +20,7 @@ const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 function state(): GameState {
   const result = expressionState();
+  delete result.project.scoring;
   result.project.phases = [];
   result.phasePointer = null;
   return result;

@@ -22,7 +22,7 @@ How `packages/engine/src` implements `rule_contract.md`. The contract says what 
 | `scoring.ts` | scores, ranking, tied ranks, results, `finishGame` |
 | `transaction.ts` | `runMove`, `runSettle`, `runSetup`, rollback, resume; used by `apply` and `initializeGame` |
 
-Import direction is top to bottom of what each needs; no cycles, with one exception: `derived.ts` calls `core-actions.ts` for `hasLegalMove`. `effects.ts` never imports `windows.ts`, `phases.ts` or `transaction.ts`.
+Import direction is top to bottom of what each needs; no cycles, with one exception: `derived.ts` calls `core-actions.ts` for `hasLegalMove`. Because `core-actions.ts` runs effects, longer cycles pass through that one call; it happens only inside a function, never while modules load. `effects.ts` never imports `windows.ts`, `phases.ts` or `transaction.ts`.
 
 ## Core types
 
