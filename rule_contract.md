@@ -223,7 +223,7 @@ Because the move is committed before the settle run, a player cannot take a move
 ### Phase flow
 
 - `phasePointer` is the innermost entered phase, or null without phases. Entering a phase with children goes on into its first child.
-- End conditions are checked from the outermost ancestor inwards. The first true one exits that phase and everything inside it, then enters its next phase, leaving and entering shared ancestors as needed.
+- End conditions are checked from the outermost ancestor inwards. The first true one exits that phase and everything inside it, then enters its next phase, leaving and entering shared ancestors as needed. The phase that ended is always left, so if its next phase is inside it, it is entered again.
 - A null end condition means: end when the budget is used up, or at once if the phase has neither children nor actions. Otherwise only `endPhase` or an ancestor ends it.
 - A requested change comes before end conditions. If it was made while a phase was being entered, that phase's children are not entered.
 - The first turn phase entered is turn 1. Each later one adds 1, emits `turn.changed` and starts a new `turnEvents` list.

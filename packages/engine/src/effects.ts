@@ -5,7 +5,7 @@ import { endModifier, startModifier } from "./modifiers.js";
 import { NoChangeError } from "./no-change.js";
 import { isPrimitiveMove } from "./primitives.js";
 import { askPrompt } from "./prompts.js";
-import { countIteration, performMove } from "./runtime.js";
+import { countIteration, emit, performMove } from "./runtime.js";
 import type { Run } from "./runtime.js";
 import { zoneDefinitionFor } from "./zones.js";
 import type {
@@ -250,8 +250,31 @@ function pushItem(scope: EffectScope, item: ExpressionItem): EffectScope {
   };
 }
 
-function unavailable(kind: string): never {
-  throw new Error(`Effect kind "${kind}" is not available yet.`);
+function endPhase(
+  run: Run,
+  node: Extract<EffectNode, { kind: "endPhase" }>,
+  scope: EffectScope,
+): void {
+  const phaseId = run.state.phasePointer;
+  if (phaseId === null || phaseId === undefined) {
+    throw new Error("endPhase requires a current phase.");
+  }
+  const current = run.state.project.phases.find((phase) => phase.id === phaseId);
+  if (current === undefined) throw new Error(`Unknown current phase "${phaseId}".`);
+  const nextPhaseId = node.nextPhaseId === undefined ? current.nextPhaseId : node.nextPhaseId;
+  if (nextPhaseId === null || nextPhaseId === undefined) {
+    throw new Error("endPhase requires a nextPhaseId.");
+  }
+  if (!run.state.project.phases.some((phase) => phase.id === nextPhaseId)) {
+    throw new Error(`Unknown phase "${nextPhaseId}".`);
+  }
+  run.state.phaseRequest = { nextPhaseId };
+  emit(run, {
+    type: "phase.requested",
+    actor: scope.event?.actor ?? null,
+    cause: scope.cause,
+    payload: { phaseId: current.id, nextPhaseId },
+  });
 }
 
 export function runEffect(run: Run, node: EffectNode, scope: EffectScope): void {
@@ -289,6 +312,9 @@ export function runEffect(run: Run, node: EffectNode, scope: EffectScope): void 
     }
     case "prompt":
       prompt(run, node, scope);
+      return;
+    case "endPhase":
+      endPhase(run, node, scope);
       return;
     case "endGame":
       throw new Error("endGame needs the scoring runtime.");
@@ -347,7 +373,6 @@ export function runEffect(run: Run, node: EffectNode, scope: EffectScope): void 
     }
     default: {
       const kind = (node as { kind?: unknown }).kind;
-      if (kind === "endPhase") return unavailable(kind);
       throw new Error(`Unknown effect kind "${String(kind)}".`);
     }
   }

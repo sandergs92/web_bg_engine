@@ -8,7 +8,7 @@ Checked against `rule_contract.md`. "New" marks a contract extension this game n
 - **Zones:** `castle`, `tavern` (hidden stacks); `discard` (public stack); `enemy`, `attack`, `played` (public rows); `hand` (per seat, owner only); `jesters` (public pool, solo); hidden staging stacks `kings`, `queens`, `jacks`, `jesterBox`.
 - **Game attributes:** `currentSeat`, `damageDealt`, `spadesPlayed`, `immunityCancelled`, `owed`, `drawsLeft`, `drawSeat`, `jestersUsed`, `won`, `soloMayYield`.
 - **Seat attribute:** `yielded` (new: `seatAttributes`).
-- **Phases:** round `game` with turn `turn`, holding step `attack` then step `suffer`, whose next phase is `turn`. An `end` phase satisfies validation. Step `attack` has no end condition; its actions end it with `endPhase` (new).
+- **Phases:** root `match` holding round `game` and an `end` phase; `game` holds turn `turn`, with step `attack` then step `suffer`, whose next phase is `turn`. Step `attack` has no end condition; its actions end it with `endPhase` (new).
 - **Cap:** `maxAutomaticIterations` 1000.
 
 ## Rules

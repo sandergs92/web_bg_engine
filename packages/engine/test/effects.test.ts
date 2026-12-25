@@ -386,7 +386,7 @@ describe("effect interpreter", () => {
     expect(answerDecision(clone(first.run.state), customAnswer, body)).toEqual(customResult);
   });
 
-  it("skips then after an optional decline and reports unavailable effect kinds", () => {
+  it("skips then after an optional decline and reports unknown effect kinds", () => {
     const node: EffectNode = {
       kind: "prompt", seatId: l("s1"), prompt: "Optional", required: false,
       options: [{ type: "custom", payload: {} }],
@@ -402,9 +402,6 @@ describe("effect interpreter", () => {
 
     const run = makeRun();
     expect(() => runEffect(run, { kind: "endGame", reason: "done" }, scope())).toThrow("endGame needs the scoring runtime.");
-    for (const kind of ["endPhase"]) {
-      expect(() => runEffect(run, { kind } as unknown as EffectNode, scope())).toThrow(/not available yet/);
-    }
     expect(() => runEffect(run, { kind: "mystery" } as unknown as EffectNode, scope())).toThrow(/Unknown effect kind/);
   });
 });

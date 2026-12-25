@@ -21,7 +21,7 @@ interface ExpressionCapture {
 }
 interface Context {
   zones: Set<string>; components: Set<string>; seats: Set<string>; derived: Set<string>;
-  attributes: Set<string>; templates: Set<string>; actions: Set<string>; modifiers: Set<string>;
+  attributes: Set<string>; templates: Set<string>; actions: Set<string>; phases: Set<string>; modifiers: Set<string>;
   rules: Set<string>; sources: Set<string>; modifierRefs: unknown[];
   replacementTemplates: Set<string>; directMoveWhen: Set<string>;
   templateLinks: Map<string, Set<string>>;
@@ -295,6 +295,9 @@ function effect(
       if ("then" in e) child(e.then); return;
     case "startModifier": modifier(e.modifier, context, itemLevels); return;
     case "endModifier": { const id = expression(e.modifierId, context, itemLevels); if (id.kind === "literal") context.modifierRefs.push(id.value); return; }
+    case "endPhase":
+      if ("nextPhaseId" in e) assertReference(e.nextPhaseId, context.phases, "phase");
+      return;
     case "endGame": if (typeof e.reason !== "string") throw new Error("endGame reason must be a string."); return;
     case "replaceEvent":
       if (ownerTemplateId !== "") context.replacementTemplates.add(ownerTemplateId);
@@ -392,7 +395,7 @@ export function validateRuleDefinitions(project: Project, seats: readonly Seat[]
   for (const definition of project.componentDefinitions) addAttributes(attributes, definition.attributes);
   for (const seat of seats) addAttributes(attributes, seat.attributes);
   for (const layout of project.layouts) for (const component of layout.components) addAttributes(attributes, component.attributes);
-  const context: Context = { zones, components, seats: seatIds, derived, attributes, templates, actions, modifiers: new Set(), rules: new Set([...derived, ...actions, ...standing, ...phases, ...templates]), sources, modifierRefs: [], replacementTemplates: new Set(), directMoveWhen: new Set(), templateLinks: new Map(),
+  const context: Context = { zones, components, seats: seatIds, derived, attributes, templates, actions, phases, modifiers: new Set(), rules: new Set([...derived, ...actions, ...standing, ...phases, ...templates]), sources, modifierRefs: [], replacementTemplates: new Set(), directMoveWhen: new Set(), templateLinks: new Map(),
     linkValues: project.zoneDefinitions.flatMap((zone) => zone.adjacency.flatMap((link) =>
       link.kind === "derived" && link.derivedValueId !== null ? [link.derivedValueId] : [])),
   };

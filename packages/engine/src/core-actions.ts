@@ -84,7 +84,7 @@ function actionCost(action: CoreActionDefinition, context: ExpressionContext): n
   return value === 0 ? 0 : value;
 }
 
-function budgetReached(state: GameState, phase: PhaseDefinition, seat: SeatId): boolean {
+export function budgetReached(state: GameState, phase: PhaseDefinition, seat: SeatId): boolean {
   const modified = modifierValue(state, phase.id, { seatId: seat });
   let budget = phase.actionBudget;
   if (modified !== undefined) {

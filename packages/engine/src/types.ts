@@ -366,6 +366,7 @@ export type EffectNode =
     }
   | { kind: "startModifier"; modifier: ModifierTemplate }
   | { kind: "endModifier"; modifierId: Expression }
+  | { kind: "endPhase"; nextPhaseId?: EntityId }
   | { kind: "endGame"; reason: string }
   | { kind: "replaceEvent"; effect: EffectNode | null };
 
@@ -606,6 +607,7 @@ export interface GameState {
   readonly layoutId: EntityId;
   seats: Seat[];
   phasePointer: EntityId | null;
+  phaseRequest?: { nextPhaseId: EntityId };
   zones: ZoneInstance[];
   components: ComponentInstance[];
   attributes: Attribute[];
