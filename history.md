@@ -432,3 +432,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.2e — DONE `17dc3b8`
 
 - 227 engine tests. Reviewer found no issues.
+
+### 3.3a — DONE `00feb22`
+
+- 253 engine tests. Reviewer found no issues.

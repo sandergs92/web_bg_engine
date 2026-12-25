@@ -14,12 +14,13 @@ Limit: about 300 changed lines per task including tests. Split instead of compac
 - 3.2c items, queries and context: `2d328af`
 - 3.2d component reads, cells and adjacency: `ca9728b`
 - 3.2e generated moves: `17dc3b8`
-- 3.3a (IN PROGRESS) contract types and validation: loops, `template`, position and cell Expressions, prompt `then`, costEffect, seatAttributes, seatRange, scoring result, continuation
-- 3.3b runtime core: run context, emit, turnEvents, primitive moves, commit
+- 3.3a contract types and validation: `00feb22`
+- 3.3b (IN PROGRESS) runtime core: run context, emit, turnEvents, primitive moves, commit
 - 3.3c prompts: suspend, answers, decline, re-run
 - 3.4a effect interpreter: moves, attributes, shuffle, if, sequence, template, endGame
 - 3.4b loops with the iteration cap and prompts inside loops
-- 3.5 windows, trigger queues, ordering ties, optional prompts, move replacement
+- 3.5a windows, trigger collection, ordering ties, optional prompts
+- 3.5b move replacement and `after` triggers on emitted events
 - 3.6 core actions, costs, budgets, legalMoves
 - 3.7 modifiers: start, end, durations, applied values
 - 3.8 standing rules to a fixed point with the iteration cap
