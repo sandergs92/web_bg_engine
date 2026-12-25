@@ -1,10 +1,10 @@
-import { evaluateExpression } from "./derived.js";
+import { evaluateExpression, evaluateItems } from "./derived.js";
 import type { ExpressionContext, ExpressionItem } from "./derived.js";
 import { generateMoves } from "./generated-moves.js";
 import { NoChangeError } from "./no-change.js";
 import { isPrimitiveMove } from "./primitives.js";
 import { askPrompt } from "./prompts.js";
-import { performMove } from "./runtime.js";
+import { countIteration, performMove } from "./runtime.js";
 import type { Run } from "./runtime.js";
 import { zoneDefinitionFor } from "./zones.js";
 import type {
@@ -238,6 +238,16 @@ function prompt(run: Run, node: Extract<EffectNode, { kind: "prompt" }>, scope: 
   if (node.then !== undefined) runEffect(run, node.then, scope);
 }
 
+function pushItem(scope: EffectScope, item: ExpressionItem): EffectScope {
+  return {
+    ...scope,
+    item,
+    outerItems: scope.item === undefined
+      ? [...(scope.outerItems ?? [])]
+      : [scope.item, ...(scope.outerItems ?? [])],
+  };
+}
+
 function unavailable(kind: string): never {
   throw new Error(`Effect kind "${kind}" is not available yet.`);
 }
@@ -280,9 +290,34 @@ export function runEffect(run: Run, node: EffectNode, scope: EffectScope): void 
       return;
     case "endGame":
       throw new Error("endGame needs the scoring runtime.");
-    case "repeat":
-    case "forEach":
-    case "while":
+    case "repeat": {
+      const times = evaluateExpression(node.times, expressionContext(run, scope));
+      if (typeof times !== "number" || !Number.isSafeInteger(times) || times < 0) {
+        throw new RangeError("repeat times must be a non-negative safe integer.");
+      }
+      for (let index = 0; index < times; index += 1) {
+        countIteration(run);
+        runEffect(run, node.do, pushItem(scope, { kind: "value", value: index }));
+      }
+      return;
+    }
+    case "forEach": {
+      const items = evaluateItems(node.of, expressionContext(run, scope));
+      for (const item of items) {
+        countIteration(run);
+        runEffect(run, node.do, pushItem(scope, item));
+      }
+      return;
+    }
+    case "while": {
+      while (true) {
+        const condition = evaluateExpression(node.condition, expressionContext(run, scope));
+        if (typeof condition !== "boolean") throw new TypeError("while condition must be boolean.");
+        if (!condition) return;
+        countIteration(run);
+        runEffect(run, node.do, scope);
+      }
+    }
     case "startModifier":
     case "endModifier":
     case "replaceEvent":
