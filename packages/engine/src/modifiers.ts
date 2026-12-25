@@ -12,6 +12,9 @@ import type {
   ModifierTemplate,
 } from "./types.js";
 
+export { modifierValue } from "./modifier-values.js";
+export type { ModifierSubject } from "./modifier-values.js";
+
 function cloneJson<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }

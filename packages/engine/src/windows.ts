@@ -1,6 +1,7 @@
 import { evaluateExpression } from "./derived.js";
 import { expressionContext, runEffect } from "./effects.js";
 import type { EffectScope } from "./effects.js";
+import { modifierValue } from "./modifier-values.js";
 import { askPrompt } from "./prompts.js";
 import { EMITTED_EVENT_TYPES } from "./rules-schema.js";
 import { countIteration, emit } from "./runtime.js";
@@ -103,11 +104,39 @@ function orderingSeat(run: Run, trigger: WindowTrigger): SeatId {
   return activeSeat(run, trigger) ?? trigger.event.actor ?? firstSeat(run);
 }
 
-function controller(run: Run, trigger: WindowTrigger, effect: CollectedEffect): SeatId {
-  const owner = effect.sourceComponentId === undefined
+function controllerOrNull(
+  run: Run,
+  trigger: WindowTrigger,
+  sourceComponentId?: string,
+): SeatId | null {
+  const owner = sourceComponentId === undefined
     ? null
-    : run.state.components.find((component) => component.id === effect.sourceComponentId)?.owner ?? null;
-  return owner ?? trigger.event.actor ?? activeSeat(run, trigger) ?? firstSeat(run);
+    : run.state.components.find((component) => component.id === sourceComponentId)?.owner ?? null;
+  return owner ?? trigger.event.actor ?? activeSeat(run, trigger) ?? run.state.seats[0]?.id ?? null;
+}
+
+function controller(run: Run, trigger: WindowTrigger, sourceComponentId?: string): SeatId {
+  return controllerOrNull(run, trigger, sourceComponentId) ?? firstSeat(run);
+}
+
+function templateAllowed(
+  run: Run,
+  trigger: WindowTrigger,
+  template: EffectTemplateDefinition,
+  componentId: string | null,
+): boolean {
+  const relevant = run.state.modifiers.filter((modifier) => modifier.ruleId === template.id);
+  if (relevant.length === 0) return true;
+  const needsSeat = relevant.some((modifier) => modifier.scope.kind === "seat");
+  const value = modifierValue(run.state, template.id, {
+    componentId,
+    ...(needsSeat
+      ? { seatId: controllerOrNull(run, trigger, componentId ?? undefined) }
+      : {}),
+  });
+  if (value === undefined || value === true) return true;
+  if (value === false) return false;
+  throw new TypeError(`Effect template "${template.id}" modifier must be boolean.`);
 }
 
 function references(
@@ -177,6 +206,7 @@ function collect(run: Run, timing: "when" | "after", trigger: WindowTrigger): Co
     }
     for (const candidate of candidates) {
       const parameters = cloneJson({ ...template.parameters, ...candidate.parameters });
+      if (!templateAllowed(run, trigger, template, candidate.componentId)) continue;
       if (!conditionMatches(run, trigger, template, candidate.clauseId, candidate.componentId, parameters)) continue;
       collected.push({
         template,
@@ -241,7 +271,7 @@ function chooseNext(run: Run, trigger: WindowTrigger, window: OpenWindow, candid
 }
 
 function acceptOptional(run: Run, trigger: WindowTrigger, effect: ReadyEffect): boolean {
-  const seatId = controller(run, trigger, effect);
+  const seatId = controller(run, trigger, effect.sourceComponentId);
   const option: Move = {
     id: `effect.accept:${effect.queued.id}`,
     type: "effect.accept",

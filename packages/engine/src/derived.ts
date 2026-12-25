@@ -1,4 +1,5 @@
 import { hasLegalMove } from "./core-actions.js";
+import { modifierValue } from "./modifier-values.js";
 import { adjacentZoneIds, grantedRoleFor } from "./zones.js";
 import type {
   Attribute,
@@ -127,6 +128,10 @@ function evaluateDerived(
   } else if ("seatId" in expression) {
     throw new Error(`Shared derived value "${definition.id}" forbids seatId.`);
   }
+  const modified = modifierValue(context.state, definition.id, {
+    seatId: item === undefined ? null : item.id,
+  });
+  if (modified !== undefined) return cloneJson(modified);
   // The prefix keeps authored IDs apart from the activeSeat sentinel.
   const key = `derived ${definition.id}${item === undefined ? "" : `::${item.id}`}`;
   const stack = context.derivedStack ?? [];

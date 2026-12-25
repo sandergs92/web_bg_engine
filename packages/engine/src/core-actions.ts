@@ -2,6 +2,7 @@ import { evaluateExpression, ExpressionCycleError } from "./derived.js";
 import type { ExpressionContext } from "./derived.js";
 import { runEffect } from "./effects.js";
 import { generateMoves } from "./generated-moves.js";
+import { modifierValue } from "./modifier-values.js";
 import { isPrimitiveMove } from "./primitives.js";
 import { createRun, GameOver, performMove, Suspended } from "./runtime.js";
 import type { Run } from "./runtime.js";
@@ -11,6 +12,7 @@ import type {
   EventCause,
   GameEvent,
   GameState,
+  JsonValue,
   Move,
   PhaseDefinition,
   SeatId,
@@ -82,8 +84,16 @@ function actionCost(action: CoreActionDefinition, context: ExpressionContext): n
   return value === 0 ? 0 : value;
 }
 
-function budgetReached(state: GameState, phase: PhaseDefinition): boolean {
-  if (phase.actionBudget === undefined) return false;
+function budgetReached(state: GameState, phase: PhaseDefinition, seat: SeatId): boolean {
+  const modified = modifierValue(state, phase.id, { seatId: seat });
+  let budget = phase.actionBudget;
+  if (modified !== undefined) {
+    if (typeof modified !== "number" || !Number.isSafeInteger(modified) || modified < 0) {
+      throw new RangeError(`Phase "${phase.id}" action budget modifier must be a nonnegative safe integer.`);
+    }
+    budget = modified;
+  }
+  if (budget === undefined) return false;
   const events = state.turnEvents ?? [];
   let start = 0;
   for (let index = events.length - 1; index >= 0; index -= 1) {
@@ -97,7 +107,39 @@ function budgetReached(state: GameState, phase: PhaseDefinition): boolean {
   for (const event of events.slice(start)) {
     if (event.type === "action.taken" && event.payload.budgetExempt !== true) taken += 1;
   }
-  return taken >= phase.actionBudget;
+  return taken >= budget;
+}
+
+interface ActionModifierValue {
+  condition?: boolean;
+  budgetExempt?: boolean;
+}
+
+function actionModifier(
+  state: GameState,
+  action: CoreActionDefinition,
+  seat: SeatId,
+): ActionModifierValue {
+  const value = modifierValue(state, action.id, { seatId: seat });
+  if (value === undefined) return {};
+  if (typeof value === "boolean") return { condition: value };
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new TypeError(`Core action "${action.id}" modifier must be boolean or an object with condition and budgetExempt.`);
+  }
+  const record = value as Record<string, JsonValue>;
+  if (Object.keys(record).some((key) => key !== "condition" && key !== "budgetExempt")) {
+    throw new TypeError(`Core action "${action.id}" modifier object may contain only condition and budgetExempt.`);
+  }
+  const result: ActionModifierValue = {};
+  for (const key of ["condition", "budgetExempt"] as const) {
+    if (!Object.prototype.hasOwnProperty.call(record, key)) continue;
+    const field = record[key];
+    if (typeof field !== "boolean") {
+      throw new TypeError(`Core action "${action.id}" modifier ${key} must be boolean.`);
+    }
+    result[key] = field;
+  }
+  return result;
 }
 
 export function availableActions(
@@ -116,21 +158,24 @@ export function availableActions(
     if (phase === null || !activeSeats(state, derivedStack).includes(seat)) return [];
     actions = actions.filter((action) => phase.legalMoveIds.includes(action.id));
   }
-  const exhausted = phase !== null && budgetReached(state, phase);
+  const exhausted = phase !== null && budgetReached(state, phase, seat);
   const result: AvailableAction[] = [];
   for (const action of actions) {
     const context = actionContext(state, seat, derivedStack);
-    const condition = evaluateExpression(action.condition, context);
-    if (typeof condition !== "boolean") {
+    const originalCondition = evaluateExpression(action.condition, context);
+    if (typeof originalCondition !== "boolean") {
       throw new TypeError(`Core action "${action.id}" condition must be boolean.`);
     }
+    const modified = actionModifier(state, action, seat);
+    const condition = modified.condition ?? originalCondition;
+    const budgetExempt = modified.budgetExempt ?? action.budgetExempt;
     if (!condition) continue;
     const cost = actionCost(action, context);
     if (cost > 0 && action.costEffect == null) continue;
-    if (exhausted && !action.budgetExempt) continue;
+    if (exhausted && !budgetExempt) continue;
     const moves = generateMoves(action, seat, context);
     if (moves.length === 0) continue;
-    result.push({ action, cost, budgetExempt: action.budgetExempt, moves });
+    result.push({ action, cost, budgetExempt, moves });
   }
   return result;
 }
