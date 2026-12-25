@@ -22,8 +22,8 @@ Limit: about 300 changed lines per task including tests. Split instead of compac
 - 3.5a windows, triggers, ordering and optional prompts: `f395865`
 - 3.5b1 move replacement and cancelling: `d2df34b`
 - 3.5b2 after triggers on emitted events: `028a0cc`
-- 3.6a1 (IN PROGRESS) core action module: active seats, availability, budget, matching
-- 3.6a2 core actions in the move transaction, costs, legalMoves
+- 3.6a1 core action module: `62a3be7`
+- 3.6a2 (IN PROGRESS) core actions in the move transaction, costs, legalMoves
 - 3.6b `hasLegalMove` with its circularity guard
 - 3.7a modifiers: start, end, expiry
 - 3.7b applying modifier values

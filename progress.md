@@ -4,8 +4,8 @@
 
 - Step 1 engine core: done (`3753388`).
 - Step 2 editor and local Play: done (`44a82a3`), interface milestone (`77dc3ce`, `6fd63c1`, `44e3345`).
-- Step 3: in progress. Done up to 3.5b2; next is 3.6a1. See `plan.md`.
-- Tests: 319 engine and 204 editor unit tests, plus three Playwright tests last run at `44e3345`. Typecheck and lint pass.
+- Step 3: in progress. Done up to 3.6a1; next is 3.6a2. See `plan.md`.
+- Tests: 329 engine and 204 editor unit tests, plus three Playwright tests last run at `44e3345`. Typecheck and lint pass.
 - The rule editors are on hold. The work stops after both sample games pass.
 
 ## Blocked
