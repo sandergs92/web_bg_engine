@@ -8,10 +8,12 @@ import {
 import type { AvailableAction } from "./core-actions.js";
 import { runEffect } from "./effects.js";
 import { rejectMove } from "./events.js";
+import { expireModifiers } from "./modifiers.js";
 import { isPrimitiveMove, resolvePrimitive, resolverReason } from "./primitives.js";
 import { GameOver, Suspended, createRun, emit, performMove } from "./runtime.js";
 import type { Run } from "./runtime.js";
 import type { ApplyResult, ContinuationEntry, EventCause, GameEvent, GameState, Move, Project, SeatId, Visibility } from "./types.js";
+import { checkStandingRules } from "./standing-rules.js";
 import { openWindow, resolveEventTriggers } from "./windows.js";
 import type { WindowTrigger } from "./windows.js";
 
@@ -264,10 +266,42 @@ const moveBody: RunBody = (run) => {
   resolveEventTriggers(run);
 };
 
+const settleBody: RunBody = (run) => {
+  let eventIndex = 0;
+  while (true) {
+    const standingChanged = checkStandingRules(run);
+    const modifiersChanged = expireModifiers(run);
+    const triggersChanged = resolveEventTriggers(run, eventIndex);
+    eventIndex = run.events.length;
+    if (!standingChanged && !modifiersChanged && !triggersChanged) return;
+  }
+};
+
+/** Settle from the committed state without spending another move number. */
+export function runSettle(state: GameState): { run: Run; suspended: boolean } {
+  const result = executeRun("settle", state, null, [], settleBody);
+  result.run.state.sequence.nextMoveSequence = state.sequence.nextMoveSequence;
+  return result;
+}
+
+function finishMove(
+  result: { run: Run; suspended: boolean }, emittedCount: number,
+): ApplyResult {
+  if (result.suspended) {
+    return { state: result.run.state, events: result.run.events.slice(emittedCount) };
+  }
+  const settled = runSettle(result.run.state);
+  return {
+    state: settled.run.state,
+    events: [...result.run.events.slice(emittedCount), ...settled.run.events],
+  };
+}
+
 function bodyForStage(stage: Run["stage"], body: RunBody | undefined): RunBody {
   assertKnownStage(stage);
   if (body !== undefined) return body;
   if (stage === "move") return moveBody;
+  if (stage === "settle") return settleBody;
   throw new Error(`No run body is registered for the ${stage} stage.`);
 }
 
@@ -322,6 +356,7 @@ export function answerDecision(state: GameState, move: Move, body?: RunBody): Ap
   try {
     const result = executeRun(continuation.stage, continuation.originalState, continuation.move, entries, selectedBody);
     result.run.state.sequence.nextMoveSequence = state.sequence.nextMoveSequence + 1;
+    if (continuation.stage === "move") return finishMove(result, emittedCount);
     return { state: result.run.state, events: result.run.events.slice(emittedCount) };
   } catch (error) {
     if (error instanceof GameOver) throw error;
@@ -334,8 +369,11 @@ export function runMove(state: GameState, move: Move): ApplyResult {
     ? cloneJson(state.pendingDecision) : null;
   try {
     const result = executeRun("move", state, move, [], moveBody);
-    if (!result.suspended && legacyPending !== null) result.run.state.pendingDecision = legacyPending;
-    return { state: result.run.state, events: result.run.events };
+    const finished = finishMove(result, 0);
+    if (legacyPending !== null && !result.suspended && finished.state.pendingDecision === null) {
+      finished.state.pendingDecision = legacyPending;
+    }
+    return finished;
   } catch (error) {
     if (error instanceof GameOver) throw error;
     return rejectRuntimeMove(state, move, unsupportedMove(error) ?? resolverReason(error));
