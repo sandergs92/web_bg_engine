@@ -29,6 +29,12 @@
 - Core rules are data-driven and overridable. Parser matching is deterministic: no match means `unmapped`, with no guessed behavior.
 - Worker tasks cover one module/feature, about 1–3 source files plus tests, and stay under about 300 changed lines including tests. Run focused tests, root tests, typecheck, and lint after every task; reviewer approval precedes commit.
 
+## Files you must not touch
+
+- **Never delete, move, clean or revert a file or folder you did not create in your own task**, even if it is untracked and looks generated. Other people work in this repository at the same time. Report it instead.
+- Never run `git clean`, `git stash`, `git checkout`/`git restore` on files outside your task, or `rm -rf` in the repository.
+- `example_rulebooks/` holds the user's rulebooks. Read `example_rulebooks/regicide_rules.md`; never change or remove the PDF.
+
 ## Commands
 
 ```sh
@@ -48,6 +54,7 @@ npm run dev --workspace @web-bg/server
 - `replaceEvent` applies only to moves in a direct `when` trigger, never to phase changes.
 - Step 3 includes Design editors for phases, core actions, standing rules, derived values and scoring, and Play displays for derived values and legal moves.
 - Step 3.13 ships a complete tic-tac-toe game as project JSON only: two seats alternate on a 3x3 grid, three in a row wins and ranks first. If something is inexpressible, extend the contract, never the engine with game-specific rules.
+- After tic-tac-toe, step 3 also ships Regicide for 1 to 4 seats as project JSON only, loadable as a sample. Rules: `example_rulebooks/regicide_rules.md`. How each rule is expressed: `example_rulebooks/regicide_mapping.md`. Nothing Regicide-specific in the engine. Table talk limits are not enforced.
 - Interface: one screen without page scrolling, canvas dominant, raw JSON only in the collapsed debug drawer, errors beside their control. Playwright covers real drag, resize and play; the orchestrator inspects screenshots.
 - `AGENTS.md` and `design_doc.md` contain uncommitted user edits. Never commit or revert them.
 
@@ -60,3 +67,11 @@ npm run dev --workspace @web-bg/server
 - **Modifier values** replace the rule's value; the latest applicable modifier wins.
 - **Projects without rules keep free manual moves** and the step 1 event shapes; rules turn the runtime on.
 - **Phase flow details** (enter first child, outermost end condition first, meaning of a null end condition) are in `rule_contract.md`.
+- **Regicide, solo yield: not allowed.** "Every other player has yielded" is always true when there are no other players. Attribute `soloMayYield` lets a designer switch it.
+- **Regicide, other ambiguities** A2 to A12 are listed with reasons in `example_rulebooks/regicide_rules.md`.
+- **Moves commit once resolved.** Later automatic steps, such as suffering damage, are a separate run. Otherwise a player could draw cards, dislike them, and undo the play by refusing to discard.
+- **Shared outcomes need `results` next to tied `ranks`.** If every seat ranks 1 after both a win and a loss, bots cannot tell them apart.
+- **Setup scripts move from step 4 to step 3**, since Regicide needs them. Only their Blockly editing stays in step 4.
+- **Projects define seat attributes and a seat range**, because a sample must work for any allowed seat count.
+- **The top of a stack is the last component ID**, matching how the canvas draws stacks.
+- **Card moves are logged per viewer** with the identity removed when hidden. The old rule hid a card played from a hand from everyone else's log.
