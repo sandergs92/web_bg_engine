@@ -220,11 +220,12 @@ describe("redactEventsFor", () => {
       extra: { secret: "remove" },
     });
     const unknown = event(2, "move.rejected");
-    const incomplete = event(3, "game.initialized", "public", { layoutId: "layout" });
-    const result = redactEventsFor([known, unknown, incomplete], makeState(), "s1");
-    expect(result).toHaveLength(1);
+    const initialized = event(3, "game.initialized", "public", { layoutId: "layout", seed: 123 });
+    const result = redactEventsFor([known, unknown, initialized], makeState(), "s1");
+    expect(result).toHaveLength(2);
     expect(result[0]?.payload).toEqual({ moveType: "zone.move" });
     expect(result[0]?.sequence).toBe(1);
+    expect(result[1]?.payload).toEqual({ layoutId: "layout" });
   });
 
   it("keeps public children of hidden events with a null parent", () => {

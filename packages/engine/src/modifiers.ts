@@ -3,10 +3,11 @@ import type { ExpressionContext } from "./derived.js";
 import type { EffectScope } from "./effects.js";
 import { emit } from "./runtime.js";
 import type { Run } from "./runtime.js";
-import { CollectedReads, reportComponentReads } from "./read-tracker.js";
+import { audienceFor, CollectedReads, reportComponentReads, reportZoneRead } from "./read-tracker.js";
 import type { ReadTracker } from "./read-tracker.js";
 import type {
   EntityId,
+  EventAudience,
   EventCause,
   Expression,
   ModifierInstance,
@@ -114,11 +115,25 @@ export function startModifier(run: Run, template: ModifierTemplate, scope: Effec
   };
   run.state.modifiers.push(instance);
   emit(run, {
+    ...modifierAudience(run, instance),
     type: "modifier.started",
     actor: scope.event?.actor ?? null,
     cause: scope.cause,
     payload: { modifierId, ruleId: template.ruleId, sourceId },
   });
+}
+
+/** A modifier's events are as restricted as its source, scope and what it was read from. */
+function modifierAudience(run: Run, modifier: ModifierInstance): EventAudience {
+  const reads = new CollectedReads();
+  for (const zoneId of modifier.readZoneIds ?? []) reads.zone(zoneId);
+  for (const audience of modifier.readAudiences ?? []) reads.event(audience);
+  reportComponentReads(run.state, modifier.sourceId, reads);
+  if (modifier.scope.kind === "zone") reportZoneRead(run.state, modifier.scope.zoneId, reads);
+  if (modifier.scope.kind === "component") {
+    reportComponentReads(run.state, modifier.scope.componentId, reads);
+  }
+  return audienceFor(run.state, reads);
 }
 
 function endOne(
@@ -128,6 +143,7 @@ function endOne(
   actor: string | null,
 ): void {
   emit(run, {
+    ...modifierAudience(run, modifier),
     type: "modifier.ended",
     actor,
     cause,

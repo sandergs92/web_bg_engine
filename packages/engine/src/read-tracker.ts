@@ -89,6 +89,17 @@ export function readsPublic(state: GameState, reads: CollectedReads): boolean {
   return reads.events.every((event) => event.visibility === "public");
 }
 
+/** Who may see something that depends on these reads. */
+export function audienceFor(state: GameState, reads: CollectedReads): EventAudience {
+  if (readsPublic(state, reads)) return { visibility: "public", viewers: [] };
+  const viewers = state.seats
+    .filter((seat) => readsVisibleTo(state, reads, seat.id))
+    .map((seat) => seat.id);
+  return viewers.length === 0
+    ? { visibility: "hidden-from-all", viewers: [] }
+    : { visibility: "owner-only", viewers };
+}
+
 export function reportComponentReads(
   state: GameState,
   componentId: EntityId | null | undefined,

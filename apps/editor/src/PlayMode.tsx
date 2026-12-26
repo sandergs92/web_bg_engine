@@ -74,7 +74,7 @@ export function eventSentence(event: GameEvent): string {
   const moveId = event.cause.moveId ?? "system";
   switch (event.type) {
     case "game.initialized":
-      return `${actor} initialized layout ${formatEventValue(payload.layoutId)} with seed ${formatEventValue(payload.seed)}.`;
+      return `${actor} initialized layout ${formatEventValue(payload.layoutId)}.`;
     case "move.applied":
       return `${actor} applied ${formatEventValue(payload.moveType)} (${moveId}).`;
     case "move.rejected":

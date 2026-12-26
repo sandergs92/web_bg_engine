@@ -3,7 +3,7 @@ import { resolvePrimitive } from "./primitives.js";
 import type { EffectScope } from "./effects.js";
 import { reportMovePayloadReads } from "./read-tracker.js";
 import type { ReadTracker } from "./read-tracker.js";
-import type { ContinuationEntry, EffectNode, EntityId, EventCause, GameEvent, GameState, JsonObject, JsonValue, Move, SeatId, Visibility } from "./types.js";
+import type { ContinuationEntry, DerivedRunSnapshot, EffectNode, EntityId, EventCause, GameEvent, GameState, JsonObject, JsonValue, Move, SeatId, Visibility } from "./types.js";
 
 export interface Run {
   stage: "setup" | "move" | "settle";
@@ -20,6 +20,7 @@ export interface Run {
     templateId: EntityId;
   } | null;
   replaceable: boolean;
+  derivedBefore?: DerivedRunSnapshot;
   /** Expression guards of the evaluation that started a scratch run. */
   derivedStack?: readonly EntityId[];
   reads?: ReadTracker;

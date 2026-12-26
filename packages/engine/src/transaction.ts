@@ -7,13 +7,15 @@ import {
 } from "./core-actions.js";
 import type { AvailableAction } from "./core-actions.js";
 import { runEffect } from "./effects.js";
+import { evaluateExpression } from "./derived.js";
+import { CollectedReads, readsPublic } from "./read-tracker.js";
 import { rejectMove } from "./events.js";
 import { enterPhase, findTransition } from "./phases.js";
 import { expireModifiers } from "./modifiers.js";
 import { isPrimitiveMove, resolvePrimitive, resolverReason } from "./primitives.js";
 import { GameOver, Suspended, countIteration, createRun, emit, performMove } from "./runtime.js";
 import type { Run } from "./runtime.js";
-import type { ApplyResult, ContinuationEntry, EventCause, GameEvent, GameState, Move, Project } from "./types.js";
+import type { ApplyResult, ContinuationEntry, DerivedRunSnapshot, EventCause, Expression, GameEvent, GameState, JsonValue, Move, MoveContinuation, Project } from "./types.js";
 import { checkStandingRules } from "./standing-rules.js";
 import { updateScores } from "./scoring.js";
 import { openWindow, resolveEventTriggers } from "./windows.js";
@@ -39,6 +41,126 @@ function jsonEquals(first: unknown, second: unknown): boolean {
   const secondKeys = Object.keys(second).sort();
   return firstKeys.length === secondKeys.length && firstKeys.every((key, index) =>
     key === secondKeys[index] && jsonEquals(first[key], second[key]));
+}
+
+type DerivedValueSnapshot = DerivedRunSnapshot["values"][number];
+
+function derivedKey(entry: DerivedValueSnapshot): string {
+  return JSON.stringify([entry.derivedValueId, entry.seatId]);
+}
+
+/** Evaluate each authored value with the same read tracking used by player views. */
+function captureDerived(state: GameState, moveId: string | null): DerivedRunSnapshot {
+  const values: DerivedValueSnapshot[] = [];
+  for (const definition of state.project.derivedValues) {
+    const seatIds: Array<string | null> = definition.perSeat === true
+      ? state.seats.map((seat) => seat.id)
+      : [null];
+    for (const seatId of seatIds) {
+      const reads = new CollectedReads();
+      let value: JsonValue = null;
+      try {
+        const expression: Expression = {
+          kind: "derived",
+          derivedValueId: definition.id,
+          ...(seatId === null ? {} : { seatId: { kind: "literal", value: seatId } }),
+        };
+        const evaluated = evaluateExpression(expression, { state, reads });
+        value = evaluated === undefined ? null : cloneJson(evaluated);
+      } catch {
+        // A failed derived evaluation is the JSON null for change reporting.
+      }
+      values.push({
+        derivedValueId: definition.id,
+        seatId,
+        value,
+        publicOnly: readsPublic(state, reads),
+      });
+    }
+  }
+  return { moveId, values };
+}
+
+function derivedChanges(
+  before: DerivedRunSnapshot, after: DerivedRunSnapshot,
+): DerivedValueSnapshot[] {
+  const beforeByKey = new Map(before.values.map((entry) => [derivedKey(entry), entry]));
+  const afterByKey = new Map(after.values.map((entry) => [derivedKey(entry), entry]));
+  const keys = [
+    ...before.values.map(derivedKey),
+    ...after.values.map(derivedKey).filter((key) => !beforeByKey.has(key)),
+  ];
+  const changes: DerivedValueSnapshot[] = [];
+  for (const key of keys) {
+    const previous = beforeByKey.get(key);
+    const current = afterByKey.get(key);
+    const previousValue = previous?.value ?? null;
+    const currentValue = current?.value ?? null;
+    if (jsonEquals(previousValue, currentValue)) continue;
+    const entry = current ?? previous;
+    if (entry === undefined) continue;
+    changes.push({
+      derivedValueId: entry.derivedValueId,
+      seatId: entry.seatId,
+      value: cloneJson(currentValue),
+      publicOnly: (previous?.publicOnly ?? true) && (current?.publicOnly ?? true),
+    });
+  }
+  return changes;
+}
+
+/**
+ * Append derived changes after settling. If the run ended, put them immediately
+ * before game.ended without running any event windows for the new events.
+ */
+function emitDerivedChanges(run: Run, before: DerivedRunSnapshot): void {
+  const after = captureDerived(run.state, before.moveId);
+  const changes = derivedChanges(before, after);
+  if (changes.length === 0) return;
+
+  const ended = run.events.at(-1);
+  const endedBeforeDerived = ended?.type === "game.ended" ? ended : undefined;
+  if (endedBeforeDerived !== undefined) {
+    run.events.pop();
+    run.state.turnEvents = (run.state.turnEvents ?? []).filter(
+      (event) => event.sequence !== endedBeforeDerived.sequence,
+    );
+    run.state.sequence = {
+      ...run.state.sequence,
+      nextEventSequence: endedBeforeDerived.sequence,
+    };
+  }
+
+  for (const change of changes) {
+    emit(run, {
+      type: "derived.changed",
+      actor: null,
+      cause: {
+        moveId: before.moveId,
+        clauseId: null,
+        effectId: null,
+        parentSequence: null,
+      },
+      payload: {
+        derivedValueId: change.derivedValueId,
+        seatId: change.seatId,
+        value: change.value,
+      },
+      visibility: change.publicOnly ? "public" : "hidden-from-all",
+      viewers: [],
+    });
+  }
+
+  if (endedBeforeDerived !== undefined) {
+    emit(run, {
+      type: endedBeforeDerived.type,
+      actor: endedBeforeDerived.actor,
+      cause: endedBeforeDerived.cause,
+      payload: endedBeforeDerived.payload,
+      visibility: endedBeforeDerived.visibility,
+      viewers: endedBeforeDerived.viewers,
+    });
+  }
 }
 
 export function usesRuleRuntime(project: Project): boolean {
@@ -72,11 +194,13 @@ function originalWithoutContinuation(state: GameState): GameState {
 /** Run a deterministic body and attach its continuation only on suspension. */
 export function executeRun(
   stage: Run["stage"], originalState: GameState, move: Move | null,
-  entries: ContinuationEntry[], body: RunBody,
+  entries: ContinuationEntry[], body: RunBody, derivedBefore?: DerivedRunSnapshot,
 ): { run: Run; suspended: boolean } {
   assertKnownStage(stage);
   const original = originalWithoutContinuation(originalState);
   const run = createRun(stage, original, move, entries);
+  const before = derivedBefore ?? captureDerived(original, move?.id ?? null);
+  run.derivedBefore = before;
   run.state.sequence.nextMoveSequence = original.sequence.nextMoveSequence + 1;
   try {
     body(run);
@@ -86,21 +210,27 @@ export function executeRun(
   } catch (error) {
     if (error instanceof GameOver) {
       run.state.pendingDecision = null;
+      emitDerivedChanges(run, before);
       return { run, suspended: false };
     }
     if (!(error instanceof Suspended)) throw error;
     const pending = run.state.pendingDecision;
     if (!pending) throw new Error("Suspended run has no pending decision.");
-    pending.continuation = {
+    const continuation: MoveContinuation = {
       stage,
       originalState: original,
       move: run.move === null ? null : cloneJson(run.move),
       entries: cloneJson(run.entries),
       emittedCount: run.events.length,
     };
+    if (stage === "settle" && derivedBefore !== undefined) {
+      continuation.derivedBefore = cloneJson(derivedBefore);
+    }
+    pending.continuation = continuation;
     return { run, suspended: true };
   }
   run.state.pendingDecision = null;
+  if (stage !== "move") emitDerivedChanges(run, before);
   return { run, suspended: false };
 }
 
@@ -330,8 +460,10 @@ export function runSetup(state: GameState, layoutId: string): ApplyResult {
 }
 
 /** Settle from the committed state without spending another move number. */
-export function runSettle(state: GameState): { run: Run; suspended: boolean } {
-  const result = executeRun("settle", state, null, [], settleBody);
+export function runSettle(
+  state: GameState, derivedBefore?: DerivedRunSnapshot,
+): { run: Run; suspended: boolean } {
+  const result = executeRun("settle", state, null, [], settleBody, derivedBefore);
   result.run.state.sequence.nextMoveSequence = state.sequence.nextMoveSequence;
   return result;
 }
@@ -345,7 +477,7 @@ function finishMove(
   if (result.run.state.status === "ended") {
     return { state: result.run.state, events: result.run.events.slice(emittedCount) };
   }
-  const settled = runSettle(result.run.state);
+  const settled = runSettle(result.run.state, result.run.derivedBefore);
   return {
     state: settled.run.state,
     events: [...result.run.events.slice(emittedCount), ...settled.run.events],
@@ -410,7 +542,14 @@ export function answerDecision(state: GameState, move: Move, body?: RunBody): Ap
   const entries: ContinuationEntry[] = [...continuation.entries, { kind: "answer", move: cloneJson(move) }];
   const emittedCount = continuation.emittedCount;
   try {
-    const result = executeRun(continuation.stage, continuation.originalState, continuation.move, entries, selectedBody);
+    const result = executeRun(
+      continuation.stage,
+      continuation.originalState,
+      continuation.move,
+      entries,
+      selectedBody,
+      continuation.derivedBefore,
+    );
     result.run.state.sequence.nextMoveSequence = state.sequence.nextMoveSequence + 1;
     if (continuation.stage === "move") return finishMove(result, emittedCount);
     return { state: result.run.state, events: result.run.events.slice(emittedCount) };

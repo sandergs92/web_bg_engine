@@ -212,7 +212,7 @@ Any error, such as a failed cost or an exceeded iteration cap, rolls the game da
 
 Resolution is deterministic, so a suspended run resumes by running again from its original state with the recorded answers.
 
-- `PendingDecision.continuation` is `{stage,originalState,move,entries,emittedCount}`. `stage` is `setup`, `move` or `settle`; `move` is set only for `move`; `originalState` contains no continuation.
+- `PendingDecision.continuation` is `{stage,originalState,move,entries,emittedCount,derivedBefore?}`; `derivedBefore` holds the derived values from before the move while a settle run waits. `stage` is `setup`, `move` or `settle`; `move` is set only for `move`; `originalState` contains no continuation.
 - An entry is `{kind:"answer",move}` or `{kind:"rejected",events}`. Rejected answers are kept so that a new run gives the same numbers.
 - `apply` returns only events after `emittedCount`.
 - An answer must match an offered option by actor, type and payload. Otherwise it is rejected and the decision stays pending. The same happens when the option fails.

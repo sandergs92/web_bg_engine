@@ -101,7 +101,7 @@ describe("event sentences", () => {
   it("formats every known event type readably", () => {
     expect(eventSentence(typedEvent(
       "game.initialized", null, { layoutId: "layout-default", seed: 42 }, null,
-    ))).toBe("System initialized layout layout-default with seed 42.");
+    ))).toBe("System initialized layout layout-default.");
     expect(eventSentence(typedEvent(
       "move.applied", "s1", { moveType: "component.move" },
     ))).toBe("s1 applied component.move (move-1).");
@@ -177,7 +177,7 @@ describe("PlayMode", () => {
     for (const text of [
       "Café 東京", "Player 1", "human", "Player 2", "bot", "Player",
       "Full local log (privileged)", "Debug move JSON", "Manual move JSON", "Apply", "Reset",
-      "Game log", "#1 System initialized layout layout-default with seed 42.",
+      "Game log", "#1 System initialized layout layout-default.",
     ]) expect(html).toContain(text);
     expect(html).toContain('<details class="debug-drawer"><summary>Debug move JSON</summary>');
     expect(html).not.toContain('<details class="debug-drawer" open');

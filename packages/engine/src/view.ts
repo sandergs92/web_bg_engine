@@ -330,11 +330,28 @@ export function viewFor(state: GameState, player: SeatId): PlayerView {
   };
 }
 
+// Prompt events are missing on purpose: they are only ever owner-only.
 const publicPayloadFields: Record<string, readonly string[]> = {
-  "game.initialized": ["layoutId", "seed"],
+  "game.initialized": ["layoutId"],
   "move.applied": ["moveType"],
+  "move.rejected": ["moveType", "reason"],
   "move.cancelled": ["moveId", "cancelled", "replacementEffectId"],
   "move.replaced": ["moveId", "cancelled", "replacementEffectId"],
+  "window.opened": ["windowId", "windowName", "timing", "moveType"],
+  "window.closed": ["windowId", "windowName", "timing", "moveType"],
+  "effect.queued": ["effectId", "clauseId", "templateId", "optional", "order", "answer"],
+  "effect.resolved": ["effectId", "clauseId", "templateId", "optional", "order", "answer"],
+  "action.taken": ["actionId", "budgetExempt"],
+  "phase.requested": ["phaseId", "nextPhaseId"],
+  "phase.exited": ["phaseId", "kind", "nextPhaseId"],
+  "phase.entered": ["phaseId", "kind", "nextPhaseId"],
+  "turn.changed": ["previous", "turn"],
+  "standingRule.checked": ["ruleId", "matched", "iteration"],
+  "modifier.started": ["modifierId", "ruleId", "sourceId"],
+  "modifier.ended": ["modifierId", "ruleId", "sourceId"],
+  "derived.changed": ["derivedValueId", "seatId", "value"],
+  "score.changed": ["seatId", "previous", "value"],
+  "game.ended": ["reason", "ranking", "ranks", "results"],
   "component.moved": ["componentId", "fromZoneId", "toZoneId", "position", "cell"],
   "attribute.changed": ["holder", "attributeId", "definitionId", "value"],
   "attribute.transferred": [
@@ -375,11 +392,33 @@ function projectCell(value: unknown): PublicValue | undefined {
   return cell && typeof cell.row === "number" && typeof cell.column === "number" ? { row: cell.row, column: cell.column } : undefined;
 }
 
-function projectValue(field: string, value: unknown): PublicValue | undefined {
+function projectStringArray(value: unknown): PublicValue | undefined {
+  return Array.isArray(value) && Array.from(value).every((item) => typeof item === "string")
+    ? Array.from(value)
+    : undefined;
+}
+
+function projectFlatRecord(value: unknown): PublicValue | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
+  const projected: Record<string, JsonValue> = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (item === null || typeof item === "string" || typeof item === "boolean" ||
+      (typeof item === "number" && Number.isFinite(item))) {
+      projected[key] = item;
+    } else {
+      return undefined;
+    }
+  }
+  return projected;
+}
+
+function projectValue(field: string, value: unknown, eventType: string): PublicValue | undefined {
   if (field === "cell") return projectCell(value);
   if (field === "holder" || field === "fromHolder" || field === "toHolder") return projectHolder(value);
-  if (field === "order") return Array.isArray(value) && Array.from(value).every((item) => typeof item === "string") ? Array.from(value) : undefined;
-  return value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean" ? value : undefined;
+  if ((field === "order" && eventType === "zone.shuffled") || field === "ranking") return projectStringArray(value);
+  if (field === "ranks" || field === "results") return projectFlatRecord(value);
+  return value === null || typeof value === "string" || typeof value === "boolean" ||
+    (typeof value === "number" && Number.isFinite(value)) ? value : undefined;
 }
 
 function projectEventCause(
@@ -435,6 +474,7 @@ function projectOwnerEvent(
   ) return null;
   const projected = cloneJson(event);
   projected.cause = projectEventCause(event, memberships);
+  if (projected.type === "game.initialized") delete projected.payload.seed;
   return projected;
 }
 
@@ -448,7 +488,7 @@ function projectPayload(
     if (value === undefined || !Object.prototype.hasOwnProperty.call(event.payload, field)) {
       return undefined;
     }
-    const projected = projectValue(field, value);
+    const projected = projectValue(field, value, event.type);
     if (projected === undefined) return undefined;
     payload[field] = projected;
   }
@@ -469,9 +509,9 @@ function projectEvent(
     const canSeeTarget = typeof payload.toZoneId === "string" &&
       zoneIsVisible(state, payload.toZoneId, player);
     const canSeeComponent = canSeeSource || canSeeTarget;
-    const causeComponentVisible = event.cause.componentId === payload.componentId
-      ? canSeeComponent
-      : undefined;
+    const causeComponentVisible = event.cause.componentId == null
+      ? undefined
+      : componentIsVisible(event.cause.componentId, memberships);
     if (!canSeeComponent) {
       payload.componentId = null;
       payload.position = null;
@@ -566,5 +606,9 @@ export function redactEventsFor(
       retainedSequences,
     );
   });
-  return retained.flatMap((event) => (event === null ? [] : [event]));
+  return retained.flatMap((event) => {
+    if (event === null) return [];
+    if (event.type === "game.initialized") delete event.payload.seed;
+    return [event];
+  });
 }

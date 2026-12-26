@@ -557,12 +557,25 @@ export type ContinuationEntry =
   | { kind: "answer"; move: Move }
   | { kind: "rejected"; events: GameEvent[] };
 
+/** Derived values before a move, to report what changed after settling. */
+export interface DerivedRunSnapshot {
+  moveId: EntityId | null;
+  values: Array<{
+    derivedValueId: EntityId;
+    seatId: SeatId | null;
+    value: JsonValue;
+    publicOnly: boolean;
+  }>;
+}
+
 export interface MoveContinuation {
   stage: "setup" | "move" | "settle";
   originalState: GameState;
   move: Move | null;
   entries: ContinuationEntry[];
   emittedCount: number;
+  /** Set for a settle run, whose original state is already after the move. */
+  derivedBefore?: DerivedRunSnapshot;
 }
 
 export interface OpenWindow {
