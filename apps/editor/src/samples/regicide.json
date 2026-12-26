@@ -1,0 +1,5271 @@
+{
+  "id": "regicide",
+  "name": "Regicide",
+  "description": "Cooperative Regicide setup for one to four players.",
+  "table": {
+    "width": 900,
+    "height": 600,
+    "snapGrid": null
+  },
+  "rulebook": {
+    "markdown": "# Regicide rules, restated for implementation\n\nRules source for the Regicide sample. Workers read this file, not the PDF.\n\n- **Source ID:** `regicide-rulebook`, kind `rulebook`, title \"Regicide rules (A4)\".\n- **Version:** `A4-2021-10-19` (creation date of `RegicideRulesA4.pdf`, 2 pages).\n- **Citations:** `[p1]` and `[p2]` are PDF pages. `[A#]` marks a rule the PDF leaves open; the choice is explained under \"Ambiguities resolved\".\n- Every authored rule in the project JSON names the rule numbers it implements.\n\n## 1. Goal and end\n\n1.1 The game is cooperative, for 1 to 4 players. [p1]\n1.2 There are 12 enemies: 4 Jacks, 4 Queens and 4 Kings. All players win together at the moment the last King is defeated. [p1, p2]\n1.3 All players lose together when a player cannot discard enough to cover the damage they suffer. [p1, p2]\n1.4 All players lose together when a player, on their turn, can neither play a card nor yield. [p2]\n\n## 2. Cards\n\n2.1 The deck has 52 cards in four suits (clubs, diamonds, hearts, spades) plus 2 Jesters. [p1]\n2.2 Number cards 2 to 10 are worth their number. [p1]\n2.3 Animal Companions (aces) are worth 1. [p2]\n2.4 A Jester is worth 0 and has no suit. [p2]\n2.5 A defeated Jack, Queen or King that reaches a hand is worth 10, 15 or 20, both when played and when discarded to cover damage. Its suit power works as normal. [p2]\n\n## 3. Setup\n\n3.1 Shuffle the Kings, the Queens and the Jacks separately. Stack them face down with the Kings at the bottom, the Queens in the middle and the Jacks on top. This is the Castle deck. [p1]\n3.2 Turn the top Castle card face up. It is the current enemy. [p1]\n3.3 Shuffle the 2 to 10 cards, the 4 Animal Companions and the Jesters for the player count into the face-down Tavern deck. [p1]\n3.4 Player count table [p1]:\n\n| Players | Jesters in the Tavern | Maximum hand |\n| ------- | --------------------- | ------------ |\n| 1       | 0                     | 8            |\n| 2       | 0                     | 7            |\n| 3       | 1                     | 6            |\n| 4       | 2                     | 5            |\n\n3.5 Deal every player up to the maximum hand. [p1]\n3.6 The first seat takes the first turn. [p1] [A2]\n3.7 Discarded cards go face up to one shared discard pile. [p1]\n3.8 Alone, both Jesters lie beside the table instead. See section 12. [p2]\n\n## 4. Turn order\n\n4.1 A turn has four steps: play or yield, suit powers, deal damage, suffer damage. [p1]\n4.2 After step 4 the next player clockwise starts a turn at step 1. [p2] Clockwise is seat order.\n4.3 A player who defeats an enemy skips step 4 and takes another turn against the new enemy. [p1]\n4.4 After a Jester is played, its player chooses who takes the next turn. See 9.4. [p2]\n\n## 5. Step 1: play or yield\n\n5.1 The player plays one card, a pair with an Animal Companion (5.3) or a combo (5.4), or yields (section 10). [p1, p2]\n5.2 The attack value is the total value of the cards played. [p1, p2]\n5.3 An Animal Companion may be played alone or together with exactly one other card that is not a Jester. That card may be another Animal Companion or a captured enemy. [p2] [A3]\n5.4 A combo is 2, 3 or 4 cards of the same number with a total of at most 10: pairs of 2 to 5, triples of 2 or 3, four 2s. Animal Companions never join a combo. [p2]\n5.5 A Jester is always played alone. [p2]\n5.6 Played cards stay on the table until the enemy is defeated. [p1]\n\n## 6. Step 2: suit powers\n\n6.1 Suit powers are mandatory. [p1]\n6.2 Every suit among the played cards applies once, at the full attack value, even if two cards share that suit. [p2]\n6.3 A power does nothing when its suit equals the enemy's suit, unless a Jester has cancelled the immunity. The value still counts as damage. [p2]\n6.4 **Hearts:** shuffle the discard pile, then put that many of its cards face down under the Tavern deck without looking. The rest stays as the face-up discard pile. If there are fewer cards, all of them move. [p1] [A4]\n6.5 **Diamonds:** starting with the current player and going clockwise, players draw one card each in turn until that many cards are drawn. A player at the maximum hand is skipped. Drawing stops without penalty when the Tavern deck is empty or every hand is full. [p1]\n6.6 Hearts resolves before Diamonds when both apply. [p2]\n6.7 **Clubs:** the damage of this play counts double. [p1]\n6.8 **Spades:** the enemy's attack is reduced by the attack value of this play. Reductions from all players add up and last until the enemy is defeated. [p1]\n\n## 7. Step 3: deal damage\n\n7.1 Enemy values [p1]:\n\n| Enemy | Attack | Health |\n| ----- | ------ | ------ |\n| Jack  | 10     | 20     |\n| Queen | 15     | 30     |\n| King  | 20     | 40     |\n\n7.2 The attack value, doubled by Clubs when that power applies, is added to the damage already dealt to this enemy. [p1]\n7.3 The enemy is defeated when total damage is at least its health. [p1]\n7.4 If total damage equals its health exactly, the enemy goes face down on top of the Tavern deck. Otherwise it goes to the discard pile. [p1]\n7.5 Then all cards played against that enemy go to the discard pile. [p1]\n7.6 Then the next Castle card is turned face up as the new enemy. Damage, shields and cancelled immunity do not carry over. [p1] [A5]\n7.7 If the defeated enemy was the last King, the players win at once. [p2]\n\n## 8. Step 4: suffer damage\n\n8.1 The current player suffers damage equal to the enemy's attack minus the active shields (6.8), never below 0. At 0 nothing is discarded. [p1] [A6]\n8.2 The player discards cards from hand one at a time, face up, until their total value is at least the damage. [p2]\n8.3 Discarding stops as soon as the damage is covered. [p2] [A7]\n8.4 If the whole hand is worth less than the damage, the players lose (1.3). This is checked before the first discard. [p2] [A8]\n8.5 An empty hand is allowed. [p2]\n\n## 9. The Jester\n\n9.1 A played Jester has attack value 0 and cancels the current enemy's suit immunity until that enemy is defeated. [p2]\n9.2 Spades played earlier against a Spades enemy start reducing its attack once the immunity is cancelled. [p2]\n9.3 Clubs played earlier against a Clubs enemy are not doubled afterwards. [p2] Hearts and Diamonds played earlier are not resolved afterwards either. [A9]\n9.4 After a Jester, steps 3 and 4 are skipped and its player chooses any player, including themselves, to take the next turn. [p2] [A10]\n9.5 The Jester stays with the played cards until the enemy is defeated (7.5). [p1]\n\n## 10. Yielding\n\n10.1 In step 1 a player may yield: steps 2 and 3 are skipped and step 4 follows. [p2]\n10.2 A player may not yield if every other player yielded on that player's own last turn. [p2] A player who has not had a turn yet has not yielded.\n10.3 Alone, a player may not yield. [p2] [A1]\n10.4 Playing any card, including a Jester, clears that player's yield. [p2]\n\n## 11. Communication\n\n11.1 The PDF limits what players may say about their hands. [p2] The engine does not enforce this.\n\n## 12. Solo play\n\n12.1 Setup is as for any count, with one hand of at most 8 cards and both Jesters set aside. [p2]\n12.2 A set-aside Jester can be flipped: discard the whole hand, then refill to 8 cards. If the Tavern deck runs out, refilling stops. [p2] [A11]\n12.3 Refilling is not a Diamonds draw, so enemy immunity does not stop it. [p2]\n12.4 Flipping does not cancel enemy immunity. [p2]\n12.5 A Jester can be flipped at the start of step 1, before playing a card, or at the start of step 4, before suffering damage. Each Jester works once. [p2]\n12.6 The losing checks in 1.3 and 1.4 wait while a Jester can still be flipped. [A12]\n12.7 A win is Gold with no Jester used, Silver with one and Bronze with two. [p2]\n\n## Ambiguities resolved\n\n- **A1, solo yield.** 10.2 forbids yielding when \"every other player\" yielded on their last turn. Alone there are no other players, so the condition always holds and yielding is never allowed. The solo section lists its changes and none restores yielding. The project has a game attribute `soloMayYield`, default false, so a designer can switch it.\n- **A2, first player.** The PDF picks the player who last committed regicide. The owner decides by seating that player first.\n- **A3, companion with a captured enemy.** \"One other card (except the Jester)\" includes captured enemies.\n- **A4, small discard pile.** The PDF gives no penalty for running out of cards to heal, as with drawing.\n- **A5, carry-over.** Excess damage is not mentioned, and powers are described as lasting until the enemy is defeated.\n- **A6, damage floor.** Shields above the attack do not heal or carry over.\n- **A7, extra discards.** Discarding is only described as paying for damage, so it stops once the damage is paid.\n- **A8, when the loss is checked.** Checking first gives the same result as discarding everything and failing.\n- **A9, earlier red cards.** Red powers resolve at once when played, so nothing is left to resolve later.\n- **A10, choosing yourself.** \"Any player\" includes the Jester's player.\n- **A11, empty Tavern while refilling.** Treated like drawing from an empty deck.\n- **A12, losing with a Jester left.** The flip is allowed before damage and before playing, so the player is not yet unable to continue.\n",
+    "version": "A4-2021-10-19",
+    "sources": [
+      {
+        "id": "regicide-rulebook",
+        "title": "Regicide rules (A4)",
+        "version": "A4-2021-10-19",
+        "kind": "rulebook"
+      }
+    ]
+  },
+  "componentDefinitions": [
+    {
+      "id": "clubs-2",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "2 of Clubs",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "clubs"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "2"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 2
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "clubs-3",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "3 of Clubs",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "clubs"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "3"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 3
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "clubs-4",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "4 of Clubs",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "clubs"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "4"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 4
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "clubs-5",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "5 of Clubs",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "clubs"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "5"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 5
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "clubs-6",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "6 of Clubs",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "clubs"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "6"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 6
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "clubs-7",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "7 of Clubs",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "clubs"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "7"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 7
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "clubs-8",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "8 of Clubs",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "clubs"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "8"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 8
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "clubs-9",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "9 of Clubs",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "clubs"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "9"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 9
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "clubs-10",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "10 of Clubs",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "clubs"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "10"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 10
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "clubs-ace",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "Ace of Clubs",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "clubs"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "ace"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 1
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "clubs-jack",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "Jack of Clubs",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "clubs"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "jack"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 10
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 10
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 20
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "clubs-queen",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "Queen of Clubs",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "clubs"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "queen"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 15
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 15
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 30
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "clubs-king",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "King of Clubs",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "clubs"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "king"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 20
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 20
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 40
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "diamonds-2",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "2 of Diamonds",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "diamonds"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "2"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 2
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "diamonds-3",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "3 of Diamonds",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "diamonds"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "3"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 3
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "diamonds-4",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "4 of Diamonds",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "diamonds"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "4"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 4
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "diamonds-5",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "5 of Diamonds",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "diamonds"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "5"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 5
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "diamonds-6",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "6 of Diamonds",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "diamonds"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "6"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 6
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "diamonds-7",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "7 of Diamonds",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "diamonds"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "7"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 7
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "diamonds-8",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "8 of Diamonds",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "diamonds"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "8"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 8
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "diamonds-9",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "9 of Diamonds",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "diamonds"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "9"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 9
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "diamonds-10",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "10 of Diamonds",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "diamonds"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "10"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 10
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "diamonds-ace",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "Ace of Diamonds",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "diamonds"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "ace"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 1
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "diamonds-jack",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "Jack of Diamonds",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "diamonds"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "jack"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 10
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 10
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 20
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "diamonds-queen",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "Queen of Diamonds",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "diamonds"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "queen"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 15
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 15
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 30
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "diamonds-king",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "King of Diamonds",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "diamonds"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "king"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 20
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 20
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 40
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "hearts-2",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "2 of Hearts",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "hearts"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "2"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 2
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "hearts-3",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "3 of Hearts",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "hearts"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "3"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 3
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "hearts-4",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "4 of Hearts",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "hearts"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "4"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 4
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "hearts-5",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "5 of Hearts",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "hearts"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "5"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 5
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "hearts-6",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "6 of Hearts",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "hearts"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "6"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 6
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "hearts-7",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "7 of Hearts",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "hearts"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "7"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 7
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "hearts-8",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "8 of Hearts",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "hearts"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "8"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 8
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "hearts-9",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "9 of Hearts",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "hearts"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "9"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 9
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "hearts-10",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "10 of Hearts",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "hearts"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "10"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 10
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "hearts-ace",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "Ace of Hearts",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "hearts"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "ace"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 1
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "hearts-jack",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "Jack of Hearts",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "hearts"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "jack"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 10
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 10
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 20
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "hearts-queen",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "Queen of Hearts",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "hearts"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "queen"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 15
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 15
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 30
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "hearts-king",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "King of Hearts",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "hearts"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "king"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 20
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 20
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 40
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "spades-2",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "2 of Spades",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "spades"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "2"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 2
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "spades-3",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "3 of Spades",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "spades"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "3"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 3
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "spades-4",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "4 of Spades",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "spades"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "4"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 4
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "spades-5",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "5 of Spades",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "spades"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "5"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 5
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "spades-6",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "6 of Spades",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "spades"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "6"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 6
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "spades-7",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "7 of Spades",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "spades"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "7"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 7
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "spades-8",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "8 of Spades",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "spades"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "8"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 8
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "spades-9",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "9 of Spades",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "spades"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "9"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 9
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "spades-10",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "10 of Spades",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "spades"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "10"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 10
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "spades-ace",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "Ace of Spades",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "spades"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "ace"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 1
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "spades-jack",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "Jack of Spades",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "spades"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "jack"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 10
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 10
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 20
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "spades-queen",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "Queen of Spades",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "spades"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "queen"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 15
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 15
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 30
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "spades-king",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "King of Spades",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "spades"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "king"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 20
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 20
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 40
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "jester-1",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "Jester 1",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "none"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "jester"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    },
+    {
+      "id": "jester-2",
+      "type": "card",
+      "size": {
+        "width": 63.5,
+        "height": 88
+      },
+      "appearance": {
+        "kind": "card",
+        "front": {
+          "layoutId": "regicide-card-layout",
+          "title": "Jester 2",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        },
+        "back": {
+          "layoutId": "regicide-card-layout",
+          "title": "Regicide",
+          "text": "",
+          "image": null,
+          "icons": [],
+          "fields": {}
+        }
+      },
+      "quantity": 1,
+      "states": [],
+      "attributes": [
+        {
+          "id": "suit",
+          "name": "Suit",
+          "type": "string",
+          "defaultValue": "none"
+        },
+        {
+          "id": "rank",
+          "name": "Rank",
+          "type": "string",
+          "defaultValue": "jester"
+        },
+        {
+          "id": "value",
+          "name": "Value",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "attack",
+          "name": "Attack",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "health",
+          "name": "Health",
+          "type": "number",
+          "defaultValue": 0
+        }
+      ],
+      "icons": [],
+      "traits": [],
+      "keywords": [],
+      "clauses": []
+    }
+  ],
+  "cardLayouts": [
+    {
+      "id": "regicide-card-layout",
+      "name": "Regicide card",
+      "regions": [
+        {
+          "id": "title",
+          "kind": "title",
+          "x": 4,
+          "y": 4,
+          "width": 55.5,
+          "height": 20,
+          "fieldAttributeId": null
+        },
+        {
+          "id": "text",
+          "kind": "text",
+          "x": 4,
+          "y": 28,
+          "width": 55.5,
+          "height": 52,
+          "fieldAttributeId": null
+        }
+      ]
+    }
+  ],
+  "zoneDefinitions": [
+    {
+      "id": "castle",
+      "name": "Castle",
+      "type": "stack",
+      "shape": {
+        "kind": "rectangle",
+        "x": 20,
+        "y": 20,
+        "width": 80,
+        "height": 100
+      },
+      "host": {
+        "kind": "table"
+      },
+      "perSeat": false,
+      "roleGranted": null,
+      "visibility": "hidden-from-all",
+      "owner": null,
+      "adjacency": []
+    },
+    {
+      "id": "tavern",
+      "name": "Tavern",
+      "type": "stack",
+      "shape": {
+        "kind": "rectangle",
+        "x": 120,
+        "y": 20,
+        "width": 80,
+        "height": 100
+      },
+      "host": {
+        "kind": "table"
+      },
+      "perSeat": false,
+      "roleGranted": null,
+      "visibility": "hidden-from-all",
+      "owner": null,
+      "adjacency": []
+    },
+    {
+      "id": "kings",
+      "name": "Kings",
+      "type": "stack",
+      "shape": {
+        "kind": "rectangle",
+        "x": 220,
+        "y": 20,
+        "width": 80,
+        "height": 100
+      },
+      "host": {
+        "kind": "table"
+      },
+      "perSeat": false,
+      "roleGranted": null,
+      "visibility": "hidden-from-all",
+      "owner": null,
+      "adjacency": []
+    },
+    {
+      "id": "queens",
+      "name": "Queens",
+      "type": "stack",
+      "shape": {
+        "kind": "rectangle",
+        "x": 320,
+        "y": 20,
+        "width": 80,
+        "height": 100
+      },
+      "host": {
+        "kind": "table"
+      },
+      "perSeat": false,
+      "roleGranted": null,
+      "visibility": "hidden-from-all",
+      "owner": null,
+      "adjacency": []
+    },
+    {
+      "id": "jacks",
+      "name": "Jacks",
+      "type": "stack",
+      "shape": {
+        "kind": "rectangle",
+        "x": 420,
+        "y": 20,
+        "width": 80,
+        "height": 100
+      },
+      "host": {
+        "kind": "table"
+      },
+      "perSeat": false,
+      "roleGranted": null,
+      "visibility": "hidden-from-all",
+      "owner": null,
+      "adjacency": []
+    },
+    {
+      "id": "jesterBox",
+      "name": "Jester box",
+      "type": "stack",
+      "shape": {
+        "kind": "rectangle",
+        "x": 520,
+        "y": 20,
+        "width": 80,
+        "height": 100
+      },
+      "host": {
+        "kind": "table"
+      },
+      "perSeat": false,
+      "roleGranted": null,
+      "visibility": "hidden-from-all",
+      "owner": null,
+      "adjacency": []
+    },
+    {
+      "id": "healing",
+      "name": "Healing",
+      "type": "stack",
+      "shape": {
+        "kind": "rectangle",
+        "x": 620,
+        "y": 20,
+        "width": 80,
+        "height": 100
+      },
+      "host": {
+        "kind": "table"
+      },
+      "perSeat": false,
+      "roleGranted": null,
+      "visibility": "hidden-from-all",
+      "owner": null,
+      "adjacency": []
+    },
+    {
+      "id": "discard",
+      "name": "Discard",
+      "type": "stack",
+      "shape": {
+        "kind": "rectangle",
+        "x": 720,
+        "y": 20,
+        "width": 80,
+        "height": 100
+      },
+      "host": {
+        "kind": "table"
+      },
+      "perSeat": false,
+      "roleGranted": null,
+      "visibility": "public",
+      "owner": null,
+      "adjacency": []
+    },
+    {
+      "id": "jesters",
+      "name": "Jesters",
+      "type": "pool",
+      "shape": {
+        "kind": "rectangle",
+        "x": 820,
+        "y": 20,
+        "width": 80,
+        "height": 100
+      },
+      "host": {
+        "kind": "table"
+      },
+      "perSeat": false,
+      "roleGranted": null,
+      "visibility": "public",
+      "owner": null,
+      "adjacency": []
+    },
+    {
+      "id": "enemy",
+      "name": "Enemy",
+      "type": "row",
+      "shape": {
+        "kind": "rectangle",
+        "x": 20,
+        "y": 160,
+        "width": 280,
+        "height": 100
+      },
+      "host": {
+        "kind": "table"
+      },
+      "perSeat": false,
+      "roleGranted": null,
+      "visibility": "public",
+      "owner": null,
+      "adjacency": []
+    },
+    {
+      "id": "attack",
+      "name": "Attack",
+      "type": "row",
+      "shape": {
+        "kind": "rectangle",
+        "x": 330,
+        "y": 160,
+        "width": 280,
+        "height": 100
+      },
+      "host": {
+        "kind": "table"
+      },
+      "perSeat": false,
+      "roleGranted": null,
+      "visibility": "public",
+      "owner": null,
+      "adjacency": []
+    },
+    {
+      "id": "played",
+      "name": "Played",
+      "type": "row",
+      "shape": {
+        "kind": "rectangle",
+        "x": 640,
+        "y": 160,
+        "width": 240,
+        "height": 100
+      },
+      "host": {
+        "kind": "table"
+      },
+      "perSeat": false,
+      "roleGranted": null,
+      "visibility": "public",
+      "owner": null,
+      "adjacency": []
+    },
+    {
+      "id": "hand",
+      "name": "Hand",
+      "type": "hand",
+      "shape": {
+        "kind": "rectangle",
+        "x": 20,
+        "y": 300,
+        "width": 200,
+        "height": 260
+      },
+      "host": {
+        "kind": "table"
+      },
+      "perSeat": true,
+      "roleGranted": null,
+      "visibility": "owner-only",
+      "owner": null,
+      "adjacency": []
+    }
+  ],
+  "layouts": [
+    {
+      "id": "regicide-layout",
+      "name": "Regicide table",
+      "zones": [
+        {
+          "id": "castle",
+          "definitionId": "castle",
+          "seatId": null,
+          "componentIds": []
+        },
+        {
+          "id": "tavern",
+          "definitionId": "tavern",
+          "seatId": null,
+          "componentIds": [
+            "clubs-2",
+            "clubs-3",
+            "clubs-4",
+            "clubs-5",
+            "clubs-6",
+            "clubs-7",
+            "clubs-8",
+            "clubs-9",
+            "clubs-10",
+            "clubs-ace",
+            "diamonds-2",
+            "diamonds-3",
+            "diamonds-4",
+            "diamonds-5",
+            "diamonds-6",
+            "diamonds-7",
+            "diamonds-8",
+            "diamonds-9",
+            "diamonds-10",
+            "diamonds-ace",
+            "hearts-2",
+            "hearts-3",
+            "hearts-4",
+            "hearts-5",
+            "hearts-6",
+            "hearts-7",
+            "hearts-8",
+            "hearts-9",
+            "hearts-10",
+            "hearts-ace",
+            "spades-2",
+            "spades-3",
+            "spades-4",
+            "spades-5",
+            "spades-6",
+            "spades-7",
+            "spades-8",
+            "spades-9",
+            "spades-10",
+            "spades-ace"
+          ]
+        },
+        {
+          "id": "kings",
+          "definitionId": "kings",
+          "seatId": null,
+          "componentIds": [
+            "clubs-king",
+            "diamonds-king",
+            "hearts-king",
+            "spades-king"
+          ]
+        },
+        {
+          "id": "queens",
+          "definitionId": "queens",
+          "seatId": null,
+          "componentIds": [
+            "clubs-queen",
+            "diamonds-queen",
+            "hearts-queen",
+            "spades-queen"
+          ]
+        },
+        {
+          "id": "jacks",
+          "definitionId": "jacks",
+          "seatId": null,
+          "componentIds": [
+            "clubs-jack",
+            "diamonds-jack",
+            "hearts-jack",
+            "spades-jack"
+          ]
+        },
+        {
+          "id": "jesterBox",
+          "definitionId": "jesterBox",
+          "seatId": null,
+          "componentIds": [
+            "jester-1",
+            "jester-2"
+          ]
+        },
+        {
+          "id": "healing",
+          "definitionId": "healing",
+          "seatId": null,
+          "componentIds": []
+        },
+        {
+          "id": "discard",
+          "definitionId": "discard",
+          "seatId": null,
+          "componentIds": []
+        },
+        {
+          "id": "jesters",
+          "definitionId": "jesters",
+          "seatId": null,
+          "componentIds": []
+        },
+        {
+          "id": "enemy",
+          "definitionId": "enemy",
+          "seatId": null,
+          "componentIds": []
+        },
+        {
+          "id": "attack",
+          "definitionId": "attack",
+          "seatId": null,
+          "componentIds": []
+        },
+        {
+          "id": "played",
+          "definitionId": "played",
+          "seatId": null,
+          "componentIds": []
+        },
+        {
+          "id": "hand",
+          "definitionId": "hand",
+          "seatId": null,
+          "componentIds": []
+        }
+      ],
+      "components": [
+        {
+          "id": "clubs-2",
+          "definitionId": "clubs-2",
+          "zoneId": "tavern",
+          "position": 0,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "clubs-3",
+          "definitionId": "clubs-3",
+          "zoneId": "tavern",
+          "position": 1,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "clubs-4",
+          "definitionId": "clubs-4",
+          "zoneId": "tavern",
+          "position": 2,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "clubs-5",
+          "definitionId": "clubs-5",
+          "zoneId": "tavern",
+          "position": 3,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "clubs-6",
+          "definitionId": "clubs-6",
+          "zoneId": "tavern",
+          "position": 4,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "clubs-7",
+          "definitionId": "clubs-7",
+          "zoneId": "tavern",
+          "position": 5,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "clubs-8",
+          "definitionId": "clubs-8",
+          "zoneId": "tavern",
+          "position": 6,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "clubs-9",
+          "definitionId": "clubs-9",
+          "zoneId": "tavern",
+          "position": 7,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "clubs-10",
+          "definitionId": "clubs-10",
+          "zoneId": "tavern",
+          "position": 8,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "clubs-ace",
+          "definitionId": "clubs-ace",
+          "zoneId": "tavern",
+          "position": 9,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "clubs-jack",
+          "definitionId": "clubs-jack",
+          "zoneId": "jacks",
+          "position": 0,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "clubs-queen",
+          "definitionId": "clubs-queen",
+          "zoneId": "queens",
+          "position": 0,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "clubs-king",
+          "definitionId": "clubs-king",
+          "zoneId": "kings",
+          "position": 0,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "diamonds-2",
+          "definitionId": "diamonds-2",
+          "zoneId": "tavern",
+          "position": 10,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "diamonds-3",
+          "definitionId": "diamonds-3",
+          "zoneId": "tavern",
+          "position": 11,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "diamonds-4",
+          "definitionId": "diamonds-4",
+          "zoneId": "tavern",
+          "position": 12,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "diamonds-5",
+          "definitionId": "diamonds-5",
+          "zoneId": "tavern",
+          "position": 13,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "diamonds-6",
+          "definitionId": "diamonds-6",
+          "zoneId": "tavern",
+          "position": 14,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "diamonds-7",
+          "definitionId": "diamonds-7",
+          "zoneId": "tavern",
+          "position": 15,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "diamonds-8",
+          "definitionId": "diamonds-8",
+          "zoneId": "tavern",
+          "position": 16,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "diamonds-9",
+          "definitionId": "diamonds-9",
+          "zoneId": "tavern",
+          "position": 17,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "diamonds-10",
+          "definitionId": "diamonds-10",
+          "zoneId": "tavern",
+          "position": 18,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "diamonds-ace",
+          "definitionId": "diamonds-ace",
+          "zoneId": "tavern",
+          "position": 19,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "diamonds-jack",
+          "definitionId": "diamonds-jack",
+          "zoneId": "jacks",
+          "position": 1,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "diamonds-queen",
+          "definitionId": "diamonds-queen",
+          "zoneId": "queens",
+          "position": 1,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "diamonds-king",
+          "definitionId": "diamonds-king",
+          "zoneId": "kings",
+          "position": 1,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "hearts-2",
+          "definitionId": "hearts-2",
+          "zoneId": "tavern",
+          "position": 20,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "hearts-3",
+          "definitionId": "hearts-3",
+          "zoneId": "tavern",
+          "position": 21,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "hearts-4",
+          "definitionId": "hearts-4",
+          "zoneId": "tavern",
+          "position": 22,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "hearts-5",
+          "definitionId": "hearts-5",
+          "zoneId": "tavern",
+          "position": 23,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "hearts-6",
+          "definitionId": "hearts-6",
+          "zoneId": "tavern",
+          "position": 24,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "hearts-7",
+          "definitionId": "hearts-7",
+          "zoneId": "tavern",
+          "position": 25,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "hearts-8",
+          "definitionId": "hearts-8",
+          "zoneId": "tavern",
+          "position": 26,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "hearts-9",
+          "definitionId": "hearts-9",
+          "zoneId": "tavern",
+          "position": 27,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "hearts-10",
+          "definitionId": "hearts-10",
+          "zoneId": "tavern",
+          "position": 28,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "hearts-ace",
+          "definitionId": "hearts-ace",
+          "zoneId": "tavern",
+          "position": 29,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "hearts-jack",
+          "definitionId": "hearts-jack",
+          "zoneId": "jacks",
+          "position": 2,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "hearts-queen",
+          "definitionId": "hearts-queen",
+          "zoneId": "queens",
+          "position": 2,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "hearts-king",
+          "definitionId": "hearts-king",
+          "zoneId": "kings",
+          "position": 2,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "spades-2",
+          "definitionId": "spades-2",
+          "zoneId": "tavern",
+          "position": 30,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "spades-3",
+          "definitionId": "spades-3",
+          "zoneId": "tavern",
+          "position": 31,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "spades-4",
+          "definitionId": "spades-4",
+          "zoneId": "tavern",
+          "position": 32,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "spades-5",
+          "definitionId": "spades-5",
+          "zoneId": "tavern",
+          "position": 33,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "spades-6",
+          "definitionId": "spades-6",
+          "zoneId": "tavern",
+          "position": 34,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "spades-7",
+          "definitionId": "spades-7",
+          "zoneId": "tavern",
+          "position": 35,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "spades-8",
+          "definitionId": "spades-8",
+          "zoneId": "tavern",
+          "position": 36,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "spades-9",
+          "definitionId": "spades-9",
+          "zoneId": "tavern",
+          "position": 37,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "spades-10",
+          "definitionId": "spades-10",
+          "zoneId": "tavern",
+          "position": 38,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "spades-ace",
+          "definitionId": "spades-ace",
+          "zoneId": "tavern",
+          "position": 39,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "spades-jack",
+          "definitionId": "spades-jack",
+          "zoneId": "jacks",
+          "position": 3,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "spades-queen",
+          "definitionId": "spades-queen",
+          "zoneId": "queens",
+          "position": 3,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "spades-king",
+          "definitionId": "spades-king",
+          "zoneId": "kings",
+          "position": 3,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "jester-1",
+          "definitionId": "jester-1",
+          "zoneId": "jesterBox",
+          "position": 0,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        },
+        {
+          "id": "jester-2",
+          "definitionId": "jester-2",
+          "zoneId": "jesterBox",
+          "position": 1,
+          "cell": null,
+          "state": null,
+          "owner": null,
+          "attributes": [],
+          "childZoneIds": []
+        }
+      ],
+      "setupScript": [
+        {
+          "id": "3.1-shuffle-kings",
+          "effectTemplateId": "effect-3.1-shuffle-kings",
+          "parameters": {}
+        },
+        {
+          "id": "3.1-shuffle-queens",
+          "effectTemplateId": "effect-3.1-shuffle-queens",
+          "parameters": {}
+        },
+        {
+          "id": "3.1-shuffle-jacks",
+          "effectTemplateId": "effect-3.1-shuffle-jacks",
+          "parameters": {}
+        },
+        {
+          "id": "3.1-stack-kings",
+          "effectTemplateId": "effect-3.1-stack-kings",
+          "parameters": {}
+        },
+        {
+          "id": "3.1-stack-queens",
+          "effectTemplateId": "effect-3.1-stack-queens",
+          "parameters": {}
+        },
+        {
+          "id": "3.1-stack-jacks",
+          "effectTemplateId": "effect-3.1-stack-jacks",
+          "parameters": {}
+        },
+        {
+          "id": "3.3-jesters-to-tavern",
+          "effectTemplateId": "effect-3.3-jesters-to-tavern",
+          "parameters": {}
+        },
+        {
+          "id": "3.8-solo-jesters",
+          "effectTemplateId": "effect-3.8-solo-jesters",
+          "parameters": {}
+        },
+        {
+          "id": "3.3-shuffle-tavern",
+          "effectTemplateId": "effect-3.3-shuffle-tavern",
+          "parameters": {}
+        },
+        {
+          "id": "3.5-deal-hands",
+          "effectTemplateId": "effect-3.5-deal-hands",
+          "parameters": {}
+        },
+        {
+          "id": "3.2-turn-enemy",
+          "effectTemplateId": "effect-3.2-turn-enemy",
+          "parameters": {}
+        },
+        {
+          "id": "3.6-first-seat",
+          "effectTemplateId": "effect-3.6-first-seat",
+          "parameters": {}
+        }
+      ]
+    }
+  ],
+  "attributes": [
+    {
+      "id": "currentSeat",
+      "name": "Current seat",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "id": "damageDealt",
+      "name": "Damage dealt",
+      "type": "number",
+      "defaultValue": 0
+    },
+    {
+      "id": "spadesPlayed",
+      "name": "Spades played",
+      "type": "number",
+      "defaultValue": 0
+    },
+    {
+      "id": "immunityCancelled",
+      "name": "Immunity cancelled",
+      "type": "boolean",
+      "defaultValue": false
+    },
+    {
+      "id": "owed",
+      "name": "Damage owed",
+      "type": "number",
+      "defaultValue": 0
+    },
+    {
+      "id": "drawsLeft",
+      "name": "Draws left",
+      "type": "number",
+      "defaultValue": 0
+    },
+    {
+      "id": "drawSeat",
+      "name": "Draw seat",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "id": "jestersUsed",
+      "name": "Jesters used",
+      "type": "number",
+      "defaultValue": 0
+    },
+    {
+      "id": "won",
+      "name": "Won",
+      "type": "boolean",
+      "defaultValue": false
+    },
+    {
+      "id": "soloMayYield",
+      "name": "Solo may yield",
+      "type": "boolean",
+      "defaultValue": false
+    }
+  ],
+  "seatAttributes": [
+    {
+      "id": "yielded",
+      "name": "Yielded",
+      "type": "boolean",
+      "defaultValue": false
+    }
+  ],
+  "seatRange": {
+    "minimum": 1,
+    "maximum": 4
+  },
+  "derivedValues": [
+    {
+      "id": "maxHand",
+      "name": "3.4 Maximum hand",
+      "formula": {
+        "kind": "sub",
+        "args": [
+          {
+            "kind": "literal",
+            "value": 9
+          },
+          {
+            "kind": "count",
+            "of": {
+              "kind": "seats"
+            }
+          }
+        ]
+      },
+      "sourceId": "regicide-rulebook",
+      "perSeat": true
+    },
+    {
+      "id": "tavernJesters",
+      "name": "3.4 Jesters in Tavern",
+      "formula": {
+        "kind": "if",
+        "condition": {
+          "kind": "gt",
+          "args": [
+            {
+              "kind": "count",
+              "of": {
+                "kind": "seats"
+              }
+            },
+            {
+              "kind": "literal",
+              "value": 2
+            }
+          ]
+        },
+        "then": {
+          "kind": "sub",
+          "args": [
+            {
+              "kind": "count",
+              "of": {
+                "kind": "seats"
+              }
+            },
+            {
+              "kind": "literal",
+              "value": 2
+            }
+          ]
+        },
+        "else": {
+          "kind": "literal",
+          "value": 0
+        }
+      },
+      "sourceId": "regicide-rulebook"
+    }
+  ],
+  "coreActions": [],
+  "standingRules": [],
+  "phases": [
+    {
+      "id": "match",
+      "name": "1.1 Match",
+      "kind": "phase",
+      "parentId": null,
+      "active": null,
+      "legalMoveIds": [],
+      "endCondition": null,
+      "sourceId": "regicide-rulebook",
+      "nextPhaseId": "end"
+    },
+    {
+      "id": "game",
+      "name": "1.2 Game",
+      "kind": "round",
+      "parentId": "match",
+      "active": null,
+      "legalMoveIds": [],
+      "endCondition": null,
+      "sourceId": "regicide-rulebook",
+      "nextPhaseId": "end"
+    },
+    {
+      "id": "turn",
+      "name": "4.1 Turn",
+      "kind": "turn",
+      "parentId": "game",
+      "active": {
+        "kind": "attribute",
+        "holder": {
+          "kind": "game"
+        },
+        "attributeId": "currentSeat"
+      },
+      "legalMoveIds": [],
+      "endCondition": null,
+      "sourceId": "regicide-rulebook",
+      "nextPhaseId": "turn"
+    },
+    {
+      "id": "attack",
+      "name": "5.1 Attack",
+      "kind": "step",
+      "parentId": "turn",
+      "active": {
+        "kind": "attribute",
+        "holder": {
+          "kind": "game"
+        },
+        "attributeId": "currentSeat"
+      },
+      "legalMoveIds": [],
+      "endCondition": {
+        "kind": "literal",
+        "value": false
+      },
+      "sourceId": "regicide-rulebook",
+      "nextPhaseId": "suffer"
+    },
+    {
+      "id": "suffer",
+      "name": "8.1 Suffer",
+      "kind": "step",
+      "parentId": "turn",
+      "active": {
+        "kind": "attribute",
+        "holder": {
+          "kind": "game"
+        },
+        "attributeId": "currentSeat"
+      },
+      "legalMoveIds": [],
+      "endCondition": null,
+      "sourceId": "regicide-rulebook",
+      "nextPhaseId": "turn"
+    },
+    {
+      "id": "end",
+      "name": "1.1 End",
+      "kind": "end",
+      "parentId": "match",
+      "active": null,
+      "legalMoveIds": [],
+      "endCondition": null,
+      "sourceId": "regicide-rulebook",
+      "nextPhaseId": null
+    }
+  ],
+  "effectTemplates": [
+    {
+      "id": "effect-3.1-shuffle-kings",
+      "name": "3.1 Shuffle Kings",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "shuffle",
+        "zoneId": {
+          "kind": "literal",
+          "value": "kings"
+        }
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "effect-3.1-shuffle-queens",
+      "name": "3.1 Shuffle Queens",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "shuffle",
+        "zoneId": {
+          "kind": "literal",
+          "value": "queens"
+        }
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "effect-3.1-shuffle-jacks",
+      "name": "3.1 Shuffle Jacks",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "shuffle",
+        "zoneId": {
+          "kind": "literal",
+          "value": "jacks"
+        }
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "effect-3.1-stack-kings",
+      "name": "3.1 Stack Kings",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "forEach",
+        "of": {
+          "kind": "components",
+          "zoneId": {
+            "kind": "literal",
+            "value": "kings"
+          }
+        },
+        "do": {
+          "kind": "moveComponent",
+          "componentId": {
+            "kind": "item"
+          },
+          "toZoneId": {
+            "kind": "literal",
+            "value": "castle"
+          },
+          "position": "top",
+          "cell": null
+        }
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "effect-3.1-stack-queens",
+      "name": "3.1 Stack Queens",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "forEach",
+        "of": {
+          "kind": "components",
+          "zoneId": {
+            "kind": "literal",
+            "value": "queens"
+          }
+        },
+        "do": {
+          "kind": "moveComponent",
+          "componentId": {
+            "kind": "item"
+          },
+          "toZoneId": {
+            "kind": "literal",
+            "value": "castle"
+          },
+          "position": "top",
+          "cell": null
+        }
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "effect-3.1-stack-jacks",
+      "name": "3.1 Stack Jacks",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "forEach",
+        "of": {
+          "kind": "components",
+          "zoneId": {
+            "kind": "literal",
+            "value": "jacks"
+          }
+        },
+        "do": {
+          "kind": "moveComponent",
+          "componentId": {
+            "kind": "item"
+          },
+          "toZoneId": {
+            "kind": "literal",
+            "value": "castle"
+          },
+          "position": "top",
+          "cell": null
+        }
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "effect-3.3-jesters-to-tavern",
+      "name": "3.3 Move Jesters to Tavern",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "repeat",
+        "times": {
+          "kind": "derived",
+          "derivedValueId": "tavernJesters"
+        },
+        "do": {
+          "kind": "moveComponent",
+          "componentId": {
+            "kind": "at",
+            "of": {
+              "kind": "components",
+              "zoneId": {
+                "kind": "literal",
+                "value": "jesterBox"
+              }
+            },
+            "index": {
+              "kind": "literal",
+              "value": 0
+            }
+          },
+          "toZoneId": {
+            "kind": "literal",
+            "value": "tavern"
+          },
+          "position": "top",
+          "cell": null
+        }
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "effect-3.8-solo-jesters",
+      "name": "3.8 Set aside both Jesters alone",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "if",
+        "condition": {
+          "kind": "eq",
+          "args": [
+            {
+              "kind": "count",
+              "of": {
+                "kind": "seats"
+              }
+            },
+            {
+              "kind": "literal",
+              "value": 1
+            }
+          ]
+        },
+        "then": {
+          "kind": "forEach",
+          "of": {
+            "kind": "components",
+            "zoneId": {
+              "kind": "literal",
+              "value": "jesterBox"
+            }
+          },
+          "do": {
+            "kind": "moveComponent",
+            "componentId": {
+              "kind": "item"
+            },
+            "toZoneId": {
+              "kind": "literal",
+              "value": "jesters"
+            },
+            "position": "top",
+            "cell": null
+          }
+        }
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "effect-3.3-shuffle-tavern",
+      "name": "3.3 Shuffle Tavern",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "shuffle",
+        "zoneId": {
+          "kind": "literal",
+          "value": "tavern"
+        }
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "effect-3.5-deal-hands",
+      "name": "3.5 Deal Hands",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "repeat",
+        "times": {
+          "kind": "derived",
+          "derivedValueId": "maxHand",
+          "seatId": {
+            "kind": "at",
+            "of": {
+              "kind": "seats"
+            },
+            "index": {
+              "kind": "literal",
+              "value": 0
+            }
+          }
+        },
+        "do": {
+          "kind": "forEach",
+          "of": {
+            "kind": "seats"
+          },
+          "do": {
+            "kind": "moveComponent",
+            "componentId": {
+              "kind": "at",
+              "of": {
+                "kind": "components",
+                "zoneId": {
+                  "kind": "literal",
+                  "value": "tavern"
+                }
+              },
+              "index": {
+                "kind": "literal",
+                "value": -1
+              }
+            },
+            "toZoneId": {
+              "kind": "perSeatZone",
+              "zoneId": {
+                "kind": "literal",
+                "value": "hand"
+              },
+              "seatId": {
+                "kind": "item"
+              }
+            },
+            "position": null,
+            "cell": null
+          }
+        }
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "effect-3.2-turn-enemy",
+      "name": "3.2 Turn the top Castle card face up",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "moveComponent",
+        "componentId": {
+          "kind": "at",
+          "of": {
+            "kind": "components",
+            "zoneId": {
+              "kind": "literal",
+              "value": "castle"
+            }
+          },
+          "index": {
+            "kind": "literal",
+            "value": -1
+          }
+        },
+        "toZoneId": {
+          "kind": "literal",
+          "value": "enemy"
+        },
+        "position": null,
+        "cell": null
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "effect-3.6-first-seat",
+      "name": "3.6 First seat takes the first turn",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "setAttribute",
+        "holder": {
+          "kind": "game"
+        },
+        "attributeId": "currentSeat",
+        "value": {
+          "kind": "at",
+          "of": {
+            "kind": "seats"
+          },
+          "index": {
+            "kind": "literal",
+            "value": 0
+          }
+        }
+      },
+      "sourceId": "regicide-rulebook"
+    }
+  ],
+  "vocabulary": [],
+  "scoring": {
+    "sourceId": "regicide-rulebook",
+    "score": {
+      "kind": "if",
+      "condition": {
+        "kind": "eq",
+        "args": [
+          {
+            "kind": "attribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "won"
+          },
+          {
+            "kind": "literal",
+            "value": true
+          }
+        ]
+      },
+      "then": {
+        "kind": "literal",
+        "value": 1
+      },
+      "else": {
+        "kind": "literal",
+        "value": 0
+      }
+    },
+    "result": {
+      "kind": "if",
+      "condition": {
+        "kind": "eq",
+        "args": [
+          {
+            "kind": "attribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "won"
+          },
+          {
+            "kind": "literal",
+            "value": true
+          }
+        ]
+      },
+      "then": {
+        "kind": "literal",
+        "value": "win"
+      },
+      "else": {
+        "kind": "literal",
+        "value": "loss"
+      }
+    },
+    "endReason": "Game over"
+  },
+  "ruleConfig": {
+    "maxAutomaticIterations": 1000
+  }
+}
