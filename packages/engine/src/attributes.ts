@@ -1,5 +1,4 @@
 import { NoChangeError } from "./no-change.js";
-import { cloneState } from "./state-clone.js";
 import type {
   ApplyResult,
   Attribute,
@@ -385,10 +384,42 @@ function cause(move: Move) {
   };
 }
 
-function advanceSequences(state: GameState, eventCount: number): void {
-  state.sequence = {
-    nextEventSequence: state.sequence.nextEventSequence + eventCount,
-    nextMoveSequence: state.sequence.nextMoveSequence + 1,
+function updateAttributes(
+  state: GameState,
+  holder: AttributeHolder,
+  values: ReadonlyMap<EntityId, JsonValue>,
+): GameState {
+  const update = (attributes: Attribute[]): Attribute[] => attributes.map((attribute) =>
+    values.has(attribute.id)
+      ? { ...attribute, value: values.get(attribute.id)! }
+      : attribute,
+  );
+  if (holder.kind === "game") {
+    return { ...state, attributes: update(state.attributes) };
+  }
+  if (holder.kind === "seat") {
+    return {
+      ...state,
+      seats: state.seats.map((seat) => seat.id === holder.seatId
+        ? { ...seat, attributes: update(seat.attributes) }
+        : seat),
+    };
+  }
+  return {
+    ...state,
+    components: state.components.map((component) => component.id === holder.componentId
+      ? { ...component, attributes: update(component.attributes) }
+      : component),
+  };
+}
+
+function advanceSequences(state: GameState, eventCount: number): GameState {
+  return {
+    ...state,
+    sequence: {
+      nextEventSequence: state.sequence.nextEventSequence + eventCount,
+      nextMoveSequence: state.sequence.nextMoveSequence + 1,
+    },
   };
 }
 
@@ -415,10 +446,14 @@ export function resolveAttributeSet(state: GameState, move: Move, authority: "pl
     throw new NoChangeError(`Attribute "${attributeId}" is already set to the requested value.`);
   }
 
-  const nextState = cloneState(state);
-  const nextLocation = resolveHolder(nextState, holder);
-  const nextAttribute = requireAttribute(nextLocation, holder, attributeId);
-  nextAttribute.value = cloneJson(payload.value);
+  const nextState = advanceSequences(
+    updateAttributes(
+      state,
+      holder,
+      new Map([[attribute.id, cloneJson(payload.value) as JsonValue]]),
+    ),
+    1,
+  );
   const visibility = visibilityForHolder(nextState, holder);
   const event: GameEvent = {
     sequence: state.sequence.nextEventSequence,
@@ -437,7 +472,6 @@ export function resolveAttributeSet(state: GameState, move: Move, authority: "pl
     visibility: visibility.visibility,
     viewers: visibility.viewers,
   };
-  advanceSequences(nextState, 1);
   return { state: nextState, events: [event] };
 }
 
@@ -554,21 +588,17 @@ export function resolveAttributeTransfer(
     );
   }
 
-  const nextState = cloneState(state);
-  const nextFromLocation = resolveHolder(nextState, fromHolder);
-  const nextToLocation = resolveHolder(nextState, toHolder);
-  const nextFromAttribute = requireAttribute(
-    nextFromLocation,
+  let nextState = updateAttributes(
+    state,
     fromHolder,
-    fromAttributeId,
+    new Map([[fromAttribute.id, nextFromValue]]),
   );
-  const nextToAttribute = requireAttribute(
-    nextToLocation,
+  nextState = updateAttributes(
+    nextState,
     toHolder,
-    toAttributeId,
+    new Map([[toAttribute.id, nextToValue]]),
   );
-  nextFromAttribute.value = nextFromValue;
-  nextToAttribute.value = nextToValue;
+  nextState = advanceSequences(nextState, 1);
   const visibility = combinedVisibility(
     visibilityForHolder(nextState, fromHolder),
     visibilityForHolder(nextState, toHolder),
@@ -594,6 +624,5 @@ export function resolveAttributeTransfer(
     visibility: visibility.visibility,
     viewers: visibility.viewers,
   };
-  advanceSequences(nextState, 1);
   return { state: nextState, events: [event] };
 }

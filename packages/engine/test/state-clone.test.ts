@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cloneState } from "../src/state-clone.js";
+import { cloneState } from "./cloneState.js";
 import type { GameState } from "../src/types.js";
 import { expressionState } from "./expressionFixtures.js";
 

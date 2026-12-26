@@ -1,6 +1,5 @@
 import { NoChangeError } from "./no-change.js";
 import { shuffle } from "./random.js";
-import { cloneState } from "./state-clone.js";
 import type {
   ApplyResult,
   GameEvent,
@@ -94,16 +93,25 @@ export function resolveZoneShuffle(state: GameState, move: Move, authority: "pla
   assertStackMembership(state, zone);
 
   const shuffled = shuffle(zone.componentIds, state.generator);
-  const nextState = cloneState(state);
-  const nextZone = requireOne(nextState.zones, zone.id, "concrete zone");
-  nextZone.componentIds = [...shuffled.items];
-  shuffled.items.forEach((id, position) => {
-    requireOne(nextState.components, id, `component in stack "${zone.id}"`).position = position;
-  });
-  nextState.generator = shuffled.state;
-  nextState.sequence = {
-    nextEventSequence: state.sequence.nextEventSequence + 1,
-    nextMoveSequence: state.sequence.nextMoveSequence + 1,
+  const positions = new Map(
+    shuffled.items.map((id, position) => [id, position] as const),
+  );
+  const nextState: GameState = {
+    ...state,
+    zones: state.zones.map((candidate) => candidate.id === zone.id
+      ? { ...candidate, componentIds: [...shuffled.items] }
+      : candidate),
+    components: state.components.map((component) => {
+      const position = positions.get(component.id);
+      return position !== undefined && component.position !== position
+        ? { ...component, position }
+        : component;
+    }),
+    generator: shuffled.state,
+    sequence: {
+      nextEventSequence: state.sequence.nextEventSequence + 1,
+      nextMoveSequence: state.sequence.nextMoveSequence + 1,
+    },
   };
 
   const owner = zone.seatId ?? definition.owner;

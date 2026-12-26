@@ -1,10 +1,11 @@
 import { automaticIterationCap } from "./rules-schema.js";
 import { resolvePrimitive } from "./primitives.js";
-import { cloneState } from "./state-clone.js";
 import type { EffectScope } from "./effects.js";
 import { reportMovePayloadReads } from "./read-tracker.js";
 import type { ReadTracker } from "./read-tracker.js";
 import type { ContinuationEntry, DerivedRunSnapshot, EffectNode, EntityId, EventCause, GameEvent, GameState, JsonObject, JsonValue, Move, SeatId, Visibility } from "./types.js";
+
+const errorConstructor = Error as ErrorConstructor & { stackTraceLimit?: number | undefined };
 
 export interface Run {
   stage: "setup" | "move" | "settle";
@@ -22,14 +23,18 @@ export interface Run {
   } | null;
   replaceable: boolean;
   derivedBefore?: DerivedRunSnapshot;
+  derivedAfter?: DerivedRunSnapshot;
   /** Expression guards of the evaluation that started a scratch run. */
   derivedStack?: readonly EntityId[];
   reads?: ReadTracker;
 }
 
 export function createRun(stage: Run["stage"], state: GameState, move: Move | null, entries: ContinuationEntry[]): Run {
-  const nextState = cloneState(state);
-  if (state.turnEvents !== undefined) nextState.turnEvents = [...state.turnEvents];
+  const { turnEvents, ...rest } = state;
+  const nextState: GameState = {
+    ...rest,
+    ...(turnEvents === undefined ? {} : { turnEvents: [...turnEvents] }),
+  };
   return {
     stage,
     state: nextState,
@@ -101,7 +106,7 @@ export function performMove(
   run.state = {
     ...resolution.state,
     project: previous.project,
-    turnEvents: [...(previous.turnEvents ?? [])],
+    ...(previous.turnEvents === undefined ? {} : { turnEvents: previous.turnEvents }),
     sequence: {
       nextEventSequence: previous.sequence.nextEventSequence,
       nextMoveSequence: previous.sequence.nextMoveSequence,
@@ -124,5 +129,18 @@ export function countIteration(run: Run): void {
   }
 }
 
-export class Suspended extends Error {}
-export class GameOver extends Error {}
+export class Suspended extends Error {
+  constructor(message?: string) {
+    const stackTraceLimit = errorConstructor.stackTraceLimit;
+    errorConstructor.stackTraceLimit = 0;
+    try { super(message); } finally { errorConstructor.stackTraceLimit = stackTraceLimit; }
+  }
+}
+
+export class GameOver extends Error {
+  constructor(message?: string) {
+    const stackTraceLimit = errorConstructor.stackTraceLimit;
+    errorConstructor.stackTraceLimit = 0;
+    try { super(message); } finally { errorConstructor.stackTraceLimit = stackTraceLimit; }
+  }
+}

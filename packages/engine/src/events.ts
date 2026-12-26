@@ -1,10 +1,4 @@
-import { cloneState } from "./state-clone.js";
 import type { ApplyResult, GameState, Move } from "./types.js";
-
-/** Clone through JSON so no returned transaction retains mutable input data. */
-function cloneJson<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
 
 function assertResolverMetadata(before: GameState, resolution: ApplyResult): void {
   const start = before.sequence.nextEventSequence;
@@ -40,21 +34,27 @@ export function acceptMove(
   assertResolverMetadata(before, resolution);
   const start = before.sequence.nextEventSequence;
   const events = resolution.events.map((event) => {
-    const cloned = cloneJson(event);
-    cloned.sequence += 1;
     const parent = event.cause.parentSequence;
-    cloned.cause.parentSequence =
-      parent === null
-        ? start
-        : resolution.events.some((candidate) => candidate.sequence === parent)
-          ? parent + 1
-          : parent;
-    return cloned;
+    return {
+      ...event,
+      sequence: event.sequence + 1,
+      cause: {
+        ...event.cause,
+        parentSequence:
+          parent === null
+            ? start
+            : resolution.events.some((candidate) => candidate.sequence === parent)
+              ? parent + 1
+              : parent,
+      },
+    };
   });
-  const state = cloneState(resolution.state);
-  state.sequence = {
-    nextEventSequence: resolution.state.sequence.nextEventSequence + 1,
-    nextMoveSequence: resolution.state.sequence.nextMoveSequence,
+  const state: GameState = {
+    ...resolution.state,
+    sequence: {
+      nextEventSequence: resolution.state.sequence.nextEventSequence + 1,
+      nextMoveSequence: resolution.state.sequence.nextMoveSequence,
+    },
   };
   return {
     state,
@@ -105,10 +105,12 @@ export function rejectMove(
     record !== null && typeof record.type === "string" && record.type.length > 0
       ? record.type
       : "unknown";
-  const nextState = cloneState(state);
-  nextState.sequence = {
-    nextEventSequence: state.sequence.nextEventSequence + 1,
-    nextMoveSequence: state.sequence.nextMoveSequence + 1,
+  const nextState: GameState = {
+    ...state,
+    sequence: {
+      nextEventSequence: state.sequence.nextEventSequence + 1,
+      nextMoveSequence: state.sequence.nextMoveSequence + 1,
+    },
   };
   return {
     state: nextState,

@@ -1,5 +1,4 @@
 import { NoChangeError } from "./no-change.js";
-import { cloneState } from "./state-clone.js";
 import type {
   ApplyResult,
   CellAddress,
@@ -571,11 +570,35 @@ function originalCellPosition(
   return members.indexOf(component.id);
 }
 
+function replaceComponent(
+  state: GameState,
+  component: ComponentInstance,
+  changes: Partial<ComponentInstance>,
+): ComponentInstance {
+  const index = state.components.findIndex((candidate) => candidate.id === component.id);
+  const replacement = { ...component, ...changes };
+  state.components[index] = replacement;
+  return replacement;
+}
+
+function replaceZone(
+  state: GameState,
+  zone: ZoneInstance,
+  changes: Partial<ZoneInstance>,
+): ZoneInstance {
+  const index = state.zones.findIndex((candidate) => candidate.id === zone.id);
+  const replacement = { ...zone, ...changes };
+  state.zones[index] = replacement;
+  return replacement;
+}
+
 /** Reindex an ordered zone from its concrete component ID array. */
 function reindexOrderedZone(state: GameState, zone: ZoneInstance): void {
   zone.componentIds.forEach((componentId, position) => {
     const component = requireZoneMember(state, zone, componentId);
-    component.position = position;
+    if (component.position !== position) {
+      replaceComponent(state, component, { position });
+    }
   });
 }
 
@@ -596,7 +619,9 @@ function reindexGridZone(state: GameState, zone: ZoneInstance): void {
       entry = { cell: { ...component.cell }, count: 0 };
       cellCounts.push(entry);
     }
-    component.position = entry.count;
+    if (component.position !== entry.count) {
+      replaceComponent(state, component, { position: entry.count });
+    }
     entry.count += 1;
   }
 }
@@ -751,20 +776,24 @@ export function resolveZoneMove(state: GameState, move: Move, authority: "player
     );
   }
 
-  // Work only on a deep JSON clone. Even validation failures after this point
-  // therefore cannot mutate the caller's state or project snapshot.
-  const nextState = cloneState(state);
-  const nextComponent = requireById(
+  // The arrays and any replaced records belong to this resolver result. All
+  // other records remain shared with the input state.
+  const nextState: GameState = {
+    ...state,
+    components: [...state.components],
+    zones: [...state.zones],
+  };
+  let nextComponent = requireById(
     nextState.components,
     component.id,
     `component`,
   );
-  const nextSource = requireById(
+  let nextSource = requireById(
     nextState.zones,
     sourceZone.id,
     `source zone`,
   );
-  const nextTarget =
+  let nextTarget =
     nextSource.id === targetZone.id
       ? nextSource
       : requireById(nextState.zones, targetZone.id, `target zone`);
@@ -784,18 +813,24 @@ export function resolveZoneMove(state: GameState, move: Move, authority: "player
       ? originalCellPosition(nextState, nextSource, nextComponent)
       : -1;
 
-  nextSource.componentIds = nextSource.componentIds.filter(
-    (id) => id !== nextComponent.id,
-  );
+  nextSource = replaceZone(nextState, nextSource, {
+    componentIds: nextSource.componentIds.filter((id) => id !== nextComponent.id),
+  });
+  if (nextSource.id === nextTarget.id) nextTarget = nextSource;
 
   if (nextTargetDefinition.type === "pool") {
     if (nextSource.id === nextTarget.id) {
       throw new NoChangeError(`Component "${component.id}" is already in pool "${nextTarget.id}".`);
     }
-    nextTarget.componentIds.push(nextComponent.id);
-    nextComponent.zoneId = nextTarget.id;
-    nextComponent.cell = null;
-    nextComponent.position = 0;
+    nextTarget = replaceZone(nextState, nextTarget, {
+      componentIds: [...nextTarget.componentIds, nextComponent.id],
+    });
+    if (nextSource.id === nextTarget.id) nextSource = nextTarget;
+    nextComponent = replaceComponent(nextState, nextComponent, {
+      zoneId: nextTarget.id,
+      cell: null,
+      position: 0,
+    });
     reindexAfterRemoval(nextState, nextSource);
   } else if (nextTargetDefinition.type === "grid") {
     const cell = placement.cell;
@@ -826,9 +861,14 @@ export function resolveZoneMove(state: GameState, move: Move, authority: "player
       members,
       finalPosition,
     );
-    nextTarget.componentIds.splice(insertionIndex, 0, nextComponent.id);
-    nextComponent.zoneId = nextTarget.id;
-    nextComponent.cell = { row: cell.row, column: cell.column };
+    const componentIds = [...nextTarget.componentIds];
+    componentIds.splice(insertionIndex, 0, nextComponent.id);
+    nextTarget = replaceZone(nextState, nextTarget, { componentIds });
+    if (nextSource.id === nextTarget.id) nextSource = nextTarget;
+    nextComponent = replaceComponent(nextState, nextComponent, {
+      zoneId: nextTarget.id,
+      cell: { row: cell.row, column: cell.column },
+    });
     reindexGridZone(nextState, nextTarget);
     if (nextSource.id !== nextTarget.id) {
       reindexAfterRemoval(nextState, nextSource);
@@ -847,14 +887,25 @@ export function resolveZoneMove(state: GameState, move: Move, authority: "player
     ) {
       throw new NoChangeError(`Component "${component.id}" is already at the requested position.`);
     }
-    nextTarget.componentIds.splice(finalPosition, 0, nextComponent.id);
-    nextComponent.zoneId = nextTarget.id;
-    nextComponent.cell = null;
+    const componentIds = [...nextTarget.componentIds];
+    componentIds.splice(finalPosition, 0, nextComponent.id);
+    nextTarget = replaceZone(nextState, nextTarget, { componentIds });
+    if (nextSource.id === nextTarget.id) nextSource = nextTarget;
+    nextComponent = replaceComponent(nextState, nextComponent, {
+      zoneId: nextTarget.id,
+      cell: null,
+    });
     reindexOrderedZone(nextState, nextTarget);
     if (nextSource.id !== nextTarget.id) {
       reindexAfterRemoval(nextState, nextSource);
     }
   }
+
+  nextComponent = requireById(nextState.components, component.id, `component`);
+  nextSource = requireById(nextState.zones, sourceZone.id, `source zone`);
+  nextTarget = nextSource.id === targetZone.id
+    ? nextSource
+    : requireById(nextState.zones, targetZone.id, `target zone`);
 
   const visibility = eventVisibility(
     nextState,

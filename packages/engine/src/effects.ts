@@ -33,17 +33,18 @@ export interface EffectScope {
 }
 
 export function expressionContext(run: Run, scope: EffectScope): ExpressionContext {
-  return {
+  const context: ExpressionContext = {
     state: run.state,
-    ...(scope.item === undefined ? {} : { item: scope.item }),
-    ...(scope.outerItems === undefined ? {} : { outerItems: scope.outerItems }),
     answer: run.answer,
     parameters: scope.parameters,
     sourceComponentId: scope.sourceComponentId,
     event: scope.event,
-    ...(run.derivedStack === undefined ? {} : { derivedStack: run.derivedStack }),
-    ...(run.reads === undefined ? {} : { reads: run.reads }),
   };
+  if (scope.item !== undefined) context.item = scope.item;
+  if (scope.outerItems !== undefined) context.outerItems = scope.outerItems;
+  if (run.derivedStack !== undefined) context.derivedStack = run.derivedStack;
+  if (run.reads !== undefined) context.reads = run.reads;
+  return context;
 }
 
 function uniqueById<T extends { id: EntityId }>(

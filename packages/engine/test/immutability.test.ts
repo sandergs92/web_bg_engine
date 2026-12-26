@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { apply, initializeGame, legalMoves } from "../src/index.js";
+import { resolveZoneMove } from "../src/zones.js";
 import type { ApplyResult, GameEvent, GameState, Move, Project, Seat } from "../src/index.js";
 
 type PinnedGame = { seats: number; seed: number; moves: Move[] };
@@ -18,7 +19,7 @@ const ticTacToeProject = JSON.parse(readFileSync(
 const pinned = JSON.parse(readFileSync(
   // @ts-expect-error URL and import.meta.url are supplied by the test runtime.
   new URL("./fixtures/regicide-games.json", import.meta.url), "utf8",
-)) as { win2: PinnedGame };
+)) as { win2: PinnedGame; lossDamage2: PinnedGame; lossNoMove2: PinnedGame };
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -78,17 +79,21 @@ const draw: MoveSpec[] = [
 ];
 
 describe("immutable returned data", () => {
-  it("replays pinned Regicide with frozen projects, states, and events", () => {
-    const game = pinned.win2;
-    const initial = () => initializeGame(
-      clone(regicideProject), "regicide-layout", seats(game.seats), game.seed,
-    );
-    const moveFor = (_state: GameState, index: number): Move => game.moves[index]!;
-    const baseline = play(initial(), moveFor, game.moves.length, false);
-    const frozen = play(initial(), moveFor, game.moves.length, true);
-    expect(frozen.state.status).toBe("ended");
-    expect(frozen).toEqual(baseline);
-  }, 60_000);
+  it.each(["win2", "lossDamage2", "lossNoMove2"] as const)(
+    "replays pinned %s with frozen projects, states, and events",
+    (key) => {
+      const game = pinned[key];
+      const initial = () => initializeGame(
+        clone(regicideProject), "regicide-layout", seats(game.seats), game.seed,
+      );
+      const moveFor = (_state: GameState, index: number): Move => game.moves[index]!;
+      const baseline = play(initial(), moveFor, game.moves.length, false);
+      const frozen = play(initial(), moveFor, game.moves.length, true);
+      expect(frozen.state.status).toBe("ended");
+      expect(frozen).toEqual(baseline);
+    },
+    60_000,
+  );
 
   it("replays a full tic-tac-toe game with frozen projects, states, and events", () => {
     const initial = () => initializeGame(clone(ticTacToeProject), "ttt-layout", seats(2), 7);
@@ -107,4 +112,45 @@ describe("immutable returned data", () => {
     move.payload.componentId = "changed-after-apply";
     expect(result.events).toEqual(events);
   });
+
+  it("shares unchanged records for a component move", () => {
+    const before = initializeGame(clone(regicideProject), "regicide-layout", seats(2), pinned.win2.seed).state;
+    const move = pinned.win2.moves[0]!;
+    const result = resolveZoneMove(before, move);
+    const id = move.payload.componentId as string;
+    const component = (state: GameState, componentId: string) => state.components.find((entry) => entry.id === componentId)!;
+    const zone = (state: GameState, zoneId: string) => state.zones.find((entry) => entry.id === zoneId)!;
+    expect(component(result.state, "clubs-2")).toBe(component(before, "clubs-2"));
+    expect(component(result.state, id)).not.toBe(component(before, id));
+    expect(zone(result.state, "hand::s1")).not.toBe(zone(before, "hand::s1"));
+    expect(zone(result.state, "attack")).not.toBe(zone(before, "attack"));
+    expect(zone(result.state, "discard")).toBe(zone(before, "discard"));
+    expect(result.state.seats[1]).toBe(before.seats[1]);
+    expect(result.state).not.toBe(before);
+  });
+
+  it("handles refused moves and required declines on frozen states", () => {
+    const initial = initializeGame(clone(regicideProject), "regicide-layout", seats(2), pinned.win2.seed);
+    freezeResult(initial);
+    const move = pinned.win2.moves[0]!;
+    const refused = apply(initial.state, { ...move, payload: { ...move.payload, componentId: "missing" } });
+    expect(refused.events.at(-1)?.type).toBe("move.rejected");
+    expect(refused.state).not.toBe(initial.state);
+
+    let state = initializeGame(clone(regicideProject), "regicide-layout", seats(2), pinned.win2.seed).state;
+    let pending: ApplyResult | undefined;
+    for (const candidate of pinned.win2.moves) {
+      const result = apply(state, candidate);
+      state = result.state;
+      if (state.pendingDecision?.required === true) { pending = result; break; }
+    }
+    expect(pending).toBeDefined();
+    freezeResult(pending!);
+    const pendingState = pending!.state;
+    const declined = apply(pendingState, {
+      id: "decline-frozen-required", type: "decision.decline",
+      actor: pendingState.pendingDecision!.seatId, payload: {},
+    });
+    expect(declined.events.at(-1)?.type).toBe("move.rejected");
+  }, 60_000);
 });

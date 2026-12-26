@@ -5,7 +5,6 @@ import {
   performActionPrimitive,
   probeAction,
 } from "./core-actions.js";
-import { cloneState } from "./state-clone.js";
 import type { AvailableAction } from "./core-actions.js";
 import { runEffect } from "./effects.js";
 import { evaluateExpression } from "./derived.js";
@@ -46,6 +45,9 @@ function derivedKey(entry: DerivedValueSnapshot): string {
   return JSON.stringify([entry.derivedValueId, entry.seatId]);
 }
 
+// Returned states are immutable; a Run's working state is not cached while it runs.
+const derivedValuesByState = new WeakMap<GameState, DerivedRunSnapshot["values"]>();
+
 /** Evaluate each authored value with the same read tracking used by player views. */
 function captureDerived(state: GameState, moveId: string | null): DerivedRunSnapshot {
   const values: DerivedValueSnapshot[] = [];
@@ -76,6 +78,24 @@ function captureDerived(state: GameState, moveId: string | null): DerivedRunSnap
     }
   }
   return { moveId, values };
+}
+
+function snapshotDerived(
+  state: GameState, moveId: string | null, supplied?: DerivedRunSnapshot,
+): DerivedRunSnapshot {
+  if (supplied !== undefined) return supplied;
+  const cached = derivedValuesByState.get(state);
+  if (cached !== undefined) return { moveId, values: cached };
+  const snapshot = captureDerived(state, moveId);
+  // executeRun does not mutate its input; never cache its mutable run.state here.
+  derivedValuesByState.set(state, snapshot.values);
+  return snapshot;
+}
+
+/** Cache an after snapshot only after the run's final state is stable. */
+function cacheDerivedRun(run: Run): void {
+  const after = run.derivedAfter;
+  if (after !== undefined) derivedValuesByState.set(run.state, after.values);
 }
 
 function derivedChanges(
@@ -110,10 +130,13 @@ function derivedChanges(
  * Append derived changes after settling. If the run ended, put them immediately
  * before game.ended without running any event windows for the new events.
  */
-function emitDerivedChanges(run: Run, before: DerivedRunSnapshot): void {
+function emitDerivedChanges(
+  run: Run, before: DerivedRunSnapshot,
+): DerivedRunSnapshot | undefined {
+  const eventCount = run.events.length;
   const after = captureDerived(run.state, before.moveId);
   const changes = derivedChanges(before, after);
-  if (changes.length === 0) return;
+  if (changes.length === 0) return after;
 
   const ended = run.events.at(-1);
   const endedBeforeDerived = ended?.type === "game.ended" ? ended : undefined;
@@ -158,6 +181,8 @@ function emitDerivedChanges(run: Run, before: DerivedRunSnapshot): void {
       viewers: endedBeforeDerived.viewers,
     });
   }
+  // Events appended after evaluation can be read by eventCount derived values.
+  return run.events.length === eventCount ? after : undefined;
 }
 
 export function usesRuleRuntime(project: Project): boolean {
@@ -182,11 +207,24 @@ function assertKnownStage(stage: Run["stage"]): void {
   }
 }
 
-function originalWithoutContinuation(state: GameState): GameState {
-  const original = cloneState(state);
-  if (state.turnEvents !== undefined) original.turnEvents = [...state.turnEvents];
-  if (original.pendingDecision !== null) delete original.pendingDecision.continuation;
-  return original;
+function originalWithoutContinuation(
+  state: GameState,
+  turnEvents: GameEvent[] | undefined = state.turnEvents,
+): GameState {
+  const { turnEvents: _stateTurnEvents, ...rest } = state;
+  void _stateTurnEvents;
+  const pending = state.pendingDecision;
+  let nextPending = pending;
+  if (pending != null) {
+    const { continuation: _continuation, ...pendingRest } = pending;
+    void _continuation;
+    nextPending = pendingRest;
+  }
+  return {
+    ...rest,
+    pendingDecision: nextPending,
+    ...(turnEvents === undefined ? {} : { turnEvents: [...turnEvents] }),
+  };
 }
 
 /** Run a deterministic body and attach its continuation only on suspension. */
@@ -197,9 +235,12 @@ export function executeRun(
   assertKnownStage(stage);
   const original = originalWithoutContinuation(originalState);
   const run = createRun(stage, original, move, entries);
-  const before = derivedBefore ?? captureDerived(original, move?.id ?? null);
+  const before = snapshotDerived(originalState, move?.id ?? null, derivedBefore);
   run.derivedBefore = before;
-  run.state.sequence.nextMoveSequence = original.sequence.nextMoveSequence + 1;
+  run.state.sequence = {
+    ...run.state.sequence,
+    nextMoveSequence: original.sequence.nextMoveSequence + 1,
+  };
   try {
     body(run);
     if (run.cursor < run.entries.length) {
@@ -208,7 +249,8 @@ export function executeRun(
   } catch (error) {
     if (error instanceof GameOver) {
       run.state.pendingDecision = null;
-      emitDerivedChanges(run, before);
+      const after = emitDerivedChanges(run, before);
+      if (after !== undefined) run.derivedAfter = after;
       return { run, suspended: false };
     }
     if (!(error instanceof Suspended)) throw error;
@@ -224,11 +266,14 @@ export function executeRun(
     if (stage === "settle" && derivedBefore !== undefined) {
       continuation.derivedBefore = derivedBefore;
     }
-    pending.continuation = continuation;
+    run.state.pendingDecision = { ...pending, continuation };
     return { run, suspended: true };
   }
   run.state.pendingDecision = null;
-  if (stage !== "move") emitDerivedChanges(run, before);
+  if (stage !== "move") {
+    const after = emitDerivedChanges(run, before);
+    if (after !== undefined) run.derivedAfter = after;
+  }
   return { run, suspended: false };
 }
 
@@ -310,7 +355,7 @@ const moveBody: RunBody = (run) => {
     },
     cause,
   };
-  const originalState = cloneState(run.state);
+  const originalState = { ...run.state };
   // A move must be legal when it is made; only then do windows open for it.
   if (matched === null) {
     resolvePrimitive(run.state, move);
@@ -341,10 +386,9 @@ const moveBody: RunBody = (run) => {
       const sequence = run.state.sequence;
       const turnEvents = run.state.turnEvents;
       run.state = {
-        ...cloneState(originalState),
+        ...originalWithoutContinuation(originalState, turnEvents ?? []),
         project: run.state.project,
         sequence,
-        turnEvents: turnEvents ?? [],
       };
       emit(run, {
         type: "move.cancelled", actor: move.actor, cause: replacementCause(replacement, null),
@@ -453,7 +497,11 @@ const setupBody: RunBody = (run) => setupBodyForLayout(run.state.layoutId)(run);
 /** Run initialization setup without spending a player move number. */
 export function runSetup(state: GameState, layoutId: string): ApplyResult {
   const result = executeRun("setup", state, null, [], setupBodyForLayout(layoutId));
-  result.run.state.sequence.nextMoveSequence = state.sequence.nextMoveSequence;
+  result.run.state.sequence = {
+    ...result.run.state.sequence,
+    nextMoveSequence: state.sequence.nextMoveSequence,
+  };
+  cacheDerivedRun(result.run);
   return { state: result.run.state, events: result.run.events };
 }
 
@@ -462,7 +510,11 @@ export function runSettle(
   state: GameState, derivedBefore?: DerivedRunSnapshot,
 ): { run: Run; suspended: boolean } {
   const result = executeRun("settle", state, null, [], settleBody, derivedBefore);
-  result.run.state.sequence.nextMoveSequence = state.sequence.nextMoveSequence;
+  result.run.state.sequence = {
+    ...result.run.state.sequence,
+    nextMoveSequence: state.sequence.nextMoveSequence,
+  };
+  cacheDerivedRun(result.run);
   return result;
 }
 
@@ -473,6 +525,7 @@ function finishMove(
     return { state: result.run.state, events: result.run.events.slice(emittedCount) };
   }
   if (result.run.state.status === "ended") {
+    cacheDerivedRun(result.run);
     return { state: result.run.state, events: result.run.events.slice(emittedCount) };
   }
   const settled = runSettle(result.run.state, result.run.derivedBefore);
@@ -511,14 +564,19 @@ function refuseRequiredMove(state: GameState): ApplyResult {
   const continuation = state.pendingDecision!.continuation!;
   const originalMove = continuation.move;
   if (originalMove === null) throw new Error("Required move refusal has no original move.");
-  const original = cloneState(continuation.originalState);
-  original.sequence = {
-    ...original.sequence,
-    nextEventSequence: state.sequence.nextEventSequence,
-    nextMoveSequence: state.sequence.nextMoveSequence,
+  const original = originalWithoutContinuation(
+    continuation.originalState,
+    state.turnEvents ?? continuation.originalState.turnEvents ?? [],
+  );
+  const originalWithSequence: GameState = {
+    ...original,
+    sequence: {
+      ...original.sequence,
+      nextEventSequence: state.sequence.nextEventSequence,
+      nextMoveSequence: state.sequence.nextMoveSequence,
+    },
   };
-  original.turnEvents = [...(state.turnEvents ?? original.turnEvents ?? [])];
-  return rejectRuntimeMove(original, originalMove, "Required choice refused.");
+  return rejectRuntimeMove(originalWithSequence, originalMove, "Required choice refused.");
 }
 
 /** Resume a pending prompt, or record a rejected answer and leave it pending. */
@@ -555,8 +613,12 @@ export function answerDecision(state: GameState, move: Move, body?: RunBody): Ap
       selectedBody,
       continuation.derivedBefore,
     );
-    result.run.state.sequence.nextMoveSequence = state.sequence.nextMoveSequence + 1;
+    result.run.state.sequence = {
+      ...result.run.state.sequence,
+      nextMoveSequence: state.sequence.nextMoveSequence + 1,
+    };
     if (continuation.stage === "move") return finishMove(result, emittedCount);
+    cacheDerivedRun(result.run);
     return { state: result.run.state, events: result.run.events.slice(emittedCount) };
   } catch (error) {
     if (error instanceof GameOver) throw error;
@@ -572,6 +634,7 @@ export function runMove(state: GameState, move: Move): ApplyResult {
     const finished = finishMove(result, 0);
     if (legacyPending !== null && !result.suspended && finished.state.status !== "ended" &&
       finished.state.pendingDecision === null) {
+      derivedValuesByState.delete(finished.state);
       finished.state.pendingDecision = legacyPending;
     }
     return finished;

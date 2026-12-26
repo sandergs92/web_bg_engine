@@ -5,7 +5,7 @@ import { apply, initializeGame, legalMoves, viewFor } from "../src/index.js";
 import type {
   ApplyResult, GameEvent, GameState, JsonValue, Move, Project, Seat, ZoneInstance,
 } from "../src/index.js";
-import { cloneState } from "../src/state-clone.js";
+import { cloneState } from "./cloneState.js";
 
 export const project = JSON.parse(readFileSync(
   // @ts-expect-error URL and import.meta.url are supplied by the test runtime.

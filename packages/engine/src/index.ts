@@ -7,7 +7,7 @@ export { generateMoves } from "./generated-moves.js";
 export type { MoveSource } from "./generated-moves.js";
 export { apply } from "./apply.js";
 export { assertValidAttributeValue } from "./attributes.js";
-export { legalMoves } from "./legal.js";
+export { legalMoves, possibleMoves } from "./legal.js";
 export { redactEventsFor, viewFor } from "./view.js";
 export { acceptMove, rejectMove } from "./events.js";
 export { initializeGame } from "./state.js";

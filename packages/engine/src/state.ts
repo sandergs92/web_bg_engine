@@ -21,6 +21,10 @@ import type {
   ZoneInstance,
 } from "./types.js";
 
+// Only snapshots made here are reusable; seat signatures retain seat-dependent checks.
+const initializedProjects = new WeakSet<Project>();
+const initializedProjectSeatSignatures = new WeakMap<Project, string>();
+
 /** Clone through JSON so no input object can be retained by the returned state. */
 function cloneJson<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -413,30 +417,33 @@ function validateAttributeInputs(
   project: Project,
   layoutId: EntityId,
   seats: readonly Seat[],
+  projectValidated = false,
 ): void {
-  assertUniqueIds(
-    project.attributes.map((definition) => definition.id),
-    "game attribute definition",
-  );
-  for (const definition of project.attributes) {
-    assertValidAttributeValue(
-      definition.defaultValue,
-      definition.type,
-      `Game attribute definition "${definition.id}" default value`,
-    );
-  }
-
-  for (const componentDefinition of project.componentDefinitions) {
+  if (!projectValidated) {
     assertUniqueIds(
-      componentDefinition.attributes.map((definition) => definition.id),
-      `attribute definitions for component "${componentDefinition.id}"`,
+      project.attributes.map((definition) => definition.id),
+      "game attribute definition",
     );
-    for (const definition of componentDefinition.attributes) {
+    for (const definition of project.attributes) {
       assertValidAttributeValue(
         definition.defaultValue,
         definition.type,
-        `Component attribute definition "${definition.id}" default value`,
+        `Game attribute definition "${definition.id}" default value`,
       );
+    }
+
+    for (const componentDefinition of project.componentDefinitions) {
+      assertUniqueIds(
+        componentDefinition.attributes.map((definition) => definition.id),
+        `attribute definitions for component "${componentDefinition.id}"`,
+      );
+      for (const definition of componentDefinition.attributes) {
+        assertValidAttributeValue(
+          definition.defaultValue,
+          definition.type,
+          `Component attribute definition "${definition.id}" default value`,
+        );
+      }
     }
   }
 
@@ -624,28 +631,34 @@ export function initializeGame(
   seats: Seat[],
   seed: number,
 ): ApplyResult {
-  validateVisualDefinitions(project);
-  validateAttributeInputs(project, layoutId, seats);
-  const projectSnapshot = cloneJson(project);
+  const reuseProject = initializedProjects.has(project);
+  if (!reuseProject) validateVisualDefinitions(project);
+  // Before copying: a JSON copy would silently repair invalid seat values.
+  validateAttributeInputs(project, layoutId, seats, reuseProject);
+  const projectSnapshot = reuseProject ? project : cloneJson(project);
   const seatSnapshot = cloneJson(seats);
 
-  assertUniqueIds(
-    projectSnapshot.layouts.map((layout) => layout.id),
-    "layout",
-  );
+  if (!reuseProject) {
+    assertUniqueIds(
+      projectSnapshot.layouts.map((layout) => layout.id),
+      "layout",
+    );
+  }
   const layout = findById(projectSnapshot.layouts, layoutId);
   if (layout === undefined) {
     throw new Error(`Unknown layout "${layoutId}".`);
   }
 
-  assertUniqueIds(
-    projectSnapshot.componentDefinitions.map((definition) => definition.id),
-    "component definition",
-  );
-  assertUniqueIds(
-    projectSnapshot.zoneDefinitions.map((definition) => definition.id),
-    "zone definition",
-  );
+  if (!reuseProject) {
+    assertUniqueIds(
+      projectSnapshot.componentDefinitions.map((definition) => definition.id),
+      "component definition",
+    );
+    assertUniqueIds(
+      projectSnapshot.zoneDefinitions.map((definition) => definition.id),
+      "zone definition",
+    );
+  }
   assertUniqueIds(
     seatSnapshot.map((seat) => seat.id),
     "seat",
@@ -659,7 +672,11 @@ export function initializeGame(
     "component",
   );
 
-  validateRuleDefinitions(projectSnapshot, seatSnapshot);
+  const seatSignature = JSON.stringify(seatSnapshot);
+  // New seats can change rule references even when the project is already valid.
+  if (!reuseProject || initializedProjectSeatSignatures.get(projectSnapshot) !== seatSignature) {
+    validateRuleDefinitions(projectSnapshot, seatSnapshot);
+  }
   const seatRange = projectSnapshot.seatRange;
   if (
     seatRange !== undefined &&
@@ -811,9 +828,14 @@ export function initializeGame(
     endReason: null,
   };
 
+  let result: ApplyResult;
   if (runSetupAtInitialization) {
     const setup = runSetup(state, layoutId);
-    return { state: setup.state, events: [event, ...setup.events] };
+    result = { state: setup.state, events: [event, ...setup.events] };
+  } else {
+    result = { state, events: [event] };
   }
-  return { state, events: [event] };
+  initializedProjects.add(projectSnapshot);
+  initializedProjectSeatSignatures.set(projectSnapshot, seatSignature);
+  return result;
 }

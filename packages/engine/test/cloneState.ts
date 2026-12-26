@@ -1,4 +1,4 @@
-import type { GameState } from "./types.js";
+import type { GameState } from "../src/types.js";
 
 function cloneJson<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;

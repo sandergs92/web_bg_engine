@@ -193,6 +193,8 @@ The most recently started modifier that applies wins.
 
 A state, move or event is never changed after it was returned. A new state shares every part that did not change with the state before it, and events are shared between the returned list and `turnEvents`. Callers must not change what they receive; copy it first. This is what makes a move cheap, so engine code replaces a changed record and its array and never writes to one it did not create in the same run.
 
+`setImmutabilityGuard(true)` enforces this: every state, event list and project that `initializeGame` and `apply` return is then frozen all the way down, so a later write throws. Tests and development builds turn it on. It is off by default, because freezing costs time and changes no result.
+
 ### Which moves are possible
 
 - `possibleMoves(state, seat)` lists the moves of the available core actions, or the options of the seat's prompt, after checking conditions, budget and turn order. It does not try them out, so `apply` may still refuse one, for example when a later cost fails.

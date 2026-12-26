@@ -628,3 +628,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### A2a, A2b1 — DONE
 
 - 637 engine tests. `npm run bench`; events and expression values are shared. Reviewer BLOCK: `at` could return a hole of a sparse array, one window array was still pushed to, and an unserialisable move threw instead of being rejected. The orchestrator fixed all three. Regicide 2 seats: 71 to 82 steps/s; whole-state copies are the next task.
+
+### A2b2, A2b3, A2b4 — DONE
+
+- 652 engine tests. States share unchanged parts, `possibleMoves`, cached derived snapshots, project snapshots reused. Reviewer BLOCK: with a reused project snapshot, seats were validated after the JSON copy, which repairs invalid values. The orchestrator fixed it with a test. Regicide 2 seats: 71 to 9,294 steps/s; 1,000 bot iterations with a 30-move cap take 2.4 s.

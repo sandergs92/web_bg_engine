@@ -13,8 +13,9 @@ Steps 1 to 3 are done, except the rule editors 3.11a to 3.11c, which Part E repl
 - A2b1 events are shared, not copied
 - A2b2 states share unchanged parts instead of deep copies
 - A2b3 `possibleMoves`; legality checks without extra scratch copies
-- A2b4 derived values evaluated once per state; later costs after profiling again
-- A1d solo win for the pinned games, once the engine is fast enough to search
+- A2b4 derived values evaluated once per state, cheaper hot paths
+- A2b5 (user) guard: freeze everything the engine returns in tests and development builds
+- A1d solo win for the pinned games: a general rollout player, Regicide heuristics separate (user)
 - A1c Play starts from a given seed; a browser test plays a pinned 2-seat game to its end
 
 ## Later parts

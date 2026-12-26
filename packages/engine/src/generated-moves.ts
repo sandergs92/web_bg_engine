@@ -39,12 +39,13 @@ function evaluatedMove(
   for (const [key, expression] of Object.entries(move.payload)) {
     const value = evaluateExpression(expression, context);
     // An authored __proto__ key is data, never a prototype setter.
-    Object.defineProperty(payload, key, {
-      value,
-      enumerable: true,
-      configurable: true,
-      writable: true,
-    });
+    if (key === "__proto__") {
+      Object.defineProperty(payload, key, {
+        value, enumerable: true, configurable: true, writable: true,
+      });
+    } else {
+      payload[key] = value;
+    }
   }
   return {
     id,

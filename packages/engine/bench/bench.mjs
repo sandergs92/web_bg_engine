@@ -5,7 +5,7 @@ import process from "node:process";
 import { performance } from "node:perf_hooks";
 import { URL } from "node:url";
 import {
-  apply, createGenerator, initializeGame, legalMoves, randomInteger,
+  apply, createGenerator, initializeGame, legalMoves, possibleMoves, randomInteger,
 } from "../dist/src/index.js";
 
 const games = [
@@ -16,6 +16,8 @@ const quick = process.argv.includes("--quick");
 const warmupMs = quick ? 500 : 1000;
 const measurementMs = quick ? 500 : 3000;
 const maxMoves = 1000;
+const botPlayouts = 200;
+const botMoveCap = 30;
 const positionCount = 32;
 
 function makeSeats(count) {
@@ -51,13 +53,40 @@ function playoutStep(state, random) {
   };
 }
 
-/** A complete legal-move random playout, including initialization. */
-function playoutLegal(project, layoutId, seats, seed) {
-  let state = initializeGame(project, layoutId, seats, seed).state;
+/** Choose uniformly from possible moves, retrying refused choices. */
+function playoutPossibleStep(state, random) {
+  let seatId = state.pendingDecision?.seatId;
+  let moves = seatId === undefined ? [] : possibleMoves(state, seatId);
+  if (seatId === undefined) {
+    for (const seat of state.seats) {
+      moves = possibleMoves(state, seat.id);
+      if (moves.length > 0) {
+        seatId = seat.id;
+        break;
+      }
+    }
+  }
+  if (seatId === undefined) return null;
+  while (moves.length > 0) {
+    const choice = randomInteger(random, 0, moves.length - 1);
+    const move = moves[choice.value];
+    const result = apply(state, move);
+    random = choice.state;
+    if (result.events.some((event) => event.type === "move.rejected" || event.type === "move.cancelled")) {
+      moves.splice(choice.value, 1);
+      continue;
+    }
+    return { state: result.state, random, seatId, move };
+  }
+  return null;
+}
+
+function playoutFromState(opening, seed, stepFunction, moveCap = maxMoves) {
+  let state = opening;
   let random = createGenerator(seed);
   let moves = 0;
-  while (state.status !== "ended" && moves < maxMoves) {
-    const step = playoutStep(state, random);
+  while (state.status !== "ended" && moves < moveCap) {
+    const step = stepFunction(state, random);
     if (step === null) break;
     state = step.state;
     random = step.random;
@@ -66,8 +95,8 @@ function playoutLegal(project, layoutId, seats, seed) {
   return moves;
 }
 
-function randomPositions(project, layoutId, seats, seed) {
-  let state = initializeGame(project, layoutId, seats, seed).state;
+function randomPositions(opening, seed) {
+  let state = opening;
   let random = createGenerator(seed);
   const positions = [];
   while (positions.length < positionCount && state.status !== "ended") {
@@ -109,23 +138,37 @@ function measureLegalMoves(positions, durationMs) {
   return calls * 1000 / timed;
 }
 
-function measurePlayouts(project, layoutId, seats, durationMs, seed) {
+function measurePlayouts(project, layoutId, seats, durationMs, seed, stepFunction) {
   const started = performance.now();
   let playouts = 0;
   let moves = 0;
   let timed = 0;
+  let stepsTimed = 0;
   while (performance.now() - started < durationMs) {
     const before = performance.now();
-    const count = playoutLegal(project, layoutId, seats, seed + playouts);
-    timed += performance.now() - before;
+    const opening = initializeGame(project, layoutId, seats, seed + playouts).state;
+    const initialized = performance.now();
+    const count = playoutFromState(opening, seed + playouts, stepFunction);
+    const finished = performance.now();
+    timed += finished - before;
+    stepsTimed += finished - initialized;
     moves += count;
     playouts += 1;
   }
   return {
     playoutsPerSecond: playouts * 1000 / timed,
-    stepsPerSecond: moves * 1000 / timed,
+    stepsPerSecond: moves * 1000 / stepsTimed,
     averageMoves: moves / playouts,
   };
+}
+
+/** Estimate 1,000 bot playouts from one initialized state, excluding setup. */
+function measureBotIterations(opening, seed) {
+  const started = performance.now();
+  for (let index = 0; index < botPlayouts; index += 1) {
+    playoutFromState(opening, seed + index, playoutPossibleStep, botMoveCap);
+  }
+  return (performance.now() - started) * (1000 / botPlayouts) / 1000;
 }
 
 const rows = [];
@@ -135,19 +178,26 @@ for (const [gameIndex, game] of games.entries()) {
   for (let count = project.seatRange.minimum; count <= project.seatRange.maximum; count += 1) {
     const seats = makeSeats(count);
     const seed = 1000 + gameIndex * 100 + count;
-    measurePlayouts(project, layoutId, seats, warmupMs, seed);
-    const positions = randomPositions(project, layoutId, seats, seed);
+    const opening = initializeGame(project, layoutId, seats, seed).state;
+    measurePlayouts(project, layoutId, seats, warmupMs, seed, playoutPossibleStep);
+    measurePlayouts(project, layoutId, seats, warmupMs, seed, playoutStep);
+    const positions = randomPositions(opening, seed);
     const applyPerSecond = measureApply(positions, measurementMs);
     const legalMovesPerSecond = measureLegalMoves(positions, measurementMs);
-    const playout = measurePlayouts(project, layoutId, seats, measurementMs, seed);
-    rows.push({ name: game.name, seats: count, applyPerSecond, legalMovesPerSecond, ...playout });
+    const botIterationsSeconds = measureBotIterations(opening, seed);
+    const playout = measurePlayouts(project, layoutId, seats, measurementMs, seed, playoutPossibleStep);
+    const legalPlayout = measurePlayouts(project, layoutId, seats, measurementMs, seed, playoutStep);
+    rows.push({
+      name: game.name, seats: count, applyPerSecond, legalMovesPerSecond,
+      ...playout, legalStepsPerSecond: legalPlayout.stepsPerSecond, botIterationsSeconds,
+    });
   }
 }
 
 const table = [
-  "| Game | Seats | apply/s | legalMoves/s | playouts/s | steps/s | average moves per playout |",
-  "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
-  ...rows.map((row) => `| ${row.name} | ${row.seats} | ${row.applyPerSecond.toFixed(1)} | ${row.legalMovesPerSecond.toFixed(1)} | ${row.playoutsPerSecond.toFixed(3)} | ${row.stepsPerSecond.toFixed(1)} | ${row.averageMoves.toFixed(2)} |`),
+  "| Game | Seats | apply/s | legalMoves/s | playouts/s | steps/s | steps/s via legalMoves | 1,000 bot iterations (s) | average moves per playout |",
+  "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+  ...rows.map((row) => `| ${row.name} | ${row.seats} | ${row.applyPerSecond.toFixed(1)} | ${row.legalMovesPerSecond.toFixed(1)} | ${row.playoutsPerSecond.toFixed(3)} | ${row.stepsPerSecond.toFixed(1)} | ${row.legalStepsPerSecond.toFixed(1)} | ${row.botIterationsSeconds.toFixed(3)} | ${row.averageMoves.toFixed(2)} |`),
 ].join("\n");
 console.log(table);
 
@@ -165,9 +215,11 @@ const explanations = [
   "- **Seats**: number of seats in the game.",
   "- **apply/s**: `apply` calls per second, with only call time summed.",
   "- **legalMoves/s**: `legalMoves` calls per second, with only call time summed.",
-  "- **playouts/s**: complete random playouts per second, including initialization.",
-  "- **steps/s**: chosen and applied moves per second across those playouts.",
-  "- **average moves per playout**: mean moves made, with playouts capped at 1,000.",
+  "- **playouts/s**: complete random `possibleMoves` playouts per second, including initialization.",
+  "- **steps/s**: chosen and applied moves per second across `possibleMoves` playouts, excluding initialization; refused moves are retried without replacement.",
+  "- **steps/s via legalMoves**: chosen and applied moves per second across `legalMoves` playouts, excluding initialization.",
+  "- **1,000 bot iterations (s)**: estimated seconds for 1,000 possible-move playouts from one initialized opening state, capped at 30 moves each; 200 playouts are timed and multiplied by five.",
+  "- **average moves per playout**: mean moves made by `possibleMoves` playouts, capped at 1,000.",
 ].join("\n");
 const machine = `**Machine:** ${os.cpus()[0].model}  \n**Node:** ${process.version}  \n**Date:** ${new Date().toISOString()}`;
 let markdown = `# Engine benchmarks\n\n${explanations}\n\n${machine}\n\n${table}\n`;
