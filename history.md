@@ -529,3 +529,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.13a — DONE `cbe08bf`
 
 - 502 engine tests. Reviewer found nothing wrong with the game and blocked only on size; accepted, because most of it is one pretty-printed JSON file.
+
+### 3.13p — DONE `c4950a0`
+
+- Moves in a project with 300 kB of rules text went from 5.2 ms to 0.6 ms. Done by the orchestrator; reviewer found no issues.

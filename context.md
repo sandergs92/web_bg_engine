@@ -83,6 +83,7 @@ npm run dev --workspace @web-bg/server
 - **Triggers on emitted events use a fixed list** (in `rule_contract.md`), only with `after`. Window, effect, prompt and move bookkeeping events are left out, so that a rule cannot react to its own bookkeeping.
 - **Values that depend on hidden cards are tracked, not guessed.** Every evaluation for a view records the zones and nonpublic events it read, also through modifiers and `hasLegalMove`. If a player may not see one of them, the value is left out, and so are ranking and ranks while the game runs. Counting cards or events stays public.
 - **A prompt shows its options in full to the asked seat**, also hidden cards, because that is how a rule lets a player look at cards. Moves of core actions that name a card the seat cannot see are left out instead; drawing is a custom move whose effect takes the top card.
+- **All states of a game share one project object.** Copying it at every step made moves slower as projects grew. Engine code must never change `state.project`; use `cloneState` to copy a state.
 - **Fixes the orchestrator makes after a review are reviewed again** before they are committed.
 - **Events did not identify every rule.** A cause had a clause and an effect ID, but nothing for core actions, standing rules, phase effects, setup steps or modifiers. `EventCause.rule` adds the kind and ID of the authored rule.
 - **Card moves are logged per viewer** with the identity removed when hidden. The old rule hid a card played from a hand from everyone else's log.

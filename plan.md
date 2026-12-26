@@ -41,7 +41,8 @@ Limit: about 300 changed lines per task including tests. Split instead of compac
 Then, in this order:
 
 - 3.13a tic-tac-toe as project JSON, played by an engine test: `cbe08bf`
-- 3.14a Regicide JSON: components, zones, layout, setup script, attributes; test that the first enemy is a Jack
+- 3.13p share the immutable project between states (speed): `c4950a0`
+- 3.14a (IN PROGRESS) Regicide JSON: components, zones, layout, setup script, attributes; test that the first enemy is a Jack
 - 3.14b Regicide JSON: play, combos, suit powers, immunity, enemy defeat, Jester
 - 3.14c Regicide JSON: damage, yielding, losing, solo flips, victory levels
 - 3.14d Regicide rule tests, one group per rule section
