@@ -140,6 +140,40 @@ body {
   background: #d9e2ec;
 }
 
+.play-workspace {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.play-workspace > .canvas-error {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  background: #fff;
+}
+
+.play-workspace .play-mode {
+  flex: 1;
+}
+
+.editor-topbar .project-error {
+  margin: 0;
+  color: #b42318;
+  font-weight: 600;
+}
+
+.sample-confirmation {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sample-confirmation p {
+  margin: 0;
+}
+
 .play-mode {
   display: grid;
   grid-template-columns: minmax(0, 2.5fr) minmax(15rem, 1fr);

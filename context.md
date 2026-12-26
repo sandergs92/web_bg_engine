@@ -88,3 +88,4 @@ npm run dev --workspace @web-bg/server
 - **Fixes the orchestrator makes after a review are reviewed again** before they are committed.
 - **Events did not identify every rule.** A cause had a clause and an effect ID, but nothing for core actions, standing rules, phase effects, setup steps or modifiers. `EventCause.rule` adds the kind and ID of the authored rule.
 - **Card moves are logged per viewer** with the identity removed when hidden. The old rule hid a card played from a hand from everyone else's log.
+- **Loading and new games (3.13b).** Only changes to the project or its layout count as unsaved edits; seat count and played moves do not. Reset replays the same seed, New game picks a random one in the browser, so the engine stays deterministic.

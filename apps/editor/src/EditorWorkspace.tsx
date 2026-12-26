@@ -1,5 +1,4 @@
-import { useMemo, useState } from "react";
-import { initializeGame } from "@web-bg/engine";
+import { useCallback, useEffect, useState } from "react";
 import type { EntityId, GameState, Point, Project, Seat, ZoneShape } from "@web-bg/engine";
 import { AppearanceEditor } from "./AppearanceEditor.js";
 import { CardFaceEditor } from "./CardFaceEditor.js";
@@ -10,36 +9,45 @@ import { ComponentStatesEditor } from "./ComponentStatesEditor.js";
 import { DieAppearanceEditor } from "./DieAppearanceEditor.js";
 import { LayoutEditor } from "./LayoutEditor.js";
 import PlayMode from "./PlayMode.js";
-import { createDefaultProject, createDefaultSeats } from "./project.js";
 import { createDroppedInstance, moveDroppedComponent } from "./designDnd.js";
 import { writeComponentDrag } from "./dragTypes.js";
 import { updateLayout } from "./layoutEdits.js";
 import { undoPlayMove } from "./playSession.js";
 import type { PlaySession } from "./playSession.js";
 import { ProjectEditor } from "./ProjectEditor.js";
+import { samples } from "./samples/index.js";
 import TableCanvas from "./TableCanvas.js";
 import { ZoneEditor } from "./ZoneEditor.js";
 import { updateZoneDefinition } from "./zoneEdits.js";
+import {
+  cancelSample as cancelSampleTransition,
+  changeLayout as changeLayoutTransition,
+  changeProject as changeProjectTransition,
+  changeSeatCount as changeSeatCountTransition,
+  confirmSample as confirmSampleTransition,
+  createWorkspaceState,
+  requestSample as requestSampleTransition,
+  newGame,
+  resetWorkspace,
+  seatCountOptions,
+  setSession,
+  undoDesign as undoDesignTransition,
+} from "./workspaceState.js";
+
+export {
+  loadSampleProject,
+  sampleSeatCount,
+  seatCountOptions,
+  snapshotEditor,
+  undoEditorSnapshot,
+} from "./workspaceState.js";
+export type { EditorSnapshot } from "./workspaceState.js";
 
 export type EditorMode = "design" | "play";
 export type PanelSelection = "project" | "component" | "zone" | "gameLayout" | "cardLayout";
 
 export function nextMode(mode: EditorMode): EditorMode {
   return mode === "design" ? "play" : "design";
-}
-
-export function seatCountOptions(project: Project): number[] {
-  const range = project.seatRange;
-  if (range === undefined) return [];
-  return Array.from(
-    { length: range.maximum - range.minimum + 1 },
-    (_, index) => range.minimum + index,
-  );
-}
-
-export interface EditorSnapshot {
-  project: Project;
-  layoutId: string;
 }
 
 export function commitDefinitionDrop(
@@ -123,18 +131,6 @@ function errorMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);
 }
 
-export function snapshotEditor(project: Project, layoutId: string): EditorSnapshot {
-  return structuredClone({ project, layoutId });
-}
-
-export function undoEditorSnapshot(
-  history: readonly EditorSnapshot[],
-): { snapshot: EditorSnapshot; history: EditorSnapshot[] } | null {
-  const snapshot = history[history.length - 1];
-  if (snapshot === undefined) return null;
-  return { snapshot: structuredClone(snapshot), history: structuredClone(history.slice(0, -1)) };
-}
-
 export function canUndoWorkspace(mode: EditorMode, historyLength: number, moveCount: number): boolean {
   return mode === "play" ? moveCount > 0 : historyLength > 0;
 }
@@ -142,32 +138,43 @@ export function canUndoWorkspace(mode: EditorMode, historyLength: number, moveCo
 export default function EditorWorkspace({
   initialMode = "design",
   initialSelection = "component",
+  initialSampleId,
 }: {
   initialMode?: EditorMode;
   initialSelection?: PanelSelection;
+  initialSampleId?: string;
 }) {
-  const [project, setProject] = useState(createDefaultProject);
-  const [seats, setSeats] = useState<Seat[]>(() => createDefaultSeats());
-  const [layoutId, setLayoutId] = useState(() => project.layouts[0]?.id ?? "");
+  const [workspace, setWorkspace] = useState(() => createWorkspaceState(initialSampleId));
+  const {
+    project, layoutId, seats, sampleId, canvasState, startError, loadError,
+    pendingSampleId, history, edited, session, seed, resetVersion,
+  } = workspace;
   const [mode, setMode] = useState<EditorMode>(initialMode);
   const [selection, setSelection] = useState<PanelSelection>(initialSelection);
-  const [componentId, setComponentId] = useState(() => project.componentDefinitions[0]?.id ?? "");
-  const [zoneId, setZoneId] = useState(() => project.zoneDefinitions[0]?.id ?? "");
+  const [componentId, setComponentId] = useState(() => workspace.project.componentDefinitions[0]?.id ?? "");
+  const [zoneId, setZoneId] = useState(() => workspace.project.zoneDefinitions[0]?.id ?? "");
   const [canvasZoneOverride, setCanvasZoneOverride] = useState<EntityId>();
-  const [cardLayoutId, setCardLayoutId] = useState(() => project.cardLayouts?.[0]?.id ?? "");
-  const [latestSession, setLatestSession] = useState<PlaySession>();
-  const [history, setHistory] = useState<EditorSnapshot[]>([]);
-  const [resetVersion, setResetVersion] = useState(0);
+  const [cardLayoutId, setCardLayoutId] = useState(() => workspace.project.cardLayouts?.[0]?.id ?? "");
   const [seeEverything, setSeeEverything] = useState(false);
   const [canvasError, setCanvasError] = useState<string | null>(null);
   const component = project.componentDefinitions.find((item) => item.id === componentId);
-  const canvasState = useMemo(
-    () => initializeGame(project, layoutId, seats, 42).state,
-    [project, layoutId, seats, resetVersion],
-  );
   const selectedCanvasZoneId = selectedCanvasZoneIdForSelection(
-    canvasState, zoneId, seats[0]?.id ?? "", canvasZoneOverride,
+    canvasState, zoneId, canvasState.seats[0]?.id ?? "", canvasZoneOverride,
   );
+
+  useEffect(() => {
+    setSelection(initialSelection);
+    setComponentId(workspace.project.componentDefinitions[0]?.id ?? "");
+    setZoneId(workspace.project.zoneDefinitions[0]?.id ?? "");
+    setCanvasZoneOverride(undefined);
+    setCardLayoutId(workspace.project.cardLayouts?.[0]?.id ?? "");
+    setSeeEverything(false);
+    setCanvasError(null);
+  }, [workspace.loadVersion, initialSelection]);
+
+  const handleSessionChange = useCallback((next: PlaySession): void => {
+    setWorkspace((current) => setSession(current, next));
+  }, []);
 
   function selectPanel(next: PanelSelection): void {
     setSelection(next);
@@ -175,38 +182,26 @@ export default function EditorWorkspace({
   }
   function changeProject(next: Project): void {
     setCanvasZoneOverride(undefined);
-    setHistory((current) => [...current, snapshotEditor(project, layoutId)]);
-    setProject(next);
-    setLatestSession(undefined);
-    if (next.seatRange !== undefined) {
-      const count = Math.min(
-        next.seatRange.maximum,
-        Math.max(next.seatRange.minimum, seats.length),
-      );
-      if (count !== seats.length) {
-        setSeats(createDefaultSeats(count));
-        setResetVersion((version) => version + 1);
-      }
-    }
+    setWorkspace((current) => changeProjectTransition(current, next));
   }
   function changeSeatCount(count: number): void {
-    if (count === seats.length || !seatCountOptions(project).includes(count)) return;
-    setSeats(createDefaultSeats(count));
-    setLatestSession(undefined);
-    setResetVersion((version) => version + 1);
     setCanvasZoneOverride(undefined);
     setCanvasError(null);
+    setWorkspace((current) => changeSeatCountTransition(current, count));
   }
   function changeLayout(next: string): void {
     setCanvasZoneOverride(undefined);
-    if (next === layoutId) {
-      setCanvasError(null);
-      return;
-    }
-    setHistory((current) => [...current, snapshotEditor(project, layoutId)]);
-    setLayoutId(next);
-    setLatestSession(undefined);
     setCanvasError(null);
+    setWorkspace((current) => changeLayoutTransition(current, next));
+  }
+  function requestSample(id: string): void {
+    setWorkspace((current) => requestSampleTransition(current, id));
+  }
+  function confirmSample(): void {
+    setWorkspace((current) => confirmSampleTransition(current));
+  }
+  function cancelSample(): void {
+    setWorkspace((current) => cancelSampleTransition(current));
   }
   function selectGameLayout(next: string): void {
     changeLayout(next);
@@ -216,8 +211,8 @@ export default function EditorWorkspace({
     const concrete = canvasState.zones.find((zone) => zone.id === zoneId);
     if (concrete === undefined || concrete.seatId === null) return zoneId;
     // Canvas per-seat copies resolve to their layout's zone template.
-    const template = project.layouts
-      .find((layout) => layout.id === layoutId)
+    const template = canvasState.project.layouts
+      .find((layout) => layout.id === canvasState.layoutId)
       ?.zones.find((zone) => zone.definitionId === concrete.definitionId && zone.seatId === null);
     return template?.id ?? zoneId;
   }
@@ -277,39 +272,60 @@ export default function EditorWorkspace({
   }
   function undo(): void {
     if (mode === "play") {
-      if (latestSession === undefined || latestSession.moves.length === 0) return;
+      if (session === null || session.moves.length === 0) return;
       setCanvasZoneOverride(undefined);
-      setLatestSession(undoPlayMove(latestSession));
-      setResetVersion((version) => version + 1);
+      setWorkspace((current) => {
+        if (current.session === null || current.session.moves.length === 0) return current;
+        return setSession(current, undoPlayMove(current.session), true);
+      });
       setCanvasError(null);
       return;
     }
-    const undone = undoEditorSnapshot(history);
-    if (undone === null) return;
     setCanvasZoneOverride(undefined);
-    setProject(undone.snapshot.project);
-    setLayoutId(undone.snapshot.layoutId);
-    setHistory(undone.history);
-    setLatestSession(undefined);
-    setResetVersion((version) => version + 1);
     setCanvasError(null);
+    setWorkspace((current) => undoDesignTransition(current));
   }
   function reset(): void {
     setCanvasZoneOverride(undefined);
-    setHistory([]);
-    setLatestSession(undefined);
-    setResetVersion((version) => version + 1);
     setCanvasError(null);
+    setWorkspace((current) => resetWorkspace(current));
+  }
+  function startNewGame(): void {
+    // The seed is chosen here, outside the engine, which stays deterministic.
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
+    setCanvasError(null);
+    setWorkspace((current) => newGame(current, seed));
+  }
+
+  function switchMode(): void {
+    setMode(nextMode(mode));
   }
 
   const otherMode = nextMode(mode);
-  const canUndo = canUndoWorkspace(mode, history.length, latestSession?.moves.length ?? 0);
+  const canUndo = canUndoWorkspace(mode, history.length, session?.moves.length ?? 0);
+  const pendingSample = samples.find((sample) => sample.id === pendingSampleId);
   return (
     <div className="editor-shell">
       <header className="editor-topbar" aria-label="Editor top bar">
         <h1>{project.name}</h1>
         <p>Current mode: {mode}</p>
-        <button type="button" onClick={() => setMode(nextMode(mode))}>Switch to {otherMode}</button>
+        <button type="button" onClick={switchMode}>Switch to {otherMode}</button>
+        <label htmlFor="project-selector">Project</label>
+        <select
+          id="project-selector"
+          value={pendingSampleId ?? sampleId}
+          onChange={(event) => requestSample(event.currentTarget.value)}
+        >
+          {samples.map((sample) => <option key={sample.id} value={sample.id}>{sample.name}</option>)}
+        </select>
+        {loadError === null ? null : <p className="project-error" role="alert">{loadError}</p>}
+        {pendingSample === undefined || !edited ? null : (
+          <div className="sample-confirmation" role="group" aria-label="Confirm project load">
+            <p>Load {pendingSample.name}? Unsaved edits will be lost.</p>
+            <button type="button" onClick={confirmSample}>Load project</button>
+            <button type="button" onClick={cancelSample}>Cancel</button>
+          </div>
+        )}
         <label htmlFor="game-layout-selector">Game layout</label>
         <select id="game-layout-selector" value={layoutId} onChange={(event) => selectGameLayout(event.currentTarget.value)}>
           {project.layouts.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
@@ -330,6 +346,7 @@ export default function EditorWorkspace({
         )}
         <button type="button" disabled={!canUndo} onClick={undo}>Undo</button>
         <button type="button" onClick={reset}>Reset</button>
+        {mode === "play" && <button type="button" onClick={startNewGame}>New game</button>}
         <label>
           <input
             type="checkbox"
@@ -340,16 +357,19 @@ export default function EditorWorkspace({
         </label>
       </header>
       {mode === "play" ? (
-        <PlayMode
-          key={resetVersion}
-          project={project}
-          layoutId={layoutId}
-          seats={seats}
-          seed={42}
-          seeEverything={seeEverything}
-          {...(latestSession === undefined ? {} : { initialSession: latestSession })}
-          onSessionChange={setLatestSession}
-        />
+        <div className="play-workspace">
+          <CanvasError message={startError} />
+          <PlayMode
+            key={`${sampleId}:${resetVersion}:${canvasState.layoutId}`}
+            project={canvasState.project}
+            layoutId={canvasState.layoutId}
+            seats={canvasState.seats}
+            seed={seed}
+            seeEverything={seeEverything}
+            {...(session === null ? {} : { initialSession: session })}
+            onSessionChange={handleSessionChange}
+          />
+        </div>
       ) : (
         <div className="design-workspace">
           <nav className="design-list" aria-label="Design items">
@@ -374,6 +394,7 @@ export default function EditorWorkspace({
           </nav>
           <section className="design-canvas" aria-label="Design canvas">
             <CanvasError message={canvasError} />
+            <CanvasError message={startError} />
             <TableCanvas
               state={canvasState}
               onSelectComponent={selectCanvasComponent}
