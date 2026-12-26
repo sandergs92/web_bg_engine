@@ -17,9 +17,7 @@ describe("literal expression evaluation", () => {
     const input = { text: "Café 東京 🌍", nested: [1] };
     const result = evaluateExpression({ kind: "literal", value: input }, context) as typeof input;
     expect(result).toEqual(input);
-    expect(result).not.toBe(input);
-    result.nested.push(2);
-    expect(input).toEqual({ text: "Café 東京 🌍", nested: [1] });
+    expect(result).toBe(input);
     expect(evaluate(literal("Zoë 🌍"), state)).toBe("Zoë 🌍");
   });
 
@@ -29,7 +27,7 @@ describe("literal expression evaluation", () => {
     const expression: Expression = { kind: "literal", value: { nested: [1] } };
     const before = copy({ state, context, expression });
     const result = evaluate(expression, state) as { nested: number[] };
-    result.nested.push(2);
+    expect(result).toBe(expression.value);
     expect({ state, context, expression }).toEqual(before);
   });
 

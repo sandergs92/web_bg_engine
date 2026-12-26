@@ -147,7 +147,7 @@ describe("derived expressions", () => {
     const expression = ref("d");
     const before = copy({ state, context, expression });
     const result = evaluateExpression(expression, context) as { nested: number[] };
-    result.nested.push(2);
+    expect(result).toEqual({ nested: [1] });
     expect({ state, context, expression }).toEqual(before);
   });
 });

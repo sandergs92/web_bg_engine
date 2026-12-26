@@ -197,10 +197,6 @@ export function availableActions(
   return result;
 }
 
-function cloneJson<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
-
 export function actionCause(
   move: Move,
   actionId: string,
@@ -222,7 +218,7 @@ function actionEvent(move: Move, actionId: string): GameEvent {
     actor: move.actor,
     type: move.type,
     cause: actionCause(move, actionId),
-    payload: cloneJson(move.payload),
+    payload: move.payload,
     visibility: "public",
     viewers: [],
   };

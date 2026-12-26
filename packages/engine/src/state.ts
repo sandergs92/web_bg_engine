@@ -804,7 +804,7 @@ export function initializeGame(
     generator,
     sequence: { nextEventSequence: 2, nextMoveSequence: 1 },
     turn: 1,
-    turnEvents: [cloneJson(event)],
+    turnEvents: [event],
     status: "playing",
     scores: {},
     ranking: [],

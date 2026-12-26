@@ -30,10 +30,6 @@ export interface ExpressionContext {
   reads?: ReadTracker;
 }
 
-function cloneJson<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
-
 function safeNumber(value: JsonValue, label: string): JsonValue {
   if (typeof value === "number" && !Number.isSafeInteger(value)) {
     throw new RangeError(`${label} must be a safe integer.`);
@@ -134,7 +130,7 @@ function evaluateDerived(
   const modified = modifierValue(context.state, definition.id, {
     seatId: item === undefined ? null : item.id,
   }, context.reads);
-  if (modified !== undefined) return cloneJson(modified);
+  if (modified !== undefined) return modified;
   // The prefix keeps authored IDs apart from the activeSeat sentinel.
   const key = `derived ${definition.id}${item === undefined ? "" : `::${item.id}`}`;
   const stack = context.derivedStack ?? [];
@@ -145,7 +141,7 @@ function evaluateDerived(
     ...(item === undefined ? {} : { item }),
     ...(context.reads === undefined ? {} : { reads: context.reads }),
   };
-  return cloneJson(evaluateExpression(definition.formula, formulaContext));
+  return evaluateExpression(definition.formula, formulaContext);
 }
 
 function evaluateActiveSeat(context: ExpressionContext): JsonValue {
@@ -155,10 +151,10 @@ function evaluateActiveSeat(context: ExpressionContext): JsonValue {
   if (phase.active === null) return null;
   const stack = context.derivedStack ?? [];
   if (stack.includes("activeSeat")) throw cycleError("activeSeat");
-  return cloneJson(evaluateExpression(phase.active, {
+  return evaluateExpression(phase.active, {
     ...context,
     derivedStack: [...stack, "activeSeat"],
-  }));
+  });
 }
 
 function attributesFor(
@@ -360,7 +356,7 @@ function itemAt(depth: number | undefined, context: ExpressionContext): Expressi
   return item;
 }
 function itemValue(item: ExpressionItem): JsonValue {
-  return item.kind === "value" ? cloneJson(item.value) : item.id;
+  return item.kind === "value" ? item.value : item.id;
 }
 export function withItem(context: ExpressionContext, item: ExpressionItem): ExpressionContext {
   return {
@@ -416,7 +412,7 @@ function pathValue(value: JsonValue | undefined, path: readonly string[]): JsonV
       current = (current as Record<string, JsonValue>)[part];
     } else return null;
   }
-  return current === undefined ? null : cloneJson(current);
+  return current === undefined ? null : current;
 }
 
 export function evaluateExpression(
@@ -425,7 +421,7 @@ export function evaluateExpression(
 ): JsonValue {
   switch (expression.kind) {
     case "literal":
-      return cloneJson(safeNumber(expression.value, "Literal"));
+      return safeNumber(expression.value, "Literal");
     case "item": {
       const item = itemAt(expression.depth, context);
       if (item.kind === "component") reportComponentIdRead(context, item.id);
@@ -437,9 +433,7 @@ export function evaluateExpression(
         (candidate) => candidate.definitionId === expression.attributeId,
         `attribute definition "${expression.attributeId}"`,
       );
-      return cloneJson(
-        safeNumber(attribute.value, `Attribute "${expression.attributeId}"`),
-      );
+      return safeNumber(attribute.value, `Attribute "${expression.attributeId}"`);
     }
     case "zoneCount":
     case "components": {
@@ -454,7 +448,7 @@ export function evaluateExpression(
       const values = arrayValue(evaluateExpression(expression.of, context), "at source");
       const index = integer(evaluateExpression(expression.index, context), "at index");
       const target = index < 0 ? values.length + index : index;
-      return target < 0 || target >= values.length ? null : cloneJson(values[target]!);
+      return values[target] ?? null;
     }
     case "currentPhase": {
       const phaseId = context.state.phasePointer;
@@ -484,7 +478,7 @@ export function evaluateExpression(
       const parameters = context.parameters;
       if (parameters === undefined || !Object.prototype.hasOwnProperty.call(parameters, expression.name)) return null;
       const value = parameters[expression.name];
-      return value === undefined ? null : cloneJson(value);
+      return value === undefined ? null : value;
     }
     case "derived":
       return evaluateDerived(expression, context);

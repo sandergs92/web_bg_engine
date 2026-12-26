@@ -18,10 +18,6 @@ import type {
 export { modifierValue } from "./modifier-values.js";
 export type { ModifierSubject } from "./modifier-values.js";
 
-function cloneJson<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
-
 /* Keep expression evaluation independent of effects.ts, which calls this module. */
 function contextFor(
   run: Run,
@@ -79,7 +75,7 @@ export function startModifier(run: Run, template: ModifierTemplate, scope: Effec
   const sourceId = readId(template.sourceId, context, "Modifier source ID");
   reportComponentReads(run.state, sourceId, reads);
   const concrete = concreteScope(template, context);
-  const value = cloneJson(evaluateExpression(template.value, context));
+  const value = evaluateExpression(template.value, context);
   const sourceZoneId = template.sourceZoneId === undefined
     ? undefined
     : readId(template.sourceZoneId, context, "Modifier source zone ID");
@@ -101,7 +97,7 @@ export function startModifier(run: Run, template: ModifierTemplate, scope: Effec
     ruleId: template.ruleId,
     ...(template.ruleSourceId === undefined ? {} : { ruleSourceId: template.ruleSourceId }),
     scope: concrete,
-    duration: cloneJson(template.duration),
+    duration: template.duration,
     value,
     ...(sourceZoneId === undefined ? {} : { sourceZoneId }),
     readZoneIds: [...reads.zones],
@@ -113,7 +109,7 @@ export function startModifier(run: Run, template: ModifierTemplate, scope: Effec
     startSequence: sequence,
     templateId: template.id,
   };
-  run.state.modifiers.push(instance);
+  run.state.modifiers = [...run.state.modifiers, instance];
   emit(run, {
     ...modifierAudience(run, instance),
     type: "modifier.started",
@@ -150,7 +146,12 @@ function endOne(
     payload: { modifierId: modifier.id, ruleId: modifier.ruleId, sourceId: modifier.sourceId },
   });
   const index = run.state.modifiers.indexOf(modifier);
-  if (index >= 0) run.state.modifiers.splice(index, 1);
+  if (index >= 0) {
+    run.state.modifiers = [
+      ...run.state.modifiers.slice(0, index),
+      ...run.state.modifiers.slice(index + 1),
+    ];
+  }
 }
 
 /** End one instance ID, or every instance of a template ID. */

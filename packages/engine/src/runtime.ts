@@ -27,17 +27,15 @@ export interface Run {
   reads?: ReadTracker;
 }
 
-function cloneJson<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
-
 export function createRun(stage: Run["stage"], state: GameState, move: Move | null, entries: ContinuationEntry[]): Run {
+  const nextState = cloneState(state);
+  if (state.turnEvents !== undefined) nextState.turnEvents = [...state.turnEvents];
   return {
     stage,
-    state: cloneState(state),
+    state: nextState,
     events: [],
-    move: move === null ? null : cloneJson(move),
-    entries: cloneJson(entries),
+    move,
+    entries: [...entries],
     cursor: 0,
     iterations: 0,
     answer: null,
@@ -56,9 +54,9 @@ interface EmitEvent {
 }
 
 function appendEvent(run: Run, event: GameEvent): void {
-  run.events.push(cloneJson(event));
+  run.events.push(event);
   run.state.turnEvents ??= [];
-  run.state.turnEvents.push(cloneJson(event));
+  run.state.turnEvents.push(event);
   run.state.sequence = {
     ...run.state.sequence,
     nextEventSequence: event.sequence + 1,
@@ -70,10 +68,10 @@ export function emit(run: Run, input: EmitEvent): GameEvent {
     sequence: run.state.sequence.nextEventSequence,
     actor: input.actor,
     type: input.type,
-    cause: cloneJson(input.cause),
-    payload: cloneJson(input.payload),
+    cause: input.cause,
+    payload: input.payload,
     visibility: input.visibility ?? "public",
-    viewers: [...(input.viewers ?? [])],
+    viewers: input.viewers ?? [],
   };
   appendEvent(run, event);
   return event;
@@ -103,7 +101,7 @@ export function performMove(
   run.state = {
     ...resolution.state,
     project: previous.project,
-    turnEvents: cloneJson(previous.turnEvents ?? []),
+    turnEvents: [...(previous.turnEvents ?? [])],
     sequence: {
       nextEventSequence: previous.sequence.nextEventSequence,
       nextMoveSequence: previous.sequence.nextMoveSequence,

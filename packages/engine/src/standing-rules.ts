@@ -10,10 +10,6 @@ import type {
   StandingRuleDefinition,
 } from "./types.js";
 
-function cloneJson<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
-
 function conditionApplies(run: Run, rule: StandingRuleDefinition): boolean {
   const context: ExpressionContext = {
     state: run.state,
@@ -63,7 +59,7 @@ export function checkStandingRules(run: Run): boolean {
     runEffect(run, template.compiled, {
       sourceComponentId: null,
       event: null,
-      parameters: cloneJson(template.parameters),
+      parameters: template.parameters,
       cause: standingRuleCause(rule.id, template.id, checked.sequence),
     });
     ran = true;

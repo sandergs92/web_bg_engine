@@ -108,7 +108,7 @@ describe("query errors, purity, and validation", () => {
       ...context, item: { kind: "value", value: { nested: [1] } },
     };
     const result = evaluate(item(), valueContext) as { nested: number[] };
-    result.nested.push(2);
+    expect(result).toEqual({ nested: [1] });
     expect(valueContext.item).toEqual({ kind: "value", value: { nested: [1] } });
     expect({ state, context }).toEqual(before);
     expect(() => evaluate(item(-1), valueContext)).toThrow(/depth/);

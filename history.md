@@ -624,3 +624,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### A1a, A1b — DONE
 
 - 634 engine tests. Heuristic Regicide player, three pinned games (2-seat win at seed 4, a loss by rule 1.3 and one by 1.4). Reviewer BLOCK: a pinned game could vanish from the fixture unnoticed; the orchestrator added a test on the fixture keys. The solo win moved to A1d, because the search needs a faster engine.
+
+### A2a, A2b1 — DONE
+
+- 637 engine tests. `npm run bench`; events and expression values are shared. Reviewer BLOCK: `at` could return a hole of a sparse array, one window array was still pushed to, and an unserialisable move threw instead of being rejected. The orchestrator fixed all three. Regicide 2 seats: 71 to 82 steps/s; whole-state copies are the next task.

@@ -11,7 +11,8 @@
     "test": "npm test --workspaces --if-present",
     "test:browser": "npm run test:browser --workspace @web-bg/editor",
     "typecheck": "tsc --build",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "bench": "npm run build --workspace @web-bg/engine && node packages/engine/bench/bench.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

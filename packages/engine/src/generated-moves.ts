@@ -19,10 +19,6 @@ export interface MoveSource {
   generatedMoves?: GeneratedMoves;
 }
 
-function cloneJson<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
-
 function assertMoveType(move: CoreActionMove): void {
   if (typeof move.type !== "string" || move.type.length === 0) {
     throw new Error("Move type must be a non-empty string.");
@@ -41,7 +37,7 @@ function evaluatedMove(
   assertMoveType(move);
   const payload: JsonObject = {};
   for (const [key, expression] of Object.entries(move.payload)) {
-    const value = cloneJson(evaluateExpression(expression, context));
+    const value = evaluateExpression(expression, context);
     // An authored __proto__ key is data, never a prototype setter.
     Object.defineProperty(payload, key, {
       value,

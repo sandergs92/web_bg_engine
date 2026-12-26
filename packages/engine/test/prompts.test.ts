@@ -250,8 +250,8 @@ describe("prompt continuation", () => {
 
     expect(run.events.map((event) => event.sequence)).toEqual([1, 2]);
     expect(run.state.turnEvents?.map((event) => event.sequence)).toEqual([1, 2]);
-    expect(run.events[1]).not.toBe(recorded);
-    expect(run.state.turnEvents?.[1]).not.toBe(run.events[1]);
+    expect(run.events[1]).toBe(recorded);
+    expect(run.state.turnEvents?.[1]).toBe(run.events[1]);
     expect(run.state.sequence.nextEventSequence).toBe(3);
     expect(() => emitRecorded(run, { ...recorded, sequence: 2 })).toThrow(/Replay divergence/);
     expect(run.events).toHaveLength(2);

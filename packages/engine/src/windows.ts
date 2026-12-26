@@ -49,10 +49,6 @@ interface ReadyEffect extends CollectedEffect {
   event: GameEvent;
 }
 
-function cloneJson<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
-
 function publicVisibility(): EventVisibility {
   return { visibility: "public", viewers: [] };
 }
@@ -75,7 +71,7 @@ function effectCause(
   parentSequence: number,
 ): EventCause {
   return {
-    ...cloneJson(trigger.cause),
+    ...trigger.cause,
     clauseId,
     effectId: template.id,
     parentSequence,
@@ -207,7 +203,7 @@ function collect(run: Run, timing: "when" | "after", trigger: WindowTrigger): Co
       }
     }
     for (const candidate of candidates) {
-      const parameters = cloneJson({ ...template.parameters, ...candidate.parameters });
+      const parameters = { ...template.parameters, ...candidate.parameters };
       if (!templateAllowed(run, trigger, template, candidate.componentId)) continue;
       if (!conditionMatches(run, trigger, template, candidate.clauseId, candidate.componentId, parameters)) continue;
       collected.push({
@@ -230,9 +226,20 @@ function currentWindow(run: Run, windowId: string): OpenWindow {
   return window;
 }
 
-function removeQueued(run: Run, windowId: string, effectId: string): void {
+function updateQueuedEffects(
+  run: Run,
+  windowId: string,
+  update: (effects: QueuedEffect[]) => QueuedEffect[],
+): void {
   const window = currentWindow(run, windowId);
-  window.queuedEffects = window.queuedEffects.filter((effect) => effect.id !== effectId);
+  const queuedEffects = update(window.queuedEffects);
+  run.state.openWindows = run.state.openWindows.map((candidate) =>
+    candidate.id === windowId ? { ...candidate, queuedEffects } : candidate);
+}
+
+function removeQueued(run: Run, windowId: string, effectId: string): void {
+  updateQueuedEffects(run, windowId, (effects) =>
+    effects.filter((effect) => effect.id !== effectId));
 }
 
 function resolvedPayload(effect: ReadyEffect, answer: JsonValue): JsonObject {
@@ -274,7 +281,7 @@ function chooseNext(run: Run, trigger: WindowTrigger, window: OpenWindow, candid
     prompt: "Choose the next effect",
     required: true,
     options,
-    cause: { ...cloneJson(trigger.cause), parentSequence: window.eventSequence },
+    cause: { ...trigger.cause, parentSequence: window.eventSequence },
   });
   if (selected === null) throw new Error("A required effect ordering choice was declined.");
   const effect = candidates.find((candidate) => candidate.queued.id === selected.payload.effectId);
@@ -309,7 +316,7 @@ function resolveEffect(run: Run, trigger: WindowTrigger, effect: ReadyEffect, ac
     runEffect(run, effect.template.compiled, {
       sourceComponentId: effect.sourceComponentId ?? null,
       event: trigger.event,
-      parameters: cloneJson(effect.parameters),
+      parameters: effect.parameters,
       cause: effectCause(
         trigger, effect.template, effect.clauseId, effect.sourceComponentId ?? null, effect.event.sequence,
       ),
@@ -343,7 +350,7 @@ export function openWindow(run: Run, timing: "when" | "after", trigger: WindowTr
   const opened = emit(run, {
     type: "window.opened",
     actor: trigger.event.actor,
-    cause: cloneJson(trigger.cause),
+    cause: trigger.cause,
     payload,
   });
   const window: OpenWindow = {
@@ -351,10 +358,10 @@ export function openWindow(run: Run, timing: "when" | "after", trigger: WindowTr
     name: trigger.type,
     timing,
     eventSequence: trigger.event.sequence === 0 ? opened.sequence : trigger.event.sequence,
-    cause: cloneJson(trigger.cause),
+    cause: trigger.cause,
     queuedEffects: [],
   };
-  run.state.openWindows.push(window);
+  run.state.openWindows = [...run.state.openWindows, window];
 
   const ready: ReadyEffect[] = collect(run, timing, trigger).map((effect) => {
     const queued: QueuedEffect = {
@@ -362,7 +369,7 @@ export function openWindow(run: Run, timing: "when" | "after", trigger: WindowTr
       clauseId: effect.clauseId,
       effectTemplateId: effect.template.id,
       optional: effect.optional,
-      parameters: cloneJson(effect.parameters),
+      parameters: effect.parameters,
       order: effect.order,
       ...(effect.sourceComponentId === undefined ? {} : { sourceComponentId: effect.sourceComponentId }),
     };
@@ -383,7 +390,7 @@ export function openWindow(run: Run, timing: "when" | "after", trigger: WindowTr
       visibility: effect.visibility.visibility,
       viewers: effect.visibility.viewers,
     });
-    currentWindow(run, windowId).queuedEffects.push(cloneJson(queued));
+    updateQueuedEffects(run, windowId, (effects) => [...effects, queued]);
     return { ...effect, queued, event };
   });
 
@@ -401,7 +408,7 @@ export function openWindow(run: Run, timing: "when" | "after", trigger: WindowTr
   emit(run, {
     type: "window.closed",
     actor: trigger.event.actor,
-    cause: { ...cloneJson(trigger.cause), parentSequence: opened.sequence },
+    cause: { ...trigger.cause, parentSequence: opened.sequence },
     payload,
   });
   run.state.openWindows = run.state.openWindows.filter((candidate) => candidate.id !== windowId);

@@ -22,10 +22,6 @@ import { updateScores } from "./scoring.js";
 import { openWindow, resolveEventTriggers } from "./windows.js";
 import type { WindowTrigger } from "./windows.js";
 
-function cloneJson<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -67,7 +63,7 @@ function captureDerived(state: GameState, moveId: string | null): DerivedRunSnap
           ...(seatId === null ? {} : { seatId: { kind: "literal", value: seatId } }),
         };
         const evaluated = evaluateExpression(expression, { state, reads });
-        value = evaluated === undefined ? null : cloneJson(evaluated);
+        value = evaluated === undefined ? null : evaluated;
       } catch {
         // A failed derived evaluation is the JSON null for change reporting.
       }
@@ -103,7 +99,7 @@ function derivedChanges(
     changes.push({
       derivedValueId: entry.derivedValueId,
       seatId: entry.seatId,
-      value: cloneJson(currentValue),
+      value: currentValue,
       publicOnly: (previous?.publicOnly ?? true) && (current?.publicOnly ?? true),
     });
   }
@@ -188,6 +184,7 @@ function assertKnownStage(stage: Run["stage"]): void {
 
 function originalWithoutContinuation(state: GameState): GameState {
   const original = cloneState(state);
+  if (state.turnEvents !== undefined) original.turnEvents = [...state.turnEvents];
   if (original.pendingDecision !== null) delete original.pendingDecision.continuation;
   return original;
 }
@@ -220,12 +217,12 @@ export function executeRun(
     const continuation: MoveContinuation = {
       stage,
       originalState: original,
-      move: run.move === null ? null : cloneJson(run.move),
-      entries: cloneJson(run.entries),
+      move: run.move,
+      entries: run.entries,
       emittedCount: run.events.length,
     };
     if (stage === "settle" && derivedBefore !== undefined) {
-      continuation.derivedBefore = cloneJson(derivedBefore);
+      continuation.derivedBefore = derivedBefore;
     }
     pending.continuation = continuation;
     return { run, suspended: true };
@@ -239,7 +236,7 @@ function replacementCause(
   replacement: NonNullable<Run["replacement"]>, parentSequence: number | null,
 ): EventCause {
   return {
-    ...cloneJson(replacement.scope.cause),
+    ...replacement.scope.cause,
     effectId: replacement.templateId,
     parentSequence,
     rule: { kind: "effectTemplate", id: replacement.templateId },
@@ -275,7 +272,7 @@ function runActionEffect(run: Run, available: AvailableAction, move: Move, trigg
   runEffect(run, template.compiled, {
     sourceComponentId: null,
     event: trigger.event,
-    parameters: cloneJson(template.parameters),
+    parameters: template.parameters,
     cause: actionCause(move, available.action.id, template.id, parentSequence),
   });
 }
@@ -306,12 +303,12 @@ const moveBody: RunBody = (run) => {
       sequence: 0,
       actor: move.actor,
       type: move.type,
-      cause: cloneJson(cause),
-      payload: cloneJson(move.payload),
+      cause,
+      payload: move.payload,
       visibility: "public",
       viewers: [],
     },
-    cause: cloneJson(cause),
+    cause,
   };
   const originalState = cloneState(run.state);
   // A move must be legal when it is made; only then do windows open for it.
@@ -440,7 +437,7 @@ function setupBodyForLayout(layoutId: string): RunBody {
       runEffect(run, template.compiled, {
         sourceComponentId: null,
         event: null,
-        parameters: cloneJson({ ...template.parameters, ...step.parameters }),
+        parameters: { ...template.parameters, ...step.parameters },
         cause,
       });
     }
@@ -496,10 +493,17 @@ function bodyForStage(stage: Run["stage"], body: RunBody | undefined): RunBody {
 
 export function rejectAnswer(state: GameState, move: Move, reason: string): ApplyResult {
   const result = rejectRuntimeMove(state, move, reason);
-  const continuation = result.state.pendingDecision?.continuation;
-  if (!continuation) throw new Error("Rejected answer has no pending continuation.");
-  continuation.entries.push({ kind: "rejected", events: cloneJson(result.events) });
-  continuation.emittedCount += 1;
+  const pending = result.state.pendingDecision;
+  const continuation = pending?.continuation;
+  if (!pending || !continuation) throw new Error("Rejected answer has no pending continuation.");
+  result.state.pendingDecision = {
+    ...pending,
+    continuation: {
+      ...continuation,
+      entries: [...continuation.entries, { kind: "rejected", events: result.events }],
+      emittedCount: continuation.emittedCount + 1,
+    },
+  };
   return result;
 }
 
@@ -513,7 +517,7 @@ function refuseRequiredMove(state: GameState): ApplyResult {
     nextEventSequence: state.sequence.nextEventSequence,
     nextMoveSequence: state.sequence.nextMoveSequence,
   };
-  original.turnEvents = cloneJson(state.turnEvents ?? original.turnEvents ?? []);
+  original.turnEvents = [...(state.turnEvents ?? original.turnEvents ?? [])];
   return rejectRuntimeMove(original, originalMove, "Required choice refused.");
 }
 
@@ -540,7 +544,7 @@ export function answerDecision(state: GameState, move: Move, body?: RunBody): Ap
   }
 
   const selectedBody = bodyForStage(continuation.stage, body);
-  const entries: ContinuationEntry[] = [...continuation.entries, { kind: "answer", move: cloneJson(move) }];
+  const entries: ContinuationEntry[] = [...continuation.entries, { kind: "answer", move }];
   const emittedCount = continuation.emittedCount;
   try {
     const result = executeRun(
@@ -562,7 +566,7 @@ export function answerDecision(state: GameState, move: Move, body?: RunBody): Ap
 
 export function runMove(state: GameState, move: Move): ApplyResult {
   const legacyPending = state.pendingDecision !== null && state.pendingDecision.continuation === undefined
-    ? cloneJson(state.pendingDecision) : null;
+    ? state.pendingDecision : null;
   try {
     const result = executeRun("move", state, move, [], moveBody);
     const finished = finishMove(result, 0);

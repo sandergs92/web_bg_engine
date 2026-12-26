@@ -142,8 +142,8 @@ describe("modifier values", () => {
     }];
     state.modifiers = [modifier("object", { nested: [1] })];
     const first = derived(state, "object") as { nested: number[] };
-    first.nested.push(2);
-    expect(derived(state, "object")).toEqual({ nested: [1] });
+    expect(first).toEqual({ nested: [1] });
+    expect(derived(state, "object")).toBe(first);
   });
 
   it("replaces core action conditions in both directions", () => {

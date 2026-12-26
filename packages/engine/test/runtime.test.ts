@@ -64,7 +64,7 @@ describe("rule runtime core", () => {
       type: event.type, payload: event.payload,
     }))).toEqual(oldResult.events.map((event) => ({ type: event.type, payload: event.payload })));
     expect(result.state.turnEvents).toEqual(result.events);
-    expect(result.state.turnEvents?.[0]).not.toBe(result.events[0]);
+    expect(result.state.turnEvents?.[0]).toBe(result.events[0]);
     expect(runtime).toEqual(before);
     expect(apply(runtime, move)).toEqual(result);
   });
@@ -117,7 +117,7 @@ describe("rule runtime core", () => {
     ]);
     expect(replayed.state).toEqual(current);
     expect(replayed.state.turnEvents).toEqual(events);
-    expect(replayed.state.turnEvents?.[2]).not.toBe(replayed.events[2]);
+    expect(replayed.state.turnEvents?.[2]).toBe(replayed.events[2]);
   });
 
   it("uses public move envelopes for owner-only and hidden moves", () => {

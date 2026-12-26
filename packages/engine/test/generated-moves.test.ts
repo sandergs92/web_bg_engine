@@ -198,9 +198,8 @@ describe("generateMoves", () => {
     }
     const left = first[0]!.payload.value as { nested: number[] };
     const right = second[0]!.payload.value as { nested: number[] };
-    expect(left).not.toBe(right);
-    expect(left.nested).not.toBe(right.nested);
-    left.nested.push(3);
+    expect(left).toBe(right);
+    expect(left.nested).toBe(right.nested);
     expect(right).toEqual({ nested: [1] });
     expect({ source, context }).toEqual(before);
   });

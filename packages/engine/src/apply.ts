@@ -4,6 +4,10 @@ import { answerDecision, rejectAnswer, rejectRuntimeMove, runMove, usesRuleRunti
 import type { RunBody } from "./transaction.js";
 import type { ApplyResult, GameState, Move } from "./types.js";
 
+function cloneJson<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -48,6 +52,8 @@ export function applyWithBody(state: GameState, move: Move, body?: RunBody): App
   };
   try {
     validateMove(state, move);
+    // The caller may change its own move object later.
+    move = cloneJson(move);
   } catch {
     return reject("Invalid move structure or actor.");
   }

@@ -55,8 +55,8 @@ describe("phase schema and initialization defaults", () => {
     expect(result.events.filter((event) => event.type === "phase.entered").map((event) => event.payload.phaseId))
       .toEqual(["root", "child", "end"]);
     expect(result.state.turnEvents).toEqual(result.events);
-    expect(result.state.turnEvents?.[0]).not.toBe(result.events[0]);
-    expect(result.state.turnEvents?.[0]?.cause).not.toBe(result.events[0]!.cause);
+    expect(result.state.turnEvents?.[0]).toBe(result.events[0]);
+    expect(result.state.turnEvents?.[0]?.cause).toBe(result.events[0]!.cause);
     expect(result.state).not.toHaveProperty("eventHistory");
   });
 

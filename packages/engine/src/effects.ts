@@ -46,10 +46,6 @@ export function expressionContext(run: Run, scope: EffectScope): ExpressionConte
   };
 }
 
-function cloneJson<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
-
 function uniqueById<T extends { id: EntityId }>(
   items: readonly T[], id: EntityId, label: string,
 ): T {
@@ -218,9 +214,9 @@ function runTemplate(run: Run, node: Extract<EffectNode, { kind: "template" }>, 
   const template = uniqueById(run.state.project.effectTemplates, node.effectTemplateId, "effect template");
   const context = expressionContext(run, scope);
   const supplied = Object.fromEntries(Object.entries(node.parameters ?? {}).map(([name, expression]) => [
-    name, cloneJson(evaluateExpression(expression, context)),
+    name, evaluateExpression(expression, context),
   ]));
-  const parameters = cloneJson({ ...template.parameters, ...supplied });
+  const parameters = { ...template.parameters, ...supplied };
   runEffect(run, template.compiled, {
     sourceComponentId: scope.sourceComponentId,
     event: scope.event,
@@ -363,8 +359,8 @@ export function runEffect(run: Run, node: EffectNode, scope: EffectScope): void 
         throw new Error("replaceEvent requires an effect template cause.");
       }
       run.replacement = {
-        effect: node.effect === null ? null : cloneJson(node.effect),
-        scope: cloneJson(scope),
+        effect: node.effect,
+        scope,
         templateId,
       };
       return;

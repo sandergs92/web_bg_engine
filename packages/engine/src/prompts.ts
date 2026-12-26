@@ -10,10 +10,6 @@ export interface PromptRequest {
   cause: EventCause;
 }
 
-function cloneJson<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
-
 /** Ask a seat for an answer, replaying answers and rejections already recorded. */
 export function askPrompt(run: Run, request: PromptRequest): Move | null {
   const seats = run.state.seats.filter((seat) => seat.id === request.seatId);
@@ -53,13 +49,13 @@ export function askPrompt(run: Run, request: PromptRequest): Move | null {
     emit(run, {
       type: "decision.answered",
       actor: request.seatId,
-      cause: { ...cloneJson(prompted.cause), parentSequence: prompted.sequence },
+      cause: { ...prompted.cause, parentSequence: prompted.sequence },
       payload: { decisionId, seatId: request.seatId, moveType: entry.move.type, declined },
       visibility: "owner-only",
       viewers: [request.seatId],
     });
-    run.answer = declined ? { declined: true } : cloneJson(entry.move.payload);
-    return declined ? null : cloneJson(entry.move);
+    run.answer = declined ? { declined: true } : entry.move.payload;
+    return declined ? null : entry.move;
   }
 
   run.state.pendingDecision = {
@@ -67,8 +63,8 @@ export function askPrompt(run: Run, request: PromptRequest): Move | null {
     kind: "prompt",
     seatId: request.seatId,
     moveId: run.move?.id ?? null,
-    cause: cloneJson(request.cause),
-    options: cloneJson(request.options),
+    cause: request.cause,
+    options: request.options,
     prompt: request.prompt,
     required: request.required,
   };

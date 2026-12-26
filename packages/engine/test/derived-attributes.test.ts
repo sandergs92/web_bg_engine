@@ -23,10 +23,7 @@ describe("attribute and zone/seat expressions", () => {
       text: string; nested: JsonValue[];
     };
     expect(result).toEqual({ text: "東京", nested: [1, true] });
-    expect(result).not.toBe(state.components[0]?.attributes[0]?.value);
-    result.text = "changed";
-    result.nested.push(false);
-    expect(state.components[0]?.attributes[0]?.value).toEqual({ text: "東京", nested: [1, true] });
+    expect(result).toBe(state.components[0]?.attributes[0]?.value);
 
     state.attributes.push({
       id: "seat-ref", definitionId: "seat-ref", name: "Seat", type: "string", value: "s2",
@@ -116,8 +113,7 @@ describe("attribute and zone/seat expressions", () => {
       holder: { kind: "component", componentId: literal("card") },
       attributeId: "data",
     }, context) as { text: string; nested: JsonValue[] };
-    result.text = "changed";
-    result.nested.push(false);
+    expect(result).toBe(state.components[0]?.attributes[0]?.value);
     expect(context).toEqual(before.context);
     expect(state).toEqual(before.state);
   });
