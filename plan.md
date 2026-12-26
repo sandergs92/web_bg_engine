@@ -7,11 +7,15 @@ Steps 1 to 3 are done, except the rule editors 3.11a to 3.11c, which Part E repl
 
 ## Part A: finish step 3 — current
 
-- A1a heuristic Regicide player as a test helper, and a seed search that writes pinned games
+- A1a heuristic Regicide player as a test helper, pinned 2-seat games
 - A1b engine tests that replay the pinned games from the deal to the result
-- A1c Play starts from a given seed; a browser test plays a pinned 2-seat game to its end
 - A2a `npm run bench`, writes `benchmarks.md`
-- A2b remove the largest costs, one task per cost, planned after profiling
+- A2b1 events are shared, not copied
+- A2b2 states share unchanged parts instead of deep copies
+- A2b3 `possibleMoves`; legality checks without extra scratch copies
+- A2b4 derived values evaluated once per state; later costs after profiling again
+- A1d solo win for the pinned games, once the engine is fast enough to search
+- A1c Play starts from a given seed; a browser test plays a pinned 2-seat game to its end
 
 ## Later parts
 

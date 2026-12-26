@@ -189,6 +189,16 @@ The most recently started modifier that applies wins.
 
 ## 4. Running a move
 
+### States are immutable
+
+A state, move or event is never changed after it was returned. A new state shares every part that did not change with the state before it, and events are shared between the returned list and `turnEvents`. Callers must not change what they receive; copy it first. This is what makes a move cheap, so engine code replaces a changed record and its array and never writes to one it did not create in the same run.
+
+### Which moves are possible
+
+- `possibleMoves(state, seat)` lists the moves of the available core actions, or the options of the seat's prompt, after checking conditions, budget and turn order. It does not try them out, so `apply` may still refuse one, for example when a later cost fails.
+- `legalMoves(state, seat)` is the same list without those that `apply` refuses. It costs one `apply` per move. Interfaces use it.
+- A player that needs only one move, such as a playout, picks from `possibleMoves` and picks again without that move when it is refused. This gives every legal move the same chance as picking from `legalMoves`.
+
 ### Two modes
 
 A project without phases, core actions, standing rules, derived values and triggered templates allows free manual moves, with the step 1 event shapes. Any of these turns the rule runtime on. Then:

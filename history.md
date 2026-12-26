@@ -618,3 +618,9 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - 3.12b Play: derived values, outcome, log sentences, seat count: `4b51fc2`
 - 3.13b Sample loader, confirmation, failed starts, New game: `63fb9d9`
 - 3.13c Browser tests: a full tic-tac-toe game, four Regicide turns, a solo Jester flip: `85cb250`
+
+## Part A
+
+### A1a, A1b — DONE
+
+- 634 engine tests. Heuristic Regicide player, three pinned games (2-seat win at seed 4, a loss by rule 1.3 and one by 1.4). Reviewer BLOCK: a pinned game could vanish from the fixture unnoticed; the orchestrator added a test on the fixture keys. The solo win moved to A1d, because the search needs a faster engine.

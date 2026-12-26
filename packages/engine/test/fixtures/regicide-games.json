@@ -1,0 +1,1321 @@
+{
+  "win2": {
+    "seats": 2,
+    "seed": 4,
+    "moves": [
+      {
+        "id": "play:generated:4",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "hearts-9",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:3",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "clubs-2",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:3",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "diamonds-8",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:5",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "spades-9",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:2",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "spades-3",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:1",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "diamonds-2",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:0",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "clubs-7",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:2",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "spades-10",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:4",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "spades-6",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:3",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "clubs-6",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "hearts-4",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:2",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "diamonds-6",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:0",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "spades-8",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:0",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "diamonds-4",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "clubs-jack",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:3",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "clubs-8",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:2",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "diamonds-jack",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "clubs-5",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:2",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "spades-4",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:3",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "hearts-6",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:0",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "hearts-jack",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:2",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "hearts-8",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:2",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "clubs-3",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:2",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "clubs-4",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:1",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "spades-jack",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:0",
+        "type": "attack.done",
+        "label": "Attack with these cards",
+        "actor": "s2",
+        "payload": {
+          "done": true
+        }
+      },
+      {
+        "id": "play:generated:1",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "diamonds-ace",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Add {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "clubs-10",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:0",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "diamonds-7",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "spades-ace",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:2",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "diamonds-5",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:2",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "spades-2",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:2",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "diamonds-3",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:0",
+        "type": "component.move",
+        "label": "Add {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "clubs-ace",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:4",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "clubs-9",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:0",
+        "type": "component.move",
+        "label": "Add {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "hearts-ace",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "hearts-2",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "spades-5",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "hearts-5",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "hearts-3",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:2",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "diamonds-10",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:0",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "clubs-queen",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:2",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "diamonds-9",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:0",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "spades-7",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:0",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "hearts-7",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:2",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "clubs-6",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:1",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "diamonds-queen",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "clubs-7",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "spades-9",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:3",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "clubs-2",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:3",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "spades-2",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:0",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "spades-queen",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:3",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "clubs-5",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:2",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "diamonds-8",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:4",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "clubs-10",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:0",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "hearts-10",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:4",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "hearts-jack",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:0",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "hearts-queen",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:0",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "hearts-9",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:0",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "diamonds-4",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:0",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "spades-4",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:2",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "diamonds-3",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:1",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "spades-jack",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:2",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "diamonds-7",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:0",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "spades-6",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "hearts-4",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "diamonds-jack",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:3",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "clubs-8",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "diamonds-2",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "hearts-8",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "spades-10",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:1",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "clubs-king",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:1",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "diamonds-9",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:0",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "spades-8",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "clubs-4",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:2",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "clubs-5",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:2",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "clubs-3",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:1",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "hearts-ace",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Add {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "diamonds-queen",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:0",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "diamonds-6",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:2",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "spades-9",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:3",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "diamonds-5",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:5",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "spades-queen",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      }
+    ]
+  },
+  "lossDamage2": {
+    "seats": 2,
+    "seed": 1,
+    "moves": [
+      {
+        "id": "play:generated:0",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "diamonds-9",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:0",
+        "type": "attack.done",
+        "label": "Attack with these cards",
+        "actor": "s1",
+        "payload": {
+          "done": true
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "hearts-8",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "diamonds-8",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "yield:0",
+        "type": "turn.yield",
+        "label": "Yield",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "hearts-10",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:0",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "clubs-4",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:0",
+        "type": "attack.done",
+        "label": "Attack with these cards",
+        "actor": "s1",
+        "payload": {
+          "done": true
+        }
+      },
+      {
+        "id": "prompt:generated:3",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "hearts-7",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "hearts-6",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "yield:0",
+        "type": "turn.yield",
+        "label": "Yield",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "prompt:generated:2",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "spades-10",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:0",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "hearts-4",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:0",
+        "type": "attack.done",
+        "label": "Attack with these cards",
+        "actor": "s1",
+        "payload": {
+          "done": true
+        }
+      }
+    ]
+  },
+  "lossNoMove2": {
+    "seats": 2,
+    "seed": 3,
+    "moves": [
+      {
+        "id": "play:generated:0",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "spades-9",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:0",
+        "type": "attack.done",
+        "label": "Attack with these cards",
+        "actor": "s1",
+        "payload": {
+          "done": true
+        }
+      },
+      {
+        "id": "prompt:generated:4",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "clubs-10",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "yield:0",
+        "type": "turn.yield",
+        "label": "Yield",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "prompt:generated:5",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "hearts-9",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:0",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "diamonds-ace",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:0",
+        "type": "attack.done",
+        "label": "Attack with these cards",
+        "actor": "s1",
+        "payload": {
+          "done": true
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "diamonds-9",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "yield:0",
+        "type": "turn.yield",
+        "label": "Yield",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "prompt:generated:3",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "hearts-8",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:0",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "diamonds-7",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "prompt:generated:0",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "hearts-7",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "yield:0",
+        "type": "turn.yield",
+        "label": "Yield",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "component.move",
+        "label": "Discard {componentId}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "clubs-6",
+          "toZoneId": "discard",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "play:generated:0",
+        "type": "component.move",
+        "label": "Play {componentId}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "spades-6",
+          "toZoneId": "attack",
+          "position": null,
+          "cell": null
+        }
+      }
+    ]
+  }
+}
