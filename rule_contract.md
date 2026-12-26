@@ -276,6 +276,7 @@ The step 1 events (`game.initialized`, `component.moved`, `attribute.changed`, `
 
 - `component.moved` is complete for a viewer who can see the source or target zone. For others, `componentId`, `position` and `cell` are null.
 - `zone.shuffled` keeps its order only for viewers who can see the zone.
+- `game.initialized` is shown without its `seed`, from which anyone could compute the order of every deck.
 - Prompt events are for the prompted seat only.
 - `cause.rule` is always kept. `cause.componentId` is kept when the viewer can see the component.
 - Derived value, score and modifier events are as restricted as the most hidden thing they depend on.

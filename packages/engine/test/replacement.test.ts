@@ -119,6 +119,8 @@ describe("move replacement", () => {
     expect(result.events.find((event) => event.type === "move.cancelled")).toMatchObject({
       payload: { moveId: "set", cancelled: true, replacementEffectId: null },
       cause: { parentSequence: null, rule: { kind: "effectTemplate", id: "cancel" } },
+      visibility: "public",
+      viewers: [],
     });
     expect(replayMoves(initial, [move], result.events)).toEqual(result);
   });
@@ -136,6 +138,8 @@ describe("move replacement", () => {
     expect(replaced).toMatchObject({
       payload: { moveId: "set", cancelled: false, replacementEffectId: "replace" },
       cause: { parentSequence: null, rule: { kind: "effectTemplate", id: "replace" } },
+      visibility: "public",
+      viewers: [],
     });
     expect(round(result.state)).toBe(7);
     expect(name(result.state)).toBe("after");
@@ -267,19 +271,19 @@ describe("move replacement", () => {
 
     const result = apply(initial, cardMove());
     const replaced = result.events.find((event) => event.type === "move.replaced")!;
-    expect(replaced).toMatchObject({ viewers: ["s1"], cause: { componentId: "secret" } });
+    expect(replaced).toMatchObject({ visibility: "public", viewers: [], cause: { componentId: "secret" } });
     const seen = redactEventsFor(result.events, result.state, "s1");
     expect(seen.some((event) => event.type === "move.replaced")).toBe(true);
     expect(JSON.stringify(seen)).not.toContain("secret");
   });
 
-  it("gives replacement events the original move visibility", () => {
+  it("gives replacement events public visibility", () => {
     const owner = state();
     cardInHand(owner);
     addTemplate(owner, "replace", replace({ kind: "noop" }), { eventType: "component.move" });
     const ownerResult = apply(owner, cardMove());
     expect(ownerResult.events.find((event) => event.type === "move.replaced")).toMatchObject({
-      visibility: "owner-only", viewers: ["s1"],
+      visibility: "public", viewers: [],
     });
 
     const hidden = state();
@@ -288,7 +292,7 @@ describe("move replacement", () => {
     addTemplate(hidden, "replace", replace({ kind: "noop" }), { eventType: "component.move" });
     const hiddenResult = apply(hidden, cardMove());
     expect(hiddenResult.events.find((event) => event.type === "move.replaced")).toMatchObject({
-      visibility: "hidden-from-all", viewers: [],
+      visibility: "public", viewers: [],
     });
   });
 });

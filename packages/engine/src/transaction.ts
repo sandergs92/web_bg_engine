@@ -13,7 +13,7 @@ import { expireModifiers } from "./modifiers.js";
 import { isPrimitiveMove, resolvePrimitive, resolverReason } from "./primitives.js";
 import { GameOver, Suspended, countIteration, createRun, emit, performMove } from "./runtime.js";
 import type { Run } from "./runtime.js";
-import type { ApplyResult, ContinuationEntry, EventCause, GameEvent, GameState, Move, Project, SeatId, Visibility } from "./types.js";
+import type { ApplyResult, ContinuationEntry, EventCause, GameEvent, GameState, Move, Project } from "./types.js";
 import { checkStandingRules } from "./standing-rules.js";
 import { updateScores } from "./scoring.js";
 import { openWindow, resolveEventTriggers } from "./windows.js";
@@ -53,17 +53,6 @@ export function rejectRuntimeMove(state: GameState, move: Move, reason: string):
   run.state.sequence = { ...run.state.sequence, nextMoveSequence: state.sequence.nextMoveSequence + 1 };
   emit(run, rejection);
   return { state: run.state, events: run.events };
-}
-
-function envelopeVisibility(events: readonly GameEvent[]): { visibility: Visibility; viewers: SeatId[] } {
-  if (events.some((event) => event.visibility === "hidden-from-all")) return { visibility: "hidden-from-all", viewers: [] };
-  const ownerOnly = events.filter((event) => event.visibility === "owner-only");
-  if (ownerOnly.length === 0) return { visibility: "public", viewers: [] };
-  const viewers: SeatId[] = [];
-  for (const event of ownerOnly) {
-    for (const viewer of event.viewers) if (!viewers.includes(viewer)) viewers.push(viewer);
-  }
-  return { visibility: "owner-only", viewers };
 }
 
 export type RunBody = (run: Run) => void;
@@ -195,18 +184,14 @@ const moveBody: RunBody = (run) => {
   };
   const originalState = cloneJson(run.state);
   // A move must be legal when it is made; only then do windows open for it.
-  let originalVisibility: { visibility: Visibility; viewers: SeatId[] } = { visibility: "public", viewers: [] };
   if (matched === null) {
-    const originalResolution = resolvePrimitive(run.state, move);
-    originalVisibility = envelopeVisibility(originalResolution.events);
+    resolvePrimitive(run.state, move);
   } else if (isPrimitiveMove(move.type)) {
     const scratchEvents = checkAction(run, matched, move, trigger);
-    if (scratchEvents !== null) {
-      originalVisibility = envelopeVisibility(scratchEvents);
-    } else {
-      // A prompt skips the combined probe. The primitive can still provide visibility.
+    if (scratchEvents === null) {
+      // A prompt skips the combined probe; validate the primitive separately.
       try {
-        originalVisibility = envelopeVisibility(resolvePrimitive(run.state, move).events);
+        resolvePrimitive(run.state, move);
       } catch {
         // The real cost and primitive remain authoritative after the window.
       }
@@ -236,14 +221,14 @@ const moveBody: RunBody = (run) => {
       emit(run, {
         type: "move.cancelled", actor: move.actor, cause: replacementCause(replacement, null),
         payload: { moveId: move.id, cancelled: true, replacementEffectId: null },
-        visibility: originalVisibility.visibility, viewers: originalVisibility.viewers,
+        visibility: "public", viewers: [],
       });
       return;
     }
     const replaced = emit(run, {
       type: "move.replaced", actor: move.actor, cause: replacementCause(replacement, null),
       payload: { moveId: move.id, cancelled: false, replacementEffectId: replacement.templateId },
-      visibility: originalVisibility.visibility, viewers: originalVisibility.viewers,
+      visibility: "public", viewers: [],
     });
     runEffect(run, replacement.effect, {
       ...replacement.scope,
@@ -255,15 +240,14 @@ const moveBody: RunBody = (run) => {
   }
 
   if (matched !== null) payActionCost(run, matched, move, trigger.event);
-  let visibility = originalVisibility;
   if (isPrimitiveMove(move.type)) {
-    // Resolve at the actual point so a cost or earlier effect cannot invalidate visibility.
-    visibility = envelopeVisibility(resolvePrimitive(run.state, move).events);
+    // Validate at the actual point after costs and earlier effects.
+    resolvePrimitive(run.state, move);
   }
   const applied = emit(run, {
     type: "move.applied", actor: move.actor,
     cause: matched === null ? { ...cause, parentSequence: null } : actionCause(move, matched.action.id),
-    payload: { moveType: move.type }, visibility: visibility.visibility, viewers: visibility.viewers,
+    payload: { moveType: move.type }, visibility: "public", viewers: [],
   });
   if (matched === null) {
     performMove(run, move, {

@@ -493,19 +493,19 @@ describe("move events and transactions", () => {
     });
 
     const ownerResult = resolveZoneMove(state, move("a", "owner"));
-    expect(ownerResult.events[0]?.visibility).toBe("owner-only");
-    expect(ownerResult.events[0]?.viewers).toEqual(["s1"]);
+    expect(ownerResult.events[0]?.visibility).toBe("public");
+    expect(ownerResult.events[0]?.viewers).toEqual([]);
     const hiddenResult = resolveZoneMove(state, move("a", "hidden"));
-    expect(hiddenResult.events[0]?.visibility).toBe("hidden-from-all");
+    expect(hiddenResult.events[0]?.visibility).toBe("public");
     expect(hiddenResult.events[0]?.viewers).toEqual([]);
     const handResult = resolveZoneMove(state, move("hand-card", "table"));
-    expect(handResult.events[0]?.visibility).toBe("owner-only");
-    expect(handResult.events[0]?.viewers).toEqual(["s1"]);
+    expect(handResult.events[0]?.visibility).toBe("public");
+    expect(handResult.events[0]?.viewers).toEqual([]);
     const twoOwners = resolveZoneMove(state, move("owner-a", "other-owner"));
     expect(twoOwners.events[0]?.viewers).toEqual(["s1", "s2"]);
     const hiddenSource = resolveZoneMove(state, move("hidden-a", "owner"));
-    expect(hiddenSource.events[0]?.visibility).toBe("hidden-from-all");
-    expect(hiddenSource.events[0]?.viewers).toEqual([]);
+    expect(hiddenSource.events[0]?.visibility).toBe("owner-only");
+    expect(hiddenSource.events[0]?.viewers).toEqual(["s1"]);
 
     const first = resolveZoneMove(state, move("a", "row", 0, null, "s1", "move-1"));
     const second = resolveZoneMove(

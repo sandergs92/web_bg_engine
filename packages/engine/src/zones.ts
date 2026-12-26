@@ -654,28 +654,27 @@ function eventVisibility(
   targetDefinition: ZoneDefinition,
 ): { visibility: ZoneDefinition["visibility"]; viewers: SeatId[] } {
   if (
-    sourceDefinition.visibility === "hidden-from-all" ||
-    targetDefinition.visibility === "hidden-from-all"
+    sourceDefinition.visibility === "public" ||
+    targetDefinition.visibility === "public"
   ) {
-    return { visibility: "hidden-from-all", viewers: [] };
+    return { visibility: "public", viewers: [] };
   }
-  if (
-    sourceDefinition.visibility === "owner-only" ||
-    targetDefinition.visibility === "owner-only"
-  ) {
-    const viewers: SeatId[] = [];
-    for (const [zone, definition] of [
-      [sourceZone, sourceDefinition],
-      [targetZone, targetDefinition],
-    ] as const) {
-      const owner = zone.seatId ?? definition.owner;
-      if (owner !== null && !viewers.includes(owner)) {
-        viewers.push(owner);
-      }
+
+  const viewers: SeatId[] = [];
+  let hasOwnerOnlyZone = false;
+  for (const [zone, definition] of [
+    [sourceZone, sourceDefinition],
+    [targetZone, targetDefinition],
+  ] as const) {
+    if (definition.visibility !== "owner-only") continue;
+    hasOwnerOnlyZone = true;
+    const owner = zone.seatId ?? definition.owner;
+    if (owner !== null && !viewers.includes(owner)) {
+      viewers.push(owner);
     }
-    return { visibility: "owner-only", viewers };
   }
-  return { visibility: "public", viewers: [] };
+  if (hasOwnerOnlyZone) return { visibility: "owner-only", viewers };
+  return { visibility: "hidden-from-all", viewers: [] };
 }
 
 /**

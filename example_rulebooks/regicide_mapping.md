@@ -5,7 +5,7 @@ Checked against `rule_contract.md`. "New" marks a contract extension this game n
 ## Project data
 
 - **Card attributes:** `suit` (clubs, diamonds, hearts, spades, none), `rank`, `value`, `attack`, `health`.
-- **Zones:** `castle`, `tavern` (hidden stacks); `discard` (public stack); `enemy`, `attack`, `played` (public rows); `hand` (per seat, owner only); `jesters` (public pool, solo); hidden staging stacks `kings`, `queens`, `jacks`, `jesterBox`.
+- **Zones:** `castle`, `tavern` (hidden stacks); `discard` (public stack); `enemy`, `attack`, `played` (public rows); `hand` (per seat, owner only); `jesters` (public pool, solo); hidden staging stacks `kings`, `queens`, `jacks`, `jesterBox`, `healing`.
 - **Game attributes:** `currentSeat`, `damageDealt`, `spadesPlayed`, `immunityCancelled`, `owed`, `drawsLeft`, `drawSeat`, `jestersUsed`, `won`, `soloMayYield`.
 - **Seat attribute:** `yielded` (new: `seatAttributes`).
 - **Phases:** root `match` holding round `game` and an `end` phase; `game` holds turn `turn`, with step `attack` then step `suffer`, whose next phase is `turn`. Step `attack` has no end condition; its actions end it with `endPhase` (new).
@@ -29,7 +29,7 @@ Checked against `rule_contract.md`. "New" marks a contract extension this game n
 | 5.1 to 5.5 | Core action with generated moves for the first card, then a `while` loop with a single-card prompt whose options are the cards that may join, plus a "done" option |
 | 5.2 | Derived value: `sum(components(attack), value)` |
 | 6.2, 6.3 | Derived value per suit: `attack` holds that suit and the enemy's suit differs or immunity is cancelled |
-| 6.4 | `shuffle` discard, then `while` `drawsLeft` is above 0 and the pile is not empty, move its top to `tavern` `"bottom"` (new) |
+| 6.4 | Move `discard` to the hidden stack `healing` and `shuffle` it there, so that the log does not show the order ("no peeking"). Then `while` `drawsLeft` is above 0 and `healing` is not empty, move its top to `tavern` `"bottom"` (new). The rest goes back to `discard` |
 | 6.5 | `while` with `drawsLeft`, `drawSeat` and `nextSeat`; stops when the deck is empty or all hands are full |
 | 6.7, 7.2 | `if` in the damage formula |
 | 6.8, 9.2 | `spadesPlayed` always grows; the derived value `shields` is 0 while a Spades enemy is immune |

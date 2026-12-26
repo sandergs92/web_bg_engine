@@ -93,11 +93,35 @@ function zoneIsPublic(state: GameState, zoneId: string): boolean {
   return definitions.length === 1 && definitions[0]!.visibility === "public";
 }
 
+function zoneIsVisible(state: GameState, zoneId: string, player: SeatId): boolean {
+  const zone = uniqueZone(state, zoneId);
+  return zone !== undefined && isVisible(state, zone, player);
+}
+
 function componentIsVisible(
   componentId: string,
   memberships: readonly Membership[],
 ): boolean {
   return memberships.some((membership) => membership.component.id === componentId);
+}
+
+function eventMemberships(state: GameState, player: SeatId): Membership[] {
+  return state.components.flatMap((component) => {
+    const memberships = state.zones.flatMap((zone) =>
+      zone.componentIds
+        .filter((id) => id === component.id)
+        .map(() => zone),
+    );
+    if (
+      state.components.filter((candidate) => candidate.id === component.id).length !== 1 ||
+      memberships.length !== 1 ||
+      memberships[0]!.id !== component.zoneId ||
+      !isVisible(state, memberships[0]!, player)
+    ) {
+      return [];
+    }
+    return [{ component, zone: memberships[0]! }];
+  });
 }
 
 function hiddenComponentIds(
@@ -309,6 +333,8 @@ export function viewFor(state: GameState, player: SeatId): PlayerView {
 const publicPayloadFields: Record<string, readonly string[]> = {
   "game.initialized": ["layoutId", "seed"],
   "move.applied": ["moveType"],
+  "move.cancelled": ["moveId", "cancelled", "replacementEffectId"],
+  "move.replaced": ["moveId", "cancelled", "replacementEffectId"],
   "component.moved": ["componentId", "fromZoneId", "toZoneId", "position", "cell"],
   "attribute.changed": ["holder", "attributeId", "definitionId", "value"],
   "attribute.transferred": [
@@ -356,48 +382,143 @@ function projectValue(field: string, value: unknown): PublicValue | undefined {
   return value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean" ? value : undefined;
 }
 
-/** Copy an owner-only event; a cause may name a card this viewer cannot see. */
-function projectOwnerEvent(event: GameEvent, state: GameState, player: SeatId): GameEvent {
-  const projected = cloneJson(event);
-  const componentId = projected.cause.componentId;
-  if (typeof componentId !== "string") return projected;
-  const component = state.components.find((candidate) => candidate.id === componentId);
-  const zone = state.zones.find((candidate) => candidate.id === component?.zoneId);
-  if (zone === undefined || !isVisible(state, zone, player)) delete projected.cause.componentId;
-  return projected;
+function projectEventCause(
+  event: GameEvent,
+  memberships: readonly Membership[],
+  componentVisible?: boolean,
+): EventCause {
+  const projected = componentVisible === undefined
+    ? projectCause(event.cause, memberships)
+    : cloneJson(event.cause);
+  if (componentVisible === false) delete projected.componentId;
+  const cause: EventCause = {
+    moveId: projected.moveId,
+    clauseId: projected.clauseId,
+    effectId: projected.effectId,
+    parentSequence: projected.parentSequence,
+  };
+  if (projected.rule !== undefined) cause.rule = cloneJson(projected.rule);
+  if (projected.componentId !== undefined) cause.componentId = projected.componentId;
+  return cause;
 }
 
-function projectEvent(event: GameEvent, state: GameState, player: SeatId): GameEvent | null {
-  if (event.visibility === "hidden-from-all") return null;
-  if (event.visibility === "owner-only") {
-    return event.viewers.length === 1 && event.viewers[0] === player ? projectOwnerEvent(event, state, player) : null;
-  }
-  if (event.visibility !== "public") return null;
-  const fields = Object.prototype.hasOwnProperty.call(publicPayloadFields, event.type) ? publicPayloadFields[event.type] : undefined;
-  if (fields === undefined) return null;
-
-  const payload: GameEvent["payload"] = {};
-  for (const field of fields) {
-    const value = event.payload[field];
-    if (value === undefined || !Object.prototype.hasOwnProperty.call(event.payload, field)) return null;
-    const projected = projectValue(field, value);
-    if (projected === undefined) return null;
-    payload[field] = projected;
-  }
+function projectedEvent(
+  event: GameEvent,
+  payload: GameEvent["payload"],
+  memberships: readonly Membership[],
+  componentVisible?: boolean,
+): GameEvent {
   return cloneJson({
     sequence: event.sequence,
     actor: event.actor,
     type: event.type,
-    cause: {
-      moveId: event.cause.moveId,
-      clauseId: event.cause.clauseId,
-      effectId: event.cause.effectId,
-      parentSequence: event.cause.parentSequence,
-    },
+    cause: projectEventCause(event, memberships, componentVisible),
     payload,
     visibility: event.visibility,
-    viewers: event.viewers,
+    viewers: [...event.viewers],
   });
+}
+
+/**
+ * Copy an owner-only event for a listed viewer. With several viewers one of
+ * them may not know every card in it, such as a transfer between two hands;
+ * that viewer does not get the event.
+ */
+function projectOwnerEvent(
+  event: GameEvent,
+  state: GameState,
+  memberships: readonly Membership[],
+): GameEvent | null {
+  if (
+    event.viewers.length > 1 &&
+    containsComponentId(event.payload, hiddenComponentIds(state, memberships))
+  ) return null;
+  const projected = cloneJson(event);
+  projected.cause = projectEventCause(event, memberships);
+  return projected;
+}
+
+function projectPayload(
+  event: GameEvent,
+  fields: readonly string[],
+): GameEvent["payload"] | undefined {
+  const payload: GameEvent["payload"] = {};
+  for (const field of fields) {
+    const value = event.payload[field];
+    if (value === undefined || !Object.prototype.hasOwnProperty.call(event.payload, field)) {
+      return undefined;
+    }
+    const projected = projectValue(field, value);
+    if (projected === undefined) return undefined;
+    payload[field] = projected;
+  }
+  return payload;
+}
+
+function projectEvent(
+  event: GameEvent,
+  state: GameState,
+  player: SeatId,
+  memberships: readonly Membership[],
+): GameEvent | null {
+  if (event.type === "component.moved") {
+    const payload = projectPayload(event, publicPayloadFields["component.moved"]!);
+    if (payload === undefined) return null;
+    const canSeeSource = typeof payload.fromZoneId === "string" &&
+      zoneIsVisible(state, payload.fromZoneId, player);
+    const canSeeTarget = typeof payload.toZoneId === "string" &&
+      zoneIsVisible(state, payload.toZoneId, player);
+    const canSeeComponent = canSeeSource || canSeeTarget;
+    const causeComponentVisible = event.cause.componentId === payload.componentId
+      ? canSeeComponent
+      : undefined;
+    if (!canSeeComponent) {
+      payload.componentId = null;
+      payload.position = null;
+      payload.cell = null;
+    }
+    return projectedEvent(event, payload, memberships, causeComponentVisible);
+  }
+
+  if (event.type === "zone.shuffled") {
+    const payload = projectPayload(event, publicPayloadFields["zone.shuffled"]!);
+    if (payload === undefined) return null;
+    if (typeof payload.zoneId !== "string" || !zoneIsVisible(state, payload.zoneId, player)) {
+      delete payload.order;
+    }
+    return projectedEvent(event, payload, memberships);
+  }
+
+  if (event.visibility === "hidden-from-all") return null;
+  if (event.visibility === "owner-only") {
+    return event.viewers.includes(player) ? projectOwnerEvent(event, state, memberships) : null;
+  }
+  if (event.visibility !== "public") return null;
+  const fields = Object.prototype.hasOwnProperty.call(publicPayloadFields, event.type) ? publicPayloadFields[event.type] : undefined;
+  if (fields === undefined) return null;
+  const payload = projectPayload(event, fields);
+  return payload === undefined ? null : projectedEvent(event, payload, memberships);
+}
+
+function nearestVisibleParent(
+  event: GameEvent,
+  eventsBySequence: ReadonlyMap<number, GameEvent>,
+  retainedSequences: ReadonlySet<number>,
+): number | null {
+  let parentSequence = event.cause.parentSequence;
+  let nearest: number | null = null;
+  const visited = new Set<number>([event.sequence]);
+  while (parentSequence !== null) {
+    if (visited.has(parentSequence)) return null;
+    visited.add(parentSequence);
+    const parent = eventsBySequence.get(parentSequence);
+    if (parent === undefined || parent.sequence >= event.sequence) return nearest;
+    if (nearest === null && retainedSequences.has(parentSequence)) {
+      nearest = parentSequence;
+    }
+    parentSequence = parent.cause.parentSequence;
+  }
+  return nearest;
 }
 
 /** Project an authoritative stream without changing its events or state. */
@@ -422,34 +543,28 @@ export function redactEventsFor(
       (sequenceCounts.get(event.sequence) ?? 0) + 1,
     );
   }
+  const eventsBySequence = new Map<number, GameEvent>();
+  for (const event of events) {
+    if (sequenceCounts.get(event.sequence) === 1) {
+      eventsBySequence.set(event.sequence, event);
+    }
+  }
+  const memberships = eventMemberships(state, player);
   const retained = events.map((event) =>
     sequenceCounts.get(event.sequence) === 1
-      ? projectEvent(event, state, player)
+      ? projectEvent(event, state, player, memberships)
       : null,
   );
-
-  let changed = true;
-  while (changed) {
-    changed = false;
-    const retainedSequences = new Set(
-      retained.flatMap((event) => (event === null ? [] : [event.sequence])),
+  const retainedSequences = new Set(
+    retained.flatMap((event) => (event === null ? [] : [event.sequence])),
+  );
+  retained.forEach((projected, index) => {
+    if (projected === null) return;
+    projected.cause.parentSequence = nearestVisibleParent(
+      events[index]!,
+      eventsBySequence,
+      retainedSequences,
     );
-    events.forEach((event, index) => {
-      const parentSequence = event.cause.parentSequence;
-      if (retained[index] === null || parentSequence === null) return;
-      const parents = events.filter(
-        (candidate) => candidate.sequence === parentSequence,
-      );
-      const parent = parents.length === 1 ? parents[0] : undefined;
-      if (
-        parent === undefined ||
-        parent.sequence >= event.sequence ||
-        !retainedSequences.has(parentSequence)
-      ) {
-        retained[index] = null;
-        changed = true;
-      }
-    });
-  }
+  });
   return retained.flatMap((event) => (event === null ? [] : [event]));
 }

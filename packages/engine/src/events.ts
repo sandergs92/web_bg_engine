@@ -1,4 +1,4 @@
-import type { ApplyResult, GameEvent, GameState, Move } from "./types.js";
+import type { ApplyResult, GameState, Move } from "./types.js";
 
 /** Clone through JSON so no returned transaction retains mutable input data. */
 function cloneJson<T>(value: T): T {
@@ -38,26 +38,6 @@ export function acceptMove(
 ): ApplyResult {
   assertResolverMetadata(before, resolution);
   const start = before.sequence.nextEventSequence;
-  const hidden = resolution.events.some(
-    (event) => event.visibility === "hidden-from-all",
-  );
-  const ownerOnly = resolution.events.filter(
-    (event) => event.visibility === "owner-only",
-  );
-  const visibility: GameEvent["visibility"] = hidden
-    ? "hidden-from-all"
-    : ownerOnly.length > 0
-      ? "owner-only"
-      : "public";
-  const viewers: GameEvent["viewers"] = [];
-  if (!hidden && ownerOnly.length > 0) {
-    for (const event of ownerOnly) {
-      for (const viewer of event.viewers) {
-        if (!viewers.includes(viewer)) viewers.push(viewer);
-      }
-    }
-  }
-
   const events = resolution.events.map((event) => {
     const cloned = cloneJson(event);
     cloned.sequence += 1;
@@ -89,8 +69,8 @@ export function acceptMove(
           parentSequence: null,
         },
         payload: { moveType: move.type },
-        visibility,
-        viewers,
+        visibility: "public",
+        viewers: [],
       },
       ...events,
     ],

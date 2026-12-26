@@ -120,15 +120,17 @@ describe("rule runtime core", () => {
     expect(replayed.state.turnEvents?.[2]).not.toBe(replayed.events[2]);
   });
 
-  it("uses restrictive visibility for owner-only and hidden envelopes", () => {
+  it("uses public move envelopes for owner-only and hidden moves", () => {
     const owner = apply(state(), card("owner", "s1", "hand::s1"));
     expect(owner.events.find((event) => event.type === "move.applied"))
-      .toMatchObject({ visibility: "owner-only", viewers: ["s1"] });
+      .toMatchObject({ visibility: "public", viewers: [] });
     const hiddenState = state();
     hiddenState.project.zoneDefinitions.find((zone) => zone.id === "zone-def")!.visibility = "hidden-from-all";
     const hidden = apply(hiddenState, card("hidden", "s1", "hand::s1"));
     expect(hidden.events.find((event) => event.type === "move.applied"))
-      .toMatchObject({ visibility: "hidden-from-all", viewers: [] });
+      .toMatchObject({ visibility: "public", viewers: [] });
+    expect(hidden.events.find((event) => event.type === "component.moved"))
+      .toMatchObject({ visibility: "owner-only", viewers: ["s1"] });
   });
 
   it("allows rules authority to leave another seat's hand", () => {

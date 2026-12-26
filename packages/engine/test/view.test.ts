@@ -227,17 +227,18 @@ describe("redactEventsFor", () => {
     expect(result[0]?.sequence).toBe(1);
   });
 
-  it("omits hidden nested payloads and their public children", () => {
+  it("keeps public children of hidden events with a null parent", () => {
     const hidden = event(1, "move.applied", "hidden-from-all", {
       nested: { secret: "hidden-nested" },
     });
     const child = event(2, "move.applied", "public", { moveType: "zone.move" }, 1);
     const result = redactEventsFor([hidden, child], makeState(), "s1");
-    expect(result).toEqual([]);
+    expect(result.map((item) => item.sequence)).toEqual([2]);
+    expect(result[0]?.cause.parentSequence).toBeNull();
     expect(JSON.stringify(result)).not.toContain("hidden-nested");
   });
 
-  it("applies owner-only viewer rules conservatively", () => {
+  it("applies owner-only viewer rules to every listed viewer", () => {
     const sole = event(1, "move.applied", "owner-only", {
       nested: { secret: "owner-nested" },
     }, null, ["s1"]);
@@ -245,12 +246,12 @@ describe("redactEventsFor", () => {
     const empty = event(3, "move.applied", "owner-only", { nested: { secret: "empty" } });
     const state = makeState();
     const s1 = redactEventsFor([sole, multi, empty], state, "s1");
-    expect(s1).toEqual([sole]);
+    expect(s1).toEqual([sole, multi]);
     expect(s1[0]?.payload).toEqual({ nested: { secret: "owner-nested" } });
-    expect(redactEventsFor([sole, multi, empty], state, "s2")).toEqual([]);
+    expect(redactEventsFor([sole, multi, empty], state, "s2")).toEqual([multi]);
   });
 
-  it("omits external, future, self, and cyclic parents", () => {
+  it("keeps events with missing, future, self, and cyclic parents", () => {
     const external = event(1, "move.applied", "public", { moveType: "zone.move" }, 99);
     const future = event(2, "move.applied", "public", { moveType: "zone.move" }, 3);
     const self = event(3, "move.applied", "public", { moveType: "zone.move" }, 3);
@@ -258,27 +259,29 @@ describe("redactEventsFor", () => {
     const cyclicA = event(5, "move.applied", "public", { moveType: "zone.move" }, 6);
     const cyclicB = event(6, "move.applied", "public", { moveType: "zone.move" }, 5);
     const result = redactEventsFor([external, future, self, root, cyclicA, cyclicB], makeState(), "s1");
-    expect(result.map((item) => item.sequence)).toEqual([4]);
+    expect(result.map((item) => item.sequence)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(result.map((item) => item.cause.parentSequence)).toEqual([null, null, null, null, null, null]);
   });
 
   it("retains valid public parents and preserves cause metadata", () => {
     const parent = event(1);
     const child = event(2, "component.moved", "public", {
-      componentId: "card", fromZoneId: "a", toZoneId: "b", position: 0, cell: null, extra: "remove",
+      componentId: "card", fromZoneId: "public", toZoneId: "public", position: 0, cell: null, extra: "remove",
     }, 1);
     const result = redactEventsFor([parent, child], makeState(), "s1");
     expect(result.map((item) => item.sequence)).toEqual([1, 2]);
     expect(result[1]?.cause).toEqual({ moveId: "move", clauseId: "clause", effectId: "effect", parentSequence: 1 });
-    expect(result[1]?.payload).toEqual({ componentId: "card", fromZoneId: "a", toZoneId: "b", position: 0, cell: null });
+    expect(result[1]?.payload).toEqual({ componentId: "card", fromZoneId: "public", toZoneId: "public", position: 0, cell: null });
   });
 
-  it("omits duplicate sequences and descendants", () => {
+  it("omits duplicate events and re-links their children", () => {
     const first = event(1);
     const duplicate = event(1);
     const child = event(2, "move.applied", "public", { moveType: "zone.move" }, 1);
     const root = event(3);
     const result = redactEventsFor([first, duplicate, child, root], makeState(), "s1");
-    expect(result.map((item) => item.sequence)).toEqual([3]);
+    expect(result.map((item) => item.sequence)).toEqual([2, 3]);
+    expect(result[0]?.cause.parentSequence).toBeNull();
   });
 
   it("is pure, deterministic, JSON-safe, and deeply cloned", () => {
@@ -308,10 +311,10 @@ describe("redactEventsFor", () => {
 
   it("omits unsafe nested public data and strips extra metadata", () => {
     const badCell = event(1, "component.moved", "public", {
-      componentId: "card", fromZoneId: "a", toZoneId: "b", position: 0, cell: { row: 0, column: 0, secret: "hidden" },
+      componentId: "card", fromZoneId: "public", toZoneId: "public", position: 0, cell: { row: 0, column: 0, secret: "hidden" },
     });
     const goodCell = event(2, "component.moved", "public", {
-      componentId: "card", fromZoneId: "a", toZoneId: "b", position: 0, cell: { row: 1, column: 2 },
+      componentId: "card", fromZoneId: "public", toZoneId: "public", position: 0, cell: { row: 1, column: 2 },
     });
     const goodHolder = event(3, "attribute.changed", "public", {
       holder: { kind: "seat", seatId: "s1" }, attributeId: "a", definitionId: "d", value: "ok",

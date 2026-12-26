@@ -74,14 +74,16 @@ describe("move event envelopes", () => {
     expect(result.state.sequence).toEqual({ nextEventSequence: 14, nextMoveSequence: 21 });
   });
 
-  it("combines restrictive visibility and owner viewer unions", () => {
+  it("keeps move envelopes public without changing resolver event visibility", () => {
     const before = makeState();
     const publicResult = acceptMove(before, makeMove(), resolution(before, [event(10)]));
     expect(publicResult.events[0]).toMatchObject({ visibility: "public", viewers: [] });
     const ownerResult = acceptMove(before, makeMove(), resolution(before, [event(10, "owner-only", ["s2", "s1", "s2"]), event(11, "owner-only", ["s1", "s2"]), event(12)]));
-    expect(ownerResult.events[0]).toMatchObject({ visibility: "owner-only", viewers: ["s2", "s1"] });
+    expect(ownerResult.events[0]).toMatchObject({ visibility: "public", viewers: [] });
+    expect(ownerResult.events[1]).toMatchObject({ visibility: "owner-only", viewers: ["s2", "s1", "s2"] });
     const hiddenResult = acceptMove(before, makeMove(), resolution(before, [event(10, "owner-only", ["s1"]), event(11, "hidden-from-all")]));
-    expect(hiddenResult.events[0]).toMatchObject({ visibility: "hidden-from-all", viewers: [] });
+    expect(hiddenResult.events[0]).toMatchObject({ visibility: "public", viewers: [] });
+    expect(hiddenResult.events[2]).toMatchObject({ visibility: "hidden-from-all" });
   });
 
   it("rejects inconsistent resolver metadata", () => {

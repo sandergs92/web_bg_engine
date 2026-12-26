@@ -154,7 +154,7 @@ describe("step 1 core integration", () => {
     expect(direct.events.filter((event) => event.type === "move.rejected")).toHaveLength(1);
   });
 
-  it("matches both seat projections and keeps private and hidden history redacted", () => {
+  it("matches both seat projections and applies zone-based event redaction", () => {
     const f = fixture();
     const direct = play(f);
     const replayed = replayGame(f.project, "layout", f.seats, SEED, f.moves, direct.events);
@@ -189,20 +189,19 @@ describe("step 1 core integration", () => {
     expect(s1Stream.some((event) => event.type === "attribute.changed" && event.payload.value === "private-ace")).toBe(true);
     expect(s2Stream.some((event) => event.type === "attribute.changed" && event.payload.value === "private-ace")).toBe(false);
     expect(s1Stream.some((event) => event.type === "component.moved" && event.payload.componentId === "deck-a")).toBe(true);
-    expect(s2Stream.some((event) => event.type === "component.moved" && event.payload.componentId === "deck-a")).toBe(false);
+    expect(s2Stream.some((event) => event.type === "component.moved" && event.payload.componentId === "deck-a")).toBe(true);
     expect(s1Stream.some((event) => event.type === "move.rejected" && event.cause.moveId === "fraction")).toBe(true);
     expect(s2Stream.some((event) => event.type === "move.rejected" && event.cause.moveId === "fraction")).toBe(false);
     for (const stream of [s1Stream, s2Stream]) {
       expect(stream.some((event) => event.type === "game.initialized")).toBe(true);
       expect(stream.some((event) => event.type === "zone.shuffled")).toBe(true);
       expect(stream.some((event) => event.type === "attribute.changed" && event.payload.attributeId === "score" && event.payload.value === 9)).toBe(true);
-      expect(stream.some((event) => event.cause.moveId === "reveal" || event.payload.componentId === "secret")).toBe(false);
-      expect(JSON.stringify(stream)).not.toContain("reveal");
-      expect(JSON.stringify(stream)).not.toContain("secret");
+      expect(stream.some((event) => event.cause.moveId === "reveal")).toBe(true);
+      expect(stream.some((event) => event.type === "component.moved" && event.payload.componentId === "secret")).toBe(true);
     }
-    const hidden = direct.events.filter((event) => event.cause.moveId === "reveal");
-    expect(hidden.map((event) => event.type)).toEqual(["move.applied", "component.moved"]);
-    expect(hidden.every((event) => event.visibility === "hidden-from-all")).toBe(true);
+    const revealed = direct.events.filter((event) => event.cause.moveId === "reveal");
+    expect(revealed.map((event) => event.type)).toEqual(["move.applied", "component.moved"]);
+    expect(revealed.every((event) => event.visibility === "public")).toBe(true);
     expect(direct.state.components.find((item) => item.id === "secret")?.zoneId).toBe("target");
   });
 
