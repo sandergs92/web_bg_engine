@@ -24,6 +24,7 @@ import {
 import {
   buttonMoves,
   componentMoves,
+  componentName,
   declineMove,
   moveFor,
   moveForZone,
@@ -401,9 +402,10 @@ export function clickZone(
 }
 
 /** What one seat can do now: its moves without a target on the table, or its prompt. */
-export function MovePanel({ state, player, onMove }: {
+export function MovePanel({ state, player, selectedComponentId, onMove }: {
   state: GameState;
   player: SeatId;
+  selectedComponentId?: EntityId | undefined;
   onMove: (move: Move) => void;
 }) {
   const pending = viewFor(state, player).pendingDecision;
@@ -413,6 +415,11 @@ export function MovePanel({ state, player, onMove }: {
   const waitingFor = state.seats.find((seat) => seat.id === actingSeat);
   const hasButtons = choices.length > 0 || pending?.canDecline === true;
   const hasComponentMoves = moves.some((move) => move.type === "component.move");
+  // Only a piece this seat can move is named, so a leftover selection reveals nothing.
+  const selectedName = selectedComponentId !== undefined && moves.some((move) =>
+    move.type === "component.move" && move.payload.componentId === selectedComponentId)
+    ? componentName(state, selectedComponentId) ?? "Piece"
+    : undefined;
   return (
     <section aria-label="Your move">
       <h2>Your move</h2>
@@ -433,7 +440,10 @@ export function MovePanel({ state, player, onMove }: {
               {moveLabel(state, declineMove(player))}
             </button>
           )}
-          {pending === null && !hasButtons && (
+          {pending === null && selectedName !== undefined && (
+            <p>{`${selectedName} selected. Click where it goes.`}</p>
+          )}
+          {pending === null && selectedName === undefined && !hasButtons && (
             <p>{hasComponentMoves ? "Click or drag a piece on the table." : "No moves available."}</p>
           )}
         </div>
@@ -547,7 +557,12 @@ export default function PlayMode({
       <aside className="play-sidebar" aria-label="Play sidebar">
       {actionError !== undefined && <p role="alert" className="canvas-error">{actionError}</p>}
       {validPlayer && (
-        <MovePanel state={session.state} player={player} onMove={applySelectedMove} />
+        <MovePanel
+          state={session.state}
+          player={player}
+          selectedComponentId={selectedComponentId}
+          onMove={applySelectedMove}
+        />
       )}
       {view !== null && <GamePanel state={session.state} view={view.state} />}
       <ul aria-label="Seats">

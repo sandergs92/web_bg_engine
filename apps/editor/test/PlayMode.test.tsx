@@ -222,6 +222,11 @@ describe("Play click and panel behavior", () => {
       <MovePanel state={session.state} player="s1" onMove={() => undefined} />,
     );
     expect(hint).toContain("Click or drag a piece on the table.");
+    const selected = (componentId: string) => renderToStaticMarkup(
+      <MovePanel state={session.state} player="s1" selectedComponentId={componentId} onMove={() => undefined} />,
+    );
+    expect(selected("token")).toContain("token selected. Click where it goes.");
+    expect(selected("not-movable")).not.toContain("selected");
 
     const empty = structuredClone(session);
     empty.state.components = [];
