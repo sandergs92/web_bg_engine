@@ -557,3 +557,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.12a2 — DONE `95da136`
 
 - 629 engine and 222 editor tests, 3 browser tests. Reviewer BLOCK: a resumed session opened at the first seat. The orchestrator fixed it and split off MovePanel; the re-review was OK.
+
+### 3.12c — DONE `6acca37`
+
+- 629 engine and 233 editor tests, 3 browser tests. Reviewer BLOCK: missing panel texts and geometry of hosted zones. The worker fixed both and four display points; the re-review was OK. The orchestrator looked at Regicide in the browser.
