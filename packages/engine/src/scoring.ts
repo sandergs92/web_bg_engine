@@ -1,15 +1,15 @@
 import { evaluateExpression } from "./derived.js";
-import { CollectedReads, readsPublic } from "./read-tracker.js";
+import { audienceFor, CollectedReads } from "./read-tracker.js";
 import type { ReadTracker } from "./read-tracker.js";
 import { GameOver, emit } from "./runtime.js";
 import type { Run } from "./runtime.js";
 import type {
+  EventAudience,
   EventCause,
   Expression,
   JsonValue,
   SeatId,
   SeatResult,
-  Visibility,
 } from "./types.js";
 
 function checkedScore(value: number | undefined, seatId: SeatId): number {
@@ -55,14 +55,11 @@ function evaluateForSeat(
   });
 }
 
-function scoreVisibility(
-  run: Run,
-  reads: CollectedReads,
-): { visibility: Visibility; viewers: SeatId[] } {
-  const visibility = run.state.status === "ended" || readsPublic(run.state, reads)
-    ? "public"
-    : "hidden-from-all";
-  return { visibility, viewers: [] };
+/** Seats that can see everything a score depends on may see it change. */
+function scoreVisibility(run: Run, reads: CollectedReads): EventAudience {
+  return run.state.status === "ended"
+    ? { visibility: "public", viewers: [] }
+    : audienceFor(run.state, reads);
 }
 
 /** Evaluate all scores again and report whether any changed. */

@@ -696,6 +696,7 @@ export interface PlayerView {
   openWindows: Array<Omit<OpenWindow, "queuedEffects">>;
   sequence: SequenceMetadata;
   derivedValues?: Record<string, JsonValue>;
+  scores?: Record<SeatId, number>;
   ranking?: SeatId[];
   ranks?: Record<SeatId, number>;
   results?: Record<SeatId, SeatResult>;

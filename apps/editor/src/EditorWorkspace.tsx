@@ -28,6 +28,15 @@ export function nextMode(mode: EditorMode): EditorMode {
   return mode === "design" ? "play" : "design";
 }
 
+export function seatCountOptions(project: Project): number[] {
+  const range = project.seatRange;
+  if (range === undefined) return [];
+  return Array.from(
+    { length: range.maximum - range.minimum + 1 },
+    (_, index) => range.minimum + index,
+  );
+}
+
 export interface EditorSnapshot {
   project: Project;
   layoutId: string;
@@ -138,7 +147,7 @@ export default function EditorWorkspace({
   initialSelection?: PanelSelection;
 }) {
   const [project, setProject] = useState(createDefaultProject);
-  const [seats] = useState(createDefaultSeats);
+  const [seats, setSeats] = useState<Seat[]>(() => createDefaultSeats());
   const [layoutId, setLayoutId] = useState(() => project.layouts[0]?.id ?? "");
   const [mode, setMode] = useState<EditorMode>(initialMode);
   const [selection, setSelection] = useState<PanelSelection>(initialSelection);
@@ -169,6 +178,24 @@ export default function EditorWorkspace({
     setHistory((current) => [...current, snapshotEditor(project, layoutId)]);
     setProject(next);
     setLatestSession(undefined);
+    if (next.seatRange !== undefined) {
+      const count = Math.min(
+        next.seatRange.maximum,
+        Math.max(next.seatRange.minimum, seats.length),
+      );
+      if (count !== seats.length) {
+        setSeats(createDefaultSeats(count));
+        setResetVersion((version) => version + 1);
+      }
+    }
+  }
+  function changeSeatCount(count: number): void {
+    if (count === seats.length || !seatCountOptions(project).includes(count)) return;
+    setSeats(createDefaultSeats(count));
+    setLatestSession(undefined);
+    setResetVersion((version) => version + 1);
+    setCanvasZoneOverride(undefined);
+    setCanvasError(null);
   }
   function changeLayout(next: string): void {
     setCanvasZoneOverride(undefined);
@@ -287,6 +314,20 @@ export default function EditorWorkspace({
         <select id="game-layout-selector" value={layoutId} onChange={(event) => selectGameLayout(event.currentTarget.value)}>
           {project.layouts.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
+        {project.seatRange !== undefined && (
+          <>
+            <label htmlFor="seat-count-selector">Seats</label>
+            <select
+              id="seat-count-selector"
+              value={seats.length}
+              onChange={(event) => changeSeatCount(Number(event.currentTarget.value))}
+            >
+              {seatCountOptions(project).map((count) => (
+                <option key={count} value={count}>{count}</option>
+              ))}
+            </select>
+          </>
+        )}
         <button type="button" disabled={!canUndo} onClick={undo}>Undo</button>
         <button type="button" onClick={reset}>Reset</button>
         <label>

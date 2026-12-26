@@ -4,6 +4,7 @@ import type {
   EntityId,
   GameState,
   Move,
+  PlayerView,
   SeatId,
 } from "@web-bg/engine";
 import { manualLegalMoves } from "./manualMoves.js";
@@ -182,7 +183,7 @@ export function buttonMoves(moves: readonly Move[]): Move[] {
     move.type !== "component.move" || ambiguous.has(move));
 }
 
-function componentName(state: GameState, id: EntityId): string | undefined {
+export function componentName(state: GameState, id: EntityId): string | undefined {
   const instance = state.components.find((component) => component.id === id);
   const definitionId = instance?.definitionId ?? id;
   const definition = state.project.componentDefinitions.find(
@@ -195,11 +196,11 @@ function componentName(state: GameState, id: EntityId): string | undefined {
   return definition.id;
 }
 
-function seatName(state: GameState, id: SeatId): string | undefined {
+export function seatName(state: GameState, id: SeatId): string | undefined {
   return state.seats.find((seat) => seat.id === id)?.displayName;
 }
 
-function zoneName(state: GameState, id: EntityId): string | undefined {
+export function zoneName(state: GameState, id: EntityId): string | undefined {
   const instance = state.zones.find((zone) => zone.id === id);
   const definitionId = instance?.definitionId ?? id;
   const definition = state.project.zoneDefinitions.find(
@@ -217,11 +218,27 @@ function referenceKind(key: string): ReferenceKind {
   return null;
 }
 
+function componentNameFor(
+  state: GameState,
+  id: EntityId,
+  visible: PlayerView | undefined,
+): string | undefined {
+  if (visible !== undefined && !visible.components.some((component) => component.id === id)) {
+    return undefined;
+  }
+  return componentName(state, id);
+}
+
 /** Return undefined for values that would expose null, booleans, or an unknown ID. */
-function readableValue(state: GameState, key: string, value: unknown): string | undefined {
+function readableValue(
+  state: GameState,
+  key: string,
+  value: unknown,
+  visible?: PlayerView,
+): string | undefined {
   if (value === null || value === undefined || typeof value === "boolean") return undefined;
   if (Array.isArray(value)) {
-    const values = value.map((item) => readableValue(state, key, item));
+    const values = value.map((item) => readableValue(state, key, item, visible));
     return values.every((item): item is string => item !== undefined)
       ? values.join(", ")
       : undefined;
@@ -234,23 +251,23 @@ function readableValue(state: GameState, key: string, value: unknown): string | 
       return seatName(state, value.seatId);
     }
     if (value.kind === "component" && typeof value.componentId === "string") {
-      return componentName(state, value.componentId);
+      return componentNameFor(state, value.componentId, visible);
     }
     const entries = Object.entries(value).map(([nestedKey, item]) =>
-      [nestedKey, readableValue(state, nestedKey, item)] as const);
+      [nestedKey, readableValue(state, nestedKey, item, visible)] as const);
     if (entries.some((entry) => entry[1] === undefined)) return undefined;
     return entries.map(([nestedKey, item]) => `${nestedKey}: ${item}`).join(", ");
   }
   if (typeof value === "string") {
     switch (referenceKind(key)) {
-      case "component": return componentName(state, value);
+      case "component": return componentNameFor(state, value, visible);
       case "seat": return seatName(state, value);
       case "zone": return zoneName(state, value);
       case null: break;
     }
     if (state.components.some((component) => component.id === value) ||
       state.project.componentDefinitions.some((definition) => definition.id === value)) {
-      return componentName(state, value);
+      return componentNameFor(state, value, visible);
     }
     if (state.seats.some((seat) => seat.id === value)) return seatName(state, value);
     if (state.zones.some((zone) => zone.id === value) ||
@@ -263,14 +280,19 @@ function readableValue(state: GameState, key: string, value: unknown): string | 
   return String(value);
 }
 
-function interpolateLabel(state: GameState, move: Move, label: string): string {
+function interpolateLabel(
+  state: GameState,
+  move: Move,
+  label: string,
+  visible?: PlayerView,
+): string {
   return label.replace(/\{([^{}]+)\}/g, (placeholder, field: string) => {
     if (!Object.prototype.hasOwnProperty.call(move.payload, field)) return placeholder;
-    return readableValue(state, field, move.payload[field]) ?? placeholder;
+    return readableValue(state, field, move.payload[field], visible) ?? placeholder;
   });
 }
 
-function moveTypeWords(type: string): string {
+export function moveTypeWords(type: string): string {
   const last = type.split(".").at(-1) ?? type;
   const words = last
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
@@ -281,11 +303,11 @@ function moveTypeWords(type: string): string {
 }
 
 /** A player-facing label without serializing the move or its payload as JSON. */
-export function moveLabel(state: GameState, move: Move): string {
+export function moveLabel(state: GameState, move: Move, visible?: PlayerView): string {
   if (move.type === "decision.decline") {
     return state.pendingDecision?.required === false ? "Skip" : "Take back";
   }
-  if (move.label !== undefined) return interpolateLabel(state, move, move.label);
+  if (move.label !== undefined) return interpolateLabel(state, move, move.label, visible);
   const action = state.project.coreActions
     .filter((candidate) => move.id.startsWith(`${candidate.id}:`))
     .sort((left, right) => right.id.length - left.id.length)[0];
@@ -293,7 +315,9 @@ export function moveLabel(state: GameState, move: Move): string {
   if (move.type === "component.move") {
     const componentId = move.payload.componentId;
     const zoneId = move.payload.toZoneId;
-    const component = typeof componentId === "string" ? componentName(state, componentId) : undefined;
+    const component = typeof componentId === "string"
+      ? componentNameFor(state, componentId, visible)
+      : undefined;
     const zone = typeof zoneId === "string" ? zoneName(state, zoneId) : undefined;
     return `${component ?? "component"} to ${zone ?? "zone"}`;
   }

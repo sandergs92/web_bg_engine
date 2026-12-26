@@ -14,6 +14,7 @@ import EditorWorkspace, {
   definitionIdForCanvasZone,
   nextMode,
   selectedCanvasZoneIdForSelection,
+  seatCountOptions,
   snapshotEditor,
   undoEditorSnapshot,
 } from "../src/EditorWorkspace.js";
@@ -36,6 +37,7 @@ describe("EditorWorkspace", () => {
     expect(html).toContain('aria-label="Design canvas"');
     expect(html).toContain('aria-label="Properties"');
     expect(html).toContain('aria-pressed="true"');
+    expect(html).not.toContain('id="seat-count-selector"');
     for (const id of ["project-name", "zone-name", "layout-name", "card-region-0-id"]) {
       expect(html).not.toContain(`id="${id}"`);
     }
@@ -72,8 +74,19 @@ describe("EditorWorkspace", () => {
     expect(topBar).not.toContain("checked");
     expect(html).toContain("Full local log (privileged)");
     expect(html).toContain("Follow the active seat");
-    expect(html.match(/checked=""/g)).toHaveLength(2);
+    expect(html.match(/checked=""/g)).toHaveLength(1);
+    expect(html).toMatch(/<input type="checkbox"\/>Full local log \(privileged\)/);
+    expect(html).toMatch(/<input type="checkbox"\/>Show timing windows/);
     expect(html).toContain('aria-label="Game table"');
+  });
+
+  it("lists every allowed seat count and nothing without a seat range", () => {
+    const project = createDefaultProject();
+    expect(seatCountOptions(project)).toEqual([]);
+    project.seatRange = { minimum: 1, maximum: 4 };
+    expect(seatCountOptions(project)).toEqual([1, 2, 3, 4]);
+    project.seatRange = { minimum: 2, maximum: 2 };
+    expect(seatCountOptions(project)).toEqual([2]);
   });
 
   it("restores the latest detached Design snapshot purely", () => {

@@ -181,7 +181,7 @@ describe("viewFor", () => {
     }]);
     expect(JSON.stringify(s1)).not.toContain("modifier-secret");
     expect(JSON.stringify(s1)).not.toContain("queuedEffects");
-    expect(Object.keys(s1).sort()).toEqual(["activeSeats", "attributes", "components", "derivedValues", "endReason", "hiddenZones", "legalMoves", "modifiers", "openWindows", "pendingDecision", "phasePointer", "ranking", "ranks", "results", "seats", "sequence", "status", "waitingFor", "zones"]);
+    expect(Object.keys(s1).sort()).toEqual(["activeSeats", "attributes", "components", "derivedValues", "endReason", "hiddenZones", "legalMoves", "modifiers", "openWindows", "pendingDecision", "phasePointer", "ranking", "ranks", "results", "scores", "seats", "sequence", "status", "waitingFor", "zones"]);
     for (const key of ["project", "layoutId", "generator", "events", "eventLog"]) expect(s1).not.toHaveProperty(key);
   });
 

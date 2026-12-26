@@ -347,6 +347,25 @@ describe("nested game log", () => {
     expect(roots[0]?.children[0]?.children[0]?.event.sequence).toBe(3);
   });
 
+  it("collapses window and effect bookkeeping and promotes children", () => {
+    const bookkeeping = (sequence: number, parentSequence: number, type: string): GameEvent => ({
+      ...event(sequence, parentSequence), type,
+    });
+    const tree = [
+      event(1),
+      bookkeeping(2, 1, "window.opened"),
+      bookkeeping(3, 2, "effect.queued"),
+      event(4, 3),
+      event(5, 1),
+    ];
+    const collapsed = nestEvents(tree, false);
+    expect(collapsed.map((node) => node.event.sequence)).toEqual([1]);
+    expect(collapsed[0]?.children.map((node) => node.event.sequence)).toEqual([4, 5]);
+    const shown = nestEvents(tree, true);
+    expect(shown[0]?.children.map((node) => node.event.sequence)).toEqual([2, 5]);
+    expect(shown[0]?.children[0]?.children[0]?.children[0]?.event.sequence).toBe(4);
+  });
+
   it("server-renders expandable sentences in nested cause order", () => {
     const html = renderToStaticMarkup(<ol><EventItems nodes={roots} /></ol>);
     expect(html.match(/<ol>/g)).toHaveLength(3);
@@ -373,9 +392,9 @@ describe("PlayMode", () => {
       <PlayMode project={project} layoutId="layout-default" seats={createDefaultSeats()} />,
     );
     for (const text of [
-      "Café 東京", "Player 1", "human", "Player 2", "bot", "Player",
-      "Full local log (privileged)", "Debug move JSON", "Manual move JSON", "Apply", "Reset",
-      "Game log", "#1 System initialized layout layout-default.",
+      "Player 1", "human", "Player 2", "bot", "Player",
+      "Full local log (privileged)", "Show timing windows", "Debug move JSON", "Manual move JSON", "Apply", "Reset",
+      "Game log", "#1 System initialized Default layout.",
     ]) expect(html).toContain(text);
     expect(html).toContain('<details class="debug-drawer"><summary>Debug move JSON</summary>');
     expect(html).not.toContain('<details class="debug-drawer" open');
@@ -487,7 +506,7 @@ describe("PlayMode", () => {
     );
 
     expect(html).toContain("move-2");
-    expect(html).toContain("(move-1)");
+    expect(html).toContain("made a move: component move");
     expect(html).toContain("moved token");
     expect(html).toContain("to pool");
   });

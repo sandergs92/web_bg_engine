@@ -258,7 +258,7 @@ describe("view derived values and hidden reads", () => {
 });
 
 describe("score event visibility", () => {
-  it("is public for public-only reads and hidden from all for hidden reads", () => {
+  it("is shown to exactly the seats that can see everything the score depends on", () => {
     const state = fixture();
     state.project.phases = [];
     state.phasePointer = null;
@@ -269,7 +269,18 @@ describe("score event visibility", () => {
     };
     expect(scoreEvents(state).every((event) => event.visibility === "public")).toBe(true);
 
+    // The total of a hand: only its owner may know it, in the view and in the log.
     state.project.scoring.score = handTotal();
+    const scored = createRun("settle", state, null, []);
+    updateScores(scored);
+    expect(scoreEvents(state).map((event) => [event.visibility, event.viewers]))
+      .toEqual([["owner-only", ["s1"]], ["owner-only", ["s1"]]]);
+    expect(Object.keys(viewFor(scored.state, "s1").scores ?? {})).toHaveLength(2);
+    expect(viewFor(scored.state, "s2").scores).toEqual({});
+
+    state.project.scoring.score = {
+      kind: "attribute", holder: { kind: "component", componentId: l("secret") }, attributeId: "data",
+    };
     expect(scoreEvents(state).every((event) => event.visibility === "hidden-from-all")).toBe(true);
 
     state.status = "ended";
@@ -405,7 +416,7 @@ describe("reviewer read-tracking regressions", () => {
 
     expect(viewFor(state, "s1").derivedValues?.modifiedValue).toBe(7);
     expect(viewFor(state, "s2").derivedValues?.modifiedValue).toBeUndefined();
-    expect(scoreEvents(state).every((event) => event.visibility === "hidden-from-all")).toBe(true);
+    expect(scoreEvents(state).every((event) => event.visibility === "owner-only" && !event.viewers.includes("s2"))).toBe(true);
   });
 
   it("keeps the audience of a read event but not its payload", () => {
@@ -456,6 +467,7 @@ describe("reviewer read-tracking regressions", () => {
     };
 
     expect(viewFor(state, "s1").ranking).toEqual([]);
+    expect(viewFor(state, "s1").scores).toEqual({});
     expect(viewFor(state, "s1").ranks).toEqual({});
     expect(viewFor(state, "s1").results).toEqual({});
     expect(viewFor(state, "s2").ranking).toEqual([]);

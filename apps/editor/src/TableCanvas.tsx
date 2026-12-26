@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from "react";
 import { viewFor } from "@web-bg/engine";
 import type { CellAddress, EntityId, GameState, Point, SeatId, ZoneShape } from "@web-bg/engine";
+import { componentName } from "./playMoves.js";
 import {
   cellFrame,
   componentFrame,
@@ -209,13 +210,14 @@ export function cellAtPoint(
 export function componentLabel(state: GameState, componentId: EntityId): string {
   const component = state.components.find((candidate) => candidate.id === componentId);
   if (component === undefined) throw new Error(`Missing component "${componentId}".`);
-  const definition = state.project.componentDefinitions.find((candidate) => candidate.id === component.definitionId);
-  if (definition === undefined) throw new Error(`Missing component definition "${component.definitionId}".`);
-  const name = definition.appearance?.kind === "card" && definition.appearance.front.title.length > 0
-    ? definition.appearance.front.title
-    : definition.id;
+  const name = componentName(state, componentId);
+  if (name === undefined) throw new Error(`Missing component definition "${component.definitionId}".`);
   if (component.state === null) return name;
-  const stateName = definition.states.find((candidate) => candidate.id === component.state)?.name ?? component.state;
+  const definition = state.project.componentDefinitions.find(
+    (candidate) => candidate.id === component.definitionId,
+  );
+  const stateName = definition?.states.find((candidate) => candidate.id === component.state)?.name
+    ?? component.state;
   return `${name} (${stateName})`;
 }
 

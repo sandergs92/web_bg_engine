@@ -35,6 +35,19 @@ describe("default project factory", () => {
     expect(otherSeats[0]!.displayName).toBe("Player 1");
   });
 
+  it("creates the requested number of detached seats", () => {
+    const seats = createDefaultSeats(4);
+    expect(seats.map((seat) => [seat.id, seat.kind, seat.displayName])).toEqual([
+      ["s1", "human", "Player 1"],
+      ["s2", "open", "Player 2"],
+      ["s3", "open", "Player 3"],
+      ["s4", "open", "Player 4"],
+    ]);
+    expect(createDefaultSeats()).toHaveLength(2);
+    expect(createDefaultSeats(1)).toHaveLength(1);
+    expect(seats[2]!.attributes).not.toBe(createDefaultSeats(4)[2]!.attributes);
+  });
+
   it("initializes both hand copies and preserves every visual definition", () => {
     const project = createDefaultProject();
     const layout = project.layouts[0]!;

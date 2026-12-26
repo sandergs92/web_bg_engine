@@ -157,6 +157,28 @@ body {
   margin-bottom: 1rem;
 }
 
+.play-sidebar .game-result {
+  padding: 0.5rem;
+  border: 1px solid #9fb3c8;
+  background: #f5f7fa;
+}
+
+.play-sidebar .derived-values p {
+  margin: 0.35rem 0;
+}
+
+.play-sidebar .derived-records {
+  margin: 0.35rem 0;
+}
+
+.play-sidebar .derived-records > summary {
+  cursor: pointer;
+}
+
+.play-sidebar .game-outcome ul {
+  margin-bottom: 0;
+}
+
 .play-sidebar h2 {
   margin: 0 0 0.5rem;
 }

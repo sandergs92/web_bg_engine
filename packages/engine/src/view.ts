@@ -318,6 +318,7 @@ export function viewFor(state: GameState, player: SeatId): PlayerView {
     openWindows: openWindowsFor(state, includedMemberships),
     sequence: cloneJson(state.sequence),
     derivedValues: derivedValuesFor(state, player),
+    scores: showOutcome ? cloneJson(state.scores ?? {}) : {},
     ranking: showOutcome ? cloneJson(state.ranking ?? []) : [],
     ranks: showOutcome ? cloneJson(state.ranks ?? {}) : {},
     results: showOutcome ? cloneJson(state.results ?? {}) : {},

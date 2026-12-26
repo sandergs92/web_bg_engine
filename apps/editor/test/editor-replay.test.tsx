@@ -69,7 +69,7 @@ describe("editor and local Play integration", () => {
         initialSession={played}
       />,
     );
-    expect(playHtml).toContain(name);
+    expect(playHtml).not.toContain("<h1>");
     expect(playHtml).toContain(nextMoveId);
     const logStart = playHtml.indexOf("<h2>Game log</h2>");
     expect(logStart).toBeGreaterThan(-1);

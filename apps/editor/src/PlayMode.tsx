@@ -1,7 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { usesRuleRuntime, viewFor } from "@web-bg/engine";
-import type { CellAddress, EntityId, GameEvent, GameState, Move, Project, Seat, SeatId } from "@web-bg/engine";
+import type {
+  CellAddress,
+  EntityId,
+  GameEvent,
+  GameState,
+  JsonValue,
+  Move,
+  PlayerView,
+  Project,
+  Seat,
+  SeatId,
+} from "@web-bg/engine";
 import TableCanvas, { componentLabel } from "./TableCanvas.js";
+import { eventSentence, formatValue } from "./eventSentences.js";
+export { eventSentence } from "./eventSentences.js";
 import {
   applyPlayMove,
   createPlaySession,
@@ -56,7 +69,22 @@ export function validatePlayMoveText(text: string): string | null {
 
 export interface EventNode { event: GameEvent; children: EventNode[]; }
 
-export function nestEvents(events: readonly GameEvent[]): EventNode[] {
+function isBookkeepingEvent(event: GameEvent): boolean {
+  return event.type === "window.opened" || event.type === "window.closed" ||
+    event.type === "effect.queued" || event.type === "effect.resolved";
+}
+
+function collapseBookkeeping(nodes: readonly EventNode[]): EventNode[] {
+  return nodes.flatMap((node) => {
+    const children = collapseBookkeeping(node.children);
+    return isBookkeepingEvent(node.event) ? children : [{ ...node, children }];
+  });
+}
+
+export function nestEvents(
+  events: readonly GameEvent[],
+  showTimingWindows = true,
+): EventNode[] {
   const nodes = events.map((event): EventNode => ({ event, children: [] }));
   const bySequence = new Map(nodes.map((node) => [node.event.sequence, node]));
   const roots: EventNode[] = [];
@@ -71,52 +99,120 @@ export function nestEvents(events: readonly GameEvent[]): EventNode[] {
     if (parent && !ancestor) parent.children.push(node);
     else roots.push(node);
   }
-  return roots;
+  return showTimingWindows ? roots : collapseBookkeeping(roots);
 }
 
-function formatEventValue(value: unknown): string {
-  if (typeof value === "string") return String(value);
-  return JSON.stringify(value) ?? String(value);
-}
-
-export function eventSentence(event: GameEvent): string {
-  const actor = event.actor ?? "System";
-  const payload = event.payload;
-  const moveId = event.cause.moveId ?? "system";
-  switch (event.type) {
-    case "game.initialized":
-      return `${actor} initialized layout ${formatEventValue(payload.layoutId)}.`;
-    case "move.applied":
-      return `${actor} applied ${formatEventValue(payload.moveType)} (${moveId}).`;
-    case "move.rejected":
-      return `${actor} rejected ${formatEventValue(payload.moveType)}: ${formatEventValue(payload.reason)}.`;
-    case "component.moved":
-      return `${actor} moved ${formatEventValue(payload.componentId)} from ${formatEventValue(payload.fromZoneId)} to ${formatEventValue(payload.toZoneId)}.`;
-    case "attribute.changed":
-      return `${actor} changed ${formatEventValue(payload.attributeId)} to ${formatEventValue(payload.value)}.`;
-    case "attribute.transferred":
-      return `${actor} transferred ${formatEventValue(payload.amount)} ${formatEventValue(payload.definitionId)}.`;
-    case "zone.shuffled":
-      return `${actor} shuffled ${formatEventValue(payload.zoneId)}.`;
-    case "move.cancelled":
-      return `${actor} cancelled move ${moveId}.`;
-    case "move.replaced":
-      return `${actor} replaced move ${moveId}.`;
-    default:
-      return `${actor} triggered ${event.type} (${moveId})`;
-  }
-}
-
-export function EventItems({ nodes }: { nodes: readonly EventNode[] }) {
+export function EventItems({ nodes, state, visible }: {
+  nodes: readonly EventNode[];
+  state?: GameState;
+  visible?: PlayerView;
+}) {
   return <>{nodes.map(({ event, children }) => (
     <li key={event.sequence}>
       <details>
-        <summary>#{event.sequence} {eventSentence(event)}</summary>
+        <summary>#{event.sequence} {state === undefined
+          ? eventSentence(event)
+          : eventSentence(state, event, {
+            ...(visible === undefined ? {} : { visible }),
+          })}</summary>
         <pre>{JSON.stringify(event, null, 2)}</pre>
       </details>
-      {children.length > 0 && <ol><EventItems nodes={children} /></ol>}
+      {children.length > 0 && (
+        <ol><EventItems
+          nodes={children}
+          {...(state === undefined ? {} : { state })}
+          {...(visible === undefined ? {} : { visible })}
+        /></ol>
+      )}
     </li>
   ))}</>;
+}
+
+interface DerivedEntry {
+  key: string;
+  label: string;
+  value: JsonValue;
+}
+
+function isRecordList(value: JsonValue): boolean {
+  return Array.isArray(value) && value.some((item) => typeof item === "object" && item !== null);
+}
+
+/** The public, per-seat game summary; hidden derived values never come from state directly. */
+export function GamePanel({ state, view }: { state: GameState; view: PlayerView }) {
+  const derivedValues = view.derivedValues ?? {};
+  const entries: DerivedEntry[] = [];
+  for (const definition of state.project.derivedValues) {
+    if (definition.perSeat === true) {
+      for (const seat of state.seats) {
+        const key = `${definition.id}::${seat.id}`;
+        if (Object.prototype.hasOwnProperty.call(derivedValues, key)) {
+          entries.push({ key, label: `${seat.displayName} — ${definition.name}`, value: derivedValues[key]! });
+        }
+      }
+    } else if (Object.prototype.hasOwnProperty.call(derivedValues, definition.id)) {
+      entries.push({
+        key: definition.id,
+        label: definition.name,
+        value: derivedValues[definition.id]!,
+      });
+    }
+  }
+
+  const ended = view.status === "ended";
+  const phase = state.project.phases.find((candidate) => candidate.id === view.phasePointer);
+  // Only what the view contains: scores may depend on hidden cards.
+  const ranking = view.ranking ?? [];
+
+  return (
+    <section aria-label="Game">
+      <h2>Game</h2>
+      {ended && (
+        <p className="game-result">
+          <strong>{view.endReason ?? "Game over"}.</strong>{" "}
+          {state.seats.map((seat) =>
+            `${seat.displayName}: ${view.results?.[seat.id] ?? "no result"}`,
+          ).join("; ")}
+        </p>
+      )}
+      <p>Turn {state.turn ?? 1}</p>
+      <p>Phase {phase?.name ?? "None"}</p>
+      {entries.length > 0 && (
+        <details className="derived-values" open={entries.length <= 6}>
+          <summary>Values</summary>
+          {entries.map((entry) => isRecordList(entry.value) ? (
+            <details className="derived-records" key={entry.key}>
+              <summary>{entry.label}</summary>
+              <p>{formatValue(state, entry.value, { visible: view })}</p>
+            </details>
+          ) : (
+            <p key={entry.key}>
+              <strong>{entry.label}:</strong> {formatValue(state, entry.value, { visible: view })}
+            </p>
+          ))}
+        </details>
+      )}
+      {ranking.length > 0 && (
+        <div className="game-outcome">
+          <h3>Scores and ranking</h3>
+          <ul>
+            {ranking.map((seatId) => {
+              const seat = state.seats.find((candidate) => candidate.id === seatId);
+              const score = view.scores?.[seatId];
+              const rank = view.ranks?.[seatId];
+              return (
+                <li key={seatId}>
+                  {seat?.displayName ?? seatId}
+                  {score === undefined ? "" : ` — score ${score}`}
+                  {rank === undefined ? "" : ` — rank ${rank}`}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
 }
 
 function moveTemplate(actor: SeatId, number: number): string {
@@ -132,6 +228,7 @@ export interface PlayUi {
   session: PlaySession | null;
   player: SeatId;
   fullLog: boolean;
+  showTimingWindows: boolean;
   moveNumber: number;
   moveText: string;
   followActiveSeat: boolean;
@@ -205,7 +302,7 @@ export function freshUi(
 ): PlayUi {
   if (seats.length === 0) {
     return {
-      session: null, player: "", fullLog: true, moveNumber: 1,
+      session: null, player: "", fullLog: false, showTimingWindows: false, moveNumber: 1,
       moveText: moveTemplate("", 1), followActiveSeat: true,
     };
   }
@@ -216,7 +313,7 @@ export function freshUi(
   const player = seatToAct(session.state, firstPlayer);
   const moveNumber = initialSession === undefined ? 1 : session.moves.length + 1;
   return {
-    session, player, fullLog: true, moveNumber, followActiveSeat: true,
+    session, player, fullLog: false, showTimingWindows: false, moveNumber, followActiveSeat: true,
     moveText: moveTemplate(player, moveNumber),
   };
 }
@@ -244,7 +341,9 @@ export function applyMoveToUi(current: PlayUi, move: Move): PlayUi {
     delete next.actionError;
     // With rules, an accepted move starts with a window or an answer.
     if (firstResultEvent?.type === "move.rejected") {
-      next.actionError = formatEventValue(firstResultEvent.payload.reason ?? "Move was refused.");
+      next.actionError = typeof firstResultEvent.payload.reason === "string"
+        ? firstResultEvent.payload.reason
+        : "Move was refused.";
     } else {
       delete next.selectedComponentId;
     }
@@ -374,7 +473,8 @@ export default function PlayMode({
   }, [ui.session, onSessionChange]);
 
   const {
-    session, player, fullLog, moveText, followActiveSeat, selectedComponentId, actionError,
+    session, player, fullLog, showTimingWindows, moveText, followActiveSeat,
+    selectedComponentId, actionError,
   } = ui;
   const validationError = validatePlayMoveText(moveText);
   if (session === null) {
@@ -384,9 +484,7 @@ export default function PlayMode({
           {actionError !== undefined && <p role="alert">{actionError}</p>}
           <p role="alert">No valid player seat is available.</p>
         </section>
-        <aside className="play-sidebar" aria-label="Play sidebar">
-          <h1>{project.name}</h1>
-        </aside>
+        <aside className="play-sidebar" aria-label="Play sidebar" />
       </main>
     );
   }
@@ -447,11 +545,11 @@ export default function PlayMode({
       )}
       </section>
       <aside className="play-sidebar" aria-label="Play sidebar">
-      <h1>{session.project.name}</h1>
       {actionError !== undefined && <p role="alert" className="canvas-error">{actionError}</p>}
       {validPlayer && (
         <MovePanel state={session.state} player={player} onMove={applySelectedMove} />
       )}
+      {view !== null && <GamePanel state={session.state} view={view.state} />}
       <ul aria-label="Seats">
         {session.seats.map((seat) => (
           <li key={seat.id}>{seat.displayName} ({seat.kind})</li>
@@ -506,6 +604,14 @@ export default function PlayMode({
         />
         Full local log (privileged)
       </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={showTimingWindows}
+          onChange={(event) => setUi({ ...ui, showTimingWindows: event.target.checked })}
+        />
+        Show timing windows
+      </label>
       <button type="button" onClick={() => setUi(freshUi(project, layoutId, seats, seed))}>
         Reset
       </button>
@@ -529,7 +635,11 @@ export default function PlayMode({
       </details>
       <section>
         <h2>Game log</h2>
-        <ol><EventItems nodes={nestEvents(view?.events ?? [])} /></ol>
+        <ol><EventItems
+          nodes={nestEvents(view?.events ?? [], showTimingWindows)}
+          state={session.state}
+          {...(fullLog || view === null ? {} : { visible: view.state })}
+        /></ol>
       </section>
       </aside>
     </main>

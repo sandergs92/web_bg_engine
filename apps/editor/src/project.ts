@@ -119,11 +119,13 @@ function instance(
   return { id, definitionId: id, zoneId, position: 0, cell, state: null, owner, attributes: [], childZoneIds };
 }
 
-export function createDefaultSeats(): Seat[] {
-  return [
-    { id: "s1", kind: "human", displayName: "Player 1", attributes: [] },
-    { id: "s2", kind: "open", displayName: "Player 2", attributes: [] },
-  ];
+export function createDefaultSeats(count = 2): Seat[] {
+  return Array.from({ length: count }, (_, index) => ({
+    id: `s${index + 1}`,
+    kind: index === 0 ? "human" : "open",
+    displayName: `Player ${index + 1}`,
+    attributes: [],
+  }));
 }
 
 export function createDefaultProject(): Project {

@@ -285,7 +285,7 @@ The step 1 events (`game.initialized`, `component.moved`, `attribute.changed`, `
 
 ## 6. Player view
 
-`PlayerView` has `derivedValues`, `ranking`, `ranks`, `results`, `endReason` and `legalMoves` besides the step 1 fields.
+`PlayerView` has `derivedValues`, `scores`, `ranking`, `ranks`, `results`, `endReason` and `legalMoves` besides the step 1 fields.
 
 - A derived value that depends on something the viewer cannot see is left out.
 - A modifier is shown when its source and target are visible.
