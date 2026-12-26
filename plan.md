@@ -33,8 +33,8 @@ Limit: about 300 changed lines per task including tests. Split instead of compac
 - 3.9a2 phase changes in the settle run, end of game: `d4d1b86`
 - 3.9b scoring, tied ranks, results, end of game: `911e0d0`
 - 3.9c setup scripts, seat attributes and seat range: `a72c6f8`
-- 3.10a1 (IN PROGRESS) hidden-read tracking, derived values and outcome in the view
-- 3.10a2 decisions, legal moves and modifiers in the view
+- 3.10a1 hidden-read tracking, derived values and outcome in the view: `4646af6`
+- 3.10a2 (IN PROGRESS) decisions, legal moves and modifiers in the view
 - 3.10b1 movement and shuffle events per viewer
 - 3.10b2 schemas for rule events, `derived.changed`, and a test that every rule-caused event names its rule
 

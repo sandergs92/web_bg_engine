@@ -509,3 +509,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.9c — DONE `a72c6f8`
 
 - 433 engine tests. Reviewer found no issues.
+
+### 3.10a1 — DONE `4646af6`
+
+- 446 engine tests. Reviewer BLOCK three times on ways hidden information slipped past the tracking (probes, modifiers, event payloads, cost effects). The worker fixed the first round, the orchestrator the others; the last re-review was OK.
