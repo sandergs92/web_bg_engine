@@ -549,3 +549,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.14e — DONE `5d22160`
 
 - 622 engine tests. Reviewer BLOCK: the secrecy test judged the redacted stream by itself. The orchestrator rewrote it against authoritative data and proved it by leaking on purpose; the re-review was OK.
+
+### 3.12a1 — DONE `3b40ff7`
+
+- 629 engine and 213 editor tests. Reviewer BLOCK: cells of an empty grid moved once a piece was placed. The worker added declared grid sizes and authored move labels; the orchestrator fixed a blank label and settled what names may show. The last re-review was OK.
