@@ -4759,9 +4759,1220 @@
         }
       },
       "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "enemyCard",
+      "name": "Current enemy",
+      "formula": {
+        "kind": "at",
+        "of": {
+          "kind": "components",
+          "zoneId": {
+            "kind": "literal",
+            "value": "enemy"
+          }
+        },
+        "index": {
+          "kind": "literal",
+          "value": -1
+        }
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "attackValue",
+      "name": "Attack value",
+      "formula": {
+        "kind": "sum",
+        "of": {
+          "kind": "components",
+          "zoneId": {
+            "kind": "literal",
+            "value": "attack"
+          }
+        },
+        "by": {
+          "kind": "attribute",
+          "holder": {
+            "kind": "component",
+            "componentId": {
+              "kind": "item"
+            }
+          },
+          "attributeId": "value"
+        }
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "attackCount",
+      "name": "Cards in attack",
+      "formula": {
+        "kind": "count",
+        "of": {
+          "kind": "components",
+          "zoneId": {
+            "kind": "literal",
+            "value": "attack"
+          }
+        }
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "attackHasAce",
+      "name": "Attack contains an ace",
+      "formula": {
+        "kind": "gt",
+        "args": [
+          {
+            "kind": "count",
+            "of": {
+              "kind": "filter",
+              "of": {
+                "kind": "components",
+                "zoneId": {
+                  "kind": "literal",
+                  "value": "attack"
+                }
+              },
+              "by": {
+                "kind": "eq",
+                "args": [
+                  {
+                    "kind": "attribute",
+                    "holder": {
+                      "kind": "component",
+                      "componentId": {
+                        "kind": "item"
+                      }
+                    },
+                    "attributeId": "rank"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "ace"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "literal",
+            "value": 0
+          }
+        ]
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "attackHasJester",
+      "name": "Attack contains a Jester",
+      "formula": {
+        "kind": "gt",
+        "args": [
+          {
+            "kind": "count",
+            "of": {
+              "kind": "filter",
+              "of": {
+                "kind": "components",
+                "zoneId": {
+                  "kind": "literal",
+                  "value": "attack"
+                }
+              },
+              "by": {
+                "kind": "eq",
+                "args": [
+                  {
+                    "kind": "attribute",
+                    "holder": {
+                      "kind": "component",
+                      "componentId": {
+                        "kind": "item"
+                      }
+                    },
+                    "attributeId": "rank"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "jester"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "literal",
+            "value": 0
+          }
+        ]
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "attackHasSpade",
+      "name": "Attack contains a spade",
+      "formula": {
+        "kind": "gt",
+        "args": [
+          {
+            "kind": "count",
+            "of": {
+              "kind": "filter",
+              "of": {
+                "kind": "components",
+                "zoneId": {
+                  "kind": "literal",
+                  "value": "attack"
+                }
+              },
+              "by": {
+                "kind": "eq",
+                "args": [
+                  {
+                    "kind": "attribute",
+                    "holder": {
+                      "kind": "component",
+                      "componentId": {
+                        "kind": "item"
+                      }
+                    },
+                    "attributeId": "suit"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "spades"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "literal",
+            "value": 0
+          }
+        ]
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "powerHearts",
+      "name": "Hearts power",
+      "formula": {
+        "kind": "if",
+        "condition": {
+          "kind": "eq",
+          "args": [
+            {
+              "kind": "derived",
+              "derivedValueId": "enemyCard"
+            },
+            {
+              "kind": "literal",
+              "value": null
+            }
+          ]
+        },
+        "then": {
+          "kind": "literal",
+          "value": false
+        },
+        "else": {
+          "kind": "and",
+          "args": [
+            {
+              "kind": "gt",
+              "args": [
+                {
+                  "kind": "count",
+                  "of": {
+                    "kind": "filter",
+                    "of": {
+                      "kind": "components",
+                      "zoneId": {
+                        "kind": "literal",
+                        "value": "attack"
+                      }
+                    },
+                    "by": {
+                      "kind": "eq",
+                      "args": [
+                        {
+                          "kind": "attribute",
+                          "holder": {
+                            "kind": "component",
+                            "componentId": {
+                              "kind": "item"
+                            }
+                          },
+                          "attributeId": "suit"
+                        },
+                        {
+                          "kind": "literal",
+                          "value": "hearts"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "kind": "literal",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "kind": "or",
+              "args": [
+                {
+                  "kind": "neq",
+                  "args": [
+                    {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "component",
+                        "componentId": {
+                          "kind": "derived",
+                          "derivedValueId": "enemyCard"
+                        }
+                      },
+                      "attributeId": "suit"
+                    },
+                    {
+                      "kind": "literal",
+                      "value": "hearts"
+                    }
+                  ]
+                },
+                {
+                  "kind": "eq",
+                  "args": [
+                    {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "game"
+                      },
+                      "attributeId": "immunityCancelled"
+                    },
+                    {
+                      "kind": "literal",
+                      "value": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "powerDiamonds",
+      "name": "Diamonds power",
+      "formula": {
+        "kind": "if",
+        "condition": {
+          "kind": "eq",
+          "args": [
+            {
+              "kind": "derived",
+              "derivedValueId": "enemyCard"
+            },
+            {
+              "kind": "literal",
+              "value": null
+            }
+          ]
+        },
+        "then": {
+          "kind": "literal",
+          "value": false
+        },
+        "else": {
+          "kind": "and",
+          "args": [
+            {
+              "kind": "gt",
+              "args": [
+                {
+                  "kind": "count",
+                  "of": {
+                    "kind": "filter",
+                    "of": {
+                      "kind": "components",
+                      "zoneId": {
+                        "kind": "literal",
+                        "value": "attack"
+                      }
+                    },
+                    "by": {
+                      "kind": "eq",
+                      "args": [
+                        {
+                          "kind": "attribute",
+                          "holder": {
+                            "kind": "component",
+                            "componentId": {
+                              "kind": "item"
+                            }
+                          },
+                          "attributeId": "suit"
+                        },
+                        {
+                          "kind": "literal",
+                          "value": "diamonds"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "kind": "literal",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "kind": "or",
+              "args": [
+                {
+                  "kind": "neq",
+                  "args": [
+                    {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "component",
+                        "componentId": {
+                          "kind": "derived",
+                          "derivedValueId": "enemyCard"
+                        }
+                      },
+                      "attributeId": "suit"
+                    },
+                    {
+                      "kind": "literal",
+                      "value": "diamonds"
+                    }
+                  ]
+                },
+                {
+                  "kind": "eq",
+                  "args": [
+                    {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "game"
+                      },
+                      "attributeId": "immunityCancelled"
+                    },
+                    {
+                      "kind": "literal",
+                      "value": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "powerClubs",
+      "name": "Clubs power",
+      "formula": {
+        "kind": "if",
+        "condition": {
+          "kind": "eq",
+          "args": [
+            {
+              "kind": "derived",
+              "derivedValueId": "enemyCard"
+            },
+            {
+              "kind": "literal",
+              "value": null
+            }
+          ]
+        },
+        "then": {
+          "kind": "literal",
+          "value": false
+        },
+        "else": {
+          "kind": "and",
+          "args": [
+            {
+              "kind": "gt",
+              "args": [
+                {
+                  "kind": "count",
+                  "of": {
+                    "kind": "filter",
+                    "of": {
+                      "kind": "components",
+                      "zoneId": {
+                        "kind": "literal",
+                        "value": "attack"
+                      }
+                    },
+                    "by": {
+                      "kind": "eq",
+                      "args": [
+                        {
+                          "kind": "attribute",
+                          "holder": {
+                            "kind": "component",
+                            "componentId": {
+                              "kind": "item"
+                            }
+                          },
+                          "attributeId": "suit"
+                        },
+                        {
+                          "kind": "literal",
+                          "value": "clubs"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "kind": "literal",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "kind": "or",
+              "args": [
+                {
+                  "kind": "neq",
+                  "args": [
+                    {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "component",
+                        "componentId": {
+                          "kind": "derived",
+                          "derivedValueId": "enemyCard"
+                        }
+                      },
+                      "attributeId": "suit"
+                    },
+                    {
+                      "kind": "literal",
+                      "value": "clubs"
+                    }
+                  ]
+                },
+                {
+                  "kind": "eq",
+                  "args": [
+                    {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "game"
+                      },
+                      "attributeId": "immunityCancelled"
+                    },
+                    {
+                      "kind": "literal",
+                      "value": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "powerSpades",
+      "name": "Spades power",
+      "formula": {
+        "kind": "if",
+        "condition": {
+          "kind": "eq",
+          "args": [
+            {
+              "kind": "derived",
+              "derivedValueId": "enemyCard"
+            },
+            {
+              "kind": "literal",
+              "value": null
+            }
+          ]
+        },
+        "then": {
+          "kind": "literal",
+          "value": false
+        },
+        "else": {
+          "kind": "and",
+          "args": [
+            {
+              "kind": "gt",
+              "args": [
+                {
+                  "kind": "count",
+                  "of": {
+                    "kind": "filter",
+                    "of": {
+                      "kind": "components",
+                      "zoneId": {
+                        "kind": "literal",
+                        "value": "attack"
+                      }
+                    },
+                    "by": {
+                      "kind": "eq",
+                      "args": [
+                        {
+                          "kind": "attribute",
+                          "holder": {
+                            "kind": "component",
+                            "componentId": {
+                              "kind": "item"
+                            }
+                          },
+                          "attributeId": "suit"
+                        },
+                        {
+                          "kind": "literal",
+                          "value": "spades"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "kind": "literal",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "kind": "or",
+              "args": [
+                {
+                  "kind": "neq",
+                  "args": [
+                    {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "component",
+                        "componentId": {
+                          "kind": "derived",
+                          "derivedValueId": "enemyCard"
+                        }
+                      },
+                      "attributeId": "suit"
+                    },
+                    {
+                      "kind": "literal",
+                      "value": "spades"
+                    }
+                  ]
+                },
+                {
+                  "kind": "eq",
+                  "args": [
+                    {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "game"
+                      },
+                      "attributeId": "immunityCancelled"
+                    },
+                    {
+                      "kind": "literal",
+                      "value": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "damage",
+      "name": "Damage",
+      "formula": {
+        "kind": "if",
+        "condition": {
+          "kind": "eq",
+          "args": [
+            {
+              "kind": "derived",
+              "derivedValueId": "powerClubs"
+            },
+            {
+              "kind": "literal",
+              "value": true
+            }
+          ]
+        },
+        "then": {
+          "kind": "mul",
+          "args": [
+            {
+              "kind": "derived",
+              "derivedValueId": "attackValue"
+            },
+            {
+              "kind": "literal",
+              "value": 2
+            }
+          ]
+        },
+        "else": {
+          "kind": "derived",
+          "derivedValueId": "attackValue"
+        }
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "shields",
+      "name": "Active shields",
+      "formula": {
+        "kind": "if",
+        "condition": {
+          "kind": "eq",
+          "args": [
+            {
+              "kind": "derived",
+              "derivedValueId": "enemyCard"
+            },
+            {
+              "kind": "literal",
+              "value": null
+            }
+          ]
+        },
+        "then": {
+          "kind": "literal",
+          "value": 0
+        },
+        "else": {
+          "kind": "if",
+          "condition": {
+            "kind": "and",
+            "args": [
+              {
+                "kind": "eq",
+                "args": [
+                  {
+                    "kind": "attribute",
+                    "holder": {
+                      "kind": "component",
+                      "componentId": {
+                        "kind": "derived",
+                        "derivedValueId": "enemyCard"
+                      }
+                    },
+                    "attributeId": "suit"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "spades"
+                  }
+                ]
+              },
+              {
+                "kind": "eq",
+                "args": [
+                  {
+                    "kind": "attribute",
+                    "holder": {
+                      "kind": "game"
+                    },
+                    "attributeId": "immunityCancelled"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": false
+                  }
+                ]
+              }
+            ]
+          },
+          "then": {
+            "kind": "literal",
+            "value": 0
+          },
+          "else": {
+            "kind": "attribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "spadesPlayed"
+          }
+        }
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "enemyAttack",
+      "name": "Enemy attack after shields",
+      "formula": {
+        "kind": "if",
+        "condition": {
+          "kind": "eq",
+          "args": [
+            {
+              "kind": "derived",
+              "derivedValueId": "enemyCard"
+            },
+            {
+              "kind": "literal",
+              "value": null
+            }
+          ]
+        },
+        "then": {
+          "kind": "literal",
+          "value": 0
+        },
+        "else": {
+          "kind": "if",
+          "condition": {
+            "kind": "gt",
+            "args": [
+              {
+                "kind": "attribute",
+                "holder": {
+                  "kind": "component",
+                  "componentId": {
+                    "kind": "derived",
+                    "derivedValueId": "enemyCard"
+                  }
+                },
+                "attributeId": "attack"
+              },
+              {
+                "kind": "derived",
+                "derivedValueId": "shields"
+              }
+            ]
+          },
+          "then": {
+            "kind": "sub",
+            "args": [
+              {
+                "kind": "attribute",
+                "holder": {
+                  "kind": "component",
+                  "componentId": {
+                    "kind": "derived",
+                    "derivedValueId": "enemyCard"
+                  }
+                },
+                "attributeId": "attack"
+              },
+              {
+                "kind": "derived",
+                "derivedValueId": "shields"
+              }
+            ]
+          },
+          "else": {
+            "kind": "literal",
+            "value": 0
+          }
+        }
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "handRoom",
+      "name": "Hand room",
+      "formula": {
+        "kind": "sub",
+        "args": [
+          {
+            "kind": "derived",
+            "derivedValueId": "maxHand",
+            "seatId": {
+              "kind": "item"
+            }
+          },
+          {
+            "kind": "count",
+            "of": {
+              "kind": "components",
+              "zoneId": {
+                "kind": "perSeatZone",
+                "zoneId": {
+                  "kind": "literal",
+                  "value": "hand"
+                },
+                "seatId": {
+                  "kind": "item"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "sourceId": "regicide-rulebook",
+      "perSeat": true
+    },
+    {
+      "id": "joinable",
+      "name": "Cards that may join",
+      "formula": {
+        "kind": "filter",
+        "of": {
+          "kind": "components",
+          "zoneId": {
+            "kind": "perSeatZone",
+            "zoneId": {
+              "kind": "literal",
+              "value": "hand"
+            },
+            "seatId": {
+              "kind": "attribute",
+              "holder": {
+                "kind": "game"
+              },
+              "attributeId": "currentSeat"
+            }
+          }
+        },
+        "by": {
+          "kind": "and",
+          "args": [
+            {
+              "kind": "gt",
+              "args": [
+                {
+                  "kind": "derived",
+                  "derivedValueId": "attackCount"
+                },
+                {
+                  "kind": "literal",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "kind": "or",
+              "args": [
+                {
+                  "kind": "and",
+                  "args": [
+                    {
+                      "kind": "eq",
+                      "args": [
+                        {
+                          "kind": "derived",
+                          "derivedValueId": "attackCount"
+                        },
+                        {
+                          "kind": "literal",
+                          "value": 1
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "or",
+                      "args": [
+                        {
+                          "kind": "eq",
+                          "args": [
+                            {
+                              "kind": "attribute",
+                              "holder": {
+                                "kind": "component",
+                                "componentId": {
+                                  "kind": "item"
+                                }
+                              },
+                              "attributeId": "rank"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "ace"
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "eq",
+                          "args": [
+                            {
+                              "kind": "derived",
+                              "derivedValueId": "attackHasAce"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": true
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "neq",
+                      "args": [
+                        {
+                          "kind": "attribute",
+                          "holder": {
+                            "kind": "component",
+                            "componentId": {
+                              "kind": "item"
+                            }
+                          },
+                          "attributeId": "rank"
+                        },
+                        {
+                          "kind": "literal",
+                          "value": "jester"
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "eq",
+                      "args": [
+                        {
+                          "kind": "derived",
+                          "derivedValueId": "attackHasJester"
+                        },
+                        {
+                          "kind": "literal",
+                          "value": false
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "kind": "and",
+                  "args": [
+                    {
+                      "kind": "eq",
+                      "args": [
+                        {
+                          "kind": "derived",
+                          "derivedValueId": "attackHasAce"
+                        },
+                        {
+                          "kind": "literal",
+                          "value": false
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "neq",
+                      "args": [
+                        {
+                          "kind": "attribute",
+                          "holder": {
+                            "kind": "component",
+                            "componentId": {
+                              "kind": "item"
+                            }
+                          },
+                          "attributeId": "rank"
+                        },
+                        {
+                          "kind": "literal",
+                          "value": "ace"
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "eq",
+                      "args": [
+                        {
+                          "kind": "count",
+                          "of": {
+                            "kind": "filter",
+                            "of": {
+                              "kind": "components",
+                              "zoneId": {
+                                "kind": "literal",
+                                "value": "attack"
+                              }
+                            },
+                            "by": {
+                              "kind": "neq",
+                              "args": [
+                                {
+                                  "kind": "attribute",
+                                  "holder": {
+                                    "kind": "component",
+                                    "componentId": {
+                                      "kind": "item"
+                                    }
+                                  },
+                                  "attributeId": "rank"
+                                },
+                                {
+                                  "kind": "attribute",
+                                  "holder": {
+                                    "kind": "component",
+                                    "componentId": {
+                                      "kind": "item",
+                                      "depth": 1
+                                    }
+                                  },
+                                  "attributeId": "rank"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "kind": "literal",
+                          "value": 0
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "gte",
+                      "args": [
+                        {
+                          "kind": "attribute",
+                          "holder": {
+                            "kind": "component",
+                            "componentId": {
+                              "kind": "item"
+                            }
+                          },
+                          "attributeId": "value"
+                        },
+                        {
+                          "kind": "literal",
+                          "value": 2
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "lte",
+                      "args": [
+                        {
+                          "kind": "attribute",
+                          "holder": {
+                            "kind": "component",
+                            "componentId": {
+                              "kind": "item"
+                            }
+                          },
+                          "attributeId": "value"
+                        },
+                        {
+                          "kind": "literal",
+                          "value": 5
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "lte",
+                      "args": [
+                        {
+                          "kind": "add",
+                          "args": [
+                            {
+                              "kind": "derived",
+                              "derivedValueId": "attackValue"
+                            },
+                            {
+                              "kind": "attribute",
+                              "holder": {
+                                "kind": "component",
+                                "componentId": {
+                                  "kind": "item"
+                                }
+                              },
+                              "attributeId": "value"
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "literal",
+                          "value": 10
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "sourceId": "regicide-rulebook"
     }
   ],
-  "coreActions": [],
+  "coreActions": [
+    {
+      "id": "play",
+      "name": "5.1 Play a card",
+      "condition": {
+        "kind": "literal",
+        "value": true
+      },
+      "cost": {
+        "kind": "literal",
+        "value": null
+      },
+      "effectTemplateId": "effect-5-play",
+      "sourceId": "regicide-rulebook",
+      "moves": [],
+      "generatedMoves": {
+        "of": {
+          "kind": "components",
+          "zoneId": {
+            "kind": "perSeatZone",
+            "zoneId": {
+              "kind": "literal",
+              "value": "hand"
+            },
+            "seatId": {
+              "kind": "attribute",
+              "holder": {
+                "kind": "game"
+              },
+              "attributeId": "currentSeat"
+            }
+          }
+        },
+        "move": {
+          "type": "component.move",
+          "payload": {
+            "componentId": {
+              "kind": "item"
+            },
+            "toZoneId": {
+              "kind": "literal",
+              "value": "attack"
+            },
+            "position": {
+              "kind": "literal",
+              "value": null
+            },
+            "cell": {
+              "kind": "literal",
+              "value": null
+            }
+          }
+        }
+      },
+      "budgetExempt": false
+    }
+  ],
   "standingRules": [],
   "phases": [
     {
@@ -4815,11 +6026,10 @@
         },
         "attributeId": "currentSeat"
       },
-      "legalMoveIds": [],
-      "endCondition": {
-        "kind": "literal",
-        "value": false
-      },
+      "legalMoveIds": [
+        "play"
+      ],
+      "endCondition": null,
       "sourceId": "regicide-rulebook",
       "nextPhaseId": "suffer"
     },
@@ -5204,6 +6414,1058 @@
         }
       },
       "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "effect-5-play",
+      "name": "5.1 Play, join, and resolve",
+      "textPattern": "Play",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "sequence",
+        "nodes": [
+          {
+            "kind": "if",
+            "condition": {
+              "kind": "neq",
+              "args": [
+                {
+                  "kind": "attribute",
+                  "holder": {
+                    "kind": "component",
+                    "componentId": {
+                      "kind": "eventPayload",
+                      "path": [
+                        "componentId"
+                      ]
+                    }
+                  },
+                  "attributeId": "rank"
+                },
+                {
+                  "kind": "literal",
+                  "value": "jester"
+                }
+              ]
+            },
+            "then": {
+              "kind": "while",
+              "condition": {
+                "kind": "and",
+                "args": [
+                  {
+                    "kind": "gt",
+                    "args": [
+                      {
+                        "kind": "count",
+                        "of": {
+                          "kind": "derived",
+                          "derivedValueId": "joinable"
+                        }
+                      },
+                      {
+                        "kind": "literal",
+                        "value": 0
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "not",
+                    "arg": {
+                      "kind": "eq",
+                      "args": [
+                        {
+                          "kind": "answer",
+                          "path": [
+                            "done"
+                          ]
+                        },
+                        {
+                          "kind": "literal",
+                          "value": true
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "do": {
+                "kind": "prompt",
+                "seatId": {
+                  "kind": "eventActor"
+                },
+                "prompt": "Choose a card to join, or finish the attack",
+                "required": true,
+                "options": [
+                  {
+                    "type": "attack.done",
+                    "payload": {
+                      "done": {
+                        "kind": "literal",
+                        "value": true
+                      }
+                    }
+                  }
+                ],
+                "generatedOptions": {
+                  "of": {
+                    "kind": "derived",
+                    "derivedValueId": "joinable"
+                  },
+                  "move": {
+                    "type": "component.move",
+                    "payload": {
+                      "componentId": {
+                        "kind": "item"
+                      },
+                      "toZoneId": {
+                        "kind": "literal",
+                        "value": "attack"
+                      },
+                      "position": {
+                        "kind": "literal",
+                        "value": null
+                      },
+                      "cell": {
+                        "kind": "literal",
+                        "value": null
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "seat",
+              "seatId": {
+                "kind": "eventActor"
+              }
+            },
+            "attributeId": "yielded",
+            "value": {
+              "kind": "literal",
+              "value": false
+            }
+          },
+          {
+            "kind": "if",
+            "condition": {
+              "kind": "eq",
+              "args": [
+                {
+                  "kind": "attribute",
+                  "holder": {
+                    "kind": "component",
+                    "componentId": {
+                      "kind": "eventPayload",
+                      "path": [
+                        "componentId"
+                      ]
+                    }
+                  },
+                  "attributeId": "rank"
+                },
+                {
+                  "kind": "literal",
+                  "value": "jester"
+                }
+              ]
+            },
+            "then": {
+              "kind": "sequence",
+              "nodes": [
+                {
+                  "kind": "setAttribute",
+                  "holder": {
+                    "kind": "game"
+                  },
+                  "attributeId": "immunityCancelled",
+                  "value": {
+                    "kind": "literal",
+                    "value": true
+                  }
+                },
+                {
+                  "kind": "forEach",
+                  "of": {
+                    "kind": "components",
+                    "zoneId": {
+                      "kind": "literal",
+                      "value": "attack"
+                    }
+                  },
+                  "do": {
+                    "kind": "moveComponent",
+                    "componentId": {
+                      "kind": "item"
+                    },
+                    "toZoneId": {
+                      "kind": "literal",
+                      "value": "played"
+                    },
+                    "position": null,
+                    "cell": null
+                  }
+                },
+                {
+                  "kind": "prompt",
+                  "seatId": {
+                    "kind": "eventActor"
+                  },
+                  "prompt": "Choose the next seat",
+                  "required": true,
+                  "options": [],
+                  "generatedOptions": {
+                    "of": {
+                      "kind": "seats"
+                    },
+                    "move": {
+                      "type": "seat.choose",
+                      "payload": {
+                        "seatId": {
+                          "kind": "item"
+                        }
+                      }
+                    }
+                  },
+                  "then": {
+                    "kind": "setAttribute",
+                    "holder": {
+                      "kind": "game"
+                    },
+                    "attributeId": "currentSeat",
+                    "value": {
+                      "kind": "answer",
+                      "path": [
+                        "seatId"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "kind": "endPhase",
+                  "nextPhaseId": "turn"
+                }
+              ]
+            },
+            "else": {
+              "kind": "sequence",
+              "nodes": [
+                {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "derived",
+                    "derivedValueId": "attackHasSpade"
+                  },
+                  "then": {
+                    "kind": "setAttribute",
+                    "holder": {
+                      "kind": "game"
+                    },
+                    "attributeId": "spadesPlayed",
+                    "value": {
+                      "kind": "add",
+                      "args": [
+                        {
+                          "kind": "attribute",
+                          "holder": {
+                            "kind": "game"
+                          },
+                          "attributeId": "spadesPlayed"
+                        },
+                        {
+                          "kind": "derived",
+                          "derivedValueId": "attackValue"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "derived",
+                    "derivedValueId": "powerHearts"
+                  },
+                  "then": {
+                    "kind": "template",
+                    "effectTemplateId": "effect-6-hearts"
+                  }
+                },
+                {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "derived",
+                    "derivedValueId": "powerDiamonds"
+                  },
+                  "then": {
+                    "kind": "template",
+                    "effectTemplateId": "effect-6-diamonds"
+                  }
+                },
+                {
+                  "kind": "setAttribute",
+                  "holder": {
+                    "kind": "game"
+                  },
+                  "attributeId": "damageDealt",
+                  "value": {
+                    "kind": "add",
+                    "args": [
+                      {
+                        "kind": "attribute",
+                        "holder": {
+                          "kind": "game"
+                        },
+                        "attributeId": "damageDealt"
+                      },
+                      {
+                        "kind": "derived",
+                        "derivedValueId": "damage"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "kind": "forEach",
+                  "of": {
+                    "kind": "components",
+                    "zoneId": {
+                      "kind": "literal",
+                      "value": "attack"
+                    }
+                  },
+                  "do": {
+                    "kind": "moveComponent",
+                    "componentId": {
+                      "kind": "item"
+                    },
+                    "toZoneId": {
+                      "kind": "literal",
+                      "value": "played"
+                    },
+                    "position": null,
+                    "cell": null
+                  }
+                },
+                {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "gte",
+                    "args": [
+                      {
+                        "kind": "attribute",
+                        "holder": {
+                          "kind": "game"
+                        },
+                        "attributeId": "damageDealt"
+                      },
+                      {
+                        "kind": "attribute",
+                        "holder": {
+                          "kind": "component",
+                          "componentId": {
+                            "kind": "derived",
+                            "derivedValueId": "enemyCard"
+                          }
+                        },
+                        "attributeId": "health"
+                      }
+                    ]
+                  },
+                  "then": {
+                    "kind": "template",
+                    "effectTemplateId": "effect-7-defeat"
+                  },
+                  "else": {
+                    "kind": "endPhase"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "effect-6-hearts",
+      "name": "6.4 Hearts heal without revealing the order",
+      "textPattern": "Hearts",
+      "parameters": {},
+      "workspace": {},
+      "sourceId": "regicide-rulebook",
+      "compiled": {
+        "kind": "sequence",
+        "nodes": [
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "drawsLeft",
+            "value": {
+              "kind": "derived",
+              "derivedValueId": "attackValue"
+            }
+          },
+          {
+            "kind": "forEach",
+            "of": {
+              "kind": "components",
+              "zoneId": {
+                "kind": "literal",
+                "value": "discard"
+              }
+            },
+            "do": {
+              "kind": "moveComponent",
+              "componentId": {
+                "kind": "item"
+              },
+              "toZoneId": {
+                "kind": "literal",
+                "value": "healing"
+              },
+              "position": null,
+              "cell": null
+            }
+          },
+          {
+            "kind": "shuffle",
+            "zoneId": {
+              "kind": "literal",
+              "value": "healing"
+            }
+          },
+          {
+            "kind": "while",
+            "condition": {
+              "kind": "and",
+              "args": [
+                {
+                  "kind": "gt",
+                  "args": [
+                    {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "game"
+                      },
+                      "attributeId": "drawsLeft"
+                    },
+                    {
+                      "kind": "literal",
+                      "value": 0
+                    }
+                  ]
+                },
+                {
+                  "kind": "gt",
+                  "args": [
+                    {
+                      "kind": "count",
+                      "of": {
+                        "kind": "components",
+                        "zoneId": {
+                          "kind": "literal",
+                          "value": "healing"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "literal",
+                      "value": 0
+                    }
+                  ]
+                }
+              ]
+            },
+            "do": {
+              "kind": "sequence",
+              "nodes": [
+                {
+                  "kind": "moveComponent",
+                  "componentId": {
+                    "kind": "at",
+                    "of": {
+                      "kind": "components",
+                      "zoneId": {
+                        "kind": "literal",
+                        "value": "healing"
+                      }
+                    },
+                    "index": {
+                      "kind": "literal",
+                      "value": -1
+                    }
+                  },
+                  "toZoneId": {
+                    "kind": "literal",
+                    "value": "tavern"
+                  },
+                  "position": "bottom",
+                  "cell": null
+                },
+                {
+                  "kind": "setAttribute",
+                  "holder": {
+                    "kind": "game"
+                  },
+                  "attributeId": "drawsLeft",
+                  "value": {
+                    "kind": "sub",
+                    "args": [
+                      {
+                        "kind": "attribute",
+                        "holder": {
+                          "kind": "game"
+                        },
+                        "attributeId": "drawsLeft"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "kind": "forEach",
+            "of": {
+              "kind": "components",
+              "zoneId": {
+                "kind": "literal",
+                "value": "healing"
+              }
+            },
+            "do": {
+              "kind": "moveComponent",
+              "componentId": {
+                "kind": "item"
+              },
+              "toZoneId": {
+                "kind": "literal",
+                "value": "discard"
+              },
+              "position": null,
+              "cell": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "effect-6-diamonds",
+      "name": "6.5 Diamonds draw clockwise",
+      "textPattern": "Diamonds",
+      "parameters": {},
+      "workspace": {},
+      "sourceId": "regicide-rulebook",
+      "compiled": {
+        "kind": "sequence",
+        "nodes": [
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "drawsLeft",
+            "value": {
+              "kind": "derived",
+              "derivedValueId": "attackValue"
+            }
+          },
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "drawSeat",
+            "value": {
+              "kind": "attribute",
+              "holder": {
+                "kind": "game"
+              },
+              "attributeId": "currentSeat"
+            }
+          },
+          {
+            "kind": "while",
+            "condition": {
+              "kind": "and",
+              "args": [
+                {
+                  "kind": "gt",
+                  "args": [
+                    {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "game"
+                      },
+                      "attributeId": "drawsLeft"
+                    },
+                    {
+                      "kind": "literal",
+                      "value": 0
+                    }
+                  ]
+                },
+                {
+                  "kind": "gt",
+                  "args": [
+                    {
+                      "kind": "count",
+                      "of": {
+                        "kind": "components",
+                        "zoneId": {
+                          "kind": "literal",
+                          "value": "tavern"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "literal",
+                      "value": 0
+                    }
+                  ]
+                },
+                {
+                  "kind": "gt",
+                  "args": [
+                    {
+                      "kind": "count",
+                      "of": {
+                        "kind": "filter",
+                        "of": {
+                          "kind": "seats"
+                        },
+                        "by": {
+                          "kind": "gt",
+                          "args": [
+                            {
+                              "kind": "derived",
+                              "derivedValueId": "handRoom",
+                              "seatId": {
+                                "kind": "item"
+                              }
+                            },
+                            {
+                              "kind": "literal",
+                              "value": 0
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "kind": "literal",
+                      "value": 0
+                    }
+                  ]
+                }
+              ]
+            },
+            "do": {
+              "kind": "sequence",
+              "nodes": [
+                {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "gt",
+                    "args": [
+                      {
+                        "kind": "derived",
+                        "derivedValueId": "handRoom",
+                        "seatId": {
+                          "kind": "attribute",
+                          "holder": {
+                            "kind": "game"
+                          },
+                          "attributeId": "drawSeat"
+                        }
+                      },
+                      {
+                        "kind": "literal",
+                        "value": 0
+                      }
+                    ]
+                  },
+                  "then": {
+                    "kind": "sequence",
+                    "nodes": [
+                      {
+                        "kind": "moveComponent",
+                        "componentId": {
+                          "kind": "at",
+                          "of": {
+                            "kind": "components",
+                            "zoneId": {
+                              "kind": "literal",
+                              "value": "tavern"
+                            }
+                          },
+                          "index": {
+                            "kind": "literal",
+                            "value": -1
+                          }
+                        },
+                        "toZoneId": {
+                          "kind": "perSeatZone",
+                          "zoneId": {
+                            "kind": "literal",
+                            "value": "hand"
+                          },
+                          "seatId": {
+                            "kind": "attribute",
+                            "holder": {
+                              "kind": "game"
+                            },
+                            "attributeId": "drawSeat"
+                          }
+                        },
+                        "position": null,
+                        "cell": null
+                      },
+                      {
+                        "kind": "setAttribute",
+                        "holder": {
+                          "kind": "game"
+                        },
+                        "attributeId": "drawsLeft",
+                        "value": {
+                          "kind": "sub",
+                          "args": [
+                            {
+                              "kind": "attribute",
+                              "holder": {
+                                "kind": "game"
+                              },
+                              "attributeId": "drawsLeft"
+                            },
+                            {
+                              "kind": "literal",
+                              "value": 1
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "kind": "setAttribute",
+                  "holder": {
+                    "kind": "game"
+                  },
+                  "attributeId": "drawSeat",
+                  "value": {
+                    "kind": "nextSeat",
+                    "seatId": {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "game"
+                      },
+                      "attributeId": "drawSeat"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "effect-7-clearing",
+      "name": "7.5 Clear played cards and reset enemy tracking",
+      "textPattern": "Clear played cards",
+      "parameters": {},
+      "workspace": {},
+      "sourceId": "regicide-rulebook",
+      "compiled": {
+        "kind": "sequence",
+        "nodes": [
+          {
+            "kind": "forEach",
+            "of": {
+              "kind": "components",
+              "zoneId": {
+                "kind": "literal",
+                "value": "played"
+              }
+            },
+            "do": {
+              "kind": "moveComponent",
+              "componentId": {
+                "kind": "item"
+              },
+              "toZoneId": {
+                "kind": "literal",
+                "value": "discard"
+              },
+              "position": null,
+              "cell": null
+            }
+          },
+          {
+            "kind": "forEach",
+            "of": {
+              "kind": "components",
+              "zoneId": {
+                "kind": "literal",
+                "value": "attack"
+              }
+            },
+            "do": {
+              "kind": "moveComponent",
+              "componentId": {
+                "kind": "item"
+              },
+              "toZoneId": {
+                "kind": "literal",
+                "value": "discard"
+              },
+              "position": null,
+              "cell": null
+            }
+          },
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "damageDealt",
+            "value": {
+              "kind": "literal",
+              "value": 0
+            }
+          },
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "spadesPlayed",
+            "value": {
+              "kind": "literal",
+              "value": 0
+            }
+          },
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "immunityCancelled",
+            "value": {
+              "kind": "literal",
+              "value": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "effect-7-defeat",
+      "name": "7.4 Defeat the enemy",
+      "textPattern": "Defeat",
+      "parameters": {},
+      "workspace": {},
+      "sourceId": "regicide-rulebook",
+      "compiled": {
+        "kind": "sequence",
+        "nodes": [
+          {
+            "kind": "if",
+            "condition": {
+              "kind": "eq",
+              "args": [
+                {
+                  "kind": "attribute",
+                  "holder": {
+                    "kind": "game"
+                  },
+                  "attributeId": "damageDealt"
+                },
+                {
+                  "kind": "attribute",
+                  "holder": {
+                    "kind": "component",
+                    "componentId": {
+                      "kind": "derived",
+                      "derivedValueId": "enemyCard"
+                    }
+                  },
+                  "attributeId": "health"
+                }
+              ]
+            },
+            "then": {
+              "kind": "sequence",
+              "nodes": [
+                {
+                  "kind": "moveComponent",
+                  "componentId": {
+                    "kind": "derived",
+                    "derivedValueId": "enemyCard"
+                  },
+                  "toZoneId": {
+                    "kind": "literal",
+                    "value": "tavern"
+                  },
+                  "position": null,
+                  "cell": null
+                }
+              ]
+            },
+            "else": {
+              "kind": "sequence",
+              "nodes": [
+                {
+                  "kind": "moveComponent",
+                  "componentId": {
+                    "kind": "derived",
+                    "derivedValueId": "enemyCard"
+                  },
+                  "toZoneId": {
+                    "kind": "literal",
+                    "value": "discard"
+                  },
+                  "position": null,
+                  "cell": null
+                }
+              ]
+            }
+          },
+          {
+            "kind": "template",
+            "effectTemplateId": "effect-7-clearing"
+          },
+          {
+            "kind": "if",
+            "condition": {
+              "kind": "eq",
+              "args": [
+                {
+                  "kind": "count",
+                  "of": {
+                    "kind": "components",
+                    "zoneId": {
+                      "kind": "literal",
+                      "value": "castle"
+                    }
+                  }
+                },
+                {
+                  "kind": "literal",
+                  "value": 0
+                }
+              ]
+            },
+            "then": {
+              "kind": "sequence",
+              "nodes": [
+                {
+                  "kind": "setAttribute",
+                  "holder": {
+                    "kind": "game"
+                  },
+                  "attributeId": "won",
+                  "value": {
+                    "kind": "literal",
+                    "value": true
+                  }
+                },
+                {
+                  "kind": "endGame",
+                  "reason": "Victory"
+                }
+              ]
+            },
+            "else": {
+              "kind": "sequence",
+              "nodes": [
+                {
+                  "kind": "moveComponent",
+                  "componentId": {
+                    "kind": "at",
+                    "of": {
+                      "kind": "components",
+                      "zoneId": {
+                        "kind": "literal",
+                        "value": "castle"
+                      }
+                    },
+                    "index": {
+                      "kind": "literal",
+                      "value": -1
+                    }
+                  },
+                  "toZoneId": {
+                    "kind": "literal",
+                    "value": "enemy"
+                  },
+                  "position": null,
+                  "cell": null
+                },
+                {
+                  "kind": "endPhase",
+                  "nextPhaseId": "turn"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "effect-4-next-seat",
+      "name": "4.2 Next seat starts the next turn",
+      "textPattern": "Next seat",
+      "parameters": {},
+      "workspace": {},
+      "sourceId": "regicide-rulebook",
+      "trigger": {
+        "eventType": "phase",
+        "timing": "when",
+        "optional": false,
+        "order": 0,
+        "condition": {
+          "kind": "eq",
+          "args": [
+            {
+              "kind": "currentPhase"
+            },
+            {
+              "kind": "literal",
+              "value": "suffer"
+            }
+          ]
+        }
+      },
+      "compiled": {
+        "kind": "setAttribute",
+        "holder": {
+          "kind": "game"
+        },
+        "attributeId": "currentSeat",
+        "value": {
+          "kind": "nextSeat",
+          "seatId": {
+            "kind": "attribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "currentSeat"
+          }
+        }
+      }
     }
   ],
   "vocabulary": [],
