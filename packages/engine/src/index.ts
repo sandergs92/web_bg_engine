@@ -1,6 +1,8 @@
 export type * from "./types.js";
 export { evaluateExpression } from "./derived.js";
 export type { ExpressionContext, ExpressionItem } from "./derived.js";
+export { CollectedReads, readsPublic, readsVisibleTo } from "./read-tracker.js";
+export type { ReadTracker } from "./read-tracker.js";
 export { generateMoves } from "./generated-moves.js";
 export type { MoveSource } from "./generated-moves.js";
 export { apply } from "./apply.js";

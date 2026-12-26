@@ -149,9 +149,9 @@ export function enterPhase(run: Run, phaseId: EntityId, endedPhaseId?: EntityId)
 }
 
 function budgetUsedUp(run: Run, phase: PhaseDefinition): boolean {
-  const active = activeSeats(run.state);
+  const active = activeSeats(run.state, undefined, run.reads);
   const seats = active.length > 0 ? active : run.state.seats.map((seat) => seat.id);
-  return seats.length > 0 && seats.every((seat) => budgetReached(run.state, phase, seat));
+  return seats.length > 0 && seats.every((seat) => budgetReached(run.state, phase, seat, run.reads));
 }
 
 function transitionFrom(phase: PhaseDefinition): PhaseTransition | null {
@@ -175,6 +175,7 @@ export function findTransition(run: Run): PhaseTransition | null {
     const value = evaluateExpression(phase.endCondition, {
       state: run.state,
       ...(run.derivedStack === undefined ? {} : { derivedStack: run.derivedStack }),
+      ...(run.reads === undefined ? {} : { reads: run.reads }),
     });
     if (typeof value !== "boolean") {
       throw new TypeError(`Phase "${phase.id}" endCondition must be boolean.`);

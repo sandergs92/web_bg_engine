@@ -1,4 +1,6 @@
 import { evaluateExpression } from "./derived.js";
+import { CollectedReads, readsPublic } from "./read-tracker.js";
+import type { ReadTracker } from "./read-tracker.js";
 import { GameOver, emit } from "./runtime.js";
 import type { Run } from "./runtime.js";
 import type {
@@ -39,18 +41,28 @@ export function rankSeats(
   return { ranking, ranks };
 }
 
-function evaluateForSeat(run: Run, expression: Expression, seatId: SeatId): JsonValue {
+function evaluateForSeat(
+  run: Run,
+  expression: Expression,
+  seatId: SeatId,
+  reads?: ReadTracker,
+): JsonValue {
   return evaluateExpression(expression, {
     state: run.state,
     item: { kind: "seat", id: seatId },
     ...(run.derivedStack === undefined ? {} : { derivedStack: run.derivedStack }),
+    ...(reads === undefined ? {} : { reads }),
   });
 }
 
-function scoreVisibility(run: Run): { visibility: Visibility; viewers: SeatId[] } {
-  return run.state.status === "ended"
-    ? { visibility: "public", viewers: [] }
-    : { visibility: "hidden-from-all", viewers: [] };
+function scoreVisibility(
+  run: Run,
+  reads: CollectedReads,
+): { visibility: Visibility; viewers: SeatId[] } {
+  const visibility = run.state.status === "ended" || readsPublic(run.state, reads)
+    ? "public"
+    : "hidden-from-all";
+  return { visibility, viewers: [] };
 }
 
 /** Evaluate all scores again and report whether any changed. */
@@ -60,18 +72,21 @@ export function updateScores(run: Run): boolean {
 
   const previousScores = run.state.scores ?? {};
   const nextScores: Record<SeatId, number> = {};
+  const readsBySeat = new Map<SeatId, CollectedReads>();
   for (const seat of run.state.seats) {
-    const value = evaluateForSeat(run, scoring.score, seat.id);
+    const reads = new CollectedReads(run.reads);
+    readsBySeat.set(seat.id, reads);
+    const value = evaluateForSeat(run, scoring.score, seat.id, reads);
     if (typeof value !== "number") {
       throw new TypeError(`Scoring score for seat "${seat.id}" must be a number.`);
     }
     nextScores[seat.id] = checkedScore(value, seat.id);
   }
 
-  const visibility = scoreVisibility(run);
   let changed = false;
   for (const seat of run.state.seats) {
     const value = nextScores[seat.id]!;
+    const visibility = scoreVisibility(run, readsBySeat.get(seat.id)!);
     const stored = previousScores[seat.id];
     const previous = typeof stored === "number" ? stored : null;
     if (previous === value) continue;
@@ -133,7 +148,7 @@ function defaultResult(run: Run, seatId: SeatId): SeatResult {
 }
 
 function authoredResult(run: Run, expression: Expression, seatId: SeatId): SeatResult {
-  const value = evaluateForSeat(run, expression, seatId);
+  const value = evaluateForSeat(run, expression, seatId, run.reads);
   if (value === "win" || value === "loss" || value === "draw") return value;
   throw new TypeError(`Scoring result for seat "${seatId}" must be win, loss or draw.`);
 }

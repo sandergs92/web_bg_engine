@@ -105,7 +105,7 @@ describe("scores, ranks and results", () => {
     });
   });
 
-  it("updates scores in seat order with hidden events during play and exact replay", () => {
+  it("updates scores in seat order with public events during play and exact replay", () => {
     const state = scoringState({
       kind: "attribute", holder: { kind: "game" }, attributeId: "round",
     });
@@ -123,7 +123,7 @@ describe("scores, ranks and results", () => {
       { seatId: "s1", previous: 3, value: 4 },
     ]);
     expect(firstScores.every((event) =>
-      event.visibility === "hidden-from-all" &&
+      event.visibility === "public" &&
       event.cause.rule?.kind === "scoring" && event.cause.rule.id === "source"
     )).toBe(true);
     expect(first.state.scores).toEqual({ s2: 3, s1: 3 });

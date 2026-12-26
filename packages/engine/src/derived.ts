@@ -1,5 +1,7 @@
 import { hasLegalMove } from "./core-actions.js";
 import { modifierValue } from "./modifier-values.js";
+import { reportComponentReads } from "./read-tracker.js";
+import type { ReadTracker } from "./read-tracker.js";
 import { adjacentZoneIds, grantedRoleFor } from "./zones.js";
 import type {
   Attribute,
@@ -25,6 +27,7 @@ export interface ExpressionContext {
   sourceComponentId?: EntityId | null;
   event?: GameEvent | null;
   derivedStack?: readonly EntityId[];
+  reads?: ReadTracker;
 }
 
 function cloneJson<T>(value: T): T {
@@ -130,7 +133,7 @@ function evaluateDerived(
   }
   const modified = modifierValue(context.state, definition.id, {
     seatId: item === undefined ? null : item.id,
-  });
+  }, context.reads);
   if (modified !== undefined) return cloneJson(modified);
   // The prefix keeps authored IDs apart from the activeSeat sentinel.
   const key = `derived ${definition.id}${item === undefined ? "" : `::${item.id}`}`;
@@ -140,6 +143,7 @@ function evaluateDerived(
     state: context.state,
     derivedStack: [...stack, key],
     ...(item === undefined ? {} : { item }),
+    ...(context.reads === undefined ? {} : { reads: context.reads }),
   };
   return cloneJson(evaluateExpression(definition.formula, formulaContext));
 }
@@ -165,7 +169,9 @@ function attributesFor(
   if (holder.kind === "item") {
     const item = itemAt(holder.depth, context);
     if (item.kind === "component") {
-      return byId(context.state.components, item.id, "component").attributes;
+      const component = byId(context.state.components, item.id, "component");
+      context.reads?.zone(component.zoneId);
+      return component.attributes;
     }
     if (item.kind === "seat") return byId(context.state.seats, item.id, "seat").attributes;
     throw new Error('Attribute holder "item" requires a component or seat item.');
@@ -176,7 +182,9 @@ function attributesFor(
   }
   if (holder.kind === "component") {
     const id = readId(holder.componentId, context, "Component holder ID");
-    return byId(context.state.components, id, "component").attributes;
+    const component = byId(context.state.components, id, "component");
+    context.reads?.zone(component.zoneId);
+    return component.attributes;
   }
   throw new Error("Unknown attribute holder kind.");
 }
@@ -188,7 +196,16 @@ function concreteZone(expression: Expression, context: ExpressionContext) {
 
 function componentFor(expression: Expression, context: ExpressionContext) {
   const id = readId(expression, context, "Component ID");
-  return byId(context.state.components, id, "component");
+  const component = byId(context.state.components, id, "component");
+  context.reads?.zone(component.zoneId);
+  return component;
+}
+
+function reportComponentIdRead(
+  context: ExpressionContext,
+  componentId: EntityId | null | undefined,
+): void {
+  reportComponentReads(context.state, componentId, context.reads);
 }
 
 function componentCellFor(
@@ -228,6 +245,7 @@ function cellComponentsFor(
   context: ExpressionContext,
 ): EntityId[] {
   const zone = concreteZone(zoneExpression, context);
+  context.reads?.zone(zone.id);
   const definition = byId(
     context.state.project.zoneDefinitions,
     zone.definitionId,
@@ -244,6 +262,7 @@ function cellComponentsFor(
       id,
       `component in grid zone "${zone.id}"`,
     );
+    context.reads?.zone(component.zoneId);
     if (component.zoneId !== zone.id) {
       throw new Error(`Component "${id}" does not belong to zone "${zone.id}".`);
     }
@@ -274,7 +293,11 @@ function adjacentZonesFor(
     }
     const value = evaluateExpression(
       { kind: "derived", derivedValueId: link.derivedValueId },
-      { state: context.state, derivedStack: context.derivedStack ?? [] },
+      {
+        state: context.state,
+        derivedStack: context.derivedStack ?? [],
+        ...(context.reads === undefined ? {} : { reads: context.reads }),
+      },
     );
     if (value === true) return true;
     if (value === false || value === null) return false;
@@ -403,8 +426,11 @@ export function evaluateExpression(
   switch (expression.kind) {
     case "literal":
       return cloneJson(safeNumber(expression.value, "Literal"));
-    case "item":
-      return itemValue(itemAt(expression.depth, context));
+    case "item": {
+      const item = itemAt(expression.depth, context);
+      if (item.kind === "component") reportComponentIdRead(context, item.id);
+      return itemValue(item);
+    }
     case "attribute": {
       const attribute = unique(
         attributesFor(expression.holder, context),
@@ -418,9 +444,9 @@ export function evaluateExpression(
     case "zoneCount":
     case "components": {
       const zone = concreteZone(expression.zoneId, context);
-      return expression.kind === "zoneCount"
-        ? zone.componentIds.length
-        : [...zone.componentIds];
+      if (expression.kind === "zoneCount") return zone.componentIds.length;
+      context.reads?.zone(zone.id);
+      return [...zone.componentIds];
     }
     case "seats":
       return context.state.seats.map((seat) => seat.id);
@@ -440,11 +466,17 @@ export function evaluateExpression(
       return evaluateActiveSeat(context);
     case "turn":
       return integer(context.state.turn ?? 1, "Turn");
-    case "sourceComponent":
-      return context.sourceComponentId ?? null;
+    case "sourceComponent": {
+      const componentId = context.sourceComponentId ?? null;
+      reportComponentIdRead(context, componentId);
+      return componentId;
+    }
     case "eventActor":
       return context.event?.actor ?? null;
     case "eventPayload":
+      if (context.event != null && context.event.visibility !== "public") {
+        context.reads?.event(context.event);
+      }
       return pathValue(context.event?.payload, expression.path);
     case "answer":
       return pathValue(context.answer, expression.path);
@@ -460,7 +492,12 @@ export function evaluateExpression(
       const stack = context.derivedStack ?? [];
       if (stack.includes("hasLegalMove")) throw cycleError("hasLegalMove");
       const seatId = readId(expression.seatId, context, "hasLegalMove seat ID");
-      return hasLegalMove(context.state, seatId, [...stack, "hasLegalMove"]);
+      return hasLegalMove(
+        context.state,
+        seatId,
+        [...stack, "hasLegalMove"],
+        context.reads,
+      );
     }
     case "eq": case "neq": {
       const left = evaluateExpression(expression.args[0], context);
@@ -520,6 +557,10 @@ export function evaluateExpression(
       return evaluateExpression(condition ? expression.then : expression.else, context);
     }
     case "count":
+      if (expression.of.kind === "components") {
+        const zone = concreteZone(expression.of.zoneId, context);
+        return zone.componentIds.length;
+      }
       return evaluateItems(expression.of, context).length;
     case "sum": {
       const items = evaluateItems(expression.of, context);

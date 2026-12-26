@@ -18,12 +18,13 @@ function conditionApplies(run: Run, rule: StandingRuleDefinition): boolean {
   const context: ExpressionContext = {
     state: run.state,
     ...(run.derivedStack === undefined ? {} : { derivedStack: run.derivedStack }),
+    ...(run.reads === undefined ? {} : { reads: run.reads }),
   };
   const authored = evaluateExpression(rule.condition, context);
   if (typeof authored !== "boolean") {
     throw new TypeError(`Standing rule "${rule.id}" condition must be boolean.`);
   }
-  const modified = modifierValue(run.state, rule.id, {});
+  const modified = modifierValue(run.state, rule.id, {}, run.reads);
   if (modified === undefined) return authored;
   if (typeof modified !== "boolean") {
     throw new TypeError(`Standing rule "${rule.id}" modifier must be boolean.`);

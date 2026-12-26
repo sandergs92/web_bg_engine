@@ -1,6 +1,8 @@
 import { automaticIterationCap } from "./rules-schema.js";
 import { resolvePrimitive } from "./primitives.js";
 import type { EffectScope } from "./effects.js";
+import { reportMovePayloadReads } from "./read-tracker.js";
+import type { ReadTracker } from "./read-tracker.js";
 import type { ContinuationEntry, EffectNode, EntityId, EventCause, GameEvent, GameState, JsonObject, JsonValue, Move, SeatId, Visibility } from "./types.js";
 
 export interface Run {
@@ -20,6 +22,7 @@ export interface Run {
   replaceable: boolean;
   /** Expression guards of the evaluation that started a scratch run. */
   derivedStack?: readonly EntityId[];
+  reads?: ReadTracker;
 }
 
 function cloneJson<T>(value: T): T {
@@ -94,6 +97,7 @@ export function performMove(
   },
 ): GameEvent[] {
   const previous = run.state;
+  reportMovePayloadReads(previous, move.payload, run.reads);
   const resolution = resolvePrimitive(previous, move, authority);
   run.state = {
     ...resolution.state,

@@ -3,6 +3,8 @@ import type { ExpressionContext } from "./derived.js";
 import type { EffectScope } from "./effects.js";
 import { emit } from "./runtime.js";
 import type { Run } from "./runtime.js";
+import { CollectedReads, reportComponentReads } from "./read-tracker.js";
+import type { ReadTracker } from "./read-tracker.js";
 import type {
   EntityId,
   EventCause,
@@ -20,7 +22,11 @@ function cloneJson<T>(value: T): T {
 }
 
 /* Keep expression evaluation independent of effects.ts, which calls this module. */
-function contextFor(run: Run, scope: EffectScope): ExpressionContext {
+function contextFor(
+  run: Run,
+  scope: EffectScope,
+  reads: ReadTracker | undefined = run.reads,
+): ExpressionContext {
   return {
     state: run.state,
     ...(scope.item === undefined ? {} : { item: scope.item }),
@@ -30,6 +36,7 @@ function contextFor(run: Run, scope: EffectScope): ExpressionContext {
     sourceComponentId: scope.sourceComponentId,
     event: scope.event,
     ...(run.derivedStack === undefined ? {} : { derivedStack: run.derivedStack }),
+    ...(reads === undefined ? {} : { reads }),
   };
 }
 
@@ -48,11 +55,11 @@ function concreteScope(template: ModifierTemplate, context: ExpressionContext): 
       return { kind: "all" };
     case "seat":
       return { kind: "seat", seatId: readId(scope.seatId, context, "Modifier seat ID") };
-    case "component":
-      return {
-        kind: "component",
-        componentId: readId(scope.componentId, context, "Modifier component ID"),
-      };
+    case "component": {
+      const componentId = readId(scope.componentId, context, "Modifier component ID");
+      reportComponentReads(context.state, componentId, context.reads);
+      return { kind: "component", componentId };
+    }
     case "zone":
       return { kind: "zone", zoneId: readId(scope.zoneId, context, "Modifier zone ID") };
   }
@@ -66,8 +73,10 @@ function sourceInZone(run: Run, sourceId: EntityId, zoneId: EntityId): boolean {
 
 /** Capture a modifier's expressions and record its start in the event stream. */
 export function startModifier(run: Run, template: ModifierTemplate, scope: EffectScope): void {
-  const context = contextFor(run, scope);
+  const reads = new CollectedReads(run.reads);
+  const context = contextFor(run, scope, reads);
   const sourceId = readId(template.sourceId, context, "Modifier source ID");
+  reportComponentReads(run.state, sourceId, reads);
   const concrete = concreteScope(template, context);
   const value = cloneJson(evaluateExpression(template.value, context));
   const sourceZoneId = template.sourceZoneId === undefined
@@ -94,6 +103,12 @@ export function startModifier(run: Run, template: ModifierTemplate, scope: Effec
     duration: cloneJson(template.duration),
     value,
     ...(sourceZoneId === undefined ? {} : { sourceZoneId }),
+    readZoneIds: [...reads.zones],
+    ...(reads.events.length === 0 ? {} : {
+      readAudiences: reads.events.map(({ visibility, viewers }) => ({
+        visibility, viewers: [...viewers],
+      })),
+    }),
     startSequence: sequence,
     templateId: template.id,
   };

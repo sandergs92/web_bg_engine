@@ -1,36 +1,68 @@
+import { evaluateExpression } from "./derived.js";
+import { CollectedReads, isVisible, readsVisibleTo } from "./read-tracker.js";
 import type {
+  Expression,
   GameEvent,
   GameState,
+  JsonValue,
   PlayerView,
   SeatId,
-  ZoneDefinition,
-  ZoneInstance,
 } from "./types.js";
 
 function cloneJson<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
-function definitionFor(
+function derivedValuesFor(
   state: GameState,
-  zone: ZoneInstance,
-): ZoneDefinition | undefined {
-  const matches = state.project.zoneDefinitions.filter(
-    (definition) => definition.id === zone.definitionId,
-  );
-  return matches.length === 1 ? matches[0] : undefined;
+  player: SeatId,
+): Record<string, JsonValue> {
+  const values: Record<string, JsonValue> = {};
+  const evaluate = (expression: Expression): JsonValue | undefined => {
+    const reads = new CollectedReads();
+    try {
+      const value = evaluateExpression(expression, { state, reads });
+      if (!readsVisibleTo(state, reads, player)) return undefined;
+      return cloneJson(value);
+    } catch {
+      return undefined;
+    }
+  };
+
+  for (const definition of state.project.derivedValues) {
+    if (definition.perSeat === true) {
+      for (const seat of state.seats) {
+        const value = evaluate({
+          kind: "derived",
+          derivedValueId: definition.id,
+          seatId: { kind: "literal", value: seat.id },
+        });
+        if (value !== undefined) values[`${definition.id}::${seat.id}`] = value;
+      }
+    } else {
+      const value = evaluate({ kind: "derived", derivedValueId: definition.id });
+      if (value !== undefined) values[definition.id] = value;
+    }
+  }
+  return values;
 }
 
-function isVisible(
-  state: GameState,
-  zone: ZoneInstance,
-  player: SeatId,
-): boolean {
-  const definition = definitionFor(state, zone);
-  if (definition === undefined) return false;
-  if (definition.visibility === "public") return true;
-  if (definition.visibility !== "owner-only") return false;
-  return (zone.seatId ?? definition.owner) === player;
+function rankingVisibleTo(state: GameState, player: SeatId): boolean {
+  const scoring = state.project.scoring;
+  if (scoring === undefined) return true;
+  const reads = new CollectedReads();
+  try {
+    for (const seat of state.seats) {
+      evaluateExpression(scoring.score, {
+        state,
+        item: { kind: "seat", id: seat.id },
+        reads,
+      });
+    }
+  } catch {
+    return false;
+  }
+  return readsVisibleTo(state, reads, player);
 }
 
 /** Project only the state visible to one seat, without retaining input records. */
@@ -70,6 +102,15 @@ export function viewFor(state: GameState, player: SeatId): PlayerView {
     return [{ component, zone }];
   });
   const pendingDecision = state.pendingDecision;
+  const hiddenZones = state.zones
+    .filter((zone) => !isVisible(state, zone, player))
+    .map((zone) => ({
+      zoneId: zone.id,
+      definitionId: zone.definitionId,
+      seatId: zone.seatId,
+      count: zone.componentIds.length,
+    }));
+  const showOutcome = state.status === "ended" || rankingVisibleTo(state, player);
 
   return {
     seats: cloneJson(state.seats),
@@ -99,6 +140,13 @@ export function viewFor(state: GameState, player: SeatId): PlayerView {
         : null,
     openWindows: [],
     sequence: cloneJson(state.sequence),
+    derivedValues: derivedValuesFor(state, player),
+    ranking: showOutcome ? cloneJson(state.ranking ?? []) : [],
+    ranks: showOutcome ? cloneJson(state.ranks ?? {}) : {},
+    results: showOutcome ? cloneJson(state.results ?? {}) : {},
+    endReason: state.endReason ?? null,
+    status: state.status ?? "playing",
+    hiddenZones,
   };
 }
 

@@ -3,6 +3,8 @@ import type { ExpressionContext } from "./derived.js";
 import { runEffect } from "./effects.js";
 import { generateMoves } from "./generated-moves.js";
 import { modifierValue } from "./modifier-values.js";
+import { reportMovePayloadReads } from "./read-tracker.js";
+import type { ReadTracker } from "./read-tracker.js";
 import { isPrimitiveMove } from "./primitives.js";
 import { createRun, GameOver, performMove, Suspended } from "./runtime.js";
 import type { Run } from "./runtime.js";
@@ -29,6 +31,7 @@ function actionContext(
   state: GameState,
   seat: SeatId,
   derivedStack?: readonly EntityId[],
+  reads?: ReadTracker,
 ): ExpressionContext {
   const event: GameEvent = {
     sequence: 0,
@@ -39,7 +42,12 @@ function actionContext(
     viewers: [],
     cause: { moveId: null, clauseId: null, effectId: null, parentSequence: null },
   };
-  return { state, event, ...(derivedStack === undefined ? {} : { derivedStack }) };
+  return {
+    state,
+    event,
+    ...(derivedStack === undefined ? {} : { derivedStack }),
+    ...(reads === undefined ? {} : { reads }),
+  };
 }
 
 function currentPhase(state: GameState): PhaseDefinition | null {
@@ -52,11 +60,13 @@ function currentPhase(state: GameState): PhaseDefinition | null {
 export function activeSeats(
   state: GameState,
   derivedStack?: readonly EntityId[],
+  reads?: ReadTracker,
 ): SeatId[] {
   if (state.project.phases.length === 0) return state.seats.map((seat) => seat.id);
   const value = evaluateExpression({ kind: "activeSeat" }, {
     state,
     ...(derivedStack === undefined ? {} : { derivedStack }),
+    ...(reads === undefined ? {} : { reads }),
   });
   if (value === null) return [];
   let ids: string[];
@@ -84,8 +94,13 @@ function actionCost(action: CoreActionDefinition, context: ExpressionContext): n
   return value === 0 ? 0 : value;
 }
 
-export function budgetReached(state: GameState, phase: PhaseDefinition, seat: SeatId): boolean {
-  const modified = modifierValue(state, phase.id, { seatId: seat });
+export function budgetReached(
+  state: GameState,
+  phase: PhaseDefinition,
+  seat: SeatId,
+  reads?: ReadTracker,
+): boolean {
+  const modified = modifierValue(state, phase.id, { seatId: seat }, reads);
   let budget = phase.actionBudget;
   if (modified !== undefined) {
     if (typeof modified !== "number" || !Number.isSafeInteger(modified) || modified < 0) {
@@ -119,8 +134,9 @@ function actionModifier(
   state: GameState,
   action: CoreActionDefinition,
   seat: SeatId,
+  reads?: ReadTracker,
 ): ActionModifierValue {
-  const value = modifierValue(state, action.id, { seatId: seat });
+  const value = modifierValue(state, action.id, { seatId: seat }, reads);
   if (value === undefined) return {};
   if (typeof value === "boolean") return { condition: value };
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -146,6 +162,7 @@ export function availableActions(
   state: GameState,
   seat: SeatId,
   derivedStack?: readonly EntityId[],
+  reads?: ReadTracker,
 ): AvailableAction[] {
   if (state.status === "ended") return [];
   if (!state.seats.some((candidate) => candidate.id === seat)) {
@@ -155,18 +172,18 @@ export function availableActions(
   const phase = hasPhases ? currentPhase(state) : null;
   let actions = state.project.coreActions;
   if (hasPhases) {
-    if (phase === null || !activeSeats(state, derivedStack).includes(seat)) return [];
+    if (phase === null || !activeSeats(state, derivedStack, reads).includes(seat)) return [];
     actions = actions.filter((action) => phase.legalMoveIds.includes(action.id));
   }
-  const exhausted = phase !== null && budgetReached(state, phase, seat);
+  const exhausted = phase !== null && budgetReached(state, phase, seat, reads);
   const result: AvailableAction[] = [];
   for (const action of actions) {
-    const context = actionContext(state, seat, derivedStack);
+    const context = actionContext(state, seat, derivedStack, reads);
     const originalCondition = evaluateExpression(action.condition, context);
     if (typeof originalCondition !== "boolean") {
       throw new TypeError(`Core action "${action.id}" condition must be boolean.`);
     }
-    const modified = actionModifier(state, action, seat);
+    const modified = actionModifier(state, action, seat, reads);
     const condition = modified.condition ?? originalCondition;
     const budgetExempt = modified.budgetExempt ?? action.budgetExempt;
     if (!condition) continue;
@@ -252,9 +269,12 @@ export function probeAction(
   event: GameEvent,
   suspendedCost: "error" | "payable" = "error",
   derivedStack?: readonly EntityId[],
+  reads?: ReadTracker,
 ): GameEvent[] {
+  reportMovePayloadReads(state, move.payload, reads);
   const scratch = createRun("move", state, move, []);
   if (derivedStack !== undefined) scratch.derivedStack = derivedStack;
+  if (reads !== undefined) scratch.reads = reads;
   if (suspendedCost === "payable") {
     try {
       payActionCost(scratch, available, move, event);
@@ -274,13 +294,14 @@ export function hasLegalMove(
   state: GameState,
   seat: SeatId,
   derivedStack: readonly EntityId[] = [],
+  reads?: ReadTracker,
 ): boolean {
-  const available = availableActions(state, seat, derivedStack);
+  const available = availableActions(state, seat, derivedStack, reads);
   for (const entry of available) {
     for (const move of entry.moves) {
       const event = actionEvent(move, entry.action.id);
       try {
-        probeAction(state, entry, move, event, "payable", derivedStack);
+        probeAction(state, entry, move, event, "payable", derivedStack, reads);
         return true;
       } catch (error) {
         if (error instanceof GameOver) return true;
@@ -311,9 +332,14 @@ function deepEqual(left: unknown, right: unknown): boolean {
   );
 }
 
-export function matchAction(state: GameState, move: Move): AvailableAction | null {
+export function matchAction(
+  state: GameState,
+  move: Move,
+  derivedStack?: readonly EntityId[],
+  reads?: ReadTracker,
+): AvailableAction | null {
   if (state.status === "ended" || !state.seats.some((seat) => seat.id === move.actor)) return null;
-  for (const available of availableActions(state, move.actor)) {
+  for (const available of availableActions(state, move.actor, derivedStack, reads)) {
     const matches = available.moves.some((candidate) =>
       candidate.actor === move.actor && candidate.type === move.type &&
       deepEqual(candidate.payload, move.payload),

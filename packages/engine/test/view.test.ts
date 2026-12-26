@@ -175,7 +175,7 @@ describe("viewFor", () => {
     expect(s1.openWindows).toEqual([]);
     expect(JSON.stringify(s1)).not.toContain("modifier-secret");
     expect(JSON.stringify(s1)).not.toContain("window-secret");
-    expect(Object.keys(s1).sort()).toEqual(["attributes", "components", "modifiers", "openWindows", "pendingDecision", "phasePointer", "seats", "sequence", "zones"]);
+    expect(Object.keys(s1).sort()).toEqual(["attributes", "components", "derivedValues", "endReason", "hiddenZones", "modifiers", "openWindows", "pendingDecision", "phasePointer", "ranking", "ranks", "results", "seats", "sequence", "status", "zones"]);
     for (const key of ["project", "layoutId", "generator", "events", "eventLog"]) expect(s1).not.toHaveProperty(key);
   });
 

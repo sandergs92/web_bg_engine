@@ -129,7 +129,15 @@ function replacementCause(
 /** Check an action without publishing its scratch events or consuming answers. */
 function checkAction(run: Run, available: AvailableAction, move: Move, trigger: WindowTrigger): GameEvent[] | null {
   try {
-    return probeAction(run.state, available, move, trigger.event);
+    return probeAction(
+      run.state,
+      available,
+      move,
+      trigger.event,
+      "error",
+      run.derivedStack,
+      run.reads,
+    );
   } catch (error) {
     // A cost prompt must be answered by the real run, not by the legality probe.
     if (error instanceof Suspended) return null;
@@ -162,7 +170,7 @@ function unsupportedMove(error: unknown): string | null {
 const moveBody: RunBody = (run) => {
   const move = run.move;
   if (move === null) throw new Error("A move run requires an original move.");
-  const matched = matchAction(run.state, move);
+  const matched = matchAction(run.state, move, run.derivedStack, run.reads);
   if (matched === null) {
     if (run.state.project.phases.length > 0) throw new Error("Move is not available.");
     if (!isPrimitiveMove(move.type)) throw new Error("Unsupported move type.");

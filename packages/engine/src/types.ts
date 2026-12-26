@@ -465,6 +465,9 @@ export interface ModifierInstance {
   duration: ModifierDuration;
   value: JsonValue;
   sourceZoneId?: EntityId;
+  readZoneIds?: EntityId[];
+  /** Audiences of nonpublic events its values were read from. */
+  readAudiences?: EventAudience[];
   startSequence?: number;
   templateId?: EntityId;
 }
@@ -499,6 +502,12 @@ export interface EventCause {
   parentSequence: number | null;
   rule?: RuleReference;
   componentId?: EntityId | null;
+}
+
+/** Who may see an event. */
+export interface EventAudience {
+  visibility: Visibility;
+  viewers: SeatId[];
 }
 
 export interface GameEvent {
@@ -674,6 +683,13 @@ export interface PlayerView {
   ranks?: Record<SeatId, number>;
   results?: Record<SeatId, SeatResult>;
   endReason?: string | null;
+  status?: "playing" | "ended";
+  hiddenZones?: Array<{
+    zoneId: EntityId;
+    definitionId: EntityId;
+    seatId: SeatId | null;
+    count: number;
+  }>;
   legalMoves?: Move[];
 }
 

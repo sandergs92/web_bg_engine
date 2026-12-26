@@ -1,0 +1,131 @@
+import type {
+  EntityId,
+  EventAudience,
+  GameState,
+  SeatId,
+  ZoneDefinition,
+  ZoneInstance,
+} from "./types.js";
+
+export interface ReadTracker {
+  zone(zoneId: EntityId): void;
+  event(event: EventAudience): void;
+}
+
+/** Collect reads while optionally forwarding them to an enclosing evaluation. */
+export class CollectedReads implements ReadTracker {
+  zones = new Set<EntityId>();
+  events: EventAudience[] = [];
+
+  constructor(private readonly parent?: ReadTracker) {}
+
+  zone(zoneId: EntityId): void {
+    this.zones.add(zoneId);
+    this.parent?.zone(zoneId);
+  }
+
+  event(event: EventAudience): void {
+    // Keep only who may see it, never the payload.
+    this.events.push({ visibility: event.visibility, viewers: [...event.viewers] });
+    this.parent?.event(event);
+  }
+}
+
+function definitionFor(
+  state: GameState,
+  zone: ZoneInstance,
+): ZoneDefinition | undefined {
+  const matches = state.project.zoneDefinitions.filter(
+    (definition) => definition.id === zone.definitionId,
+  );
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+export function isVisible(
+  state: GameState,
+  zone: ZoneInstance,
+  player: SeatId,
+): boolean {
+  const definition = definitionFor(state, zone);
+  if (definition === undefined) return false;
+  if (definition.visibility === "public") return true;
+  if (definition.visibility !== "owner-only") return false;
+  return (zone.seatId ?? definition.owner) === player;
+}
+
+function zoneVisibleById(
+  state: GameState,
+  zoneId: EntityId,
+  player: SeatId,
+): boolean {
+  const zones = state.zones.filter((zone) => zone.id === zoneId);
+  return zones.length === 1 && isVisible(state, zones[0]!, player);
+}
+
+function zonePublicById(state: GameState, zoneId: EntityId): boolean {
+  const zones = state.zones.filter((zone) => zone.id === zoneId);
+  if (zones.length !== 1) return false;
+  return definitionFor(state, zones[0]!)?.visibility === "public";
+}
+
+export function readsVisibleTo(
+  state: GameState,
+  reads: CollectedReads,
+  player: SeatId,
+): boolean {
+  for (const zoneId of reads.zones) {
+    if (!zoneVisibleById(state, zoneId, player)) return false;
+  }
+  return reads.events.every((event) =>
+    event.visibility === "public" ||
+    (event.visibility === "owner-only" && event.viewers.includes(player))
+  );
+}
+
+export function readsPublic(state: GameState, reads: CollectedReads): boolean {
+  for (const zoneId of reads.zones) {
+    if (!zonePublicById(state, zoneId)) return false;
+  }
+  return reads.events.every((event) => event.visibility === "public");
+}
+
+export function reportComponentReads(
+  state: GameState,
+  componentId: EntityId | null | undefined,
+  reads: ReadTracker | undefined,
+): void {
+  if (reads === undefined || componentId == null) return;
+  for (const component of state.components) {
+    if (component.id === componentId) reads.zone(component.zoneId);
+  }
+}
+
+export function reportZoneRead(
+  state: GameState,
+  zoneId: EntityId,
+  reads: ReadTracker | undefined,
+): void {
+  if (reads !== undefined && state.zones.some((zone) => zone.id === zoneId)) {
+    reads.zone(zoneId);
+  }
+}
+
+/** Report component and concrete-zone IDs anywhere in a literal move payload. */
+export function reportMovePayloadReads(
+  state: GameState,
+  payload: unknown,
+  reads: ReadTracker | undefined,
+): void {
+  if (reads === undefined) return;
+  const visit = (value: unknown): void => {
+    if (typeof value === "string") {
+      reportComponentReads(state, value, reads);
+      reportZoneRead(state, value, reads);
+    } else if (Array.isArray(value)) {
+      for (const item of value) visit(item);
+    } else if (typeof value === "object" && value !== null) {
+      for (const item of Object.values(value)) visit(item);
+    }
+  };
+  visit(payload);
+}

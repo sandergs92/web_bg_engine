@@ -1,3 +1,5 @@
+import { reportComponentReads } from "./read-tracker.js";
+import type { ReadTracker } from "./read-tracker.js";
 import type {
   EntityId,
   GameState,
@@ -15,6 +17,7 @@ function applies(
   state: GameState,
   modifier: ModifierInstance,
   subject: ModifierSubject,
+  reads?: ReadTracker,
 ): boolean {
   const scope = modifier.scope;
   switch (scope.kind) {
@@ -25,6 +28,7 @@ function applies(
     case "component":
       return subject.componentId != null && scope.componentId === subject.componentId;
     case "zone":
+      reportComponentReads(state, subject.componentId, reads);
       return subject.componentId != null && state.components.some(
         (component) => component.id === subject.componentId && component.zoneId === scope.zoneId,
       );
@@ -36,16 +40,24 @@ export function modifierValue(
   state: GameState,
   ruleId: EntityId,
   subject: ModifierSubject,
+  reads?: ReadTracker,
 ): JsonValue | undefined {
   let selected: ModifierInstance | undefined;
   let selectedSequence = -1;
   for (const modifier of state.modifiers) {
-    if (modifier.ruleId !== ruleId || !applies(state, modifier, subject)) continue;
+    if (modifier.ruleId !== ruleId || !applies(state, modifier, subject, reads)) continue;
     const sequence = modifier.startSequence ?? -1;
     if (selected === undefined || sequence >= selectedSequence) {
       selected = modifier;
       selectedSequence = sequence;
     }
   }
-  return selected?.value;
+  if (selected === undefined) return undefined;
+  if (selected.readZoneIds !== undefined) {
+    for (const zoneId of selected.readZoneIds) reads?.zone(zoneId);
+  } else {
+    reportComponentReads(state, selected.sourceId, reads);
+  }
+  for (const audience of selected.readAudiences ?? []) reads?.event(audience);
+  return selected.value;
 }

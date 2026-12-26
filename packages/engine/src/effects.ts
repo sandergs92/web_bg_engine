@@ -42,6 +42,7 @@ export function expressionContext(run: Run, scope: EffectScope): ExpressionConte
     sourceComponentId: scope.sourceComponentId,
     event: scope.event,
     ...(run.derivedStack === undefined ? {} : { derivedStack: run.derivedStack }),
+    ...(run.reads === undefined ? {} : { reads: run.reads }),
   };
 }
 
@@ -113,11 +114,16 @@ function resolveAttribute(
 ): { holder: AttributeHolder; attribute: Attribute } {
   const context = expressionContext(run, scope);
   const concrete = concreteHolder(holder, scope, context);
-  const attributes = concrete.kind === "game"
-    ? run.state.attributes
-    : concrete.kind === "seat"
-      ? uniqueById(run.state.seats, concrete.seatId, "seat").attributes
-      : uniqueById(run.state.components, concrete.componentId, "component").attributes;
+  let attributes: readonly Attribute[];
+  if (concrete.kind === "game") {
+    attributes = run.state.attributes;
+  } else if (concrete.kind === "seat") {
+    attributes = uniqueById(run.state.seats, concrete.seatId, "seat").attributes;
+  } else {
+    const component = uniqueById(run.state.components, concrete.componentId, "component");
+    context.reads?.zone(component.zoneId);
+    attributes = component.attributes;
+  }
   const matches = attributes.filter((attribute) => attribute.definitionId === definitionId);
   if (matches.length === 0) {
     throw new Error(`Unknown attribute definition "${definitionId}" for ${concrete.kind} holder.`);

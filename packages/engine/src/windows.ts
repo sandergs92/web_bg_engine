@@ -89,6 +89,7 @@ function activeSeat(run: Run, trigger: WindowTrigger): SeatId | null {
     event: trigger.event,
     sourceComponentId: null,
     parameters: {},
+    ...(run.reads === undefined ? {} : { reads: run.reads }),
   });
   const active = Array.isArray(value) ? value : [value];
   return run.state.seats.find((seat) => active.includes(seat.id))?.id ?? null;
@@ -133,7 +134,7 @@ function templateAllowed(
     ...(needsSeat
       ? { seatId: controllerOrNull(run, trigger, componentId ?? undefined) }
       : {}),
-  });
+  }, run.reads);
   if (value === undefined || value === true) return true;
   if (value === false) return false;
   throw new TypeError(`Effect template "${template.id}" modifier must be boolean.`);
