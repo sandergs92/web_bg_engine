@@ -636,3 +636,9 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### A2b5 — DONE (asked for by the user)
 
 - 657 engine, 284 editor and 7 browser tests, all with the guard on. `setImmutabilityGuard` freezes everything the engine returns; tests and the editor's development build turn it on. It caught no write in engine or editor source, only tests that changed returned states. A deliberate in-place write made 157 tests fail. The orchestrator made writes inside the engine surface instead of being reported as refused moves, and restored the project snapshot reuse that the worker had removed. Reviewer BLOCK: one more catch swallowed such a write, and two tests had lost their check that results are detached from the inputs; both fixed. The benchmark did not change.
+
+### A1c, A1d — DONE
+
+- 661 engine, 286 editor and 8 browser tests. Play can start from a deal number; the pinned 2-seat win is played to its end by clicking (12 s). A general rollout player, tested on tic-tac-toe, with the Regicide knowledge in its own helper (split asked for by the user), found a solo win at seed 9. Reviewer BLOCK: the drawer told every seat the deal number, which gives away the deck order, and the tactical tests would pass for a player that always takes the first move. The orchestrator fixed both; the re-review was OK.
+
+## Part B

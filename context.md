@@ -5,6 +5,7 @@
 - `design_doc.md` and `AGENTS.md` are the governing sources; the design document wins over code. Its **User interface** section governs all editor and Play work.
 - `rule_contract.md` is the step 3 JSON and runtime contract. Read it before every step 3 task.
 - `runtime_design.md` says where the rule runtime code lives and how it fits together. Read it before tasks 3.3 to 3.9.
+- `ui_design.md` is the specification of the interface. **Required reading for every task that touches `apps/editor`.** `rule_contract.md` section 7 lists the presentation data.
 - `decisions.md` archives rationale only. **Subagents do not read it.**
 - `history.md` contains attempt/review history and is not required reading for workers.
 
@@ -13,7 +14,7 @@
 - Package manager: npm workspaces (npm 11 installed; pnpm is not installed).
 - Language: strict TypeScript, ESM.
 - Tests: Vitest. Typecheck: TypeScript project references. Lint: ESLint.
-- Editor: React + Vite with a 2D canvas. Design and Play share one view without a rebuild between them.
+- Editor: React + Vite with Mantine 9 and Tabler icons for all controls, and a 2D canvas for the table. Design and Play share one view without a rebuild between them.
 - Online sync: WebSocket, planned for step 7.
 - Existing workspaces: `packages/engine` (standalone deterministic engine, no UI/network) and `apps/editor` (React/Vite Design and local Play).
 - Planned workspaces from the architecture: `packages/parser`, `packages/bot`, and `apps/server`.
@@ -94,3 +95,6 @@ npm run dev --workspace @web-bg/server
 - **Loading and new games (3.13b).** Only changes to the project or its layout count as unsaved edits; seat count and played moves do not. Reset replays the same seed, New game picks a random one in the browser, so the engine stays deterministic.
 - **`possibleMoves` next to `legalMoves`.** Checking every option with a full `apply` was 72% of a playout step. A playout that picks from `possibleMoves` and picks again after a refusal gives every legal move the same chance, so the search stays exact.
 - **The speed target counts steps without game setup.** A bot starts its iterations from the current state, so dealing a new game is not part of its work.
+- **Mantine 9 with Tabler icons.** Mature, accessible, MIT licensed, supports React 19, and brings menus, dialogs, drawers, segmented controls and themes in one package.
+- **Presentation is project data.** Names, helper values, pins, highlights, card styles and token shapes are optional fields that the engine only validates, so every game is shown well without code that knows it.
+- **The hand is drawn in a tray at the bottom of the canvas,** not at its rectangle on the table. It stays readable at any zoom, and cards can be dragged from it.

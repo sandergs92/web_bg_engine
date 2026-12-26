@@ -8,6 +8,12 @@ import { samples } from "./samples/index.js";
 
 export const defaultSeed = 42;
 
+export function parseDealNumber(text: string): number | null {
+  if (!/^\d+$/.test(text)) return null;
+  const value = Number(text);
+  return value <= 4294967295 ? value : null;
+}
+
 export interface EditorSnapshot {
   project: Project;
   layoutId: string;

@@ -296,6 +296,10 @@ export default function EditorWorkspace({
     setCanvasError(null);
     setWorkspace((current) => newGame(current, seed));
   }
+  function startDeal(dealSeed: number): void {
+    setCanvasError(null);
+    setWorkspace((current) => newGame(current, dealSeed));
+  }
 
   function switchMode(): void {
     setMode(nextMode(mode));
@@ -368,6 +372,7 @@ export default function EditorWorkspace({
             seeEverything={seeEverything}
             {...(session === null ? {} : { initialSession: session })}
             onSessionChange={handleSessionChange}
+            onStartDeal={startDeal}
           />
         </div>
       ) : (

@@ -14,6 +14,7 @@ import type {
 } from "@web-bg/engine";
 import TableCanvas, { componentLabel } from "./TableCanvas.js";
 import { eventSentence, formatValue } from "./eventSentences.js";
+import { parseDealNumber } from "./workspaceState.js";
 export { eventSentence } from "./eventSentences.js";
 import {
   applyPlayMove,
@@ -459,6 +460,7 @@ export default function PlayMode({
   seed = 42,
   initialSession,
   onSessionChange,
+  onStartDeal,
   seeEverything = false,
 }: {
   project: Project;
@@ -467,9 +469,11 @@ export default function PlayMode({
   seed?: number;
   initialSession?: PlaySession;
   onSessionChange?: (session: PlaySession) => void;
+  onStartDeal?: (seed: number) => void;
   seeEverything?: boolean;
 }) {
   const [ui, setUi] = useState<PlayUi>(() => freshUi(project, layoutId, seats, seed, initialSession));
+  const [dealNumberText, setDealNumberText] = useState("");
   const skipInitialReset = useRef(true);
   useEffect(() => {
     if (skipInitialReset.current) {
@@ -477,6 +481,7 @@ export default function PlayMode({
       return;
     }
     setUi(freshUi(project, layoutId, seats, seed));
+    setDealNumberText("");
   }, [project, layoutId, seats, seed]);
   useEffect(() => {
     if (ui.session !== null) onSessionChange?.(ui.session);
@@ -487,6 +492,7 @@ export default function PlayMode({
     selectedComponentId, actionError,
   } = ui;
   const validationError = validatePlayMoveText(moveText);
+  const dealNumber = parseDealNumber(dealNumberText);
   if (session === null) {
     return (
       <main className="play-mode">
@@ -632,6 +638,26 @@ export default function PlayMode({
       </button>
       <details className="debug-drawer">
         <summary>Debug move JSON</summary>
+        <label>
+          Deal number
+          <input
+            type="number"
+            min={0}
+            max={4294967295}
+            step={1}
+            value={dealNumberText}
+            onChange={(event) => setDealNumberText(event.currentTarget.value)}
+          />
+        </label>
+        {/* The deal number gives away the order of every deck. */}
+        {seeEverything && <p>{`This game is deal ${seed}.`}</p>}
+        {dealNumberText !== "" && dealNumber === null && <p role="alert">Use a whole number from 0 to 4294967295.</p>}
+        <button
+          type="button"
+          onClick={() => { if (dealNumber !== null) onStartDeal?.(dealNumber); }}
+        >
+          Start this deal
+        </button>
         <label>
           Manual move JSON
           <textarea

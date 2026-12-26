@@ -13,6 +13,7 @@ import {
   confirmSample,
   createWorkspaceState,
   newGame,
+  parseDealNumber,
   requestSample,
   resetWorkspace,
   setSession,
@@ -207,15 +208,26 @@ describe("workspace state transitions", () => {
     expect(state.edited).toBe(false);
   });
 
+  it("parses deal numbers as unsigned 32-bit whole numbers", () => {
+    expect(["0", "42", "4294967295"].map(parseDealNumber)).toEqual([0, 42, 4294967295]);
+    for (const text of ["", "-1", "1.5", "4294967296", "four"]) {
+      expect(parseDealNumber(text)).toBeNull();
+    }
+  });
+
   it("starts a new game with another seed and keeps the design", () => {
     const loaded = createWorkspaceState("regicide");
     const other = newGame(loaded, 7);
+    const repeated = newGame(loaded, 7);
     expect(other.project).toBe(loaded.project);
     expect(other.seed).toBe(7);
     expect(other.edited).toBe(false);
     expect(other.session?.state.zones).not.toEqual(loaded.session?.state.zones);
     expect(resetWorkspace(other).session?.state).toEqual(other.session?.state);
-    expect(newGame(loaded, 7).session?.state).toEqual(other.session?.state);
+    expect(repeated.session?.state).toEqual(other.session?.state);
+    expect(repeated.canvasState).toEqual(other.canvasState);
+    expect(repeated.layoutId).toBe(other.layoutId);
+    expect(repeated.seats).toEqual(other.seats);
   });
 
   it("counts loads apart from resets, so undo and reset keep the selection", () => {

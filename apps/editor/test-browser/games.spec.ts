@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   createGenerator,
@@ -36,6 +37,11 @@ const ticTacToeScreenshot = fileURLToPath(new URL("../screenshots/tic-tac-toe-wi
 const regicideScreenshot = fileURLToPath(new URL("../screenshots/regicide-play.png", import.meta.url));
 const regicidePromptScreenshot = fileURLToPath(new URL("../screenshots/regicide-prompt.png", import.meta.url));
 const seed = 42;
+
+type PinnedGame = { seats: number; seed: number; moves: Move[] };
+const win2 = (JSON.parse(readFileSync(
+  new URL("../../../packages/engine/test/fixtures/regicide-games.json", import.meta.url), "utf8",
+)) as { win2: PinnedGame }).win2;
 
 test.setTimeout(120_000);
 
@@ -104,12 +110,13 @@ function gameLog(page: Page) {
     .locator("..").locator(":scope > ol");
 }
 
-async function logCount(page: Page): Promise<number> {
-  return gameLog(page).locator("li").count();
-}
-
-async function expectMoveApplied(page: Page, before: number, player: SeatId): Promise<void> {
-  await expect.poll(async () => logCount(page)).toBeGreaterThan(before);
+async function expectMoveApplied(
+  page: Page,
+  player: SeatId,
+  moveNumber: number,
+): Promise<void> {
+  await expect.poll(async () => page.locator(".debug-drawer textarea").inputValue())
+    .toContain(`"id": "move-${moveNumber}"`);
   await expect(page.getByRole("combobox", { name: "Player", exact: true })).toHaveValue(player);
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expectNoDocumentScrolling(page);
@@ -137,9 +144,8 @@ async function clickButtonMove(
   const panel = page.locator("section[aria-label='Your move']");
   const button = panel.getByRole("button", { name: moveLabel(session.state, move), exact: true });
   await expect(button).toBeVisible();
-  const before = await logCount(page);
   await button.click();
-  await expectMoveApplied(page, before, nextPlayer);
+  await expectMoveApplied(page, nextPlayer, session.moves.length + 2);
 }
 
 async function clickCanvasCardMove(
@@ -153,14 +159,13 @@ async function clickCanvasCardMove(
   const geometry = await canvasGeometry(page);
   const componentId = componentIdOf(move);
   const point = visibleComponentPoint(state, geometry.viewport, player, componentId);
-  const before = await logCount(page);
   await clickCanvasPoint(page, geometry, point);
   await expectNoDocumentScrolling(page);
   await expect(page.getByText(
     `${componentTitle(state, componentId)} selected. Click where it goes.`, { exact: true },
   )).toBeVisible();
   await clickCanvasPoint(page, geometry, center(zoneFrame(state, "attack", geometry.viewport, player)));
-  await expectMoveApplied(page, before, nextPlayer);
+  await expectMoveApplied(page, nextPlayer, session.moves.length + 2);
 }
 
 async function clickCellMove(
@@ -171,18 +176,17 @@ async function clickCellMove(
   nextPlayer: SeatId,
 ): Promise<void> {
   const geometry = await canvasGeometry(page);
-  const before = await logCount(page);
   await clickCanvasPoint(page, geometry, center(cellFrame(
     session.state, "board", cellOf(move), geometry.viewport, player,
   )));
-  await expectMoveApplied(page, before, nextPlayer);
+  await expectMoveApplied(page, nextPlayer, session.moves.length + 2);
 }
 
-function sessionFor(sampleId: string, seatCount: number): PlaySession {
+function sessionFor(sampleId: string, seatCount: number, dealSeed = seed): PlaySession {
   const project = samples.find((sample) => sample.id === sampleId)?.load();
   if (project === undefined) throw new Error(`Missing sample ${sampleId}.`);
   return createPlaySession(
-    project, project.layouts[0]!.id, createDefaultSeats(seatCount), seed,
+    project, project.layouts[0]!.id, createDefaultSeats(seatCount), dealSeed,
   );
 }
 
@@ -305,6 +309,49 @@ test("plays four Regicide turns with prompts, damage, a yield and hidden hands",
   await expectNoDocumentScrolling(page);
 });
 
+test("plays a pinned two-player Regicide game to its end", async ({ page }) => {
+  await loadSample(page, "Regicide", win2.seats);
+  const drawer = page.locator("details.debug-drawer");
+  await drawer.locator("summary").click();
+  await drawer.getByLabel("Deal number", { exact: true }).fill(String(win2.seed));
+  await drawer.getByRole("button", { name: "Start this deal", exact: true }).click();
+  await expect(drawer.getByLabel("Deal number", { exact: true })).toHaveValue("");
+  if (await drawer.evaluate((element) => element instanceof HTMLDetailsElement && element.open)) {
+    await drawer.locator("summary").click();
+  }
+
+  let session = sessionFor("regicide", win2.seats, win2.seed);
+  let player = seatToAct(session.state, "s1");
+  for (const [index, pinned] of win2.moves.entries()) {
+    const move = offeredMoves(session.state, player).find((candidate) =>
+      candidate.type === pinned.type && JSON.stringify(candidate.payload) === JSON.stringify(pinned.payload));
+    if (move === undefined) {
+      throw new Error(`Pinned move ${index + 1} was not offered: ${pinned.type} ${JSON.stringify(pinned.payload)}.`);
+    }
+    const next = advance(session, move, player);
+    if (session.state.pendingDecision === null && move.type === "component.move") {
+      await clickCanvasCardMove(page, session, move, player, next.player);
+    } else {
+      await clickButtonMove(page, session, move, next.player);
+    }
+    session = next.session;
+    player = next.player;
+  }
+
+  expect(session.state.status).toBe("ended");
+  await expect(page.locator(".game-result")).toContainText("Victory");
+  await expect(page.locator(".game-result")).toContainText("Player 1: win; Player 2: win");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  const other = player === "s1" ? "s2" : "s1";
+  const hand = session.state.zones.find((zone) => zone.id === `hand::${other}`);
+  if (hand === undefined) throw new Error(`Missing hand for ${other}.`);
+  const seat = session.state.seats.find((candidate) => candidate.id === other);
+  await expect(page.locator("section[aria-label='Other seats']")).toContainText(
+    `${seat?.displayName ?? other}: Hand — ${hand.componentIds.length}`,
+  );
+  await expectNoDocumentScrolling(page);
+});
+
 test("offers a solo Jester flip and refills the hand", async ({ page }) => {
   await loadSample(page, "Regicide", 1);
   let session = sessionFor("regicide", 1);
@@ -316,9 +363,8 @@ test("offers a solo Jester flip and refills the hand", async ({ page }) => {
   const panel = page.locator("section[aria-label='Your move']");
   const button = panel.getByRole("button", { name: "Flip a Jester", exact: true });
   await expect(button).toBeVisible();
-  const before = await logCount(page);
   await button.click();
-  await expectMoveApplied(page, before, next.player);
+  await expectMoveApplied(page, next.player, session.moves.length + 2);
   session = next.session;
 
   const afterHand = session.state.zones.find((zone) => zone.id === "hand::s1")?.componentIds ?? [];

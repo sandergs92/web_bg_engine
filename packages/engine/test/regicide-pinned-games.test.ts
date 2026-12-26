@@ -23,7 +23,10 @@ function checkAccounting(state: GameState): void {
     const containing = state.zones.filter((entry) => entry.componentIds.includes(card.id));
     expect(containing).toHaveLength(1);
     expect(card.zoneId).toBe(containing[0]?.id);
-    expect(card.position).toBe(containing[0]?.componentIds.indexOf(card.id));
+    // A pool has no order, so its cards all keep position 0.
+    const type = project.zoneDefinitions
+      .find((definition) => definition.id === containing[0]?.definitionId)?.type;
+    expect(card.position).toBe(type === "pool" ? 0 : containing[0]?.componentIds.indexOf(card.id));
   }
 }
 
@@ -70,6 +73,15 @@ const outcomes: Record<string, {
   endReason: string;
   final(state: GameState): void;
 }> = {
+  // Rule 12.7: two Jesters used means Bronze Victory.
+  win1: {
+    result: "win",
+    endReason: "Bronze Victory",
+    final(state) {
+      expect(attribute(state, "jestersUsed")).toBe(2);
+      checkWin(state);
+    },
+  },
   win2: { result: "win", endReason: "Victory", final: checkWin },
   lossDamage2: {
     result: "loss",
@@ -109,9 +121,12 @@ describe("Pinned Regicide games", () => {
     checkAccounting(state);
 
     for (const [index, move] of game.moves.entries()) {
-      const offered = legalMoves(state, move.actor)
-        .map((candidate) => ({ type: candidate.type, payload: candidate.payload }));
-      expect(offered).toContainEqual({ type: move.type, payload: move.payload });
+      const offered = legalMoves(state, move.actor);
+      if (state.pendingDecision?.required === false && state.pendingDecision.seatId === move.actor) {
+        offered.push({ id: "decision.decline", type: "decision.decline", actor: move.actor, payload: {} });
+      }
+      expect(offered.map((candidate) => ({ type: candidate.type, payload: candidate.payload })))
+        .toContainEqual({ type: move.type, payload: move.payload });
       const result = apply(state, move);
       expect(result.events.some(refused)).toBe(false);
       state = result.state;

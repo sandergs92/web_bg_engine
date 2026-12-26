@@ -390,6 +390,18 @@ describe("nested game log", () => {
 });
 
 describe("PlayMode", () => {
+  it("tells the deal number only when See everything is on", () => {
+    const render = (seeEverything: boolean) => renderToStaticMarkup(
+      <PlayMode
+        project={createDefaultProject()} layoutId="layout-default" seats={createDefaultSeats()}
+        seed={918273} seeEverything={seeEverything}
+      />,
+    );
+    expect(render(false)).toContain("Start this deal");
+    expect(render(false)).not.toContain("918273");
+    expect(render(true)).toContain("This game is deal 918273.");
+  });
+
   it("server-renders seats, controls, initialization log, and privileged canvas", () => {
     const project = createDefaultProject();
     project.name = "Café 東京";

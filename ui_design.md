@@ -1,0 +1,203 @@
+# Interface design
+
+The specification for everything a person sees in `apps/editor`. `design_doc.md` (section **User interface**) sets the rules; this file says how they look and behave. Workers implement it as written. If something is missing here, stop and report it.
+
+The bar: a board game designer takes this for a current product. "The element is present" is not enough.
+
+## 1. Foundations
+
+### Library
+
+- **Mantine 9** (`@mantine/core`, `@mantine/hooks`) for every control, and **`@tabler/icons-react`** for every icon. Both are mature, accessible and themeable. No other UI library.
+- No hand-made buttons, selects, checkboxes, inputs, tabs, menus, dialogs or disclosure widgets, and no styling of raw form elements. A raw `<button>`, `<select>`, `<input>`, `<textarea>`, `<details>` or `<ul>` with bullets in `src/` is a defect. One exception: the focus proxies of the canvas (section 4).
+- Styles live in CSS modules next to their component and use tokens only. No literal colour or pixel value outside `src/theme/`.
+- `src/theme/theme.ts` exports the Mantine theme; `src/theme/tokens.css` defines the tokens below for `[data-mantine-color-scheme="light"]` and `"dark"`; `src/theme/palette.ts` exports the same values to the canvas as `tablePalette(scheme)`.
+
+### Tokens
+
+Spacing is a 4 px scale: `--s1` 4, `--s2` 8, `--s3` 12, `--s4` 16, `--s5` 24, `--s6` 32. Adjacent controls are at least `--s2` apart, a label is `--s1` above its field, fields are `--s3` apart, groups are `--s5` apart.
+
+Radius: controls 6, panels and zones 10, pills 999. Elevation: `--e0` none, `--e1` a 1 px border, `--e2` floating bars, `--e3` menus and dialogs.
+
+Type: Inter if installed, else the system UI font. No web font is downloaded.
+
+| Token | Size / line / weight | Use |
+| --- | --- | --- |
+| `caption` | 12 / 16 / 500 | Labels of fields, badges, timestamps |
+| `body` | 14 / 20 / 400 | Everything by default |
+| `strong` | 14 / 20 / 600 | Names, active items |
+| `title` | 16 / 24 / 600 | Panel titles, prompt text |
+| `headline` | 22 / 28 / 700 | Result of a game, empty states |
+
+Nothing in the interface is smaller than 12 px.
+
+| Colour | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `--bg` | `#F4F5F8` | `#111318` | Behind everything |
+| `--surface` | `#FFFFFF` | `#1A1D24` | Bars and panels |
+| `--surface-2` | `#F0F1F5` | `#232731` | Hovered rows, wells |
+| `--border` | `#D9DCE4` | `#343945` | Dividers, control borders |
+| `--text` | `#1B1E27` | `#ECEEF3` | Text |
+| `--text-2` | `#5A6072` | `#A4ABBC` | Secondary text |
+| `--accent` | `#4453C9` | `#8E9BFF` | Primary action, selection, focus |
+| `--on-accent` | `#FFFFFF` | `#11131A` | Text on accent |
+| `--legal` | `#0A6F4D` | `#3DD6A0` | Legal pieces and targets |
+| `--danger` | `#B3261E` | `#FF8A80` | Errors, losing |
+| `--table` | `#DDE3EA` | `#1F252D` | Table surface |
+| `--zone` | `#EDF1F5` | `#29303A` | Zone fill |
+| `--zone-line` | `#AEB8C5` | `#465160` | Zone outline |
+
+Seat colours, in seat order, each with a readable text colour: indigo `#4453C9`, orange `#B4540A`, teal `#0B7285`, pink `#A61E6B`, green `#2B7A2B`, violet `#6F3CC3`. In the dark theme the same hues are lightened. A seat is never shown by colour alone: its initial or name is always there.
+
+All text pairs meet WCAG AA (4.5:1, or 3:1 from 18 px bold). `palette.test.ts` computes the contrast of every pair in both themes and fails below that.
+
+### Words
+
+- Names only. An internal ID never appears where a name exists, and no engine word appears outside the debug drawer: not "component move", "phase", "host component", "role granted", "derived value", "standing rule", "seat", "Apply". People read "piece", "step", "sits on", "counts as", "named value", "rule", "player".
+- No developer notes. Help text says what a setting does for the game, or is left out.
+- Sentence case everywhere. No numbers or codes from the rule restatement ("5.1") in names shown to players.
+
+### Accessibility
+
+- Every control is reachable by Tab in reading order, with a 2 px `--accent` focus ring at 2 px offset.
+- Icon-only buttons have an `aria-label` and a tooltip.
+- The log and the prompt bar are live regions (`polite`).
+- With `prefers-reduced-motion`, pieces jump to their place, and nothing pulses.
+- State is never shown by colour alone: legal targets also get a thicker outline and a marker, results also get an icon and a word.
+
+## 2. Data that drives the interface
+
+These are project data and general. No component checks which game is running. All are optional.
+
+| Field | Meaning | Default |
+| --- | --- | --- |
+| `ComponentDefinition.name` | What people call the piece | The card's title, else its type ("Token") |
+| `ZoneDefinition.shownInPlay` | `false`: a helper zone, not drawn in Play and not named in the log | `true` |
+| `DerivedValueDefinition.audience` | `"players"` or `"helper"`; helpers are hidden outside debug | `"players"` |
+| `AttributeDefinition.audience` | The same for attributes; changes of helpers are not logged | `"players"` |
+| `DerivedValueDefinition.pins` | Where the value is drawn on the table; see below | none |
+| `DerivedValueDefinition.highlight` | `true`: the value lists pieces or cells to mark on the table, such as a winning line | `false` |
+| `Scoring.showScores` | Whether scores matter to players | `false` |
+| `Scoring.shared` | `true`: all seats share the result, so it is told once | `false` |
+| Token `shape` | Adds `cross`, `ring`, `disc`, `square`, `cube`, `cylinder` and `crown` to pawn, meeple and custom | |
+| Component state `side` | `"back"`: a card in this state shows its back | `"front"` |
+| `CardFace.style` | `{background, accent, pattern}`, pattern `plain`, `lattice`, `stripes`, `dots` or `rays` | plain |
+| `CardRegionDefinition.style` | `{size, weight, align, valign, rotate, colorBy}`; `size` in mm | by kind |
+| `CardFaceLayoutDefinition.valueStyles` | Per attribute, per value: `{text?, symbol?, color?}`; a region of kind `field` shows the text or symbol, `colorBy` takes the colour | none |
+
+- A **pin** is `{target, label, icon?, outOf?}`. `target` is `{kind:"zone",zoneId}` or `{kind:"component",componentDefinitionId}`. `outOf` names a second derived value, so that a pin can read "12 / 20" with a bar. A per-seat value pins to the matching copy of a per-seat zone.
+- **Symbols** are a fixed set drawn as vector paths: heart, diamond, club, spade, star, crown, shield, sword, skull, coin, drop, flame, leaf, bolt. Any other string is drawn as text.
+- A pin, highlight or value follows the visibility of `viewFor`: when the viewer may not know the value, it is not drawn.
+
+## 3. The shell
+
+One screen, no page scrolling, from 1024 × 640 upwards.
+
+### Top bar, 52 px, `--surface`, bottom border
+
+- **Left:** the app mark, then the **project menu**: a subtle button with the project's name and a chevron. It opens a menu with New project…, Samples, Import…, Export, and Rename.
+- **Centre:** a segmented control **Design | Play**, each with an icon. It stays exactly centred.
+- **Right, in both modes:** undo and redo icon buttons with their shortcut in the tooltip. **In Play also:** Players (a select with the allowed counts, hidden when only one is possible) and New game (a split button; its menu holds "Restart this deal" and "Start from a deal number…"). Then the theme switch and the debug button.
+- Loading a project with unsaved edits asks first, in a dialog with Cancel and "Discard and open".
+
+### Debug drawer
+
+One button (bug icon) opens a drawer from the bottom, 280 px, closed by default. It is the only place for: See everything, the complete log, timing windows, helper values, starting from a deal number (the current one is told only while See everything is on, because it gives away the order of every deck), the JSON move box, and raw IDs. When See everything is on, the top bar shows a badge "Seeing everything" that turns it off.
+
+### Errors
+
+An error appears next to its control. A refused move appears in the action bar in words ("That card cannot be played now."). A project that cannot start shows an alert over the canvas with the reason and a link to what caused it.
+
+## 4. The table
+
+The table is one 2D canvas, sharp on high-density screens (`devicePixelRatio`). It fills its area completely; there is no frame and no dead space around it.
+
+### Structure in code
+
+- `src/table/scene.ts`: `buildScene(input): Scene`, pure. It turns state, view, screen size, camera and selection into a flat, ordered list of items with frames in screen pixels: zones, pieces, pins, labels, counts, targets. Drawing, hit testing, tooltips, focus proxies and tests all use the scene and nothing else.
+- `src/table/draw/*.ts`: one file per kind of item (card, token, die, board, zone, label).
+- `src/table/camera.ts`: fit, zoom, pan. `src/table/motion.ts`: movement between two scenes.
+- `src/table/TableStage.tsx`: the canvas, its events, the zoom controls, the tooltip and the focus proxies.
+
+### Camera
+
+- **Fit** is the default: the bounding box of everything drawn, with 24 px margin, scaled to the free area (canvas minus docked bars) and centred. It refits when the window or the content changes, until the person zooms or pans.
+- **Zoom controls** float bottom left: zoom out, percentage, zoom in, fit. Wheel zooms at the cursor, dragging empty table pans, `0` fits, `+` and `-` zoom. Range 25% to 400% of fit.
+
+### Labels
+
+- Labels are drawn at 12 to 14 px on screen at every zoom, never scaled with the table.
+- A zone's name sits in its own strip above the zone, never over its contents. A count is a pill at the zone's top right, on the same strip.
+- A label too wide for its place ends in an ellipsis and shows in full in a tooltip on hover or focus. It never wraps inside a word, never clips and never overlaps another label. If two strips would collide, the lower-priority one is hidden and left to the tooltip.
+- `scene.test.ts` checks for every sample, seat count and both screen sizes: no two label frames intersect, and no label intersects a piece of another zone.
+
+### Pieces
+
+- **Cards:** rounded corners (3 mm), a thin edge, a soft shadow, and the designed face from the card layout. Below 48 px wide a card shows only its field regions of the largest size (its index). A back uses the back face's style. A stack shows up to three edges and its count.
+- **Tokens:** the shape in the token's colour with a darker edge. `cross` and `ring` are strokes, 18% of the size wide, with round ends. `cube` has a light top and a dark side.
+- **Dice:** a rounded square with pips for 1 to 6, else the face's text or icon.
+- **Boards:** the image, or a plain surface with the name when there is none.
+- Nothing is ever drawn as a blank box with a caption.
+
+### Interaction states
+
+| State | Look |
+| --- | --- |
+| Hover (can be used) | Lifts 4 px with a larger shadow, pointer cursor |
+| Legal piece | 2 px `--legal` outline, and the piece is at full strength while other pieces of the hand are dimmed to 60% |
+| Selected | 3 px `--accent` outline, lifted 10 px |
+| Legal target | Zone or cell filled with `--legal` at 14%, 2 px outline, a small ring marker in the middle |
+| Target under the pointer | The fill rises to 28% |
+| Highlighted (`highlight`) | 4 px `--legal` outline and a line through the cells when they form a straight line |
+| Focus | 2 px `--accent` ring at 2 px offset |
+
+- **Click** a legal piece to select it. If it has exactly one place to go, the first click plays it when the piece is in the hand or the prompt asks for it; otherwise click the target. Click a legal cell without a selection when only one kind of piece can go there. Escape clears the selection.
+- **Drag** shows the real piece at 85% strength under the pointer, and a snap preview in the target it would land in. Dropping anywhere else returns it with a short movement.
+- **Movement:** a piece that changes place travels there in 260 ms (ease-out), cards turning over halfway when their side changes. Several pieces start 40 ms apart, at most 600 ms in all. A new move finishes running movements at once.
+- **Focus proxies:** every usable piece, target and cell has a transparent `<button>` over it with a full name ("Play 4 of Spades", "Row 2, column 3"), so the table works with Tab, arrows and Enter, and with a screen reader. They do not take pointer events.
+
+## 5. Play
+
+From top to bottom, all inside the canvas area:
+
+1. **Status bar**, floating top centre: whose turn it is ("Player 2's turn" with the seat's colour and initial), the step ("Play or yield"), and the turn number in secondary text. When the viewer is the one to act it reads "Your turn".
+2. **Seat strip**, floating top left, one chip per seat: initial, name, number of cards in hand, player-facing per-seat values. The active seat has a filled chip and a "to act" marker; the viewed seat has an eye icon. Clicking a chip views that seat; a menu on the strip offers "Follow whoever's turn it is" (on by default) .
+3. **The table**, fitted to the space between the bars.
+4. **Action bar**, docked above the hand: the prompt or the instruction on the left ("Discard a card. 7 damage left to cover."), its buttons on the right. The main option is filled, the others are outlined, declining is subtle and last. It is always in the same place, with a fixed height of 56 px, so the table does not jump. When someone else must act it says so ("Waiting for Player 1").
+5. **Hand tray**, docked at the bottom: the viewed seat's zones of type `hand`, titled "Player 2's hand" or "Your hand". Cards stand side by side, overlapping when needed, at least 96 px high at 1440 × 900. The tray is drawn by the canvas, so cards can be dragged from it.
+
+**Prompts about pieces** are answered on the pieces: they are highlighted and one click answers. An option goes to the action bar only when no single piece, zone or cell on the screen stands for it. Options that name a hidden or off-table piece are drawn as cards in a pop-up row above the action bar.
+
+**Right panel**, 320 px (280 px below 1200 px), collapsible to a rail. Tabs:
+
+- **Log**: a timeline that scrolls inside the panel and stays at the newest entry unless scrolled up.
+- **Table**: player-facing named values that are not pinned, and the scoreboard when `showScores` is true.
+- **Rules**: the project's rulebook text.
+
+**Log.** Grouped by turn ("Turn 5 · Player 2"), newest at the bottom. One line per thing a player would say aloud, with the seat's initial in its colour: "Player 2 played the 4 of Spades.", "7 damage: Jack of Hearts, 12 of 20.", "6 cards went from the Discard pile to the Tavern deck.". Movements of one move between the same two zones are one line; passing through a helper zone is left out and only the net movement is told. Details open under a line on click. Windows, rule checks, queued effects, step changes and helper values appear only with the debug drawer's complete log. No entry numbers.
+
+**End of a game.** The action bar grows into a summary: an icon and a headline ("Player 1 wins", "Draw", "You won together", "You lost together"), the reason, each seat's result when they differ, scores when they matter, and the buttons "New game" and "Restart this deal". The table stays visible, with highlights such as the winning line.
+
+## 6. Design
+
+Three columns: left 264 px, canvas, right 320 px; both panels collapse to a rail below 1200 px.
+
+**Left: the tree.** A search field, then groups with an icon, a count and an **add button** each: Components, Zones, Table layouts, Card layouts. (Part E adds the rule surfaces above them.) Rows show the kind's icon and the name; similar pieces with the same card layout fold into one row ("Cards, 54"). The selected row is filled. Rows have a menu with Rename, Duplicate and Delete, and are dragged onto the canvas to place a piece. Adding opens a small menu of kinds with a picture and one line of explanation, creates the item with a sensible name and size, and selects it.
+
+**Right: the inspector.** Title with icon and editable name. Fields are grouped (Size, Look, Behaviour, Who can see it, …), labels above fields, numbers with their unit, pairs such as width and height side by side.
+
+- Every edit applies at once. There are no Apply or Reset buttons. Typing counts as one edit when the field is left or after a pause of 600 ms, and undo reverses one edit.
+- An impossible value stays in its field with the reason under it, and the project keeps the last good value.
+- Engine-level fields (IDs, roles, adjacency kinds, effect links, quantity limits for unlimited supplies) sit under a closed **Advanced** section.
+- With nothing selected, the inspector shows the project: name, description, players, table size, rulebook.
+
+**Canvas.** Selecting on the canvas and in the tree is the same selection. A selected zone has eight resize handles (corners and edges), 10 px square with a 20 px hit area, a size badge while resizing, and arrow keys move it by one grid step (Shift: 1 mm). Moving or resizing shows alignment guides against the edges and centres of other zones and snaps within 6 px. Escape cancels a drag. Delete removes with undo.
+
+**New project** opens a dialog with three templates: **Empty table**, **Card game** (a deck of 52, draw pile, discard pile, a hand per player) and **Board game** (a grid board, two colours of tokens, a supply per player). Everything in them has a real name.
+
+## 7. Checks for every interface task
+
+1. Screenshots at 1440 × 900 and 1024 × 768 in both themes, for each screen the task touches: `npm run shots --workspace @web-bg/editor` writes them to `apps/editor/screenshots/`.
+2. `no-ids.spec.ts` opens every sample in Play and fails when visible text or an accessible name contains an ID of the project that is not also a name.
+3. No page scrolling, no element cut off, no horizontal scrollbar in a panel.
+4. Unit, browser and lint checks pass.
