@@ -537,3 +537,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.14a — DONE `744ee2f`
 
 - 520 engine tests. Reviewer BLOCK on three weak tests; the orchestrator strengthened them and the re-review was OK.
+
+### 3.14b — DONE `9047b3c`
+
+- 579 engine tests. Reviewer found the rules correct and blocked on weak tests; the worker added 19 tests, each checked by breaking its rule, and the re-review was OK.
