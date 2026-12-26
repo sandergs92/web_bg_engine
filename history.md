@@ -533,3 +533,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.13p — DONE `c4950a0`
 
 - Moves in a project with 300 kB of rules text went from 5.2 ms to 0.6 ms. Done by the orchestrator; reviewer found no issues.
+
+### 3.14a — DONE `744ee2f`
+
+- 520 engine tests. Reviewer BLOCK on three weak tests; the orchestrator strengthened them and the re-review was OK.
