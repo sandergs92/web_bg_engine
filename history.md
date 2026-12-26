@@ -569,3 +569,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.13b — DONE `63fb9d9`
 
 - 629 engine, 284 editor and 4 browser tests. Reviewer BLOCK twice: transitions were not pure or tested, and selection reset had no test. The worker extracted workspaceState.ts; the orchestrator added a browser test, loadVersion and New game. Re-review OK.
+
+### 3.13c — DONE `85cb250`
+
+- 629 engine, 284 editor and 7 browser tests (three runs in a row). Reviewer BLOCK: result and log assertions could pass on wrong output, and there was a fixed sleep. The orchestrator tightened them, shared the canvas helpers, and Play now names the selected piece. Re-review OK.

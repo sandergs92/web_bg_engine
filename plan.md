@@ -52,7 +52,7 @@ Then, in this order:
 - 3.12c Play: a readable table with names, overlap, counts and one copy of per-seat zones: `6acca37`
 - 3.12b Play: derived values, outcome, log sentences, seat count: `4b51fc2`
 - 3.13b Sample loader, confirmation, failed starts, New game: `63fb9d9`
-- 3.13c (IN PROGRESS) browser tests: a full tic-tac-toe game and several Regicide turns
+- 3.13c Browser tests: a full tic-tac-toe game, four Regicide turns, a solo Jester flip: `85cb250`
 
 **Stop after 3.13c and report to the user. Do not start step 4 or 5.**
 
