@@ -1,4 +1,4 @@
-import type { CellAddress, ComponentDefinition, ComponentInstance, EntityId, GameState, Point, ZoneDefinition, ZoneInstance } from "@web-bg/engine";
+import type { CellAddress, ComponentDefinition, ComponentInstance, EntityId, GameState, Point, SeatId, ZoneDefinition, ZoneInstance } from "@web-bg/engine";
 import { snapSizeForZone } from "./zoneGeometry.js";
 
 export interface Viewport {
@@ -9,7 +9,7 @@ export interface Viewport {
   offsetY?: number;
 }
 export interface Frame { x: number; y: number; width: number; height: number }
-interface Context { scale: number; zones: EntityId[]; components: EntityId[] }
+interface Context { scale: number; zones: EntityId[]; components: EntityId[]; play: boolean }
 
 function one<T extends { id: EntityId }>(items: readonly T[], id: EntityId, label: string): T {
   const matches = items.filter((item) => item.id === id);
@@ -28,8 +28,8 @@ function bounds(shape: ZoneDefinition["shape"]): Frame {
   const x = Math.min(...xs), y = Math.min(...ys);
   return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
 }
-function context(state: GameState, viewport: Viewport): Context {
-  return { scale: tableScale(state, viewport), zones: [], components: [] };
+function context(state: GameState, viewport: Viewport, player?: SeatId): Context {
+  return { scale: tableScale(state, viewport), zones: [], components: [], play: player !== undefined };
 }
 function sizeOf(state: GameState, component: ComponentInstance): ComponentDefinition["size"] {
   return one(state.project.componentDefinitions, component.definitionId, "component definition").size;
@@ -53,10 +53,10 @@ function gridCellSize(
     height: Math.max(...sizes.map((size) => size.height)),
   };
 }
-function gridMetrics(state: GameState, zoneId: EntityId, viewport: Viewport) {
+function gridMetrics(state: GameState, zoneId: EntityId, viewport: Viewport, player?: SeatId) {
   const { zone, definition } = zoneAndDefinition(state, zoneId);
   if (definition.type !== "grid") throw new Error(`Zone "${zoneId}" is not a grid.`);
-  const frame = zoneFrame(state, zoneId, viewport);
+  const frame = zoneFrame(state, zoneId, viewport, player);
   const scale = tableScale(state, viewport);
   const size = gridCellSize(state, zone, definition);
   if (![size.width, size.height].every((value) => Number.isFinite(value) && value > 0))
@@ -93,8 +93,8 @@ function validateZoneMembers(state: GameState, zone: ZoneInstance): void {
       throw new Error(`Zone "${zone.id}" is missing reverse membership for component "${component.id}".`);
 }
 
-function arrange(state: GameState, component: ComponentInstance, zone: ZoneInstance, definition: ZoneDefinition, frame: Frame, scale: number): Frame {
-  const gap = 2 * scale, ownSize = sizeOf(state, component);
+function arrange(state: GameState, component: ComponentInstance, zone: ZoneInstance, definition: ZoneDefinition, frame: Frame, scale: number, play: boolean): Frame {
+  const offsetGap = 2 * scale, ownSize = sizeOf(state, component);
   const own = { width: ownSize.width * scale, height: ownSize.height * scale };
   if (definition.type === "grid") {
     const cell = component.cell;
@@ -104,7 +104,7 @@ function arrange(state: GameState, component: ComponentInstance, zone: ZoneInsta
     const cellWidth = cellSize.width * scale;
     const cellHeight = cellSize.height * scale;
     const sameCell = members.filter((member) => member.cell?.row === cell.row && member.cell?.column === cell.column);
-    const offset = sameCell.findIndex((member) => member.id === component.id) * gap;
+    const offset = sameCell.findIndex((member) => member.id === component.id) * offsetGap;
     const centerX = definition.grid === undefined ? 0 : (cellWidth - own.width) / 2;
     const centerY = definition.grid === undefined ? 0 : (cellHeight - own.height) / 2;
     return {
@@ -115,16 +115,30 @@ function arrange(state: GameState, component: ComponentInstance, zone: ZoneInsta
   }
   if (definition.type === "stack") {
     const index = zone.componentIds.indexOf(component.id);
-    return { x: frame.x + index * gap, y: frame.y + index * gap, ...own };
+    const firstDrawn = play ? Math.max(0, zone.componentIds.length - 3) : 0;
+    const offset = Math.max(0, index - firstDrawn);
+    return { x: frame.x + offset * offsetGap, y: frame.y + offset * offsetGap, ...own };
+  }
+  const members = zone.componentIds.map((id) => one(state.components, id, "zone component instance"));
+  const widths = members.map((member) => sizeOf(state, member).width * scale);
+  const heights = members.map((member) => sizeOf(state, member).height * scale);
+  let gap = 2 * scale;
+  const linear = definition.type === "row" || definition.type === "track" || definition.type === "hand";
+  if (play && linear && members.length === 1 && widths[0]! > frame.width) {
+    return { x: frame.x + frame.width - widths[0]!, y: frame.y, width: widths[0]!, height: heights[0]! };
+  }
+  if (play && linear && members.length > 1) {
+    const totalWidth = widths.reduce((total, width) => total + width, 0);
+    if (totalWidth + gap * (members.length - 1) > frame.width)
+      gap = (frame.width - totalWidth) / (members.length - 1);
   }
   let x = frame.x, y = frame.y, rowHeight = 0;
-  for (const memberId of zone.componentIds) {
-    const member = one(state.components, memberId, "zone component instance"), size = sizeOf(state, member);
-    const width = size.width * scale, height = size.height * scale;
+  for (let index = 0; index < members.length; index++) {
+    const member = members[index]!, width = widths[index]!, height = heights[index]!;
     if (definition.type === "pool" && x > frame.x && x + width > frame.x + frame.width) {
       x = frame.x; y += rowHeight + gap; rowHeight = 0;
     }
-    if (memberId === component.id) return { x, y, width, height };
+    if (member.id === component.id) return { x, y, width, height };
     x += width + gap; rowHeight = Math.max(rowHeight, height);
   }
   throw new Error(`Component "${component.id}" is missing from zone "${zone.id}".`);
@@ -136,7 +150,7 @@ function componentFrameInner(state: GameState, id: EntityId, ctx: Context): Fram
   const { zone, definition: zoneDefinition } = zoneAndDefinition(state, component.zoneId);
   one(state.project.componentDefinitions, component.definitionId, "component definition");
   ctx.components.push(id);
-  try { const frame = zoneFrameInner(state, zone.id, ctx); return arrange(state, component, zone, zoneDefinition, frame, ctx.scale); }
+  try { const frame = zoneFrameInner(state, zone.id, ctx); return arrange(state, component, zone, zoneDefinition, frame, ctx.scale, ctx.play); }
   finally { ctx.components.pop(); }
 }
 function zoneFrameInner(state: GameState, id: EntityId, ctx: Context): Frame {
@@ -176,16 +190,22 @@ export function zoomViewport(viewport: Viewport, nextZoom: number, cursor: Point
     throw new RangeError("Zoom transform must produce finite coordinates.");
   return { width: viewport.width, height: viewport.height, zoom, offsetX: nextOffsetX, offsetY: nextOffsetY };
 }
-export function zoneFrame(state: GameState, zoneId: EntityId, viewport: Viewport): Frame {
-  return translateFrame(zoneFrameInner(state, zoneId, context(state, viewport)), viewport);
+export function zoneFrame(state: GameState, zoneId: EntityId, viewport: Viewport, player?: SeatId): Frame {
+  return translateFrame(zoneFrameInner(state, zoneId, context(state, viewport, player)), viewport);
 }
-export function componentFrame(state: GameState, componentId: EntityId, viewport: Viewport): Frame {
-  return translateFrame(componentFrameInner(state, componentId, context(state, viewport)), viewport);
+export function componentFrame(state: GameState, componentId: EntityId, viewport: Viewport, player?: SeatId): Frame {
+  return translateFrame(componentFrameInner(state, componentId, context(state, viewport, player)), viewport);
 }
-export function cellFrame(state: GameState, zoneId: EntityId, cell: CellAddress, viewport: Viewport): Frame {
+export function cellFrame(
+  state: GameState,
+  zoneId: EntityId,
+  cell: CellAddress,
+  viewport: Viewport,
+  player?: SeatId,
+): Frame {
   if (![cell.row, cell.column].every((value) => Number.isSafeInteger(value) && value >= 0))
     throw new RangeError("Cell row and column must be nonnegative safe integers.");
-  const { frame, scale, size } = gridMetrics(state, zoneId, viewport);
+  const { frame, scale, size } = gridMetrics(state, zoneId, viewport, player);
   return {
     x: frame.x + cell.column * size.width * scale,
     y: frame.y + cell.row * size.height * scale,
@@ -193,13 +213,19 @@ export function cellFrame(state: GameState, zoneId: EntityId, cell: CellAddress,
     height: size.height * scale,
   };
 }
-export function gridCellAt(state: GameState, zoneId: EntityId, viewport: Viewport, point: Point): CellAddress | null {
+export function gridCellAt(
+  state: GameState,
+  zoneId: EntityId,
+  viewport: Viewport,
+  point: Point,
+  player?: SeatId,
+): CellAddress | null {
   if (!Number.isFinite(point.x) || !Number.isFinite(point.y))
     throw new RangeError("Grid hit-test point coordinates must be finite numbers.");
-  const { frame, scale, size } = gridMetrics(state, zoneId, viewport);
+  const { frame, scale, size } = gridMetrics(state, zoneId, viewport, player);
   const { definition } = zoneAndDefinition(state, zoneId);
   if (point.x < frame.x || point.y < frame.y ||
-    !pointInPolygon(point, zonePolygon(state, zoneId, viewport))) return null;
+    !pointInPolygon(point, zonePolygon(state, zoneId, viewport, player))) return null;
   const row = Math.floor((point.y - frame.y) / (size.height * scale));
   const column = Math.floor((point.x - frame.x) / (size.width * scale));
   const grid = definition.grid;
@@ -207,8 +233,8 @@ export function gridCellAt(state: GameState, zoneId: EntityId, viewport: Viewpor
     (row < 0 || row >= grid.rows || column < 0 || column >= grid.columns)) return null;
   return { row, column };
 }
-export function zonePolygon(state: GameState, zoneId: EntityId, viewport: Viewport): Point[] {
-  const frame = zoneFrame(state, zoneId, viewport), { definition } = zoneAndDefinition(state, zoneId);
+export function zonePolygon(state: GameState, zoneId: EntityId, viewport: Viewport, player?: SeatId): Point[] {
+  const frame = zoneFrame(state, zoneId, viewport, player), { definition } = zoneAndDefinition(state, zoneId);
   if (definition.shape.kind === "rectangle") return [
     { x: frame.x, y: frame.y }, { x: frame.x + frame.width, y: frame.y },
     { x: frame.x + frame.width, y: frame.y + frame.height }, { x: frame.x, y: frame.y + frame.height },
@@ -237,21 +263,37 @@ function pointInFrame(point: Point, frame: Frame): boolean {
   return point.x >= frame.x && point.x <= frame.x + frame.width &&
     point.y >= frame.y && point.y <= frame.y + frame.height;
 }
-export function hitTest(state: GameState, viewport: Viewport, point: Point): { componentId: EntityId | null; zoneId: EntityId | null } {
+export function drawnComponentIds(
+  state: GameState,
+  zone: ZoneInstance,
+  player?: SeatId,
+): readonly EntityId[] {
+  const { definition } = zoneAndDefinition(state, zone.id);
+  return player !== undefined && definition.type === "stack" ? zone.componentIds.slice(-3) : zone.componentIds;
+}
+
+export function hitTest(
+  state: GameState,
+  viewport: Viewport,
+  point: Point,
+  player?: SeatId,
+): { componentId: EntityId | null; zoneId: EntityId | null } {
   if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) throw new RangeError("Hit-test point coordinates must be finite numbers.");
   tableScale(state, viewport);
   const zones = state.zones
+    .filter((zone) => player === undefined || zone.seatId === null || zone.seatId === player)
     .map((zone, index) => ({ zone, index, depth: zoneDepth(state, zone.id) }))
     .sort((a, b) => b.depth - a.depth || b.index - a.index);
   for (const { zone } of zones) {
-    for (let index = zone.componentIds.length - 1; index >= 0; index--) {
-      const componentId = zone.componentIds[index]!;
-      if (pointInFrame(point, componentFrame(state, componentId, viewport)))
+    const componentIds = drawnComponentIds(state, zone, player);
+    for (let index = componentIds.length - 1; index >= 0; index--) {
+      const componentId = componentIds[index]!;
+      if (pointInFrame(point, componentFrame(state, componentId, viewport, player)))
         return { componentId, zoneId: zone.id };
     }
   }
   for (const { zone } of zones)
-    if (pointInPolygon(point, zonePolygon(state, zone.id, viewport))) return { componentId: null, zoneId: zone.id };
+    if (pointInPolygon(point, zonePolygon(state, zone.id, viewport, player))) return { componentId: null, zoneId: zone.id };
   return { componentId: null, zoneId: null };
 }
 export function zoneDepth(state: GameState, zoneId: EntityId): number {

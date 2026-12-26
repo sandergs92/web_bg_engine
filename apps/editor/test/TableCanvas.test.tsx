@@ -2,7 +2,7 @@ import { initializeGame } from "@web-bg/engine";
 import type { GameState, Project, ZoneShape } from "@web-bg/engine";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import TableCanvas, { canvasPoint, cellAtPoint, computeZoneDraft, drawTable, dropTarget, hitTestVisible, isVisibleResizeHandle, panViewport, zoneDraftState, zonePointInHostSpace } from "../src/TableCanvas.js";
+import TableCanvas, { canvasPoint, cellAtPoint, componentLabel, computeZoneDraft, drawTable, dropTarget, hitTestVisible, isVisibleResizeHandle, panViewport, zoneDraftState, zonePointInHostSpace } from "../src/TableCanvas.js";
 import { createDefaultProject, createDefaultSeats } from "../src/project.js";
 import { cellFrame, componentFrame, hitTest, tableScale, zoneDepth, zoneFrame, zonePolygon } from "../src/tableGeometry.js";
 import { zoneResizeHandle } from "../src/zoneGeometry.js";
@@ -36,6 +36,44 @@ function secretGame(): GameState {
   return state;
 }
 
+function hiddenZoneGame(type: "stack" | "hand", count: number): GameState {
+  const state = game((project) => {
+    const zone = project.zoneDefinitions.find((candidate) => candidate.id === "stack")!;
+    zone.type = type;
+    zone.visibility = "hidden-from-all";
+  });
+  for (let index = 1; index <= count; index += 1) add(state, `hidden-${index}`, "stack");
+  return state;
+}
+
+function hostedCanvasGame(type: "row" | "stack"): GameState {
+  const state = game((project) => {
+    project.componentDefinitions.find((candidate) => candidate.id === "board")!.size = { width: 20, height: 20 };
+    const stack = project.zoneDefinitions.find((candidate) => candidate.id === "stack")!;
+    stack.type = type;
+    if (stack.shape.kind === "rectangle") stack.shape.width = 50;
+    const hosted = project.zoneDefinitions.find((candidate) => candidate.id === "board-pool")!;
+    hosted.type = "grid";
+    hosted.grid = { rows: 1, columns: 1 };
+    project.layouts[0]!.components.find((candidate) => candidate.id === "token")!.cell = { row: 0, column: 0 };
+  });
+  const pool = state.zones.find((candidate) => candidate.id === "pool")!;
+  const stack = state.zones.find((candidate) => candidate.id === "stack")!;
+  const hosted = state.zones.find((candidate) => candidate.id === "board-pool")!;
+  pool.componentIds = pool.componentIds.filter((id) => id !== "board");
+  hosted.componentIds = hosted.componentIds.filter((id) => id !== "token");
+  const token = state.components.find((candidate) => candidate.id === "token")!;
+  token.zoneId = "pool";
+  token.cell = null;
+  pool.componentIds.push("token");
+  stack.componentIds = [];
+  state.components.find((candidate) => candidate.id === "board")!.zoneId = "stack";
+  const count = type === "stack" ? 4 : 3;
+  for (let index = 1; index < count; index += 1) add(state, `host-${index}`, "stack");
+  stack.componentIds.push("board");
+  return state;
+}
+
 function mockContext() {
   let dash: number[] = [];
   const strokes: { color: CanvasRenderingContext2D["strokeStyle"]; dash: number[] }[] = [];
@@ -50,6 +88,8 @@ function mockContext() {
       rectStrokeWidths.push(context.lineWidth);
     }), beginPath: vi.fn(), moveTo: vi.fn(),
     lineTo: vi.fn(), closePath: vi.fn(), fillText: vi.fn(),
+    save: vi.fn(), restore: vi.fn(), rect: vi.fn(), clip: vi.fn(),
+    measureText: vi.fn((text: string) => ({ width: text.length * 6 })),
     fillRect: vi.fn(() => { alphas.push(context.globalAlpha); fills.push(context.fillStyle); }),
     setLineDash: vi.fn((value: number[]) => { dash = value; }),
     stroke: vi.fn(() => {
@@ -97,6 +137,32 @@ describe("table canvas drawing", () => {
     expect(strokes.some((stroke) => stroke.color === "#2f9e44")).toBe(false);
   });
 
+  it("draws and highlights hosted zones at the same Play and Design positions", () => {
+    const cell = { row: 0, column: 0 };
+    for (const type of ["row", "stack"] as const) {
+      const state = hostedCanvasGame(type);
+      const playZone = zoneFrame(state, "board-pool", viewport, "s1");
+      const playCell = cellFrame(state, "board-pool", cell, viewport, "s1");
+      const play = mockContext();
+      drawTable(
+        play.context, state, viewport, undefined, undefined, undefined, "s1", false,
+        ["board-pool"], undefined, [{ zoneId: "board-pool", cell }],
+      );
+      expect(play.methods.moveTo).toHaveBeenCalledWith(playZone.x, playZone.y);
+      expect(play.methods.strokeRect).toHaveBeenCalledWith(
+        playCell.x, playCell.y, playCell.width, playCell.height,
+      );
+      const playPoint = { x: playCell.x + 1, y: playCell.y + 1 };
+      expect(cellAtPoint(state, viewport, "board-pool", playPoint, "s1")).toEqual(cell);
+      expect(hitTestVisible(state, viewport, playPoint, "s1", false).zoneId).toBe("board-pool");
+
+      const designZone = zoneFrame(state, "board-pool", viewport);
+      const design = mockContext();
+      drawTable(design.context, state, viewport);
+      expect(design.methods.moveTo).toHaveBeenCalledWith(designZone.x, designZone.y);
+    }
+  });
+
   it("clears and scales the table, draws depth-sorted zone paths, and preserves input", () => {
     const state = game((project) => {
       project.zoneDefinitions.find((zone) => zone.id === "pool")!.name = "Pool α";
@@ -108,7 +174,7 @@ describe("table canvas drawing", () => {
 
     expect(methods.clearRect).toHaveBeenCalledWith(0, 0, 1200, 800);
     expect(methods.strokeRect).toHaveBeenCalledWith(0, 0, 1200, 800);
-    expect(methods.beginPath).toHaveBeenCalledTimes(state.zones.length);
+    expect(methods.beginPath.mock.calls.length).toBeGreaterThanOrEqual(state.zones.length);
     expect(methods.closePath).toHaveBeenCalledTimes(state.zones.length);
     const expectedPoints = orderedZones(state).map((zone) => zonePolygon(state, zone.id, viewport)[0]!);
     expect(methods.moveTo.mock.calls).toEqual(expectedPoints.map((point) => [point.x, point.y]));
@@ -120,7 +186,7 @@ describe("table canvas drawing", () => {
     expect(state).toEqual(before);
   });
 
-  it("uses canonical component order and footprints, with state and owner labels", () => {
+  it("uses canonical component order and footprints, with definition and card-title labels", () => {
     const state = game();
     add(state, "pool-second", "pool");
     add(state, "pool-first", "pool");
@@ -136,8 +202,80 @@ describe("table canvas drawing", () => {
       return [frame.x, frame.y, frame.width, frame.height];
     }));
     const labels = methods.fillText.mock.calls.map((call) => call[0]);
-    expect(labels).toEqual(expect.arrayContaining(["pool-second", "pool-first", "card/flipped@s1", "token@s2"]));
-    expect(labels.indexOf("pool-second")).toBeLessThan(labels.indexOf("pool-first"));
+    expect(labels).toEqual(expect.arrayContaining(["token", "Café 東京 (flipped)"]));
+    expect(labels.filter((label) => label === "token")).toHaveLength(3);
+  });
+
+  it("adds state names to labels and draws unowned components white", () => {
+    const state = game((project) => {
+      const die = project.componentDefinitions.find((candidate) => candidate.id === "die")!;
+      die.size = { width: 100, height: 100 };
+      die.states = [{ id: "three", name: "three" }];
+    });
+    state.components.find((candidate) => candidate.id === "die")!.state = "three";
+    expect(componentLabel(state, "die")).toBe("die (three)");
+    const { context, methods, fills } = mockContext();
+    drawTable(context, state, viewport);
+    expect(methods.fillText.mock.calls.map((call) => String(call[0]))).toContain("die (three)");
+    expect(fills).toContain("#fff");
+    expect(fills).toContain("#90caf9");
+  });
+
+  it("caps visible stacks at three offsets and draws the full stack count", () => {
+    const state = game();
+    for (let index = 1; index <= 5; index += 1) add(state, `stack-${index}`, "stack");
+    const { context, methods } = mockContext();
+    drawTable(context, state, viewport, undefined, undefined, undefined, "s1", false);
+    expect(methods.fillRect).toHaveBeenCalledTimes(7);
+    expect(methods.fillText.mock.calls.map((call) => String(call[0]))).toContain("5");
+  });
+
+  it("draws hidden stacks and hands as counted card backs", () => {
+    for (const [type, count, backs] of [["stack", 5, 3], ["hand", 2, 2]] as const) {
+      const state = hiddenZoneGame(type, count);
+      const { context, methods, fills } = mockContext();
+      drawTable(context, state, viewport, undefined, undefined, undefined, "s1", false);
+      expect(fills.filter((color) => color === "#666")).toHaveLength(backs);
+      const labels = methods.fillText.mock.calls.map((call) => String(call[0]));
+      expect(labels).toContain("stack");
+      expect(labels).toContain(String(count));
+      expect(labels.join("\\n")).not.toContain(`Hidden (${count})`);
+    }
+  });
+
+  it("draws empty hidden stacks and hands as named dashed zero outlines", () => {
+    for (const type of ["stack", "hand"] as const) {
+      const state = hiddenZoneGame(type, 0);
+      const { context, methods, fills, strokes } = mockContext();
+      drawTable(context, state, viewport, undefined, undefined, undefined, "s1", false);
+      expect(fills.filter((color) => color === "#666")).toHaveLength(0);
+      const labels = methods.fillText.mock.calls.map((call) => String(call[0]));
+      expect(labels).toContain("stack");
+      expect(labels).toContain("0");
+      expect(labels).not.toContain("Hidden (0)");
+      expect(strokes).toContainEqual({ color: "#777", dash: [4, 2] });
+    }
+  });
+
+  it("wraps and clips component labels with zoom-aware text size", () => {
+    const state = game((project) => {
+      const definition = project.componentDefinitions.find((candidate) => candidate.id === "card")!;
+      if (definition.appearance?.kind === "card") definition.appearance.front.title = "A very long card title";
+    });
+    const wrapped = mockContext();
+    drawTable(wrapped.context, state, viewport);
+    const card = componentFrame(state, "card", viewport);
+    expect(wrapped.methods.rect).toHaveBeenCalledWith(card.x, card.y, card.width, card.height);
+    expect(wrapped.methods.clip).toHaveBeenCalled();
+    expect(wrapped.methods.fillText.mock.calls.map((call) => String(call[0])))
+      .toEqual(expect.arrayContaining(["A very long card", "title"]));
+
+    const small = mockContext();
+    drawTable(small.context, state, { ...viewport, zoom: 0.25 });
+    expect(small.context.font).toBe("9px system-ui, sans-serif");
+    const large = mockContext();
+    drawTable(large.context, state, { ...viewport, zoom: 2 });
+    expect(large.context.font).toBe("24px system-ui, sans-serif");
   });
 
   it("draws a translucent ghost with its footprint and label without mutating inputs", () => {
@@ -151,7 +289,8 @@ describe("table canvas drawing", () => {
 
     const frame = componentFrame(state, "token", viewport);
     expect(methods.fillRect).toHaveBeenCalledWith(500, 600, frame.width, frame.height);
-    expect(methods.fillText).toHaveBeenCalledWith("Moving token", 502, 612);
+    expect(methods.fillText).toHaveBeenCalledWith("Moving", 502, 612);
+    expect(methods.fillText).toHaveBeenCalledWith("token", 502, 626.4);
     expect(alphas).toContain(0.5);
     expect(context.globalAlpha).toBe(1);
     expect(state).toEqual(stateBefore);
@@ -251,25 +390,23 @@ describe("table canvas drawing", () => {
     expect(hidden.rectStrokes).not.toContain("#f08c00");
   });
 
-  it("redacts hidden seat records while preserving full and default drawing", () => {
+  it("draws only the viewer's per-seat copy in Play and all copies in Design", () => {
     const state = secretGame();
     const seat = mockContext();
     drawTable(seat.context, state, viewport, undefined, undefined, undefined, "s1", false);
-    const seatLabels = seat.methods.fillText.mock.calls.map((call) => String(call[0]));
-    expect(seatLabels).toContain("Hidden (1)");
-    expect(seatLabels.join("\\n")).not.toMatch(/secret-card|secret-state|secret-attribute/);
-    expect(seat.strokes).toContainEqual({ color: "#777", dash: [4, 2] });
+    expect(seat.methods.fillRect).toHaveBeenCalledTimes(4);
+    expect(seat.methods.fillText.mock.calls.map((call) => String(call[0])))
+      .not.toContain("secret-card");
 
     const full = mockContext();
     drawTable(full.context, state, viewport, undefined, undefined, undefined, "s1", true);
-    const fullLabels = full.methods.fillText.mock.calls.map((call) => String(call[0]));
-    expect(fullLabels).toContain("secret-card/secret-state@s2");
-    expect(fullLabels.join("\\n")).not.toContain("Hidden (1)");
+    expect(full.methods.fillRect).toHaveBeenCalledTimes(4);
 
     const defaultView = mockContext();
     drawTable(defaultView.context, state, viewport);
+    expect(defaultView.methods.fillRect).toHaveBeenCalledTimes(5);
     expect(defaultView.methods.fillText.mock.calls.map((call) => String(call[0])))
-      .toContain("secret-card/secret-state@s2");
+      .toContain("Café 東京");
   });
 
   it("rejects a null context", () => {
@@ -332,23 +469,27 @@ describe("grid cell hit testing", () => {
 });
 
 describe("visible hit testing", () => {
-  it("hides hidden components and zones only in seat view", () => {
+  it("hits only the viewer's per-seat copy in Play", () => {
     const state = secretGame();
     const secretFrame = componentFrame(state, "secret-card", viewport);
     const componentPoint = { x: secretFrame.x + secretFrame.width / 2, y: secretFrame.y + secretFrame.height / 2 };
     const handFrame = zoneFrame(state, "hand::s2", viewport);
     const zonePoint = { x: handFrame.x + handFrame.width - 2, y: handFrame.y + handFrame.height - 2 };
-    for (const point of [componentPoint, zonePoint]) {
-      const fullHit = hitTest(state, viewport, point);
-      expect(fullHit.zoneId).toBe("hand::s2");
-      expect(hitTestVisible(state, viewport, point, "s1", false)).toEqual({ componentId: null, zoneId: null });
-      expect(hitTestVisible(state, viewport, point, "s1", true)).toEqual(fullHit);
-      expect(hitTestVisible(state, viewport, point, "s1")).toEqual(fullHit);
-      expect(hitTestVisible(state, viewport, point, "s2", false)).toEqual(fullHit);
-    }
     expect(hitTest(state, viewport, componentPoint).componentId).toBe("secret-card");
-    expect(dropTarget(state, viewport, zonePoint, "s1", false)).toBeNull();
-    expect(dropTarget(state, viewport, zonePoint, "s1", true)).toBe("hand::s2");
+    expect(hitTestVisible(state, viewport, componentPoint, "s1", false)).toEqual({
+      componentId: "card", zoneId: "hand::s1",
+    });
+    expect(hitTestVisible(state, viewport, componentPoint, "s1", true)).toEqual({
+      componentId: "card", zoneId: "hand::s1",
+    });
+    expect(hitTestVisible(state, viewport, componentPoint, "s2", false)).toEqual({
+      componentId: "secret-card", zoneId: "hand::s2",
+    });
+    expect(hitTestVisible(state, viewport, zonePoint, "s1", false)).toEqual({
+      componentId: null, zoneId: "hand::s1",
+    });
+    expect(dropTarget(state, viewport, zonePoint, "s1", true)).toBe("hand::s1");
+    expect(dropTarget(state, viewport, zonePoint, "s2", false)).toBe("hand::s2");
   });
 });
 
@@ -358,7 +499,10 @@ describe("visible resize handles", () => {
     const hiddenHandle = zoneResizeHandle(state, "hand::s2", viewport);
     const hiddenPoint = { x: hiddenHandle.x + hiddenHandle.width / 2, y: hiddenHandle.y + hiddenHandle.height / 2 };
     expect(isVisibleResizeHandle(state, viewport, hiddenPoint, "hand::s2", "s1", false, true)).toBe(false);
-    expect(isVisibleResizeHandle(state, viewport, hiddenPoint, "hand::s2", "s1", true, true)).toBe(true);
+    expect(isVisibleResizeHandle(state, viewport, hiddenPoint, "hand::s2", "s1", true, true)).toBe(false);
+    const ownHandle = zoneResizeHandle(state, "hand::s1", viewport);
+    const ownPoint = { x: ownHandle.x + ownHandle.width / 2, y: ownHandle.y + ownHandle.height / 2 };
+    expect(isVisibleResizeHandle(state, viewport, ownPoint, "hand::s1", "s1", true, true)).toBe(true);
     expect(isVisibleResizeHandle(state, viewport, hiddenPoint, "hand::s2", "s1", false, false)).toBe(false);
     expect(isVisibleResizeHandle(state, viewport, hiddenPoint, undefined, "s1", false, true)).toBe(false);
 

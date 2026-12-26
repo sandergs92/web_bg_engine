@@ -1,4 +1,4 @@
-import type { EntityId, GameState, Point, ZoneShape } from "@web-bg/engine";
+import type { EntityId, GameState, Point, SeatId, ZoneShape } from "@web-bg/engine";
 import { zoneFrame } from "./tableGeometry.js";
 import type { Frame, Viewport } from "./tableGeometry.js";
 
@@ -120,14 +120,20 @@ export function resizeZoneShape(shape: ZoneShape, handlePoint: Point, snap: Snap
   return { kind: "polygon", points };
 }
 
-export function zoneResizeHandle(state: GameState, zoneId: EntityId, viewport: Viewport): Frame {
-  const frame = zoneFrame(state, zoneId, viewport);
+export function zoneResizeHandle(state: GameState, zoneId: EntityId, viewport: Viewport, player?: SeatId): Frame {
+  const frame = zoneFrame(state, zoneId, viewport, player);
   return { x: frame.x + frame.width - 8, y: frame.y + frame.height - 8, width: 8, height: 8 };
 }
 
-export function isResizeHandle(state: GameState, zoneId: EntityId, viewport: Viewport, point: Point): boolean {
+export function isResizeHandle(
+  state: GameState,
+  zoneId: EntityId,
+  viewport: Viewport,
+  point: Point,
+  player?: SeatId,
+): boolean {
   requirePoint(point, "Hit-test point");
-  const handle = zoneResizeHandle(state, zoneId, viewport);
+  const handle = zoneResizeHandle(state, zoneId, viewport, player);
   return point.x >= handle.x && point.x <= handle.x + handle.width &&
     point.y >= handle.y && point.y <= handle.y + handle.height;
 }

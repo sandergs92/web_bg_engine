@@ -7,6 +7,7 @@ import { createDefaultProject, createDefaultSeats } from "../src/project.js";
 import {
   cellFrame,
   componentFrame,
+  drawnComponentIds,
   gridCellAt,
   hitTest,
   pointInPolygon,
@@ -59,6 +60,34 @@ function add(
 ): void {
   state.components.push({ id, definitionId, zoneId, position, cell, state: null, owner: null, attributes: [], childZoneIds: [] });
   state.zones.find((zone) => zone.id === zoneId)!.componentIds.push(id);
+}
+
+function hostedGame(type: "row" | "stack"): GameState {
+  const state = game((project) => {
+    project.componentDefinitions.find((candidate) => candidate.id === "board")!.size = { width: 20, height: 20 };
+    const stack = project.zoneDefinitions.find((candidate) => candidate.id === "stack")!;
+    stack.type = type;
+    if (stack.shape.kind === "rectangle") stack.shape.width = 50;
+    const hosted = project.zoneDefinitions.find((candidate) => candidate.id === "board-pool")!;
+    hosted.type = "grid";
+    hosted.grid = { rows: 1, columns: 1 };
+    project.layouts[0]!.components.find((candidate) => candidate.id === "token")!.cell = { row: 0, column: 0 };
+  });
+  const pool = state.zones.find((candidate) => candidate.id === "pool")!;
+  const stack = state.zones.find((candidate) => candidate.id === "stack")!;
+  pool.componentIds = pool.componentIds.filter((id) => id !== "board");
+  const hosted = state.zones.find((candidate) => candidate.id === "board-pool")!;
+  hosted.componentIds = hosted.componentIds.filter((id) => id !== "token");
+  const token = state.components.find((candidate) => candidate.id === "token")!;
+  token.zoneId = "pool";
+  token.cell = null;
+  pool.componentIds.push("token");
+  stack.componentIds = [];
+  state.components.find((candidate) => candidate.id === "board")!.zoneId = "stack";
+  const count = type === "stack" ? 4 : 3;
+  for (let index = 1; index < count; index += 1) add(state, `host-${index}`, "stack");
+  stack.componentIds.push("board");
+  return state;
 }
 
 describe("table geometry", () => {
@@ -208,6 +237,82 @@ describe("table geometry", () => {
     add(pool, "p2", "stack", "token", 1);
     add(pool, "p3", "stack", "token", 2);
     expect(componentFrame(pool, "p3", viewport)).toEqual({ x: 640, y: 64, width: 40, height: 40 });
+  });
+
+  it("fits rows normally and evenly overlaps overflowing rows with topmost hit testing", () => {
+    const fitting = game((project) => {
+      const zone = project.zoneDefinitions.find((candidate) => candidate.id === "stack")!;
+      zone.type = "row";
+      if (zone.shape.kind === "rectangle") zone.shape.width = 100;
+    });
+    add(fitting, "r1", "stack");
+    add(fitting, "r2", "stack", "token", 1);
+    expect(componentFrame(fitting, "r2", viewport, "s1").x).toBe(684);
+
+    const overflowing = game((project) => {
+      const zone = project.zoneDefinitions.find((candidate) => candidate.id === "stack")!;
+      zone.type = "row";
+      if (zone.shape.kind === "rectangle") zone.shape.width = 50;
+    });
+    add(overflowing, "r1", "stack");
+    add(overflowing, "r2", "stack", "token", 1);
+    add(overflowing, "r3", "stack", "token", 2);
+    const frames = ["r1", "r2", "r3"].map((id) => componentFrame(overflowing, id, viewport, "s1"));
+    expect(frames[0]!.x).toBe(640);
+    expect(frames[1]!.x).toBe(670);
+    expect(frames[2]!.x).toBe(700);
+    expect(frames[2]!.x + frames[2]!.width).toBe(740);
+    expect(hitTest(overflowing, viewport, { x: 675, y: 30 }, "s1")).toEqual({
+      componentId: "r2", zoneId: "stack",
+    });
+    expect(hitTest(overflowing, viewport, { x: 705, y: 30 }, "s1")).toEqual({
+      componentId: "r3", zoneId: "stack",
+    });
+  });
+
+  it("draws and hits only the top three stack offsets in Play", () => {
+    const state = game();
+    for (let index = 1; index <= 5; index += 1) add(state, `t${index}`, "stack", "token", index);
+    const zone = state.zones.find((candidate) => candidate.id === "stack")!;
+    expect(drawnComponentIds(state, zone, "s1")).toEqual(["t3", "t4", "t5"]);
+    expect(componentFrame(state, "t3", viewport, "s1").x).toBe(640);
+    expect(componentFrame(state, "t4", viewport, "s1").x).toBe(644);
+    expect(componentFrame(state, "t5", viewport, "s1").x).toBe(648);
+    expect(hitTest(state, viewport, { x: 642, y: 22 }, "s1")).toEqual({
+      componentId: "t3", zoneId: "stack",
+    });
+    expect(hitTest(state, viewport, { x: 650, y: 30 }, "s1")).toEqual({
+      componentId: "t5", zoneId: "stack",
+    });
+    expect(componentFrame(state, "t5", viewport).x).toBe(656);
+  });
+
+  it("uses Play context for hosted zone frames, polygons, cells, and hits", () => {
+    for (const type of ["row", "stack"] as const) {
+      const state = hostedGame(type);
+      const playHost = componentFrame(state, "board", viewport, "s1");
+      const designHost = componentFrame(state, "board", viewport);
+      const playZone = zoneFrame(state, "board-pool", viewport, "s1");
+      const designZone = zoneFrame(state, "board-pool", viewport);
+      expect(playZone.x).toBe(playHost.x + 40);
+      expect(designZone.x).toBe(designHost.x + 40);
+      expect(playZone.x).not.toBe(designZone.x);
+      expect(zonePolygon(state, "board-pool", viewport, "s1")[0]).toEqual({
+        x: playZone.x, y: playZone.y,
+      });
+
+      const cell = { row: 0, column: 0 };
+      const playCell = cellFrame(state, "board-pool", cell, viewport, "s1");
+      const designCell = cellFrame(state, "board-pool", cell, viewport);
+      expect(playCell.x).toBe(playZone.x);
+      expect(designCell.x).toBe(designZone.x);
+      const playPoint = { x: playCell.x + 1, y: playCell.y + 1 };
+      const designPoint = { x: designCell.x + 1, y: designCell.y + 1 };
+      expect(gridCellAt(state, "board-pool", viewport, playPoint, "s1")).toEqual(cell);
+      expect(gridCellAt(state, "board-pool", viewport, designPoint)).toEqual(cell);
+      expect(hitTest(state, viewport, playPoint, "s1").zoneId).toBe("board-pool");
+      expect(hitTest(state, viewport, designPoint).zoneId).toBe("board-pool");
+    }
   });
 
   it("returns rectangle corners and normalized polygon points with matching bounds", () => {

@@ -153,6 +153,29 @@ body {
   margin: 0.5rem 0;
 }
 
+.play-sidebar section {
+  margin-bottom: 1rem;
+}
+
+.play-sidebar h2 {
+  margin: 0 0 0.5rem;
+}
+
+.play-sidebar ul {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+}
+
+.play-sidebar li {
+  margin: 0.25rem 0;
+}
+
+.play-sidebar [aria-label="Your move"] > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .play-sidebar textarea {
   width: 100%;
 }

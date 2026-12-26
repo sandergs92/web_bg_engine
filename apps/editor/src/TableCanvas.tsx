@@ -5,6 +5,7 @@ import type { CellAddress, EntityId, GameState, Point, SeatId, ZoneShape } from 
 import {
   cellFrame,
   componentFrame,
+  drawnComponentIds,
   gridCellAt,
   hitTest,
   tableScale,
@@ -12,6 +13,7 @@ import {
   zoneFrame,
   zonePolygon,
   zoomViewport,
+  type Frame,
   type Viewport,
 } from "./tableGeometry.js";
 import { COMPONENT_MIME, readComponentDrag } from "./dragTypes.js";
@@ -82,6 +84,7 @@ export function zonePointInHostSpace(
   zoneId: EntityId,
   viewport: Viewport,
   point: Point,
+  player?: SeatId,
 ): Point {
   const zone = state.zones.find((candidate) => candidate.id === zoneId);
   const definition = state.project.zoneDefinitions.find((candidate) => candidate.id === zone?.definitionId);
@@ -91,7 +94,7 @@ export function zonePointInHostSpace(
   if (hostId !== null && host === undefined) throw new Error(`Missing host component for zone "${zoneId}".`);
   const origin = host === undefined
     ? { x: viewport.offsetX ?? 0, y: viewport.offsetY ?? 0 }
-    : componentFrame(state, host.id, viewport);
+    : componentFrame(state, host.id, viewport, player);
   const scale = tableScale(state, viewport);
   return { x: (point.x - origin.x) / scale, y: (point.y - origin.y) / scale };
 }
@@ -105,13 +108,14 @@ export function computeZoneDraft(
   delta: Point,
   viewport: Viewport,
   onError: (message: string) => void,
+  player?: SeatId,
 ): ZoneDraft | undefined {
   try {
     const snap = snapSizeForZone(state, zoneId);
     const scale = tableScale(state, viewport);
     const shape = mode === "zone-move"
       ? moveZoneShape(originalShape, { x: delta.x / scale, y: delta.y / scale }, snap)
-      : resizeZoneShape(originalShape, zonePointInHostSpace(state, zoneId, viewport, point), snap);
+      : resizeZoneShape(originalShape, zonePointInHostSpace(state, zoneId, viewport, point, player), snap);
     return { zoneId, shape };
   } catch (cause) {
     onError(cause instanceof Error ? cause.message : String(cause));
@@ -153,7 +157,7 @@ export function hitTestVisible(
   player?: SeatId,
   seeEverything = true,
 ): { componentId: EntityId | null; zoneId: EntityId | null } {
-  const hit = hitTest(state, viewport, point);
+  const hit = hitTest(state, viewport, point, player);
   if (seeEverything || player === undefined) return hit;
   const view = viewFor(state, player);
   const hiddenComponent = hit.componentId !== null &&
@@ -173,7 +177,7 @@ export function isVisibleResizeHandle(
 ): boolean {
   if (selectedZoneId === undefined || !hasGeometryHandler) return false;
   const hit = hitTestVisible(state, viewport, point, player, seeEverything);
-  return hit.zoneId === selectedZoneId && isResizeHandle(state, selectedZoneId, viewport, point);
+  return hit.zoneId === selectedZoneId && isResizeHandle(state, selectedZoneId, viewport, point, player);
 }
 
 export function dropTarget(
@@ -192,13 +196,116 @@ export function cellAtPoint(
   viewport: Viewport,
   zoneId: EntityId,
   point: Point,
+  player?: SeatId,
 ): CellAddress | null {
   const zone = state.zones.find((candidate) => candidate.id === zoneId);
   const definition = state.project.zoneDefinitions.find(
     (candidate) => candidate.id === zone?.definitionId,
   );
   if (zone === undefined || definition?.type !== "grid") return null;
-  return gridCellAt(state, zoneId, viewport, point);
+  return gridCellAt(state, zoneId, viewport, point, player);
+}
+
+export function componentLabel(state: GameState, componentId: EntityId): string {
+  const component = state.components.find((candidate) => candidate.id === componentId);
+  if (component === undefined) throw new Error(`Missing component "${componentId}".`);
+  const definition = state.project.componentDefinitions.find((candidate) => candidate.id === component.definitionId);
+  if (definition === undefined) throw new Error(`Missing component definition "${component.definitionId}".`);
+  const name = definition.appearance?.kind === "card" && definition.appearance.front.title.length > 0
+    ? definition.appearance.front.title
+    : definition.id;
+  if (component.state === null) return name;
+  const stateName = definition.states.find((candidate) => candidate.id === component.state)?.name ?? component.state;
+  return `${name} (${stateName})`;
+}
+
+function labelFontSize(viewport: Viewport): number {
+  return Math.max(9, 12 * (viewport.zoom ?? 1));
+}
+
+function wrappedLines(
+  context: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+): string[] {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.trim().split(/\s+/)) {
+    if (word.length === 0) continue;
+    const candidate = line.length === 0 ? word : `${line} ${word}`;
+    if (context.measureText(candidate).width <= maxWidth) {
+      line = candidate;
+      continue;
+    }
+    if (line.length > 0) {
+      lines.push(line);
+      line = "";
+    }
+    let fragment = "";
+    for (const character of word) {
+      if (fragment.length > 0 && context.measureText(fragment + character).width > maxWidth) {
+        lines.push(fragment);
+        fragment = character;
+      } else {
+        fragment += character;
+      }
+    }
+    line = fragment;
+  }
+  if (line.length > 0) lines.push(line);
+  return lines;
+}
+
+function drawWrappedText(
+  context: CanvasRenderingContext2D,
+  text: string,
+  frame: Frame,
+  viewport: Viewport,
+  color = "#222",
+): void {
+  const fontSize = labelFontSize(viewport);
+  context.save();
+  try {
+    context.font = `${fontSize}px system-ui, sans-serif`;
+    context.fillStyle = color;
+    context.beginPath();
+    context.rect(frame.x, frame.y, frame.width, frame.height);
+    context.clip();
+    const lines = wrappedLines(context, text, Math.max(1, frame.width - 4));
+    lines.forEach((line, index) => {
+      context.fillText(line, frame.x + 2, frame.y + fontSize + index * fontSize * 1.2);
+    });
+  } finally {
+    context.restore();
+  }
+}
+
+function drawCount(
+  context: CanvasRenderingContext2D,
+  frame: Frame,
+  count: number,
+  viewport: Viewport,
+  color = "#222",
+): void {
+  const fontSize = labelFontSize(viewport);
+  context.save();
+  try {
+    context.font = `${fontSize}px system-ui, sans-serif`;
+    context.fillStyle = color;
+    context.textAlign = "right";
+    context.textBaseline = "top";
+    context.fillText(String(count), frame.x + frame.width - 2, frame.y + 2);
+  } finally {
+    context.restore();
+  }
+}
+
+function drawBack(context: CanvasRenderingContext2D, frame: Frame): void {
+  context.fillStyle = "#666";
+  context.fillRect(frame.x, frame.y, frame.width, frame.height);
+  context.strokeStyle = "#222";
+  context.lineWidth = 1;
+  context.strokeRect(frame.x, frame.y, frame.width, frame.height);
 }
 
 export function drawTable(
@@ -244,6 +351,7 @@ export function drawTable(
   );
 
   const zones = drawingState.zones
+    .filter((zone) => player === undefined || zone.seatId === null || zone.seatId === player)
     .map((zone, index) => ({ zone, index, depth: zoneDepth(drawingState, zone.id) }))
     .sort((a, b) => a.depth - b.depth || a.index - b.index);
 
@@ -255,7 +363,7 @@ export function drawTable(
       definition.visibility !== "hidden-from-all";
     const legal = canHighlight && legalZones.has(zone.id) &&
       (definition.type !== "grid" || zoneLegalCells.length === 0);
-    const points = zonePolygon(drawingState, zone.id, viewport);
+    const points = zonePolygon(drawingState, zone.id, viewport, player);
     context.beginPath();
     points.forEach((point, index) => {
       if (index === 0) context.moveTo(point.x, point.y);
@@ -275,14 +383,14 @@ export function drawTable(
       context.strokeStyle = "#999";
       for (let row = 0; row < definition.grid.rows; row += 1) {
         for (let column = 0; column < definition.grid.columns; column += 1) {
-          const cell = cellFrame(drawingState, zone.id, { row, column }, viewport);
+          const cell = cellFrame(drawingState, zone.id, { row, column }, viewport, player);
           context.strokeRect(cell.x, cell.y, cell.width, cell.height);
         }
       }
     }
     if (definition.type === "grid" && canHighlight) {
       for (const cell of zoneLegalCells) {
-        const frame = cellFrame(drawingState, zone.id, cell, viewport);
+        const frame = cellFrame(drawingState, zone.id, cell, viewport, player);
         context.strokeStyle = "#2f9e44";
         context.lineWidth = 3;
         context.strokeRect(frame.x, frame.y, frame.width, frame.height);
@@ -290,48 +398,71 @@ export function drawTable(
       context.lineWidth = 1;
     }
 
-    const frame = zoneFrame(drawingState, zone.id, viewport);
+    const frame = zoneFrame(drawingState, zone.id, viewport, player);
+    const hiddenStackOrHand = hidden && player !== undefined &&
+      (definition.type === "stack" || definition.type === "hand");
+    const hiddenBack = hiddenStackOrHand && zone.componentIds.length > 0;
     context.fillStyle = hidden ? "#777" : "#222";
-    context.fillText(hidden ? `Hidden (${zone.componentIds.length})` : definition.name, frame.x + 2, frame.y + 12);
-    if (hidden) continue;
+    if (!hiddenStackOrHand)
+      context.fillText(hidden ? `Hidden (${zone.componentIds.length})` : definition.name, frame.x + 2, frame.y + 12);
+    else if (!hiddenBack)
+      context.fillText(definition.name, frame.x + 2, frame.y + 12);
+    if (hidden) {
+      if (hiddenBack) {
+        const ids = drawnComponentIds(drawingState, zone, player);
+        const backs = ids.map((id) => componentFrame(drawingState, id, viewport, player));
+        for (const back of backs) drawBack(context, back);
+        drawWrappedText(context, definition.name, backs[0]!, viewport, "#fff");
+        drawCount(context, backs[backs.length - 1]!, zone.componentIds.length, viewport, "#fff");
+      } else if (hiddenStackOrHand) {
+        drawCount(context, frame, 0, viewport, "#777");
+      }
+      continue;
+    }
 
-    for (const id of zone.componentIds) {
+    const componentIds = drawnComponentIds(drawingState, zone, player);
+    for (const id of componentIds) {
       if (view !== null && !visibleComponents.has(id)) continue;
       const component = drawingState.components.find((candidate) => candidate.id === id)!;
-      const componentBounds = componentFrame(drawingState, id, viewport);
+      const componentBounds = componentFrame(drawingState, id, viewport, player);
       const selected = selectedComponentId === id &&
         (player === undefined || highlightComponents.has(id)) && definition.visibility !== "hidden-from-all";
       const seatIndex = drawingState.seats.findIndex((seat) => seat.id === component.owner);
-      context.fillStyle = component.owner === null || seatIndex < 0
-        ? "#999"
-        : SEAT_COLORS[seatIndex % SEAT_COLORS.length]!;
+      context.fillStyle = component.owner === null
+        ? "#fff"
+        : seatIndex < 0 ? "#999" : SEAT_COLORS[seatIndex % SEAT_COLORS.length]!;
       context.fillRect(componentBounds.x, componentBounds.y, componentBounds.width, componentBounds.height);
       context.strokeStyle = selected ? "#f08c00" : "#222";
       context.lineWidth = selected ? 3 : 1;
       context.strokeRect(componentBounds.x, componentBounds.y, componentBounds.width, componentBounds.height);
       context.lineWidth = 1;
-      const suffix = `${component.state === null ? "" : `/${component.state}`}${component.owner === null ? "" : `@${component.owner}`}`;
-      context.fillStyle = "#222";
-      context.fillText(`${component.id}${suffix}`, componentBounds.x + 2, componentBounds.y + 12);
+      drawWrappedText(context, componentLabel(drawingState, id), componentBounds, viewport);
+    }
+    if (player !== undefined && definition.type === "stack" && componentIds.length > 0) {
+      const topId = componentIds[componentIds.length - 1]!;
+      const topFrame = componentFrame(drawingState, topId, viewport, player);
+      drawCount(context, topFrame, zone.componentIds.length, viewport);
     }
   }
 
   if (ghost !== undefined && (view === null || visibleComponents.has(ghost.componentId))) {
     const previousAlpha = context.globalAlpha;
     try {
-      const frame = componentFrame(drawingState, ghost.componentId, viewport);
+      const frame = componentFrame(drawingState, ghost.componentId, viewport, player);
       context.globalAlpha = 0.5;
       context.fillStyle = "orange";
       context.fillRect(ghost.point.x, ghost.point.y, frame.width, frame.height);
-      context.fillStyle = "#222";
-      context.fillText(`Moving ${ghost.componentId}`, ghost.point.x + 2, ghost.point.y + 12);
+      drawWrappedText(
+        context, `Moving ${componentLabel(drawingState, ghost.componentId)}`,
+        { x: ghost.point.x, y: ghost.point.y, width: frame.width, height: frame.height }, viewport,
+      );
     } finally {
       context.globalAlpha = previousAlpha;
     }
   }
 
   if (selectedZoneId !== undefined && (view === null || visibleZones.has(selectedZoneId))) {
-    const handle = zoneResizeHandle(drawingState, selectedZoneId, viewport);
+    const handle = zoneResizeHandle(drawingState, selectedZoneId, viewport, player);
     context.fillStyle = "#fff";
     context.strokeStyle = "#222";
     context.fillRect(handle.x, handle.y, handle.width, handle.height);
@@ -514,7 +645,7 @@ export default function TableCanvas({
       const point = canvasPoint(event.currentTarget.getBoundingClientRect(), event.clientX, event.clientY);
       const draft = computeZoneDraft(
         state, drag.mode, drag.zoneId, drag.originalShape, point, { x: dx, y: dy }, currentViewport,
-        onDropError ?? (() => undefined),
+        onDropError ?? (() => undefined), player,
       );
       if (draft === undefined) {
         clearDrag(event.currentTarget, event.pointerId);
@@ -542,7 +673,7 @@ export default function TableCanvas({
         if (drag.componentId === undefined) onDropError?.("Component drag has no component.");
         else if (zoneId === null) onDropError?.("Component moves must target a zone.");
         else onComponentMove?.(
-          drag.componentId, zoneId, point, cellAtPoint(state, currentViewport, zoneId, point),
+          drag.componentId, zoneId, point, cellAtPoint(state, currentViewport, zoneId, point, player),
         );
         return;
       }
@@ -558,7 +689,7 @@ export default function TableCanvas({
       if (hit.componentId !== null) onSelectComponent?.(hit.componentId);
       else if (hit.zoneId !== null) {
         onSelectZone?.(
-          hit.zoneId, cellAtPoint(state, currentViewport, hit.zoneId, point),
+          hit.zoneId, cellAtPoint(state, currentViewport, hit.zoneId, point, player),
         );
       }
     } finally {

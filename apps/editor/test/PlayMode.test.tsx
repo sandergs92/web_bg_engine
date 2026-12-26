@@ -14,6 +14,7 @@ import PlayMode, {
   manualMoveForZone,
   movesForComponent,
   nestEvents,
+  otherSeatZoneSummaries,
   parsePlayMove,
   validatePlayMoveText,
 } from "../src/PlayMode.js";
@@ -214,6 +215,36 @@ describe("Play click and panel behavior", () => {
     expect(promptHtml).toContain("Skip");
   });
 
+  it("explains table hints, empty moves, and ended games", () => {
+    const project = createDefaultProject();
+    const session = createPlaySession(project, "layout-default", createDefaultSeats(), 42);
+    const hint = renderToStaticMarkup(
+      <MovePanel state={session.state} player="s1" onMove={() => undefined} />,
+    );
+    expect(hint).toContain("Click or drag a piece on the table.");
+
+    const empty = structuredClone(session);
+    empty.state.components = [];
+    for (const zone of empty.state.zones) zone.componentIds = [];
+    const noMoves = renderToStaticMarkup(
+      <MovePanel state={empty.state} player="s1" onMove={() => undefined} />,
+    );
+    expect(noMoves).toContain("No moves available.");
+
+    const ended = structuredClone(session);
+    ended.state.status = "ended";
+    ended.state.pendingDecision = {
+      id: "prompt", kind: "prompt", seatId: "s2", moveId: null,
+      cause: { moveId: null, clauseId: null, effectId: null, parentSequence: null },
+      options: [], prompt: "Waiting", required: true,
+    };
+    const endedHtml = renderToStaticMarkup(
+      <MovePanel state={ended.state} player="s1" onMove={() => undefined} />,
+    );
+    expect(endedHtml).toContain("The game has ended.");
+    expect(endedHtml).not.toContain("Waiting for");
+  });
+
   it("keeps a refused move reason in the UI state", () => {
     const project = createDefaultProject();
     const ui = freshUi(project, "layout-default", createDefaultSeats(), 42);
@@ -223,6 +254,44 @@ describe("Play click and panel behavior", () => {
     });
     expect(refused.actionError).toBeTypeOf("string");
     expect(refused.session?.events.at(-1)?.type).toBe("move.rejected");
+  });
+});
+
+describe("other seat zones", () => {
+  it("hides other seat names until the zone is visible or See everything is on", () => {
+    const project = createDefaultProject();
+    const session = createPlaySession(project, "layout-default", createDefaultSeats(), 42);
+    const zone = session.state.zones.find((candidate) => candidate.id === "hand::s2")!;
+    session.state.components.push({
+      id: "secret-card", definitionId: "card", zoneId: zone.id, position: 0, cell: null,
+      state: null, owner: "s2", attributes: [], childZoneIds: [],
+    });
+    zone.componentIds.push("secret-card");
+
+    const hidden = otherSeatZoneSummaries(session.state, "s1", false);
+    expect(hidden).toHaveLength(1);
+    expect(hidden[0]).toMatchObject({
+      seatName: "Player 2", zoneName: "hand", count: 1, componentNames: null,
+    });
+    const render = (seeEverything: boolean) => renderToStaticMarkup(
+      <PlayMode
+        project={project}
+        layoutId="layout-default"
+        seats={session.seats}
+        initialSession={session}
+        seeEverything={seeEverything}
+      />,
+    ).match(/<section aria-label="Other seats">[\s\S]*?<\/section>/)?.[0] ?? "";
+    const hiddenList = render(false);
+    expect(hiddenList).toContain("Player 2");
+    expect(hiddenList).toContain("hand");
+    expect(hiddenList).toContain("1");
+    expect(hiddenList).not.toContain("Café 東京");
+    expect(render(true)).toContain("Café 東京");
+
+    session.state.project.zoneDefinitions.find((candidate) => candidate.id === "hand")!.visibility = "public";
+    expect(otherSeatZoneSummaries(session.state, "s1", false)[0]!.componentNames)
+      .toEqual(["Café 東京"]);
   });
 });
 

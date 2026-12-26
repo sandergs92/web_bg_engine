@@ -3584,7 +3584,7 @@
       "type": "stack",
       "shape": {
         "kind": "rectangle",
-        "x": 120,
+        "x": 110,
         "y": 20,
         "width": 80,
         "height": 100
@@ -3604,10 +3604,10 @@
       "type": "stack",
       "shape": {
         "kind": "rectangle",
-        "x": 220,
+        "x": 530,
         "y": 20,
-        "width": 80,
-        "height": 100
+        "width": 66,
+        "height": 92
       },
       "host": {
         "kind": "table"
@@ -3624,10 +3624,10 @@
       "type": "stack",
       "shape": {
         "kind": "rectangle",
-        "x": 320,
+        "x": 601,
         "y": 20,
-        "width": 80,
-        "height": 100
+        "width": 66,
+        "height": 92
       },
       "host": {
         "kind": "table"
@@ -3644,10 +3644,10 @@
       "type": "stack",
       "shape": {
         "kind": "rectangle",
-        "x": 420,
+        "x": 672,
         "y": 20,
-        "width": 80,
-        "height": 100
+        "width": 66,
+        "height": 92
       },
       "host": {
         "kind": "table"
@@ -3664,10 +3664,10 @@
       "type": "stack",
       "shape": {
         "kind": "rectangle",
-        "x": 520,
+        "x": 743,
         "y": 20,
-        "width": 80,
-        "height": 100
+        "width": 66,
+        "height": 92
       },
       "host": {
         "kind": "table"
@@ -3684,10 +3684,10 @@
       "type": "stack",
       "shape": {
         "kind": "rectangle",
-        "x": 620,
+        "x": 814,
         "y": 20,
-        "width": 80,
-        "height": 100
+        "width": 66,
+        "height": 92
       },
       "host": {
         "kind": "table"
@@ -3704,7 +3704,7 @@
       "type": "stack",
       "shape": {
         "kind": "rectangle",
-        "x": 720,
+        "x": 200,
         "y": 20,
         "width": 80,
         "height": 100
@@ -3724,10 +3724,10 @@
       "type": "pool",
       "shape": {
         "kind": "rectangle",
-        "x": 820,
-        "y": 20,
-        "width": 80,
-        "height": 100
+        "x": 20,
+        "y": 300,
+        "width": 200,
+        "height": 110
       },
       "host": {
         "kind": "table"
@@ -3745,9 +3745,9 @@
       "shape": {
         "kind": "rectangle",
         "x": 20,
-        "y": 160,
-        "width": 280,
-        "height": 100
+        "y": 150,
+        "width": 120,
+        "height": 110
       },
       "host": {
         "kind": "table"
@@ -3764,10 +3764,10 @@
       "type": "row",
       "shape": {
         "kind": "rectangle",
-        "x": 330,
-        "y": 160,
-        "width": 280,
-        "height": 100
+        "x": 180,
+        "y": 150,
+        "width": 300,
+        "height": 110
       },
       "host": {
         "kind": "table"
@@ -3784,10 +3784,10 @@
       "type": "row",
       "shape": {
         "kind": "rectangle",
-        "x": 640,
-        "y": 160,
-        "width": 240,
-        "height": 100
+        "x": 520,
+        "y": 150,
+        "width": 360,
+        "height": 110
       },
       "host": {
         "kind": "table"
@@ -3805,9 +3805,9 @@
       "shape": {
         "kind": "rectangle",
         "x": 20,
-        "y": 300,
-        "width": 200,
-        "height": 260
+        "y": 480,
+        "width": 860,
+        "height": 100
       },
       "host": {
         "kind": "table"

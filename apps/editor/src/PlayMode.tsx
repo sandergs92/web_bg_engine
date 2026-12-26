@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usesRuleRuntime, viewFor } from "@web-bg/engine";
 import type { CellAddress, EntityId, GameEvent, GameState, Move, Project, Seat, SeatId } from "@web-bg/engine";
-import TableCanvas from "./TableCanvas.js";
+import TableCanvas, { componentLabel } from "./TableCanvas.js";
 import {
   applyPlayMove,
   createPlaySession,
@@ -160,6 +160,42 @@ export function movesForComponent(
   return componentMoves(offeredMoves(state, player), componentId);
 }
 
+export interface OtherSeatZoneSummary {
+  zoneId: EntityId;
+  seatId: SeatId;
+  seatName: string;
+  zoneName: string;
+  count: number;
+  componentNames: string[] | null;
+}
+
+export function otherSeatZoneSummaries(
+  state: GameState,
+  player: SeatId,
+  seeEverything: boolean,
+): OtherSeatZoneSummary[] {
+  const visibleZones = seeEverything
+    ? null
+    : new Set(viewFor(state, player).zones.map((zone) => zone.id));
+  return state.zones
+    .filter((zone) => zone.seatId !== null && zone.seatId !== player)
+    .map((zone) => {
+      const definition = state.project.zoneDefinitions.find((candidate) => candidate.id === zone.definitionId);
+      const seat = state.seats.find((candidate) => candidate.id === zone.seatId);
+      const visible = visibleZones === null || visibleZones.has(zone.id);
+      return {
+        zoneId: zone.id,
+        seatId: zone.seatId!,
+        seatName: seat?.displayName ?? zone.seatId!,
+        zoneName: definition?.name ?? zone.definitionId,
+        count: zone.componentIds.length,
+        componentNames: visible
+          ? zone.componentIds.map((componentId) => componentLabel(state, componentId))
+          : null,
+      };
+    });
+}
+
 export function freshUi(
   project: Project,
   layoutId: EntityId,
@@ -276,10 +312,14 @@ export function MovePanel({ state, player, onMove }: {
   const moves = offeredMoves(state, player);
   const choices = pending === null ? buttonMoves(moves) : moves;
   const waitingFor = state.seats.find((seat) => seat.id === actingSeat);
+  const hasButtons = choices.length > 0 || pending?.canDecline === true;
+  const hasComponentMoves = moves.some((move) => move.type === "component.move");
   return (
     <section aria-label="Your move">
       <h2>Your move</h2>
-      {actingSeat !== player ? (
+      {state.status === "ended" ? (
+        <p>The game has ended.</p>
+      ) : actingSeat !== player ? (
         <p>{`Waiting for ${waitingFor?.displayName ?? actingSeat}`}</p>
       ) : (
         <div {...(pending === null ? {} : { "aria-label": "Prompt" })}>
@@ -293,6 +333,9 @@ export function MovePanel({ state, player, onMove }: {
             <button type="button" onClick={() => onMove(declineMove(player))}>
               {moveLabel(state, declineMove(player))}
             </button>
+          )}
+          {pending === null && !hasButtons && (
+            <p>{hasComponentMoves ? "Click or drag a piece on the table." : "No moves available."}</p>
           )}
         </div>
       )}
@@ -356,6 +399,7 @@ export default function PlayMode({
   const legalCells = legalZoneIds.flatMap((zoneId) =>
     selectedComponentId === undefined ? [] : targetCells(moves, selectedComponentId, zoneId)
       .map((cell) => ({ zoneId, cell })));
+  const otherSeats = validPlayer ? otherSeatZoneSummaries(session.state, player, seeEverything) : [];
 
   function applyMove(): void {
     setUi((current) => {
@@ -413,6 +457,21 @@ export default function PlayMode({
           <li key={seat.id}>{seat.displayName} ({seat.kind})</li>
         ))}
       </ul>
+      {otherSeats.length > 0 && (
+        <section aria-label="Other seats">
+          <h2>Other seats</h2>
+          <ul>
+            {otherSeats.map((summary) => (
+              <li key={summary.zoneId}>
+                <strong>{summary.seatName}</strong>: {summary.zoneName} — {summary.count}
+                {summary.componentNames !== null && summary.componentNames.length > 0
+                  ? ` (${summary.componentNames.join(", ")})`
+                  : ""}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <label>
         Player
         <select
