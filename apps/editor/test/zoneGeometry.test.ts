@@ -16,7 +16,7 @@ const viewport = { width: 600, height: 400 };
 function game(change?: (project: Project) => void): GameState {
   const project = createDefaultProject();
   change?.(project);
-  return initializeGame(project, project.layouts[0]!.id, createDefaultSeats(), 42).state;
+  return structuredClone(initializeGame(project, project.layouts[0]!.id, createDefaultSeats(), 42).state);
 }
 
 describe("zone snapping geometry", () => {

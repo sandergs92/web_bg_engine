@@ -5,6 +5,7 @@ import {
   resolveAttributeTransfer,
 } from "../src/attributes.js";
 import { initializeGame } from "../src/index.js";
+import { cloneState } from "./cloneState.js";
 import type {
   Attribute,
   AttributeDefinition,
@@ -180,7 +181,7 @@ function makeSeats(): Seat[] {
 }
 
 function makeState(): GameState {
-  return initializeGame(makeProject(), "layout", makeSeats(), 42).state;
+  return cloneState(initializeGame(makeProject(), "layout", makeSeats(), 42).state);
 }
 
 function throughJson<T>(value: T): T {
@@ -347,12 +348,12 @@ describe("attribute initialization", () => {
     expect(throughJson(first.state)).toEqual(first.state);
     expect(throughJson(first.events)).toEqual(first.events);
 
-    const jsonValue = first.state.attributes[3]?.value;
-    if (jsonValue !== null && typeof jsonValue === "object" && !Array.isArray(jsonValue)) {
-      jsonValue.nested = [9];
-    }
-    expect(project).toEqual(projectBefore);
-    expect(seats).toEqual(seatsBefore);
+    // Changing the inputs afterwards must not reach the returned state.
+    const returned = throughJson(first);
+    const jsonDefault = project.attributes[3]!.defaultValue as Record<string, unknown>;
+    jsonDefault.nested = [9];
+    seats[0]!.displayName = "Changed seat";
+    expect(first).toEqual(returned);
   });
 
   it("rejects duplicate definitions, unknown overrides, and duplicate override definitions", () => {

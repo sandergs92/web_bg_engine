@@ -1,6 +1,7 @@
 import { evaluateExpression, ExpressionCycleError } from "./derived.js";
 import type { ExpressionContext } from "./derived.js";
 import { runEffect } from "./effects.js";
+import { rethrowFrozenWrite } from "./immutability.js";
 import { generateMoves } from "./generated-moves.js";
 import { modifierValue } from "./modifier-values.js";
 import { reportMovePayloadReads } from "./read-tracker.js";
@@ -301,6 +302,7 @@ export function hasLegalMove(
         return true;
       } catch (error) {
         if (error instanceof GameOver) return true;
+        rethrowFrozenWrite(error);
         // apply would refuse this move too; a cycle is a mistake in the rules.
         if (error instanceof ExpressionCycleError) throw error;
       }

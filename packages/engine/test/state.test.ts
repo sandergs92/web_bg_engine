@@ -222,11 +222,12 @@ describe("initializeGame", () => {
     expect(throughJson(first.state)).toEqual(first.state);
     expect(throughJson(first.events)).toEqual(first.events);
 
-    first.state.project.name = "Changed snapshot";
-    first.state.seats[0]!.displayName = "Changed seat";
-    first.state.zones[0]!.componentIds.push("changed");
-    expect(project).toEqual(projectBefore);
-    expect(seats).toEqual(seatsBefore);
+    // Changing the inputs afterwards must not reach the returned state.
+    const returned = throughJson(first);
+    project.name = "Changed project";
+    project.layouts[0]!.zones[0]!.componentIds.push("changed");
+    seats[0]!.displayName = "Changed seat";
+    expect(first).toEqual(returned);
   });
 
   it("expands shared and per-seat zones and resolves owner placements", () => {

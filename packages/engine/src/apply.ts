@@ -1,4 +1,5 @@
 import { acceptMove, rejectMove } from "./events.js";
+import { guardResult, rethrowFrozenWrite } from "./immutability.js";
 import { isPrimitiveMove, resolvePrimitive, resolverReason } from "./primitives.js";
 import { answerDecision, rejectAnswer, rejectRuntimeMove, runMove, usesRuleRuntime } from "./transaction.js";
 import type { RunBody } from "./transaction.js";
@@ -40,11 +41,15 @@ function validateMove(state: GameState, move: unknown): asserts move is Move {
 
 /** Validate and dispatch one move as an atomic public transaction. */
 export function apply(state: GameState, move: Move): ApplyResult {
-  return applyWithBody(state, move);
+  return guardResult(applyWithBodyImpl(state, move));
 }
 
 /** Internal: `body` replaces the registered run body when a decision resumes. */
 export function applyWithBody(state: GameState, move: Move, body?: RunBody): ApplyResult {
+  return guardResult(applyWithBodyImpl(state, move, body));
+}
+
+function applyWithBodyImpl(state: GameState, move: Move, body?: RunBody): ApplyResult {
   const runtime = usesRuleRuntime(state.project);
   const reject = (reason: string): ApplyResult => {
     if (state.pendingDecision?.continuation) return rejectAnswer(state, move, reason);
@@ -68,6 +73,7 @@ export function applyWithBody(state: GameState, move: Move, body?: RunBody): App
   try {
     resolution = resolvePrimitive(state, move);
   } catch (error) {
+    rethrowFrozenWrite(error);
     return reject(resolverReason(error));
   }
 

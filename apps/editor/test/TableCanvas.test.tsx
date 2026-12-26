@@ -13,7 +13,7 @@ function game(change?: (project: Project) => void): GameState {
   const project = createDefaultProject();
   change?.(project);
   const layout = project.layouts[0]!;
-  return initializeGame(project, layout.id, createDefaultSeats(), 42).state;
+  return structuredClone(initializeGame(project, layout.id, createDefaultSeats(), 42).state);
 }
 
 function add(state: GameState, id: string, zoneId: string): void {

@@ -164,19 +164,22 @@ function onlyEvent(events: GameEvent[], type: string): GameEvent {
 describe("per-viewer movement and shuffle events", () => {
   it("shows a hidden-deck draw fully to the hand owner and redacts it for other seats", () => {
     const result = apply(makeState(), draw("draw-move", "draw", "s1"));
-    const authoritative = onlyEvent(result.events, "component.moved");
+    const original = onlyEvent(result.events, "component.moved");
+    const events = result.events.map((event) => event === original
+      ? { ...event, cause: { ...event.cause, componentId: "draw" } }
+      : event);
+    const authoritative = onlyEvent(events, "component.moved");
     expect(authoritative.payload).toMatchObject({ componentId: "draw", fromZoneId: "deck", toZoneId: "hand::s1" });
     expect(authoritative.visibility).toBe("owner-only");
     expect(authoritative.viewers).toEqual(["s1"]);
-    authoritative.cause.componentId = "draw";
     expect(onlyEvent(result.events, "move.applied")).toMatchObject({
       payload: { moveType: "component.move" },
       visibility: "public",
       viewers: [],
     });
 
-    const owner = onlyEvent(redactEventsFor(result.events, result.state, "s1"), "component.moved");
-    const other = onlyEvent(redactEventsFor(result.events, result.state, "s2"), "component.moved");
+    const owner = onlyEvent(redactEventsFor(events, result.state, "s1"), "component.moved");
+    const other = onlyEvent(redactEventsFor(events, result.state, "s2"), "component.moved");
     expect(owner.payload).toEqual(authoritative.payload);
     expect(owner.cause.componentId).toBe("draw");
     expect(other.cause.componentId).toBeUndefined();

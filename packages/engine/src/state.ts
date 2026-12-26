@@ -2,6 +2,7 @@ import { assertValidAttributeValue } from "./attributes.js";
 import { createGenerator } from "./random.js";
 import { validateVisualDefinitions } from "./visual.js";
 import { validateRuleDefinitions } from "./rules-schema.js";
+import { guardResult } from "./immutability.js";
 import { runSetup, usesRuleRuntime } from "./transaction.js";
 import type {
   ApplyResult,
@@ -837,5 +838,5 @@ export function initializeGame(
   }
   initializedProjects.add(projectSnapshot);
   initializedProjectSeatSignatures.set(projectSnapshot, seatSignature);
-  return result;
+  return guardResult(result);
 }

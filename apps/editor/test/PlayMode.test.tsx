@@ -265,7 +265,7 @@ describe("Play click and panel behavior", () => {
 describe("other seat zones", () => {
   it("hides other seat names until the zone is visible or See everything is on", () => {
     const project = createDefaultProject();
-    const session = createPlaySession(project, "layout-default", createDefaultSeats(), 42);
+    const session = structuredClone(createPlaySession(project, "layout-default", createDefaultSeats(), 42));
     const zone = session.state.zones.find((candidate) => candidate.id === "hand::s2")!;
     session.state.components.push({
       id: "secret-card", definitionId: "card", zoneId: zone.id, position: 0, cell: null,
@@ -464,7 +464,7 @@ describe("PlayMode", () => {
   it("server-renders a prompt heading and only legal options for the prompted seat", () => {
     const project = createDefaultProject();
     const seats = createDefaultSeats();
-    const initialSession = createPlaySession(project, "layout-default", seats, 42);
+    const initialSession = structuredClone(createPlaySession(project, "layout-default", seats, 42));
     const valid = { ...validMove, id: "prompt-valid" };
     const missing = {
       ...validMove,

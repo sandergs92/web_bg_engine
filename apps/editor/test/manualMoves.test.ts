@@ -11,7 +11,7 @@ import { createDefaultProject, createDefaultSeats } from "../src/project.js";
 function game(change?: (project: Project) => void): GameState {
   const project = createDefaultProject();
   change?.(project);
-  return initializeGame(project, project.layouts[0]!.id, createDefaultSeats(), 42).state;
+  return structuredClone(initializeGame(project, project.layouts[0]!.id, createDefaultSeats(), 42).state);
 }
 
 function gridState(cells: CellAddress[]): GameState {
@@ -33,7 +33,7 @@ function gridState(cells: CellAddress[]): GameState {
     grid.componentIds.push(instance.id);
   });
   if (cells.length > 0) stack.componentIds = [];
-  return initializeGame(project, layout.id, createDefaultSeats(), 42).state;
+  return structuredClone(initializeGame(project, layout.id, createDefaultSeats(), 42).state);
 }
 
 describe("manual legal move provider", () => {

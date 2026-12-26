@@ -7,6 +7,7 @@ import {
 } from "./core-actions.js";
 import type { AvailableAction } from "./core-actions.js";
 import { runEffect } from "./effects.js";
+import { rethrowFrozenWrite } from "./immutability.js";
 import { evaluateExpression } from "./derived.js";
 import { CollectedReads, readsPublic } from "./read-tracker.js";
 import { rejectMove } from "./events.js";
@@ -66,7 +67,8 @@ function captureDerived(state: GameState, moveId: string | null): DerivedRunSnap
         };
         const evaluated = evaluateExpression(expression, { state, reads });
         value = evaluated === undefined ? null : evaluated;
-      } catch {
+      } catch (error) {
+        rethrowFrozenWrite(error);
         // A failed derived evaluation is the JSON null for change reporting.
       }
       values.push({
@@ -365,7 +367,8 @@ const moveBody: RunBody = (run) => {
       // A prompt skips the combined probe; validate the primitive separately.
       try {
         resolvePrimitive(run.state, move);
-      } catch {
+      } catch (error) {
+        rethrowFrozenWrite(error);
         // The real cost and primitive remain authoritative after the window.
       }
     }
@@ -622,6 +625,7 @@ export function answerDecision(state: GameState, move: Move, body?: RunBody): Ap
     return { state: result.run.state, events: result.run.events.slice(emittedCount) };
   } catch (error) {
     if (error instanceof GameOver) throw error;
+    rethrowFrozenWrite(error);
     return rejectAnswer(state, move, unsupportedMove(error) ?? resolverReason(error));
   }
 }
@@ -640,6 +644,7 @@ export function runMove(state: GameState, move: Move): ApplyResult {
     return finished;
   } catch (error) {
     if (error instanceof GameOver) throw error;
+    rethrowFrozenWrite(error);
     return rejectRuntimeMove(state, move, unsupportedMove(error) ?? resolverReason(error));
   }
 }

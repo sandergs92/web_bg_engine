@@ -6,6 +6,7 @@ export type { ReadTracker } from "./read-tracker.js";
 export { generateMoves } from "./generated-moves.js";
 export type { MoveSource } from "./generated-moves.js";
 export { apply } from "./apply.js";
+export { immutabilityGuardEnabled, setImmutabilityGuard } from "./immutability.js";
 export { assertValidAttributeValue } from "./attributes.js";
 export { legalMoves, possibleMoves } from "./legal.js";
 export { redactEventsFor, viewFor } from "./view.js";

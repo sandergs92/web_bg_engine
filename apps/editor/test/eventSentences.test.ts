@@ -7,7 +7,7 @@ import { createPlaySession } from "../src/playSession.js";
 const literal = (value: string | number | boolean | null) => ({ kind: "literal", value }) as const;
 
 function namedSession() {
-  const session = createPlaySession(createDefaultProject(), "layout-default", createDefaultSeats(), 42);
+  const session = structuredClone(createPlaySession(createDefaultProject(), "layout-default", createDefaultSeats(), 42));
   const project = session.state.project;
   project.attributes.push({ id: "score", name: "Score", type: "number", defaultValue: 0 });
   project.coreActions.push({

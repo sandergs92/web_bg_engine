@@ -36,7 +36,7 @@ function game(change?: (project: Project) => void): GameState {
   const project = createDefaultProject();
   change?.(project);
   const layout = project.layouts[0]!;
-  return initializeGame(project, layout.id, createDefaultSeats(), 42).state;
+  return structuredClone(initializeGame(project, layout.id, createDefaultSeats(), 42).state);
 }
 
 function emptyTicTacToe(): GameState {
@@ -44,10 +44,10 @@ function emptyTicTacToe(): GameState {
     new URL("../src/samples/tic-tac-toe.json", import.meta.url),
     "utf8",
   )) as Project;
-  return initializeGame(project, "ttt-layout", [
+  return structuredClone(initializeGame(project, "ttt-layout", [
     { id: "s1", kind: "human", displayName: "Player 1", attributes: [] },
     { id: "s2", kind: "human", displayName: "Player 2", attributes: [] },
-  ], 42).state;
+  ], 42).state);
 }
 
 function add(

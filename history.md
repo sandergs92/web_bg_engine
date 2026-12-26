@@ -632,3 +632,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### A2b2, A2b3, A2b4 — DONE
 
 - 652 engine tests. States share unchanged parts, `possibleMoves`, cached derived snapshots, project snapshots reused. Reviewer BLOCK: with a reused project snapshot, seats were validated after the JSON copy, which repairs invalid values. The orchestrator fixed it with a test. Regicide 2 seats: 71 to 9,294 steps/s; 1,000 bot iterations with a 30-move cap take 2.4 s.
+
+### A2b5 — DONE (asked for by the user)
+
+- 657 engine, 284 editor and 7 browser tests, all with the guard on. `setImmutabilityGuard` freezes everything the engine returns; tests and the editor's development build turn it on. It caught no write in engine or editor source, only tests that changed returned states. A deliberate in-place write made 157 tests fail. The orchestrator made writes inside the engine surface instead of being reported as refused moves, and restored the project snapshot reuse that the worker had removed. Reviewer BLOCK: one more catch swallowed such a write, and two tests had lost their check that results are detached from the inputs; both fixed. The benchmark did not change.

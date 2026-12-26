@@ -26,6 +26,8 @@
 - The complete authoritative event stream is **outside GameState**. GameState holds only `turnEvents` for the current turn; it has no `eventHistory` field. PlaySession/server/replay storage holds the full stream.
 - Effect fields naming a component, zone, or seat use Expressions. Core actions and prompts may generate finite options from array expressions. `replaceEvent` applies only to move `when` windows, never phase changes.
 - `PlayerView` is an explicit redacted DTO, not the authoritative project/generator/full log. Hidden zones/components and other players’ prompts are omitted. Public events use explicit type/payload schemas; unknown types and unverifiable cause chains are omitted. Multi-viewer owner-only events remain omitted until per-viewer payloads exist.
+- States, moves, events and projects that the engine returns are immutable and share structure. Tests and development builds freeze them (`setImmutabilityGuard`), so writing to one throws; copy first (`packages/engine/test/cloneState.ts`, or `structuredClone`).
+- `npm run bench` measures speed and rewrites `benchmarks.md`. Move generation for playouts uses `possibleMoves`; interfaces use `legalMoves`.
 - Replay consumes authoritative moves/full events. A redacted stream is not used to reconstruct hidden authoritative state.
 - Core rules are data-driven and overridable. Parser matching is deterministic: no match means `unmapped`, with no guessed behavior.
 - Worker tasks cover one module/feature, about 1–3 source files plus tests, and stay under about 300 changed lines including tests. Run focused tests, root tests, typecheck, and lint after every task; reviewer approval precedes commit.
@@ -43,6 +45,7 @@ npm install
 npm test
 npm run typecheck
 npm run lint
+npm run bench
 npm test --workspace @web-bg/engine
 npm test --workspace @web-bg/editor
 npm run build --workspace @web-bg/editor
@@ -89,3 +92,5 @@ npm run dev --workspace @web-bg/server
 - **Events did not identify every rule.** A cause had a clause and an effect ID, but nothing for core actions, standing rules, phase effects, setup steps or modifiers. `EventCause.rule` adds the kind and ID of the authored rule.
 - **Card moves are logged per viewer** with the identity removed when hidden. The old rule hid a card played from a hand from everyone else's log.
 - **Loading and new games (3.13b).** Only changes to the project or its layout count as unsaved edits; seat count and played moves do not. Reset replays the same seed, New game picks a random one in the browser, so the engine stays deterministic.
+- **`possibleMoves` next to `legalMoves`.** Checking every option with a full `apply` was 72% of a playout step. A playout that picks from `possibleMoves` and picks again after a refusal gives every legal move the same chance, so the search stays exact.
+- **The speed target counts steps without game setup.** A bot starts its iterations from the current state, so dealing a new game is not part of its work.
