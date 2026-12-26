@@ -513,3 +513,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.10a1 — DONE `4646af6`
 
 - 446 engine tests. Reviewer BLOCK three times on ways hidden information slipped past the tracking (probes, modifiers, event payloads, cost effects). The worker fixed the first round, the orchestrator the others; the last re-review was OK.
+
+### 3.10a2 — DONE `46b1227`
+
+- 451 engine tests. Reviewer BLOCK: hidden cards in prompt options. The orchestrator decided that options are shown to the asked seat on purpose, fixed the engine's own ordering question, and the re-review was OK.
