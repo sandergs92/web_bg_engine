@@ -561,3 +561,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.12c — DONE `6acca37`
 
 - 629 engine and 233 editor tests, 3 browser tests. Reviewer BLOCK: missing panel texts and geometry of hosted zones. The worker fixed both and four display points; the re-review was OK. The orchestrator looked at Regicide in the browser.
+
+### 3.12b — DONE `4b51fc2`
+
+- 629 engine and 271 editor tests, 3 browser tests. Reviewer BLOCK: hidden scores and old move labels could show in the panel and log. The orchestrator moved scores into the engine's view, dropped the move lookup, and gave score events the same audience as the view; the re-review was OK.
