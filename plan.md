@@ -44,9 +44,9 @@ Then, in this order:
 - 3.13p share the immutable project between states (speed): `c4950a0`
 - 3.14a Regicide setup: `744ee2f`
 - 3.14b Regicide attacks, combos, suit powers, immunity, defeat, Jester: `9047b3c`
-- 3.14c (IN PROGRESS) Regicide JSON: damage, yielding, losing, solo flips, victory levels
+- 3.14c Regicide damage, yielding, losing, solo flips and victory levels: `5a55642`
 - 3.14d rule tests: folded into 3.14b and 3.14c, each checked by breaking the rule it covers
-- 3.14e Regicide full seeded games for 1 to 4 seats: exact replay and hidden hands and decks
+- 3.14e (IN PROGRESS) Regicide full seeded games for 1 to 4 seats: exact replay and hidden hands and decks
 - 3.12a1 Play: offered moves, cells and labels as pure functions
 - 3.12a2 Play: clicking moves and answering prompts, following the active seat
 - 3.12c Play: a readable table: names, overlapping rows, counts, one copy of per-seat zones
