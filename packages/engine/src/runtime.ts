@@ -1,5 +1,6 @@
 import { automaticIterationCap } from "./rules-schema.js";
 import { resolvePrimitive } from "./primitives.js";
+import { cloneState } from "./state-clone.js";
 import type { EffectScope } from "./effects.js";
 import { reportMovePayloadReads } from "./read-tracker.js";
 import type { ReadTracker } from "./read-tracker.js";
@@ -31,10 +32,9 @@ function cloneJson<T>(value: T): T {
 }
 
 export function createRun(stage: Run["stage"], state: GameState, move: Move | null, entries: ContinuationEntry[]): Run {
-  const working = cloneJson(state);
   return {
     stage,
-    state: { ...working, project: state.project },
+    state: cloneState(state),
     events: [],
     move: move === null ? null : cloneJson(move),
     entries: cloneJson(entries),

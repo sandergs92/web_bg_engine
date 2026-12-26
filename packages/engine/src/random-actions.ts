@@ -1,5 +1,6 @@
 import { NoChangeError } from "./no-change.js";
 import { shuffle } from "./random.js";
+import { cloneState } from "./state-clone.js";
 import type {
   ApplyResult,
   GameEvent,
@@ -7,10 +8,6 @@ import type {
   Move,
   ZoneInstance,
 } from "./types.js";
-
-function cloneJson<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -97,7 +94,7 @@ export function resolveZoneShuffle(state: GameState, move: Move, authority: "pla
   assertStackMembership(state, zone);
 
   const shuffled = shuffle(zone.componentIds, state.generator);
-  const nextState = cloneJson(state);
+  const nextState = cloneState(state);
   const nextZone = requireOne(nextState.zones, zone.id, "concrete zone");
   nextZone.componentIds = [...shuffled.items];
   shuffled.items.forEach((id, position) => {

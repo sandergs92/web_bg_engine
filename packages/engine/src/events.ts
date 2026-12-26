@@ -1,3 +1,4 @@
+import { cloneState } from "./state-clone.js";
 import type { ApplyResult, GameState, Move } from "./types.js";
 
 /** Clone through JSON so no returned transaction retains mutable input data. */
@@ -50,7 +51,7 @@ export function acceptMove(
           : parent;
     return cloned;
   });
-  const state = cloneJson(resolution.state);
+  const state = cloneState(resolution.state);
   state.sequence = {
     nextEventSequence: resolution.state.sequence.nextEventSequence + 1,
     nextMoveSequence: resolution.state.sequence.nextMoveSequence,
@@ -104,7 +105,7 @@ export function rejectMove(
     record !== null && typeof record.type === "string" && record.type.length > 0
       ? record.type
       : "unknown";
-  const nextState = cloneJson(state);
+  const nextState = cloneState(state);
   nextState.sequence = {
     nextEventSequence: state.sequence.nextEventSequence + 1,
     nextMoveSequence: state.sequence.nextMoveSequence + 1,

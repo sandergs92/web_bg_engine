@@ -1,4 +1,5 @@
 import { NoChangeError } from "./no-change.js";
+import { cloneState } from "./state-clone.js";
 import type {
   ApplyResult,
   CellAddress,
@@ -13,11 +14,6 @@ import type {
   ZoneDefinition,
   ZoneInstance,
 } from "./types.js";
-
-/** Clone through JSON so the returned transaction shares no mutable input records. */
-function cloneJson<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
 
 function findById<T extends { id: EntityId }>(
   items: readonly T[],
@@ -750,7 +746,7 @@ export function resolveZoneMove(state: GameState, move: Move, authority: "player
 
   // Work only on a deep JSON clone. Even validation failures after this point
   // therefore cannot mutate the caller's state or project snapshot.
-  const nextState = cloneJson(state);
+  const nextState = cloneState(state);
   const nextComponent = requireById(
     nextState.components,
     component.id,

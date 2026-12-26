@@ -1,4 +1,5 @@
 import { NoChangeError } from "./no-change.js";
+import { cloneState } from "./state-clone.js";
 import type {
   ApplyResult,
   Attribute,
@@ -414,7 +415,7 @@ export function resolveAttributeSet(state: GameState, move: Move, authority: "pl
     throw new NoChangeError(`Attribute "${attributeId}" is already set to the requested value.`);
   }
 
-  const nextState = cloneJson(state);
+  const nextState = cloneState(state);
   const nextLocation = resolveHolder(nextState, holder);
   const nextAttribute = requireAttribute(nextLocation, holder, attributeId);
   nextAttribute.value = cloneJson(payload.value);
@@ -553,7 +554,7 @@ export function resolveAttributeTransfer(
     );
   }
 
-  const nextState = cloneJson(state);
+  const nextState = cloneState(state);
   const nextFromLocation = resolveHolder(nextState, fromHolder);
   const nextToLocation = resolveHolder(nextState, toHolder);
   const nextFromAttribute = requireAttribute(

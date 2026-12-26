@@ -5,6 +5,7 @@ import {
   performActionPrimitive,
   probeAction,
 } from "./core-actions.js";
+import { cloneState } from "./state-clone.js";
 import type { AvailableAction } from "./core-actions.js";
 import { runEffect } from "./effects.js";
 import { evaluateExpression } from "./derived.js";
@@ -186,7 +187,7 @@ function assertKnownStage(stage: Run["stage"]): void {
 }
 
 function originalWithoutContinuation(state: GameState): GameState {
-  const original = cloneJson(state);
+  const original = cloneState(state);
   if (original.pendingDecision !== null) delete original.pendingDecision.continuation;
   return original;
 }
@@ -312,7 +313,7 @@ const moveBody: RunBody = (run) => {
     },
     cause: cloneJson(cause),
   };
-  const originalState = cloneJson(run.state);
+  const originalState = cloneState(run.state);
   // A move must be legal when it is made; only then do windows open for it.
   if (matched === null) {
     resolvePrimitive(run.state, move);
@@ -343,7 +344,7 @@ const moveBody: RunBody = (run) => {
       const sequence = run.state.sequence;
       const turnEvents = run.state.turnEvents;
       run.state = {
-        ...cloneJson(originalState),
+        ...cloneState(originalState),
         project: run.state.project,
         sequence,
         turnEvents: turnEvents ?? [],
@@ -506,7 +507,7 @@ function refuseRequiredMove(state: GameState): ApplyResult {
   const continuation = state.pendingDecision!.continuation!;
   const originalMove = continuation.move;
   if (originalMove === null) throw new Error("Required move refusal has no original move.");
-  const original = cloneJson(continuation.originalState);
+  const original = cloneState(continuation.originalState);
   original.sequence = {
     ...original.sequence,
     nextEventSequence: state.sequence.nextEventSequence,

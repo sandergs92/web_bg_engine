@@ -549,7 +549,8 @@ describe("move events and transactions", () => {
     expect(first).toEqual(second);
     expect(state).toEqual(before);
     expect(first.state).not.toBe(state);
-    expect(first.state.project).not.toBe(state.project);
+    // The project is an immutable snapshot, shared by all states of a game.
+    expect(first.state.project).toBe(state.project);
     expect(throughJson(first.state)).toEqual(first.state);
     expect(throughJson(first.events)).toEqual(first.events);
     expect(first.events[0]?.payload.cell).toEqual({ row: 2, column: 3 });
