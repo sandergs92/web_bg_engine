@@ -1,12 +1,24 @@
 import { evaluateExpression } from "./derived.js";
-import { CollectedReads, isVisible, readsVisibleTo } from "./read-tracker.js";
+import { legalMoves } from "./legal.js";
+import {
+  CollectedReads,
+  isVisible,
+  readsPublic,
+  readsVisibleTo,
+} from "./read-tracker.js";
 import type {
+  ComponentInstance,
+  EventCause,
   Expression,
   GameEvent,
   GameState,
   JsonValue,
+  ModifierInstance,
+  Move,
+  PendingDecision,
   PlayerView,
   SeatId,
+  ZoneInstance,
 } from "./types.js";
 
 function cloneJson<T>(value: T): T {
@@ -63,6 +75,145 @@ function rankingVisibleTo(state: GameState, player: SeatId): boolean {
     return false;
   }
   return readsVisibleTo(state, reads, player);
+}
+
+type Membership = { component: ComponentInstance; zone: ZoneInstance };
+
+function uniqueZone(state: GameState, zoneId: string): ZoneInstance | undefined {
+  const matches = state.zones.filter((zone) => zone.id === zoneId);
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+function zoneIsPublic(state: GameState, zoneId: string): boolean {
+  const zone = uniqueZone(state, zoneId);
+  if (zone === undefined) return false;
+  const definitions = state.project.zoneDefinitions.filter(
+    (definition) => definition.id === zone.definitionId,
+  );
+  return definitions.length === 1 && definitions[0]!.visibility === "public";
+}
+
+function componentIsVisible(
+  componentId: string,
+  memberships: readonly Membership[],
+): boolean {
+  return memberships.some((membership) => membership.component.id === componentId);
+}
+
+function hiddenComponentIds(
+  state: GameState,
+  memberships: readonly Membership[],
+): ReadonlySet<string> {
+  return new Set(state.components
+    .filter((component) => !componentIsVisible(component.id, memberships))
+    .map((component) => component.id));
+}
+
+function containsComponentId(value: unknown, ids: ReadonlySet<string>): boolean {
+  if (typeof value === "string") return ids.has(value);
+  if (Array.isArray(value)) {
+    return value.some((item) => containsComponentId(item, ids));
+  }
+  if (typeof value === "object" && value !== null) {
+    return Object.entries(value).some(([key, item]) =>
+      ids.has(key) || containsComponentId(item, ids));
+  }
+  return false;
+}
+
+function visibleMoves(
+  state: GameState,
+  moves: readonly Move[],
+  memberships: readonly Membership[],
+): Move[] {
+  const hidden = hiddenComponentIds(state, memberships);
+  return moves.filter((move) => !containsComponentId(move, hidden));
+}
+
+function modifierReads(modifier: ModifierInstance): CollectedReads {
+  const reads = new CollectedReads();
+  for (const zoneId of modifier.readZoneIds ?? []) reads.zone(zoneId);
+  for (const audience of modifier.readAudiences ?? []) reads.event(audience);
+  return reads;
+}
+
+function modifierVisible(
+  state: GameState,
+  modifier: ModifierInstance,
+  player: SeatId,
+  memberships: readonly Membership[],
+): boolean {
+  const source = state.components.filter(
+    (component) => component.id === modifier.sourceId,
+  );
+  if (source.length !== 1) return false;
+  if (containsComponentId(modifier.value, hiddenComponentIds(state, memberships))) {
+    return false;
+  }
+  const reads = modifierReads(modifier);
+  const sourceMemberships = state.zones.flatMap((zone) =>
+    zone.componentIds.filter((id) => id === source[0]!.id).map(() => zone));
+  const sourceHasOneMembership = sourceMemberships.length === 1 &&
+    sourceMemberships[0]!.id === source[0]!.zoneId;
+  const sourceVisible = componentIsVisible(modifier.sourceId, memberships) ||
+    (sourceHasOneMembership && zoneIsPublic(state, source[0]!.zoneId) && readsPublic(state, reads));
+  if (!sourceVisible || !readsVisibleTo(state, reads, player)) return false;
+
+  switch (modifier.scope.kind) {
+    case "all":
+    case "seat":
+      return true;
+    case "component":
+      return componentIsVisible(modifier.scope.componentId, memberships);
+    case "zone": {
+      const zone = uniqueZone(state, modifier.scope.zoneId);
+      return zone !== undefined && isVisible(state, zone, player);
+    }
+  }
+}
+
+function projectCause(
+  cause: EventCause,
+  memberships: readonly Membership[],
+): EventCause {
+  const projected = cloneJson(cause);
+  if (
+    projected.componentId != null &&
+    !componentIsVisible(projected.componentId, memberships)
+  ) {
+    delete projected.componentId;
+  }
+  return projected;
+}
+
+function pendingDecisionFor(
+  state: GameState,
+  player: SeatId,
+  memberships: readonly Membership[],
+): PlayerView["pendingDecision"] {
+  const pending = state.pendingDecision;
+  if (pending === null || pending.seatId !== player) return null;
+  const projected = cloneJson(pending) as PendingDecision;
+  delete projected.continuation;
+  projected.cause = projectCause(projected.cause, memberships);
+  return projected;
+}
+
+function openWindowsFor(
+  state: GameState,
+  memberships: readonly Membership[],
+): PlayerView["openWindows"] {
+  const hidden = hiddenComponentIds(state, memberships);
+  return state.openWindows.flatMap((window) => {
+    const projected = {
+      id: window.id,
+      name: window.name,
+      timing: window.timing,
+      eventSequence: window.eventSequence,
+      cause: projectCause(window.cause, memberships),
+    };
+    return containsComponentId(projected, hidden) ? [] : [projected];
+  });
 }
 
 /** Project only the state visible to one seat, without retaining input records. */
@@ -133,12 +284,12 @@ export function viewFor(state: GameState, player: SeatId): PlayerView {
       return clone;
     }),
     attributes: cloneJson(state.attributes),
-    modifiers: [],
-    pendingDecision:
-      pendingDecision !== null && pendingDecision.seatId === player
-        ? cloneJson(pendingDecision)
-        : null,
-    openWindows: [],
+    modifiers: state.modifiers
+      .filter((modifier) => modifierVisible(state, modifier, player, includedMemberships))
+      .map((modifier) => cloneJson(modifier)),
+    pendingDecision: pendingDecisionFor(state, player, includedMemberships),
+    ...(pendingDecision === null ? {} : { waitingFor: pendingDecision.seatId }),
+    openWindows: openWindowsFor(state, includedMemberships),
     sequence: cloneJson(state.sequence),
     derivedValues: derivedValuesFor(state, player),
     ranking: showOutcome ? cloneJson(state.ranking ?? []) : [],
@@ -147,6 +298,11 @@ export function viewFor(state: GameState, player: SeatId): PlayerView {
     endReason: state.endReason ?? null,
     status: state.status ?? "playing",
     hiddenZones,
+    // A prompt offers its options on purpose, also cards the seat gets to see
+    // only by being asked. Moves of core actions must not reveal anything.
+    legalMoves: pendingDecision === null
+      ? visibleMoves(state, legalMoves(state, player), includedMemberships)
+      : legalMoves(state, player),
   };
 }
 

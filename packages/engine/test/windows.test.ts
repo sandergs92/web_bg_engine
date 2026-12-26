@@ -309,6 +309,26 @@ describe("timing windows and trigger queues", () => {
       .every((event) => event.visibility === "public")).toBe(true);
   });
 
+  it("asks for an order without naming a card in another hand", () => {
+    const current = state();
+    addComponentSource(current);
+    current.project.componentDefinitions[0]!.keywords.push("card-effect");
+    current.project.effectTemplates.push(template(
+      "card-effect", trigger("attribute.set"), { kind: "noop" }, "component-source",
+    ));
+    current.zones.find((zone) => zone.id === "zone")!.componentIds = ["pawn"];
+    current.zones.find((zone) => zone.id === "hand::s2")!.componentIds = ["card"];
+    current.components.find((component) => component.id === "card")!.zoneId = "hand::s2";
+
+    const asked = apply(current, setMove(3, "set", "s1"));
+    const pending = asked.state.pendingDecision!;
+    expect(pending.prompt).toBe("Choose the next effect");
+    const named = pending.options.map((option) => option.payload.componentId);
+    expect(pending.seatId).toBe("s1");
+    expect(new Set(named)).toEqual(new Set(["pawn", null]));
+    expect(new Set(pending.options.map((option) => option.payload.effectId)).size).toBe(2);
+  });
+
   it("collects icon and keyword references with icon parameter overrides", () => {
     const current = state();
     addComponentSource(current);

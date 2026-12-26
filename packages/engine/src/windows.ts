@@ -3,6 +3,7 @@ import { expressionContext, runEffect } from "./effects.js";
 import type { EffectScope } from "./effects.js";
 import { modifierValue } from "./modifier-values.js";
 import { askPrompt } from "./prompts.js";
+import { isVisible } from "./read-tracker.js";
 import { EMITTED_EVENT_TYPES } from "./rules-schema.js";
 import { countIteration, emit } from "./runtime.js";
 import type { Run } from "./runtime.js";
@@ -245,6 +246,15 @@ function resolvedPayload(effect: ReadyEffect, answer: JsonValue): JsonObject {
   };
 }
 
+/** The engine's own question never names a card the asked seat cannot see. */
+function componentShownTo(run: Run, componentId: string | undefined, seatId: SeatId): string | null {
+  const component = run.state.components.find((candidate) => candidate.id === componentId);
+  const zone = run.state.zones.find((candidate) => candidate.id === component?.zoneId);
+  return component !== undefined && zone !== undefined && isVisible(run.state, zone, seatId)
+    ? component.id
+    : null;
+}
+
 function chooseNext(run: Run, trigger: WindowTrigger, window: OpenWindow, candidates: ReadyEffect[]): ReadyEffect {
   if (candidates.length === 1) return candidates[0]!;
   const seatId = orderingSeat(run, trigger);
@@ -255,7 +265,7 @@ function chooseNext(run: Run, trigger: WindowTrigger, window: OpenWindow, candid
     payload: {
       effectId: effect.queued.id,
       templateId: effect.template.id,
-      componentId: effect.sourceComponentId ?? null,
+      componentId: componentShownTo(run, effect.sourceComponentId, seatId),
     },
   }));
   const selected = askPrompt(run, {

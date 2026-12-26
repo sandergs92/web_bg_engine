@@ -675,8 +675,9 @@ export interface PlayerView {
   components: ComponentInstance[];
   attributes: Attribute[];
   modifiers: ModifierInstance[];
-  pendingDecision: PendingDecision | null;
-  openWindows: OpenWindow[];
+  pendingDecision: Omit<PendingDecision, "continuation"> | null;
+  waitingFor?: SeatId;
+  openWindows: Array<Omit<OpenWindow, "queuedEffects">>;
   sequence: SequenceMetadata;
   derivedValues?: Record<string, JsonValue>;
   ranking?: SeatId[];

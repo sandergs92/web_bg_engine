@@ -290,3 +290,7 @@ The step 1 events (`game.initialized`, `component.moved`, `attribute.changed`, `
 - Windows are shown without their queued effects.
 - Only the prompted seat sees the pending decision, and never its continuation.
 - `legalMoves` lists the seat's moves from available core actions, or its prompt options, each checked with `apply`.
+- A prompt's options are shown in full to the asked seat, also when they name cards it could not see before. That is how a rule lets a player look at cards. The engine's own question about the order of effects never names a hidden card.
+- A core action move that names a component the seat cannot see is left out, because the move would reveal it. Drawing from a hidden deck is therefore authored as a custom move whose effect moves the top card.
+- While a decision is pending, `waitingFor` names the seat that must answer.
+- `hiddenZones` gives the number of components in each zone the seat cannot see.

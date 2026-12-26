@@ -172,10 +172,16 @@ describe("viewFor", () => {
     expect(s2.pendingDecision).toBeNull();
     expect(JSON.stringify(s2)).not.toContain("s1-private-prompt");
     expect(s1.modifiers).toEqual([]);
-    expect(s1.openWindows).toEqual([]);
+    expect(s1.openWindows).toEqual([{
+      id: "window-secret",
+      name: "hidden-window",
+      timing: "when",
+      eventSequence: 1,
+      cause: state.openWindows[0]!.cause,
+    }]);
     expect(JSON.stringify(s1)).not.toContain("modifier-secret");
-    expect(JSON.stringify(s1)).not.toContain("window-secret");
-    expect(Object.keys(s1).sort()).toEqual(["attributes", "components", "derivedValues", "endReason", "hiddenZones", "modifiers", "openWindows", "pendingDecision", "phasePointer", "ranking", "ranks", "results", "seats", "sequence", "status", "zones"]);
+    expect(JSON.stringify(s1)).not.toContain("queuedEffects");
+    expect(Object.keys(s1).sort()).toEqual(["attributes", "components", "derivedValues", "endReason", "hiddenZones", "legalMoves", "modifiers", "openWindows", "pendingDecision", "phasePointer", "ranking", "ranks", "results", "seats", "sequence", "status", "waitingFor", "zones"]);
     for (const key of ["project", "layoutId", "generator", "events", "eventLog"]) expect(s1).not.toHaveProperty(key);
   });
 
