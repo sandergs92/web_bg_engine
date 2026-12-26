@@ -46,8 +46,8 @@ Then, in this order:
 - 3.14b Regicide attacks, combos, suit powers, immunity, defeat, Jester: `9047b3c`
 - 3.14c Regicide damage, yielding, losing, solo flips and victory levels: `5a55642`
 - 3.14d rule tests: folded into 3.14b and 3.14c, each checked by breaking the rule it covers
-- 3.14e (IN PROGRESS) Regicide full seeded games for 1 to 4 seats: exact replay and hidden hands and decks
-- 3.12a1 Play: offered moves, cells and labels as pure functions
+- 3.14e full Regicide games: replay, invariants and secrecy: `5d22160`
+- 3.12a1 (IN PROGRESS) Play: offered moves, cells and labels as pure functions
 - 3.12a2 Play: clicking moves and answering prompts, following the active seat
 - 3.12c Play: a readable table: names, overlapping rows, counts, one copy of per-seat zones
 - 3.12b Play: derived values, outcome, log sentences, seat count

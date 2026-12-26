@@ -545,3 +545,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.14c — DONE `5a55642`
 
 - 609 engine tests. Reviewer found the rules correct and blocked on tests that would miss wrong rules; the worker added them, each checked by breaking its rule, and simplified the payment loop. The re-review was OK.
+
+### 3.14e — DONE `5d22160`
+
+- 622 engine tests. Reviewer BLOCK: the secrecy test judged the redacted stream by itself. The orchestrator rewrote it against authoritative data and proved it by leaking on purpose; the re-review was OK.
