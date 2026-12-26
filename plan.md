@@ -36,11 +36,11 @@ Limit: about 300 changed lines per task including tests. Split instead of compac
 - 3.10a1 hidden-read tracking, derived values and outcome in the view: `4646af6`
 - 3.10a2 decisions, legal moves and modifiers in the view: `46b1227`
 - 3.10b1 movement and shuffle events per viewer: `53636e1`
-- 3.10b2 (IN PROGRESS) schemas for rule events, `derived.changed`, and a test that every rule-caused event names its rule
+- 3.10b2 schemas for rule events, derived.changed and rule identity: `596820f`
 
 Then, in this order:
 
-- 3.13a tic-tac-toe as project JSON only, with an engine test that plays it
+- 3.13a (IN PROGRESS) tic-tac-toe as project JSON only, with an engine test that plays it
 - 3.14a Regicide JSON: components, zones, layout, setup script, attributes; test that the first enemy is a Jack
 - 3.14b Regicide JSON: play, combos, suit powers, immunity, enemy defeat, Jester
 - 3.14c Regicide JSON: damage, yielding, losing, solo flips, victory levels

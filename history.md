@@ -521,3 +521,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.10b1 — DONE `53636e1`
 
 - 458 engine tests. Reviewer BLOCK: events shared by two owners named each other's hidden cards. The orchestrator fixed it; the re-review was OK.
+
+### 3.10b2 — DONE `596820f`
+
+- 493 engine tests. Reviewer BLOCK twice on modifier events that named hidden cards or zones, and on prompt events in the public schema. The orchestrator fixed them; the last re-review was OK.
