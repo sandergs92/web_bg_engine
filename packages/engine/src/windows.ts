@@ -261,6 +261,7 @@ function chooseNext(run: Run, trigger: WindowTrigger, window: OpenWindow, candid
   const options: Move[] = candidates.map((effect) => ({
     id: `effect.choose:${effect.queued.id}`,
     type: "effect.choose",
+    label: effect.template.name.trim().length > 0 ? effect.template.name : "Unnamed effect",
     actor: seatId,
     payload: {
       effectId: effect.queued.id,
@@ -286,6 +287,7 @@ function acceptOptional(run: Run, trigger: WindowTrigger, effect: ReadyEffect): 
   const option: Move = {
     id: `effect.accept:${effect.queued.id}`,
     type: "effect.accept",
+    label: "Use this effect",
     actor: seatId,
     payload: { effectId: effect.queued.id },
   };

@@ -1,4 +1,5 @@
-import type { ComponentDefinition, ComponentInstance, EntityId, GameState, Point, ZoneDefinition, ZoneInstance } from "@web-bg/engine";
+import type { CellAddress, ComponentDefinition, ComponentInstance, EntityId, GameState, Point, ZoneDefinition, ZoneInstance } from "@web-bg/engine";
+import { snapSizeForZone } from "./zoneGeometry.js";
 
 export interface Viewport {
   width: number;
@@ -32,6 +33,35 @@ function context(state: GameState, viewport: Viewport): Context {
 }
 function sizeOf(state: GameState, component: ComponentInstance): ComponentDefinition["size"] {
   return one(state.project.componentDefinitions, component.definitionId, "component definition").size;
+}
+function gridCellSize(
+  state: GameState,
+  zone: ZoneInstance,
+  definition: ZoneDefinition,
+): { width: number; height: number } {
+  if (definition.grid !== undefined) {
+    const shape = bounds(definition.shape);
+    return {
+      width: shape.width / definition.grid.columns,
+      height: shape.height / definition.grid.rows,
+    };
+  }
+  if (zone.componentIds.length === 0) return snapSizeForZone(state, zone.id);
+  const sizes = zone.componentIds.map((id) => sizeOf(state, one(state.components, id, "zone component instance")));
+  return {
+    width: Math.max(...sizes.map((size) => size.width)),
+    height: Math.max(...sizes.map((size) => size.height)),
+  };
+}
+function gridMetrics(state: GameState, zoneId: EntityId, viewport: Viewport) {
+  const { zone, definition } = zoneAndDefinition(state, zoneId);
+  if (definition.type !== "grid") throw new Error(`Zone "${zoneId}" is not a grid.`);
+  const frame = zoneFrame(state, zoneId, viewport);
+  const scale = tableScale(state, viewport);
+  const size = gridCellSize(state, zone, definition);
+  if (![size.width, size.height].every((value) => Number.isFinite(value) && value > 0))
+    throw new RangeError(`Grid zone "${zoneId}" must have positive finite cell dimensions.`);
+  return { frame, scale, size };
 }
 function viewportZoom(viewport: Viewport): number {
   const zoom = viewport.zoom === undefined ? 1 : viewport.zoom;
@@ -70,12 +100,18 @@ function arrange(state: GameState, component: ComponentInstance, zone: ZoneInsta
     const cell = component.cell;
     if (cell === null) throw new Error(`Grid component "${component.id}" has no cell address.`);
     const members = zone.componentIds.map((id) => one(state.components, id, "zone component instance"));
-    const sizes = members.map((member) => sizeOf(state, member));
-    const cellWidth = Math.max(...sizes.map((size) => size.width)) * scale;
-    const cellHeight = Math.max(...sizes.map((size) => size.height)) * scale;
+    const cellSize = gridCellSize(state, zone, definition);
+    const cellWidth = cellSize.width * scale;
+    const cellHeight = cellSize.height * scale;
     const sameCell = members.filter((member) => member.cell?.row === cell.row && member.cell?.column === cell.column);
     const offset = sameCell.findIndex((member) => member.id === component.id) * gap;
-    return { x: frame.x + cell.column * cellWidth + offset, y: frame.y + cell.row * cellHeight + offset, ...own };
+    const centerX = definition.grid === undefined ? 0 : (cellWidth - own.width) / 2;
+    const centerY = definition.grid === undefined ? 0 : (cellHeight - own.height) / 2;
+    return {
+      x: frame.x + cell.column * cellWidth + centerX + offset,
+      y: frame.y + cell.row * cellHeight + centerY + offset,
+      ...own,
+    };
   }
   if (definition.type === "stack") {
     const index = zone.componentIds.indexOf(component.id);
@@ -145,6 +181,31 @@ export function zoneFrame(state: GameState, zoneId: EntityId, viewport: Viewport
 }
 export function componentFrame(state: GameState, componentId: EntityId, viewport: Viewport): Frame {
   return translateFrame(componentFrameInner(state, componentId, context(state, viewport)), viewport);
+}
+export function cellFrame(state: GameState, zoneId: EntityId, cell: CellAddress, viewport: Viewport): Frame {
+  if (![cell.row, cell.column].every((value) => Number.isSafeInteger(value) && value >= 0))
+    throw new RangeError("Cell row and column must be nonnegative safe integers.");
+  const { frame, scale, size } = gridMetrics(state, zoneId, viewport);
+  return {
+    x: frame.x + cell.column * size.width * scale,
+    y: frame.y + cell.row * size.height * scale,
+    width: size.width * scale,
+    height: size.height * scale,
+  };
+}
+export function gridCellAt(state: GameState, zoneId: EntityId, viewport: Viewport, point: Point): CellAddress | null {
+  if (!Number.isFinite(point.x) || !Number.isFinite(point.y))
+    throw new RangeError("Grid hit-test point coordinates must be finite numbers.");
+  const { frame, scale, size } = gridMetrics(state, zoneId, viewport);
+  const { definition } = zoneAndDefinition(state, zoneId);
+  if (point.x < frame.x || point.y < frame.y ||
+    !pointInPolygon(point, zonePolygon(state, zoneId, viewport))) return null;
+  const row = Math.floor((point.y - frame.y) / (size.height * scale));
+  const column = Math.floor((point.x - frame.x) / (size.width * scale));
+  const grid = definition.grid;
+  if (grid !== undefined &&
+    (row < 0 || row >= grid.rows || column < 0 || column >= grid.columns)) return null;
+  return { row, column };
 }
 export function zonePolygon(state: GameState, zoneId: EntityId, viewport: Viewport): Point[] {
   const frame = zoneFrame(state, zoneId, viewport), { definition } = zoneAndDefinition(state, zoneId);

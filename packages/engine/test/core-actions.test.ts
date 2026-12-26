@@ -176,7 +176,7 @@ describe("core action availability", () => {
 describe("matchAction", () => {
   it("matches content deeply in authored order and ignores move IDs", () => {
     const first = action("first", {
-      moves: [{ type: "play", payload: { nested: l({ a: 1, b: [2] }), other: l(true) } }],
+      moves: [{ type: "play", label: "Authored", payload: { nested: l({ a: 1, b: [2] }), other: l(true) } }],
     });
     const second = action("second", {
       moves: [{ type: "play", payload: { other: l(true), nested: l({ b: [2], a: 1 }) } }],
@@ -189,6 +189,7 @@ describe("matchAction", () => {
       payload: { other: true, nested: { b: [2], a: 1 } },
     };
     expect(matchAction(state, reordered)?.action.id).toBe("first");
+    expect(matchAction(state, { ...reordered, label: "Different" })?.action.id).toBe("first");
     expect(matchAction(state, { ...reordered, payload: { other: true, nested: { a: 1, b: [3] } } })).toBeNull();
     expect(matchAction(state, { ...reordered, type: "other" })).toBeNull();
     expect(matchAction(state, { ...reordered, actor: "s2" })).toBeNull();

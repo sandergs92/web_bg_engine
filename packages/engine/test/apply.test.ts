@@ -67,6 +67,15 @@ describe("public apply dispatcher", () => {
     expect(transferred.state.seats[0]?.attributes[0]?.value).toBe(3);
   });
 
+  it("validates optional move labels without using them for matching", () => {
+    for (const label of ["", null, 1]) {
+      const result = apply(makeState(), { ...setMove(), label } as unknown as Move);
+      expect(result.events[0]?.type).toBe("move.rejected");
+    }
+    const valid = apply(makeState(), { ...setMove(), label: "Set score" });
+    expect(valid.events[0]?.type).toBe("move.applied");
+  });
+
   it("fully rolls back insufficient transfers and unsafe fractional sets", () => {
     const before = makeState();
     const expected = clone(before);

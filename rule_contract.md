@@ -75,7 +75,7 @@ Every record names a `sourceId` registered in `rulebook.sources`.
 
 ### Moves and generated moves
 
-`CoreActionMove` is `{type,payload}` with an expression per payload field. `GeneratedMoves` is `{of,move}`: one move per element of the finite array `of`, with that element as item. IDs are `sourceId:index` for listed moves and `sourceId:generated:index` for generated ones.
+`CoreActionMove` is `{type,payload,label?}` with an expression per payload field. `label` is what the player reads on a button; `{field}` in it stands for the readable value of that payload field. It is copied to the generated `Move` and plays no part in matching. Component definitions are public, as is a card list in a rulebook, so a move may name a definition, for example to guess a card; only instances in play are secret. `GeneratedMoves` is `{of,move}`: one move per element of the finite array `of`, with that element as item. IDs are `sourceId:index` for listed moves and `sourceId:generated:index` for generated ones.
 
 ### Core actions
 
@@ -144,6 +144,7 @@ The most recently started modifier that applies wins.
 ### Setup, seats, scoring and limits
 
 - `LayoutDefinition.setupScript` is a list of `{id,effectTemplateId,parameters}`.
+- `ZoneDefinition.grid?` is `{rows,columns}` for a rectangular grid zone. The cells divide the zone evenly, and a cell outside them is refused. Without it a grid has no fixed size.
 - `Project.seatAttributes?` defines attributes that every seat gets, unless the supplied seat already has a value. `Project.seatRange?` is `{minimum,maximum}`.
 - `Project.scoring` is `{sourceId,score,result?,endReason}`. `score` and `result` are evaluated per seat.
 - `Project.ruleConfig?` is `{maxAutomaticIterations}`, default 100.

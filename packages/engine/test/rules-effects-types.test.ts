@@ -136,7 +136,7 @@ const legacyPending: PendingDecision = {
 const stateWithPending: GameState = { ...originalState, pendingDecision: pending, status: "playing", endReason: null };
 const viewBase: PlayerView = {
   seats: [], phasePointer: null, zones: [], components: [], attributes: [], modifiers: [], pendingDecision: null,
-  openWindows: [], sequence: { nextEventSequence: 2, nextMoveSequence: 1 },
+  openWindows: [], sequence: { nextEventSequence: 2, nextMoveSequence: 1 }, activeSeats: [],
 };
 const projectedView: PlayerView = {
   ...viewBase, derivedValues: { score: 3, text: "Café 東京" }, ranking: ["s1"], legalMoves: [move],

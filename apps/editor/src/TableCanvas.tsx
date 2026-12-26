@@ -3,6 +3,7 @@ import type { DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, Wh
 import { viewFor } from "@web-bg/engine";
 import type { EntityId, GameState, Point, SeatId, ZoneShape } from "@web-bg/engine";
 import {
+  cellFrame,
   componentFrame,
   hitTest,
   tableScale,
@@ -238,6 +239,16 @@ export function drawTable(
     context.stroke();
     context.lineWidth = 1;
     context.setLineDash([]);
+
+    if (definition.grid !== undefined) {
+      context.strokeStyle = "#999";
+      for (let row = 0; row < definition.grid.rows; row += 1) {
+        for (let column = 0; column < definition.grid.columns; column += 1) {
+          const cell = cellFrame(drawingState, zone.id, { row, column }, viewport);
+          context.strokeRect(cell.x, cell.y, cell.width, cell.height);
+        }
+      }
+    }
 
     const frame = zoneFrame(drawingState, zone.id, viewport);
     context.fillStyle = hidden ? "#777" : "#222";

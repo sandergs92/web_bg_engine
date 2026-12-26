@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import TableCanvas, { canvasPoint, computeZoneDraft, drawTable, dropTarget, hitTestVisible, isVisibleResizeHandle, panViewport, zoneDraftState, zonePointInHostSpace } from "../src/TableCanvas.js";
 import { createDefaultProject, createDefaultSeats } from "../src/project.js";
-import { componentFrame, hitTest, tableScale, zoneDepth, zoneFrame, zonePolygon } from "../src/tableGeometry.js";
+import { cellFrame, componentFrame, hitTest, tableScale, zoneDepth, zoneFrame, zonePolygon } from "../src/tableGeometry.js";
 import { zoneResizeHandle } from "../src/zoneGeometry.js";
 
 const viewport = { width: 1200, height: 800 };
@@ -69,6 +69,17 @@ function orderedZones(state: GameState) {
 }
 
 describe("table canvas drawing", () => {
+  it("draws the lines of a declared grid", () => {
+    const state = game((project) => {
+      project.zoneDefinitions.find((zone) => zone.id === "grid")!.grid = { rows: 2, columns: 2 };
+    });
+    const { context, methods, rectStrokes } = mockContext();
+    drawTable(context, state, viewport);
+    const cell = cellFrame(state, "grid", { row: 1, column: 1 }, viewport);
+    expect(methods.strokeRect).toHaveBeenCalledWith(cell.x, cell.y, cell.width, cell.height);
+    expect(rectStrokes).toContain("#999");
+  });
+
   it("clears and scales the table, draws depth-sorted zone paths, and preserves input", () => {
     const state = game((project) => {
       project.zoneDefinitions.find((zone) => zone.id === "pool")!.name = "Pool α";

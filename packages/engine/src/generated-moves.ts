@@ -27,6 +27,9 @@ function assertMoveType(move: CoreActionMove): void {
   if (typeof move.type !== "string" || move.type.length === 0) {
     throw new Error("Move type must be a non-empty string.");
   }
+  if ("label" in move && (typeof move.label !== "string" || move.label.length === 0)) {
+    throw new Error("Move label must be a non-empty string.");
+  }
 }
 
 function evaluatedMove(
@@ -47,7 +50,13 @@ function evaluatedMove(
       writable: true,
     });
   }
-  return { id, type: move.type, actor, payload };
+  return {
+    id,
+    type: move.type,
+    ...(move.label === undefined ? {} : { label: move.label }),
+    actor,
+    payload,
+  };
 }
 
 export function generateMoves(

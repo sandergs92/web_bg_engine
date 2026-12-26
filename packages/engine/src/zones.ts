@@ -507,6 +507,13 @@ function assertValidTargetPlacement(
     if (placement.cell === null) {
       throw new RangeError("Grid moves require a non-null cell address.");
     }
+    const grid = definition.grid;
+    if (grid !== undefined &&
+      (placement.cell.row >= grid.rows || placement.cell.column >= grid.columns)) {
+      throw new RangeError(
+        `cell ${placement.cell.row},${placement.cell.column} is outside grid "${definition.id}".`,
+      );
+    }
     return;
   }
   if (placement.cell !== null) {

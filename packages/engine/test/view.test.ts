@@ -168,7 +168,7 @@ describe("viewFor", () => {
     const state = makeState();
     const s1 = viewFor(state, "s1");
     const s2 = viewFor(state, "s2");
-    expect(s1.pendingDecision).toEqual(state.pendingDecision);
+    expect(s1.pendingDecision).toEqual({ ...state.pendingDecision, canDecline: false });
     expect(s2.pendingDecision).toBeNull();
     expect(JSON.stringify(s2)).not.toContain("s1-private-prompt");
     expect(s1.modifiers).toEqual([]);
@@ -181,8 +181,42 @@ describe("viewFor", () => {
     }]);
     expect(JSON.stringify(s1)).not.toContain("modifier-secret");
     expect(JSON.stringify(s1)).not.toContain("queuedEffects");
-    expect(Object.keys(s1).sort()).toEqual(["attributes", "components", "derivedValues", "endReason", "hiddenZones", "legalMoves", "modifiers", "openWindows", "pendingDecision", "phasePointer", "ranking", "ranks", "results", "seats", "sequence", "status", "waitingFor", "zones"]);
+    expect(Object.keys(s1).sort()).toEqual(["activeSeats", "attributes", "components", "derivedValues", "endReason", "hiddenZones", "legalMoves", "modifiers", "openWindows", "pendingDecision", "phasePointer", "ranking", "ranks", "results", "seats", "sequence", "status", "waitingFor", "zones"]);
     for (const key of ["project", "layoutId", "generator", "events", "eventLog"]) expect(s1).not.toHaveProperty(key);
+  });
+
+  it("exposes active seats and whether a decision can be declined", () => {
+    const state = makeState();
+    const pending = state.pendingDecision!;
+    const continuation = {
+      stage: "move" as const,
+      originalState: clone(state),
+      move: null,
+      entries: [],
+      emittedCount: 0,
+    };
+    state.pendingDecision = { ...pending, options: [], required: true, continuation };
+    expect(viewFor(state, "s1").pendingDecision?.canDecline).toBe(true);
+
+    state.pendingDecision = {
+      ...pending,
+      options: [],
+      required: false,
+      continuation: { ...continuation, stage: "settle" },
+    };
+    expect(viewFor(state, "s1").pendingDecision?.canDecline).toBe(true);
+
+    state.pendingDecision = {
+      ...pending,
+      options: [],
+      required: true,
+      continuation: { ...continuation, stage: "settle" },
+    };
+    expect(viewFor(state, "s1").pendingDecision?.canDecline).toBe(false);
+    expect(viewFor(state, "s1").activeSeats).toEqual(["s1", "s2"]);
+
+    state.status = "ended";
+    expect(viewFor(state, "s1").activeSeats).toEqual([]);
   });
 
   it("requires exactly one matching seat", () => {

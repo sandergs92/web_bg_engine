@@ -1,9 +1,13 @@
+// @ts-expect-error The editor tsconfig does not include Node's ambient types.
+import { readFileSync } from "node:fs";
 import { initializeGame } from "@web-bg/engine";
 import type { ComponentInstance, GameState, Project } from "@web-bg/engine";
 import { describe, expect, it } from "vitest";
 import { createDefaultProject, createDefaultSeats } from "../src/project.js";
 import {
+  cellFrame,
   componentFrame,
+  gridCellAt,
   hitTest,
   pointInPolygon,
   tableScale,
@@ -32,6 +36,17 @@ function game(change?: (project: Project) => void): GameState {
   change?.(project);
   const layout = project.layouts[0]!;
   return initializeGame(project, layout.id, createDefaultSeats(), 42).state;
+}
+
+function emptyTicTacToe(): GameState {
+  const project = JSON.parse(readFileSync(
+    new URL("../src/samples/tic-tac-toe.json", import.meta.url),
+    "utf8",
+  )) as Project;
+  return initializeGame(project, "ttt-layout", [
+    { id: "s1", kind: "human", displayName: "Player 1", attributes: [] },
+    { id: "s2", kind: "human", displayName: "Player 2", attributes: [] },
+  ], 42).state;
 }
 
 function add(
@@ -125,6 +140,57 @@ describe("table geometry", () => {
     const grid = game();
     add(grid, "g1", "grid", "token", 7, { row: 0, column: 0 });
     expect(componentFrame(grid, "g1", viewport)).toEqual({ x: 644, y: 224, width: 40, height: 40 });
+  });
+
+  it("addresses an empty grid using its snap-sized cells", () => {
+    const state = emptyTicTacToe();
+    const view = { width: 400, height: 300 };
+    expect(cellFrame(state, "board", { row: 0, column: 0 }, view)).toEqual({
+      x: 20, y: 20, width: 40, height: 40,
+    });
+    expect(cellFrame(state, "board", { row: 2, column: 2 }, view)).toEqual({
+      x: 100, y: 100, width: 40, height: 40,
+    });
+    expect(gridCellAt(state, "board", view, { x: 21, y: 21 })).toEqual({ row: 0, column: 0 });
+    expect(gridCellAt(state, "board", view, { x: 101, y: 101 })).toEqual({ row: 2, column: 2 });
+    expect(gridCellAt(state, "board", view, { x: 19, y: 21 })).toBeNull();
+    expect(gridCellAt(state, "board", view, { x: 21, y: 19 })).toBeNull();
+    expect(gridCellAt(state, "board", view, { x: 141, y: 21 })).toBeNull();
+    expect(gridCellAt(state, "board", view, { x: 21, y: 141 })).toBeNull();
+  });
+
+  it("uses declared dimensions for empty and occupied grids and centers pieces", () => {
+    const empty = emptyTicTacToe();
+    const occupied = emptyTicTacToe();
+    const mark = occupied.components.find((component) => component.id === "x-1")!;
+    mark.zoneId = "board";
+    mark.cell = { row: 0, column: 0 };
+    const supply = occupied.zones.find((zone) => zone.componentIds.includes("x-1"))!;
+    supply.componentIds = supply.componentIds.filter((id) => id !== "x-1");
+    occupied.zones.find((zone) => zone.id === "board")!.componentIds.push("x-1");
+    occupied.project.componentDefinitions.find((definition) => definition.id === "mark-x")!.size = {
+      width: 10, height: 20,
+    };
+    const view = { width: 400, height: 300 };
+    for (let row = 0; row < 3; row += 1) {
+      for (let column = 0; column < 3; column += 1) {
+        expect(cellFrame(occupied, "board", { row, column }, view))
+          .toEqual(cellFrame(empty, "board", { row, column }, view));
+      }
+    }
+    expect(componentFrame(occupied, "x-1", view)).toEqual({
+      x: 35, y: 30, width: 10, height: 20,
+    });
+    expect(gridCellAt(occupied, "board", view, { x: 140, y: 20 })).toBeNull();
+    expect(gridCellAt(occupied, "board", view, { x: 20, y: 140 })).toBeNull();
+  });
+
+  it("uses the occupied grid's arrangement size for cell frames and hits", () => {
+    const state = game();
+    expect(cellFrame(state, "grid", { row: 1, column: 2 }, viewport)).toEqual({
+      x: 720, y: 260, width: 40, height: 40,
+    });
+    expect(gridCellAt(state, "grid", viewport, { x: 721, y: 261 })).toEqual({ row: 1, column: 2 });
   });
 
   it("flows rows horizontally and wraps pools at the frame width", () => {

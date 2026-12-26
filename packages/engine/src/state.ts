@@ -89,6 +89,13 @@ function validateCell(
     cell.column,
     `Component "${component.id}" cell column`,
   );
+  const grid = zoneDefinition.grid;
+  if (grid !== undefined &&
+    (cell.row >= grid.rows || cell.column >= grid.columns)) {
+    throw new RangeError(
+      `Component "${component.id}" cell ${cell.row},${cell.column} is outside grid "${zoneDefinition.id}".`,
+    );
+  }
 }
 
 function validateQuantityLimits(

@@ -136,6 +136,7 @@ describe("rule runtime schema additions", () => {
     ["prompt then uses the current item level", (p) => {
       p.effectTemplates[0]!.compiled = node({ kind: "prompt", seatId: l("s1"), prompt: "Choose", required: false, options: [], then: { kind: "setAttribute", holder: { kind: "game" }, attributeId: "attr", value: item() } });
     }],
+    ["empty move label", (p) => { p.coreActions[0]!.moves[0]!.label = ""; }],
     ["invalid move position", (p) => { p.effectTemplates[0]!.compiled = node({ kind: "moveComponent", componentId: dynamic, toZoneId: dynamic, position: 1.5, cell: null }); }],
     ["invalid move cell expression", (p) => { p.effectTemplates[0]!.compiled = node({ kind: "moveComponent", componentId: dynamic, toZoneId: dynamic, position: null, cell: { kind: "item", row: 0, column: 0 } }); }],
     ["costEffect rejects replaceEvent", (p) => { p.coreActions[0]!.costEffect = node({ kind: "replaceEvent", effect: null }); }],

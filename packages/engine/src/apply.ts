@@ -28,6 +28,10 @@ function validateMove(state: GameState, move: unknown): asserts move is Move {
   if (!isRecord(move.payload)) {
     throw new Error("Move payload must be a non-array object.");
   }
+  if (Object.prototype.hasOwnProperty.call(move, "label") &&
+    (typeof move.label !== "string" || move.label.length === 0)) {
+    throw new Error("Move label must be a non-empty string.");
+  }
 }
 
 /** Validate and dispatch one move as an atomic public transaction. */

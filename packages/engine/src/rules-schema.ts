@@ -151,6 +151,7 @@ function holder(value: unknown, context: Context, itemLevels = 0): void {
 }
 function move(value: unknown, context: Context, itemLevels = 0): void {
   const m = asRecord(value); text(m.type, "move type");
+  if ("label" in m) text(m.label, "move label");
   for (const value of Object.values(asRecord(m.payload))) expression(value, context, itemLevels);
 }
 function generated(value: unknown, context: Context, itemLevels = 0): void {
@@ -382,6 +383,16 @@ function validateHasLegalMoveUsage(captures: UsageCaptures): void {
 
 /** Validate authored rule references and expression/effect JSON without evaluating it. */
 export function validateRuleDefinitions(project: Project, seats: readonly Seat[]): void {
+  for (const zone of project.zoneDefinitions) {
+    if (zone.grid === undefined) continue;
+    if (zone.type !== "grid" || zone.shape.kind !== "rectangle") {
+      throw new Error(`Zone "${zone.id}" grid requires a rectangular grid zone.`);
+    }
+    const grid = asRecord(zone.grid);
+    if (!nonNegative(grid.rows, true) || !nonNegative(grid.columns, true)) {
+      throw new Error(`Zone "${zone.id}" grid rows and columns must be positive safe integers.`);
+    }
+  }
   const sources = uniqueIds(project.rulebook.sources, "rule source"), derived = uniqueIds(project.derivedValues, "derived value");
   const actions = uniqueIds(project.coreActions, "core action"), standing = uniqueIds(project.standingRules, "standing rule");
   const phases = uniqueIds(project.phases, "phase"), templates = uniqueIds(project.effectTemplates, "effect template"), seatIds = uniqueIds(seats, "seat");

@@ -80,7 +80,7 @@ describe("prompt continuation", () => {
     expect(pending.continuation!.originalState.pendingDecision?.continuation).toBeUndefined();
     const offered = pending.options[0]!;
     const reordered: Move = {
-      id: "different-id", type: offered.type, actor: offered.actor,
+      id: "different-id", type: offered.type, actor: offered.actor, label: "Different label",
       payload: { value: 3, attributeId: "game-round", holder: { kind: "game" } },
     };
     const suspendedBefore = clone(first.run.state);

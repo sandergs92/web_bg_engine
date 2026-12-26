@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  apply,
   areDirectlyAdjacent,
   componentZone,
   grantedRoleFor,
@@ -433,6 +434,42 @@ describe("ordered and unordered zone moves", () => {
     expect(() =>
       resolveZoneMove(state, move("grid-a", "grid", 9, { row: 0, column: 0 })),
     ).toThrow(RangeError);
+  });
+
+  it("enforces declared grid bounds for moves and starting placements", () => {
+    const project = makeProject();
+    project.zoneDefinitions.find((zone) => zone.id === "grid-def")!.grid = { rows: 2, columns: 2 };
+    const state = initializeGame(project, "layout", makeSeats(), 42).state;
+    for (const cell of [{ row: 2, column: 0 }, { row: 0, column: 2 }]) {
+      expect(() => resolveZoneMove(state, move("a", "grid", null, cell))).toThrow(/cell/);
+    }
+    const rejected = apply(state, move("a", "grid", null, { row: 2, column: 0 }));
+    expect(rejected.events[0]).toMatchObject({
+      type: "move.rejected", payload: { reason: "placement" },
+    });
+
+    const invalidStart = makeProject();
+    invalidStart.zoneDefinitions.find((zone) => zone.id === "grid-def")!.grid = { rows: 2, columns: 2 };
+    invalidStart.layouts[0]!.components.find((component) => component.id === "grid-c")!.cell = {
+      row: 2, column: 0,
+    };
+    expect(() => initializeGame(invalidStart, "layout", makeSeats(), 42)).toThrow(/cell/);
+  });
+
+  it("validates declared grid dimensions and shapes", () => {
+    for (const rows of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+      const project = makeProject();
+      project.zoneDefinitions.find((zone) => zone.id === "grid-def")!.grid = { rows, columns: 2 };
+      expect(() => initializeGame(project, "layout", makeSeats(), 42)).toThrow(/positive safe integers/);
+    }
+    const nonGrid = makeProject();
+    nonGrid.zoneDefinitions.find((zone) => zone.id === "pool-def")!.grid = { rows: 1, columns: 1 };
+    expect(() => initializeGame(nonGrid, "layout", makeSeats(), 42)).toThrow(/rectangular grid/);
+    const polygon = makeProject();
+    const grid = polygon.zoneDefinitions.find((zone) => zone.id === "grid-def")!;
+    grid.shape = { kind: "polygon", points: [{ x: 0, y: 0 }, { x: 20, y: 0 }, { x: 0, y: 20 }] };
+    grid.grid = { rows: 2, columns: 2 };
+    expect(() => initializeGame(polygon, "layout", makeSeats(), 42)).toThrow(/rectangular grid/);
   });
 });
 

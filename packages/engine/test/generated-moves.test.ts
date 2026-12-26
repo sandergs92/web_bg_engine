@@ -119,6 +119,23 @@ describe("generateMoves", () => {
     expect(moves.map((move) => move.payload.component)).toEqual(["card"]);
   });
 
+  it("copies authored labels and rejects empty labels", () => {
+    const moves = generateMoves({
+      id: "action",
+      moves: [{ type: "static", label: "Static label", payload: {} }],
+      generatedMoves: {
+        of: l(["card"]),
+        move: { type: "play", label: "Play {component}", payload: { component: item() } },
+      },
+    }, "s1", expressionContext());
+    expect(moves.map((move) => move.label)).toEqual([
+      "Static label", "Play {component}",
+    ]);
+    expect(() => generateMoves({
+      id: "action", moves: [{ type: "play", label: "", payload: {} }],
+    }, "s1", expressionContext())).toThrow(/label/);
+  });
+
   it("rejects invalid sources, actors, move types, and payload errors", () => {
     const context = expressionContext();
     const empty: MoveSource = {

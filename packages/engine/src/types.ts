@@ -257,6 +257,7 @@ export interface ZoneDefinition {
   id: EntityId;
   name: string;
   type: ZoneType;
+  grid?: { rows: number; columns: number };
   shape: ZoneShape;
   host: ZoneHost;
   perSeat: boolean;
@@ -293,6 +294,7 @@ export interface LayoutDefinition {
 
 export interface CoreActionMove {
   type: string;
+  label?: string;
   payload: Record<string, Expression>;
 }
 
@@ -525,6 +527,7 @@ export interface GameEvent {
 export interface Move {
   id: EntityId;
   type: string;
+  label?: string;
   actor: SeatId;
   payload: JsonObject;
 }
@@ -688,7 +691,7 @@ export interface PlayerView {
   components: ComponentInstance[];
   attributes: Attribute[];
   modifiers: ModifierInstance[];
-  pendingDecision: Omit<PendingDecision, "continuation"> | null;
+  pendingDecision: (Omit<PendingDecision, "continuation"> & { canDecline: boolean }) | null;
   waitingFor?: SeatId;
   openWindows: Array<Omit<OpenWindow, "queuedEffects">>;
   sequence: SequenceMetadata;
@@ -705,6 +708,7 @@ export interface PlayerView {
     count: number;
   }>;
   legalMoves?: Move[];
+  activeSeats: SeatId[];
 }
 
 export type ApplyFunction = (state: GameState, move: Move) => ApplyResult;

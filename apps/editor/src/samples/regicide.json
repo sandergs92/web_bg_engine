@@ -5983,6 +5983,7 @@
         },
         "move": {
           "type": "component.move",
+          "label": "Play {componentId}",
           "payload": {
             "componentId": {
               "kind": "item"
@@ -6111,6 +6112,7 @@
       "moves": [
         {
           "type": "turn.yield",
+          "label": "Yield",
           "payload": {}
         }
       ],
@@ -6147,6 +6149,7 @@
       "moves": [
         {
           "type": "jester.flip",
+          "label": "Flip a Jester",
           "payload": {}
         }
       ],
@@ -6681,6 +6684,7 @@
                 "options": [
                   {
                     "type": "attack.done",
+                    "label": "Attack with these cards",
                     "payload": {
                       "done": {
                         "kind": "literal",
@@ -6696,6 +6700,7 @@
                   },
                   "move": {
                     "type": "component.move",
+                    "label": "Add {componentId}",
                     "payload": {
                       "componentId": {
                         "kind": "item"
@@ -6806,6 +6811,7 @@
                     },
                     "move": {
                       "type": "seat.choose",
+                      "label": "{seatId} takes the next turn",
                       "payload": {
                         "seatId": {
                           "kind": "item"
@@ -7830,6 +7836,7 @@
               "options": [
                 {
                   "type": "jester.flip",
+                  "label": "Flip a Jester",
                   "payload": {}
                 }
               ],
@@ -7928,6 +7935,7 @@
                 },
                 "move": {
                   "type": "component.move",
+                  "label": "Discard {componentId}",
                   "payload": {
                     "componentId": {
                       "kind": "item"

@@ -68,6 +68,10 @@
       "id": "board",
       "name": "Board",
       "type": "grid",
+      "grid": {
+        "rows": 3,
+        "columns": 3
+      },
       "shape": {
         "kind": "rectangle",
         "x": 20,
@@ -772,6 +776,7 @@
         },
         "move": {
           "type": "component.move",
+          "label": "Place a mark",
           "payload": {
             "componentId": {
               "kind": "at",

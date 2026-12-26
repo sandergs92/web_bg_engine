@@ -14,6 +14,7 @@ export { initializeGame } from "./state.js";
 export { validateVisualDefinitions } from "./visual.js";
 export { automaticIterationCap, validateRuleDefinitions } from "./rules-schema.js";
 export { replayGame, replayMoves } from "./replay.js";
+export { usesRuleRuntime } from "./transaction.js";
 export {
   areDirectlyAdjacent,
   componentZone,

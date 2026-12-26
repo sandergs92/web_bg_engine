@@ -168,6 +168,7 @@ describe("timing windows and trigger queues", () => {
       seatId: "s1", prompt: "Choose the next effect", required: true,
     });
     expect(first.state.pendingDecision?.options.map((option) => option.type)).toEqual(["effect.choose", "effect.choose"]);
+    expect(first.state.pendingDecision?.options.map((option) => option.label)).toEqual(["a", "b"]);
     expect(first.state.openWindows[0]?.queuedEffects).toHaveLength(2);
     const choice = first.state.pendingDecision!.options.find((option) => option.payload.templateId === "b")!;
     const second = apply(first.state, choice);
@@ -191,7 +192,7 @@ describe("timing windows and trigger queues", () => {
       seatId: "s1", prompt: "optional", required: false,
     });
     const accept = first.state.pendingDecision!.options[0]!;
-    expect(accept).toMatchObject({ type: "effect.accept", payload: { effectId: expect.any(String) } });
+    expect(accept).toMatchObject({ type: "effect.accept", label: "Use this effect", payload: { effectId: expect.any(String) } });
     expect(first.state.openWindows[0]?.queuedEffects.map((effect) => effect.id)).toEqual([accept.payload.effectId]);
     const accepted = apply(first.state, accept);
     expect(name(accepted.state)).toBe("accepted");
@@ -307,6 +308,18 @@ describe("timing windows and trigger queues", () => {
     for (const event of bookkeeping) expect(event).toMatchObject({ visibility: "owner-only", viewers: ["s2"] });
     expect(result.events.filter((event) => event.type === "window.opened" || event.type === "window.closed")
       .every((event) => event.visibility === "public")).toBe(true);
+  });
+
+  it("offers an effect without a name in the question about the order", () => {
+    const current = state();
+    current.project.effectTemplates.push(
+      { ...template("nameless", trigger("attribute.set")), name: " " },
+      template("named", trigger("attribute.set")),
+    );
+    const asked = apply(current, setMove());
+    const options = legalMoves(asked.state, "s1");
+    expect(options.map((option) => option.label)).toEqual(["Unnamed effect", "named"]);
+    expect(apply(asked.state, options[0]!).events[0]?.type).toBe("decision.answered");
   });
 
   it("asks for an order without naming a card in another hand", () => {

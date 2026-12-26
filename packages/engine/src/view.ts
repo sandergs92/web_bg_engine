@@ -1,3 +1,4 @@
+import { activeSeats } from "./core-actions.js";
 import { evaluateExpression } from "./derived.js";
 import { legalMoves } from "./legal.js";
 import {
@@ -218,9 +219,10 @@ function pendingDecisionFor(
   const pending = state.pendingDecision;
   if (pending === null || pending.seatId !== player) return null;
   const projected = cloneJson(pending) as PendingDecision;
+  const canDecline = projected.required === false || projected.continuation?.stage === "move";
   delete projected.continuation;
   projected.cause = projectCause(projected.cause, memberships);
-  return projected;
+  return { ...projected, canDecline };
 }
 
 function openWindowsFor(
@@ -327,6 +329,7 @@ export function viewFor(state: GameState, player: SeatId): PlayerView {
     legalMoves: pendingDecision === null
       ? visibleMoves(state, legalMoves(state, player), includedMemberships)
       : legalMoves(state, player),
+    activeSeats: state.status === "ended" ? [] : activeSeats(state),
   };
 }
 
