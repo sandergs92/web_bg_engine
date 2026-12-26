@@ -505,3 +505,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.9b — DONE `911e0d0`
 
 - 421 engine tests. Reviewer BLOCK: a changed score did not restart settling. The orchestrator fixed it; the re-review was OK.
+
+### 3.9c — DONE `a72c6f8`
+
+- 433 engine tests. Reviewer found no issues.
