@@ -4,9 +4,9 @@
 
 - Step 1 engine core: done (`3753388`).
 - Step 2 editor and local Play: done (`44a82a3`), interface milestone (`77dc3ce`, `6fd63c1`, `44e3345`).
-- Step 3: runtime, both sample games and Play mode done (`plan.md`). Only the rule editors 3.11a-c are open.
+- Step 3: runtime, both sample games and Play mode done (`plan.md`). The rule editors 3.11a-c are replaced by Part E.
 - Tests: 629 engine and 284 editor unit tests, plus 7 Playwright tests, all passing. Typecheck and lint pass.
-- The rule editors are on hold for the authoring redesign. Work has stopped here; step 4 is not started.
+- Parts A to E of `plan.md` are under way; Part A is current.
 
 ## Blocked
 

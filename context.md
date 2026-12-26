@@ -34,7 +34,7 @@
 
 - **Never delete, move, clean or revert a file or folder you did not create in your own task**, even if it is untracked and looks generated. Other people work in this repository at the same time. Report it instead.
 - Never run `git clean`, `git stash`, `git checkout`/`git restore` on files outside your task, or `rm -rf` in the repository.
-- `example_rulebooks/` holds the user's rulebooks. Read `example_rulebooks/regicide_rules.md`; never change or remove the PDF.
+- `example_rulebooks/` holds the user's rulebooks. Read `example_rulebooks/regicide_rules.md`; never open, change or remove the PDFs.
 
 ## Commands
 
@@ -53,13 +53,13 @@ npm run dev --workspace @web-bg/server
 ## User requirements that still apply
 
 - `replaceEvent` applies only to moves in a direct `when` trigger, never to phase changes.
-- The Design editors for phases, core actions, standing rules, derived values and scoring are on hold, pending an authoring redesign. Do not start them, and do not start steps 4 or 5.
-- Order after the runtime tasks: tic-tac-toe JSON with its engine test, Regicide JSON and engine tests, Play mode, then the sample loader and browser tests for both games. When both games pass, stop and report to the user.
-- `authoring_design.md` is a draft for a later step. Do not build from it.
+- **The stop after step 3 and the hold on the rule editors are lifted (user, 26 December).** Work continues in Parts A to E of `plan.md`, in order. The rule editors are built in Part E from `authoring_design.md`; they replace tasks 3.11a to 3.11c. There are two stops for the user: in Part B after the shell and both Play screens are rebuilt, and in Part E once tic-tac-toe is authored entirely in the editor.
+- `authoring_design.md` is no longer on hold, but only Part E tasks build from it.
 - Step 3.13 ships a complete tic-tac-toe game as project JSON only: two seats alternate on a 3x3 grid, three in a row wins and ranks first. If something is inexpressible, extend the contract, never the engine with game-specific rules.
 - After tic-tac-toe, step 3 also ships Regicide for 1 to 4 seats as project JSON only, loadable as a sample. Rules: `example_rulebooks/regicide_rules.md`. How each rule is expressed: `example_rulebooks/regicide_mapping.md`. Nothing Regicide-specific in the engine. Table talk limits are not enforced.
 - Interface: one screen without page scrolling, canvas dominant, raw JSON only in the collapsed debug drawer, errors beside their control. Playwright covers real drag, resize and play; the orchestrator inspects screenshots.
-- `AGENTS.md`, `design_doc.md` and `authoring_design.md` belong to the user. Never change them.
+- `AGENTS.md`, `design_doc.md` and `authoring_design.md` belong to the user. Workers never change them; the orchestrator edits them only where the user's instructions say so.
+- Rules are restated in our own words. No rulebook text or artwork in the repository or the app. Workers never open the PDFs.
 
 ## Decisions made unattended
 
