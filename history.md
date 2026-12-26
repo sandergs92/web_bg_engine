@@ -565,3 +565,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.12b — DONE `4b51fc2`
 
 - 629 engine and 271 editor tests, 3 browser tests. Reviewer BLOCK: hidden scores and old move labels could show in the panel and log. The orchestrator moved scores into the engine's view, dropped the move lookup, and gave score events the same audience as the view; the re-review was OK.
+
+### 3.13b — DONE `63fb9d9`
+
+- 629 engine, 284 editor and 4 browser tests. Reviewer BLOCK twice: transitions were not pure or tested, and selection reset had no test. The worker extracted workspaceState.ts; the orchestrator added a browser test, loadVersion and New game. Re-review OK.
