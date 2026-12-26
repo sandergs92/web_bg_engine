@@ -296,6 +296,47 @@ const settleBody: RunBody = (run) => {
   }
 };
 
+function setupBodyForLayout(layoutId: string): RunBody {
+  return (run) => {
+    const layout = run.state.project.layouts.find((candidate) => candidate.id === layoutId);
+    if (layout === undefined) throw new Error(`Unknown layout "${layoutId}".`);
+    for (const step of layout.setupScript ?? []) {
+      const template = run.state.project.effectTemplates.find(
+        (candidate) => candidate.id === step.effectTemplateId,
+      );
+      if (template === undefined) {
+        throw new Error(`Unknown effect template "${step.effectTemplateId}".`);
+      }
+      const cause: EventCause = {
+        moveId: null,
+        clauseId: null,
+        effectId: template.id,
+        parentSequence: null,
+        rule: { kind: "setupStep", id: step.id },
+      };
+      runEffect(run, template.compiled, {
+        sourceComponentId: null,
+        event: null,
+        parameters: cloneJson({ ...template.parameters, ...step.parameters }),
+        cause,
+      });
+    }
+
+    const root = run.state.project.phases.find((phase) => phase.parentId === null);
+    if (root !== undefined) enterPhase(run, root.id);
+    settleBody(run);
+  };
+}
+
+const setupBody: RunBody = (run) => setupBodyForLayout(run.state.layoutId)(run);
+
+/** Run initialization setup without spending a player move number. */
+export function runSetup(state: GameState, layoutId: string): ApplyResult {
+  const result = executeRun("setup", state, null, [], setupBodyForLayout(layoutId));
+  result.run.state.sequence.nextMoveSequence = state.sequence.nextMoveSequence;
+  return { state: result.run.state, events: result.run.events };
+}
+
 /** Settle from the committed state without spending another move number. */
 export function runSettle(state: GameState): { run: Run; suspended: boolean } {
   const result = executeRun("settle", state, null, [], settleBody);
@@ -322,6 +363,7 @@ function finishMove(
 function bodyForStage(stage: Run["stage"], body: RunBody | undefined): RunBody {
   assertKnownStage(stage);
   if (body !== undefined) return body;
+  if (stage === "setup") return setupBody;
   if (stage === "move") return moveBody;
   if (stage === "settle") return settleBody;
   throw new Error(`No run body is registered for the ${stage} stage.`);

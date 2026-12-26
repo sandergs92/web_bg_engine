@@ -45,11 +45,19 @@ const rejects = (p: Project, message: RegExp): void => {
 };
 
 describe("phase schema and initialization defaults", () => {
-  it("initializes nested phases and allows a round next-cycle", () => {
+  it("initializes nested phases and finishes at the first end phase", () => {
     const result = initialize(project());
-    expectDefaults(result, "root");
+    expect(result.state).toMatchObject({
+      phasePointer: "end", turn: 1, status: "ended", endReason: "done",
+      scores: { s1: 1 }, ranking: ["s1"], ranks: { s1: 1 }, results: { s1: "win" },
+    });
+    expect(result.events[0]?.type).toBe("game.initialized");
+    expect(result.events.filter((event) => event.type === "phase.entered").map((event) => event.payload.phaseId))
+      .toEqual(["root", "child", "end"]);
+    expect(result.state.turnEvents).toEqual(result.events);
     expect(result.state.turnEvents?.[0]).not.toBe(result.events[0]);
     expect(result.state.turnEvents?.[0]?.cause).not.toBe(result.events[0]!.cause);
+    expect(result.state).not.toHaveProperty("eventHistory");
   });
 
   it("keeps legacy empty phases valid with a null pointer and defaults", () => {

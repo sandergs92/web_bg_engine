@@ -2,6 +2,7 @@ import { assertValidAttributeValue } from "./attributes.js";
 import { createGenerator } from "./random.js";
 import { validateVisualDefinitions } from "./visual.js";
 import { validateRuleDefinitions } from "./rules-schema.js";
+import { runSetup, usesRuleRuntime } from "./transaction.js";
 import type {
   ApplyResult,
   Attribute,
@@ -488,6 +489,56 @@ function validateAttributeInputs(
   }
 }
 
+function addSeatAttributeDefaults(project: Project, seats: Seat[]): void {
+  const definitions = project.seatAttributes ?? [];
+  for (const definition of definitions) {
+    assertValidAttributeValue(
+      definition.defaultValue,
+      definition.type,
+      `Seat attribute definition "${definition.id}" default value`,
+    );
+  }
+
+  for (const seat of seats) {
+    for (const attribute of seat.attributes) {
+      const definition = definitions.find(
+        (candidate) => candidate.id === attribute.definitionId,
+      );
+      if (definition === undefined) continue;
+      if (attribute.type !== definition.type) {
+        throw new Error(
+          `Seat "${seat.id}" attribute "${attribute.definitionId}" has the wrong type.`,
+        );
+      }
+      assertValidAttributeValue(
+        attribute.value,
+        definition.type,
+        `Seat "${seat.id}" attribute "${attribute.definitionId}" value`,
+      );
+    }
+    for (const definition of definitions) {
+      if (seat.attributes.some((attribute) => attribute.definitionId === definition.id)) {
+        continue;
+      }
+      seat.attributes.push({
+        id: definition.id,
+        definitionId: definition.id,
+        name: definition.name,
+        type: definition.type,
+        value: cloneJson(definition.defaultValue),
+      });
+    }
+    assertUniqueIds(
+      seat.attributes.map((attribute) => attribute.id),
+      `attribute instance IDs for seat "${seat.id}"`,
+    );
+    assertUniqueIds(
+      seat.attributes.map((attribute) => attribute.definitionId),
+      `attribute instance definition IDs for seat "${seat.id}"`,
+    );
+  }
+}
+
 function instantiateComponentAttributes(
   component: ComponentInstance,
   definition: ComponentDefinition,
@@ -602,6 +653,16 @@ export function initializeGame(
   );
 
   validateRuleDefinitions(projectSnapshot, seatSnapshot);
+  const seatRange = projectSnapshot.seatRange;
+  if (
+    seatRange !== undefined &&
+    (seatSnapshot.length < seatRange.minimum || seatSnapshot.length > seatRange.maximum)
+  ) {
+    throw new Error(
+      `Seat count ${seatSnapshot.length} is outside seatRange minimum ${seatRange.minimum} and maximum ${seatRange.maximum}.`,
+    );
+  }
+  addSeatAttributeDefaults(projectSnapshot, seatSnapshot);
   validateQuantityLimits(projectSnapshot, layout);
 
   for (const component of layout.components) {
@@ -703,6 +764,8 @@ export function initializeGame(
     type: definition.type,
     value: cloneJson(definition.defaultValue),
   }));
+  const runSetupAtInitialization =
+    usesRuleRuntime(projectSnapshot) || (layout.setupScript?.length ?? 0) > 0;
   const generator = createGenerator(seed);
   const event: GameEvent = {
     sequence: 1,
@@ -722,7 +785,9 @@ export function initializeGame(
     project: projectSnapshot,
     layoutId,
     seats: seatSnapshot,
-    phasePointer: projectSnapshot.phases.find((phase) => phase.parentId === null)?.id ?? null,
+    phasePointer: runSetupAtInitialization
+      ? null
+      : projectSnapshot.phases.find((phase) => phase.parentId === null)?.id ?? null,
     zones,
     components,
     attributes: gameAttributes,
@@ -739,5 +804,9 @@ export function initializeGame(
     endReason: null,
   };
 
+  if (runSetupAtInitialization) {
+    const setup = runSetup(state, layoutId);
+    return { state: setup.state, events: [event, ...setup.events] };
+  }
   return { state, events: [event] };
 }
