@@ -48,8 +48,8 @@ Then, in this order:
 - 3.14d rule tests: folded into 3.14b and 3.14c, each checked by breaking the rule it covers
 - 3.14e full Regicide games: replay, invariants and secrecy: `5d22160`
 - 3.12a1 Play: offered moves, cells and labels as pure functions: `3b40ff7`
-- 3.12a2 (IN PROGRESS) Play: clicking moves and answering prompts, following the active seat
-- 3.12c Play: a readable table: names, overlapping rows, counts, one copy of per-seat zones
+- 3.12a2 Play: clicking moves and answering prompts, following the active seat: `95da136`
+- 3.12c (IN PROGRESS) Play: a readable table: names, overlapping rows, counts, one copy of per-seat zones
 - 3.12b Play: derived values, outcome, log sentences, seat count
 - 3.13b sample loader in the editor with both games
 - 3.13c browser tests: a full tic-tac-toe game and several Regicide turns

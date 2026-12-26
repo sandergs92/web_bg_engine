@@ -553,3 +553,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.12a1 — DONE `3b40ff7`
 
 - 629 engine and 213 editor tests. Reviewer BLOCK: cells of an empty grid moved once a piece was placed. The worker added declared grid sizes and authored move labels; the orchestrator fixed a blank label and settled what names may show. The last re-review was OK.
+
+### 3.12a2 — DONE `95da136`
+
+- 629 engine and 222 editor tests, 3 browser tests. Reviewer BLOCK: a resumed session opened at the first seat. The orchestrator fixed it and split off MovePanel; the re-review was OK.
