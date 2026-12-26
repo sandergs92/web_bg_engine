@@ -65,13 +65,14 @@ describe("EditorWorkspace", () => {
     }
   });
 
-  it("server-renders independent see-everything and full-log toggles", () => {
+  it("server-renders independent visibility, log, and active-seat toggles", () => {
     const html = renderToStaticMarkup(<EditorWorkspace initialMode="play" />);
     const topBar = html.match(/<header class="editor-topbar"[\s\S]*?<\/header>/)?.[0] ?? "";
     expect(topBar).toContain("See everything");
     expect(topBar).not.toContain("checked");
     expect(html).toContain("Full local log (privileged)");
-    expect(html.match(/checked=""/g)).toHaveLength(1);
+    expect(html).toContain("Follow the active seat");
+    expect(html.match(/checked=""/g)).toHaveLength(2);
     expect(html).toContain('aria-label="Game table"');
   });
 

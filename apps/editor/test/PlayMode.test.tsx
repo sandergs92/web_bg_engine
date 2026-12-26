@@ -1,8 +1,14 @@
-import type { GameEvent } from "@web-bg/engine";
+// @ts-expect-error The editor tsconfig does not include Node's ambient types.
+import { readFileSync } from "node:fs";
+import type { GameEvent, Project } from "@web-bg/engine";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import PlayMode, {
   EventItems,
+  MovePanel,
+  applyMoveToUi,
+  clickComponent,
+  clickZone,
   eventSentence,
   freshUi,
   manualMoveForZone,
@@ -14,6 +20,7 @@ import PlayMode, {
 import { createDefaultProject, createDefaultSeats } from "../src/project.js";
 import { applyPlayMove, createPlaySession, replayPlaySession } from "../src/playSession.js";
 import { manualLegalMoves } from "../src/manualMoves.js";
+import { offeredMoves } from "../src/playMoves.js";
 
 const validMove = {
   id: "move-1",
@@ -28,6 +35,20 @@ function event(sequence: number, parentSequence: number | null = null): GameEven
     cause: { moveId: null, parentSequence, clauseId: null, effectId: null },
     payload: { sequence }, visibility: "public", viewers: [],
   };
+}
+
+function sample(
+  name: string,
+  layoutId: string,
+  change?: (project: Project) => void,
+) {
+  const project = JSON.parse(readFileSync(
+    new URL(`../src/samples/${name}.json`, import.meta.url),
+    "utf8",
+  )) as Project;
+  change?.(project);
+  const session = createPlaySession(project, layoutId, createDefaultSeats(), 42);
+  return { project, session };
 }
 
 function typedEvent(
@@ -94,6 +115,114 @@ describe("manual move selection", () => {
     expect(manualMoveForZone(missingMoves, "missing", "pool")).toBeUndefined();
     expect(session.state).toEqual(stateBefore);
     expect(selectedMoves).toEqual(selectedBefore);
+  });
+});
+
+describe("Play click and panel behavior", () => {
+  it("follows the active seat after a move and can leave the selected seat unchanged", () => {
+    const { project, session } = sample("tic-tac-toe", "ttt-layout");
+    const ui = freshUi(project, "ttt-layout", createDefaultSeats(), 42, session);
+    const move = offeredMoves(session.state, "s1")[0]!;
+    const followed = applyMoveToUi(ui, move);
+    expect(followed.player).toBe("s2");
+    expect(followed.session?.moves).toHaveLength(1);
+
+    const unfollowed = applyMoveToUi({ ...ui, followActiveSeat: false }, move);
+    expect(unfollowed.player).toBe("s1");
+  });
+
+  it("keeps manual component and zone clicks working", () => {
+    const project = createDefaultProject();
+    const ui = freshUi(project, "layout-default", createDefaultSeats(), 42);
+    const selected = clickComponent(ui, "token");
+    expect(selected.selectedComponentId).toBe("token");
+    const played = clickZone(selected, "token", "grid", null);
+    expect(played.session?.moves).toHaveLength(1);
+    expect(played.selectedComponentId).toBeUndefined();
+    expect(played.session?.state.components.find((component) => component.id === "token")?.zoneId)
+      .toBe("grid");
+  });
+
+  it("plays a component's only move on the second click", () => {
+    const { project, session } = sample("tic-tac-toe", "ttt-layout", (current) => {
+      current.zoneDefinitions.find((zone) => zone.id === "board")!.grid = { rows: 1, columns: 1 };
+    });
+    const ui = freshUi(project, "ttt-layout", createDefaultSeats(), 42, session);
+    const selected = clickComponent(ui, "x-1");
+    expect(selected.selectedComponentId).toBe("x-1");
+    expect(selected.session?.moves).toHaveLength(0);
+
+    const played = clickComponent(selected, "x-1");
+    expect(played.session?.moves).toHaveLength(1);
+    expect(played.session?.state.components.find((component) => component.id === "x-1"))
+      .toMatchObject({ zoneId: "board", cell: { row: 0, column: 0 } });
+  });
+
+  it("plays cell clicks with or without a selected component", () => {
+    const { project, session } = sample("tic-tac-toe", "ttt-layout");
+    const ui = freshUi(project, "ttt-layout", createDefaultSeats(), 42, session);
+    const cell = { row: 1, column: 1 };
+    const direct = clickZone(ui, undefined, "board", cell);
+    expect(direct.session?.moves).toHaveLength(1);
+    expect(direct.session?.state.components.find((component) => component.id === "x-1")?.cell)
+      .toEqual(cell);
+
+    const selected = clickComponent(ui, "x-1");
+    const selectedPlay = clickZone(selected, "x-1", "board", cell);
+    expect(selectedPlay.session?.moves).toHaveLength(1);
+    expect(selectedPlay.session?.state.components.find((component) => component.id === "x-1")?.cell)
+      .toEqual(cell);
+    expect(clickZone(ui, undefined, "board").session?.moves).toHaveLength(0);
+  });
+
+  it("server-renders button moves with readable labels", () => {
+    const { project, session } = sample("regicide", "regicide-layout");
+    const html = renderToStaticMarkup(
+      <PlayMode project={project} layoutId="regicide-layout" seats={session.seats} initialSession={session} />,
+    );
+    expect(html).toContain("Your move");
+    expect(html).toContain(">Yield</button>");
+  });
+
+  it("shows the active-seat wait and prompt decline controls", () => {
+    const { project, session } = sample("tic-tac-toe", "ttt-layout");
+    const played = applyPlayMove(session, offeredMoves(session.state, "s1")[0]!);
+    const waitingHtml = renderToStaticMarkup(
+      <MovePanel state={played.state} player="s1" onMove={() => undefined} />,
+    );
+    expect(waitingHtml).toContain("Your move");
+    expect(waitingHtml).toContain("Waiting for Player 2");
+
+    // A resumed session, as after Undo, also opens at the seat that has to act.
+    expect(freshUi(project, "ttt-layout", played.seats, 42, played).player).toBe("s2");
+    const resumedHtml = renderToStaticMarkup(
+      <PlayMode project={project} layoutId="ttt-layout" seats={played.seats} initialSession={played} />,
+    );
+    expect(resumedHtml).not.toContain("Waiting for");
+    expect(resumedHtml).toContain("Follow the active seat");
+
+    const prompted = structuredClone(session);
+    prompted.state.pendingDecision = {
+      id: "prompt", kind: "prompt", seatId: "s1", moveId: null,
+      cause: { moveId: null, clauseId: null, effectId: null, parentSequence: null },
+      options: offeredMoves(session.state, "s1").slice(0, 1), prompt: "Choose a cell", required: false,
+    };
+    const promptHtml = renderToStaticMarkup(
+      <PlayMode project={project} layoutId="ttt-layout" seats={prompted.seats} initialSession={prompted} />,
+    );
+    expect(promptHtml).toContain("Choose a cell");
+    expect(promptHtml).toContain("Skip");
+  });
+
+  it("keeps a refused move reason in the UI state", () => {
+    const project = createDefaultProject();
+    const ui = freshUi(project, "layout-default", createDefaultSeats(), 42);
+    const refused = applyMoveToUi(ui, {
+      ...validMove,
+      payload: { ...validMove.payload, componentId: "missing" },
+    });
+    expect(refused.actionError).toBeTypeOf("string");
+    expect(refused.session?.events.at(-1)?.type).toBe("move.rejected");
   });
 });
 
@@ -258,19 +387,16 @@ describe("PlayMode", () => {
       <PlayMode project={project} layoutId="layout-default" seats={seats} initialSession={initialSession} />,
     );
     expect(html).toContain("Choose a target");
-    expect(html).toContain("prompt-valid (component.move)");
+    expect(html).toContain("token to pool");
+    expect(html).not.toContain("prompt-valid");
     expect(html).not.toContain("prompt-missing");
+    const prompt = html.match(/<div aria-label="Prompt">[\s\S]*?<\/div>/)?.[0] ?? "";
+    expect(prompt.match(/<button/g)).toHaveLength(1);
 
-    const otherSession = structuredClone(initialSession);
-    otherSession.seats.reverse();
     const otherHtml = renderToStaticMarkup(
-      <PlayMode
-        project={project}
-        layoutId="layout-default"
-        seats={otherSession.seats}
-        initialSession={otherSession}
-      />,
+      <MovePanel state={initialSession.state} player="s2" onMove={() => undefined} />,
     );
+    expect(otherHtml).toContain("Waiting for Player 1");
     expect(otherHtml).not.toContain("Choose a target");
     expect(otherHtml).not.toContain("prompt-valid (component.move)");
   });

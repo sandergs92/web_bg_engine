@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { legalMoves as engineLegalMoves } from "@web-bg/engine";
-import type { EntityId, GameEvent, GameState, Move, Project, Seat, SeatId } from "@web-bg/engine";
+import { usesRuleRuntime, viewFor } from "@web-bg/engine";
+import type { CellAddress, EntityId, GameEvent, GameState, Move, Project, Seat, SeatId } from "@web-bg/engine";
 import TableCanvas from "./TableCanvas.js";
 import {
   applyPlayMove,
@@ -8,7 +8,18 @@ import {
   playView,
   type PlaySession,
 } from "./playSession.js";
-import { manualLegalMoves, manualLegalZones } from "./manualMoves.js";
+import {
+  buttonMoves,
+  componentMoves,
+  declineMove,
+  moveFor,
+  moveForZone,
+  moveLabel,
+  offeredMoves,
+  seatToAct,
+  targetCells,
+  targetZones,
+} from "./playMoves.js";
 
 export function parsePlayMove(text: string): Move {
   let parsed: unknown;
@@ -117,12 +128,13 @@ function moveTemplate(actor: SeatId, number: number): string {
   }, null, 2);
 }
 
-interface PlayUi {
+export interface PlayUi {
   session: PlaySession | null;
   player: SeatId;
   fullLog: boolean;
   moveNumber: number;
   moveText: string;
+  followActiveSeat: boolean;
   selectedComponentId?: EntityId;
   actionError?: string;
 }
@@ -144,9 +156,8 @@ export function movesForComponent(
   componentId: EntityId,
   selectedMoves: readonly Move[],
 ): Move[] {
-  // Preserve the selected list reference for click moves and highlights.
   if (componentId === selectedComponentId) return selectedMoves as Move[];
-  return manualLegalMoves(state, player, componentId);
+  return componentMoves(offeredMoves(state, player), componentId);
 }
 
 export function freshUi(
@@ -157,14 +168,136 @@ export function freshUi(
   initialSession?: PlaySession,
 ): PlayUi {
   if (seats.length === 0) {
-    return { session: null, player: "", fullLog: true, moveNumber: 1, moveText: moveTemplate("", 1) };
+    return {
+      session: null, player: "", fullLog: true, moveNumber: 1,
+      moveText: moveTemplate("", 1), followActiveSeat: true,
+    };
   }
   const session = initialSession === undefined
     ? createPlaySession(project, layoutId, seats, seed)
     : structuredClone(initialSession);
-  const player = session.seats[0]?.id ?? "";
+  const firstPlayer = session.seats[0]?.id ?? "";
+  const player = seatToAct(session.state, firstPlayer);
   const moveNumber = initialSession === undefined ? 1 : session.moves.length + 1;
-  return { session, player, fullLog: true, moveNumber, moveText: moveTemplate(player, moveNumber) };
+  return {
+    session, player, fullLog: true, moveNumber, followActiveSeat: true,
+    moveText: moveTemplate(player, moveNumber),
+  };
+}
+
+/** Apply a chosen move and advance the followed seat without requiring JSON in the UI. */
+export function applyMoveToUi(current: PlayUi, move: Move): PlayUi {
+  const currentPlayer = current.session?.seats.some((seat) => seat.id === current.player) ?? false;
+  if (current.session === null || !currentPlayer) {
+    return { ...current, actionError: "No valid player seat is available." };
+  }
+  const nextNumber = current.moveNumber + 1;
+  try {
+    const nextSession = applyPlayMove(current.session, move);
+    const firstResultEvent = nextSession.events[current.session.events.length];
+    const nextPlayer = current.followActiveSeat
+      ? seatToAct(nextSession.state, current.player)
+      : current.player;
+    const next: PlayUi = {
+      ...current,
+      session: nextSession,
+      player: nextPlayer,
+      moveNumber: nextNumber,
+      moveText: moveTemplate(nextPlayer, nextNumber),
+    };
+    delete next.actionError;
+    // With rules, an accepted move starts with a window or an answer.
+    if (firstResultEvent?.type === "move.rejected") {
+      next.actionError = formatEventValue(firstResultEvent.payload.reason ?? "Move was refused.");
+    } else {
+      delete next.selectedComponentId;
+    }
+    return next;
+  } catch (error) {
+    return { ...current, actionError: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/** Select a component, or play its only move when it is clicked for a second time. */
+export function clickComponent(current: PlayUi, componentId: EntityId): PlayUi {
+  const validPlayer = current.session?.seats.some((seat) => seat.id === current.player) ?? false;
+  if (current.session === null || !validPlayer) return current;
+  const candidates = componentMoves(offeredMoves(current.session.state, current.player), componentId);
+  if (candidates.length === 0) {
+    const next = { ...current };
+    delete next.selectedComponentId;
+    delete next.actionError;
+    return next;
+  }
+  if (current.selectedComponentId === componentId && candidates.length === 1) {
+    return applyMoveToUi(current, candidates[0]!);
+  }
+  const next = { ...current, selectedComponentId: componentId };
+  delete next.actionError;
+  return next;
+}
+
+/** Play the unique offered move for a clicked or dropped zone and optional cell. */
+export function clickZone(
+  current: PlayUi,
+  componentId: EntityId | undefined,
+  zoneId: EntityId,
+  cell?: CellAddress | null,
+): PlayUi {
+  const validPlayer = current.session?.seats.some((seat) => seat.id === current.player) ?? false;
+  if (current.session === null || !validPlayer) return current;
+  const moves = offeredMoves(current.session.state, current.player);
+  let move = componentId === undefined
+    ? moveForZone(moves, zoneId, cell)
+    : moveFor(moves, componentId, zoneId, cell);
+  if (move === undefined && componentId !== undefined && !usesRuleRuntime(current.session.state.project)) {
+    // Preserve the original manual zone-click behavior when cell matching is ambiguous.
+    move = manualMoveForZone(moves, componentId, zoneId);
+  }
+  if (move === undefined) {
+    return {
+      ...current,
+      actionError: componentId === undefined
+        ? "No unique legal move matches that zone."
+        : "No legal move matches that component and zone.",
+    };
+  }
+  return applyMoveToUi(current, move);
+}
+
+/** What one seat can do now: its moves without a target on the table, or its prompt. */
+export function MovePanel({ state, player, onMove }: {
+  state: GameState;
+  player: SeatId;
+  onMove: (move: Move) => void;
+}) {
+  const pending = viewFor(state, player).pendingDecision;
+  const actingSeat = seatToAct(state, player);
+  const moves = offeredMoves(state, player);
+  const choices = pending === null ? buttonMoves(moves) : moves;
+  const waitingFor = state.seats.find((seat) => seat.id === actingSeat);
+  return (
+    <section aria-label="Your move">
+      <h2>Your move</h2>
+      {actingSeat !== player ? (
+        <p>{`Waiting for ${waitingFor?.displayName ?? actingSeat}`}</p>
+      ) : (
+        <div {...(pending === null ? {} : { "aria-label": "Prompt" })}>
+          {pending?.prompt != null && <h3>{pending.prompt}</h3>}
+          {choices.map((move) => (
+            <button key={move.id} type="button" onClick={() => onMove(move)}>
+              {moveLabel(state, move)}
+            </button>
+          ))}
+          {pending?.canDecline === true && (
+            <button type="button" onClick={() => onMove(declineMove(player))}>
+              {moveLabel(state, declineMove(player))}
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  );
 }
 
 export default function PlayMode({
@@ -198,7 +331,7 @@ export default function PlayMode({
   }, [ui.session, onSessionChange]);
 
   const {
-    session, player, fullLog, moveText, selectedComponentId, actionError,
+    session, player, fullLog, moveText, followActiveSeat, selectedComponentId, actionError,
   } = ui;
   const validationError = validatePlayMoveText(moveText);
   if (session === null) {
@@ -216,28 +349,19 @@ export default function PlayMode({
   }
   const validPlayer = session.seats.some((seat) => seat.id === player);
   const view = validPlayer ? playView(session, player, fullLog) : null;
-  const manualMoves = validPlayer
-    ? manualLegalMoves(session.state, player, selectedComponentId)
-    : [];
+  const moves = validPlayer ? offeredMoves(session.state, player) : [];
   const legalZoneIds = validPlayer && selectedComponentId !== undefined
-    ? manualLegalZones(session.state, player, selectedComponentId)
+    ? targetZones(moves, selectedComponentId)
     : [];
-  const promptOptions = validPlayer ? engineLegalMoves(session.state, player) : [];
-  const pending = view?.state.pendingDecision ?? null;
+  const legalCells = legalZoneIds.flatMap((zoneId) =>
+    selectedComponentId === undefined ? [] : targetCells(moves, selectedComponentId, zoneId)
+      .map((cell) => ({ zoneId, cell })));
 
   function applyMove(): void {
     setUi((current) => {
       const error = validatePlayMoveText(current.moveText);
-      const currentPlayer = current.session?.seats.some((seat) => seat.id === current.player) ?? false;
-      if (current.session === null || error !== null || !currentPlayer) return current;
-      const move = parsePlayMove(current.moveText);
-      const nextNumber = current.moveNumber + 1;
-      return {
-        ...current,
-        session: applyPlayMove(current.session, move),
-        moveNumber: nextNumber,
-        moveText: moveTemplate(move.actor, nextNumber),
-      };
+      if (current.session === null || error !== null) return current;
+      return applyMoveToUi(current, parsePlayMove(current.moveText));
     });
   }
 
@@ -246,52 +370,16 @@ export default function PlayMode({
   }
 
   function selectComponent(componentId: EntityId): void {
-    setUi((current) => {
-      const next: PlayUi = { ...current, selectedComponentId: componentId };
-      delete next.actionError;
-      return next;
-    });
+    setUi((current) => clickComponent(current, componentId));
   }
 
   function applySelectedMove(move: Move): void {
-    setUi((current) => {
-      const currentPlayer = current.session?.seats.some((seat) => seat.id === current.player) ?? false;
-      if (current.session === null || !currentPlayer) {
-        return { ...current, actionError: "No valid player seat is available." };
-      }
-      const nextNumber = current.moveNumber + 1;
-      const nextSession = applyPlayMove(current.session, move);
-      const firstResultEvent = nextSession.events[current.session.events.length];
-      const next: PlayUi = {
-        ...current,
-        session: nextSession,
-        moveNumber: nextNumber,
-        moveText: moveTemplate(move.actor, nextNumber),
-      };
-      delete next.actionError;
-      if (firstResultEvent?.type === "move.applied") delete next.selectedComponentId;
-      return next;
-    });
-  }
-
-  function applyManualZoneMove(componentId: EntityId | undefined, zoneId: EntityId): void {
-    const moves = componentId === undefined
-      ? manualMoves
-      : movesForComponent(session!.state, player, selectedComponentId, componentId, manualMoves);
-    const move = componentId === undefined
-      ? undefined
-      : manualMoveForZone(moves, componentId, zoneId);
-    if (move === undefined) {
-      setActionError("No legal move matches that component and zone.");
-      return;
-    }
-    applySelectedMove(move);
+    setUi((current) => applyMoveToUi(current, move));
   }
 
   return (
     <main className="play-mode">
       <section className="play-canvas" aria-label="Play canvas">
-      {actionError !== undefined && <p role="alert">{actionError}</p>}
       {view === null ? (
         <p role="alert">No valid player seat is available.</p>
       ) : (
@@ -300,12 +388,15 @@ export default function PlayMode({
           player={player}
           seeEverything={seeEverything}
           legalZoneIds={legalZoneIds}
+          legalCells={legalCells}
           {...(selectedComponentId === undefined ? {} : { selectedComponentId })}
           onSelectComponent={selectComponent}
-          onSelectZone={(zoneId) => applyManualZoneMove(selectedComponentId, zoneId)}
-          onComponentMove={(componentId, toZoneId, point) => {
+          onSelectZone={(zoneId, cell) => {
+            setUi((current) => clickZone(current, current.selectedComponentId, zoneId, cell));
+          }}
+          onComponentMove={(componentId, toZoneId, point, cell) => {
             void point;
-            applyManualZoneMove(componentId, toZoneId);
+            setUi((current) => clickZone(current, componentId, toZoneId, cell));
           }}
           onDropError={setActionError}
         />
@@ -313,35 +404,40 @@ export default function PlayMode({
       </section>
       <aside className="play-sidebar" aria-label="Play sidebar">
       <h1>{session.project.name}</h1>
+      {actionError !== undefined && <p role="alert" className="canvas-error">{actionError}</p>}
+      {validPlayer && (
+        <MovePanel state={session.state} player={player} onMove={applySelectedMove} />
+      )}
       <ul aria-label="Seats">
         {session.seats.map((seat) => (
           <li key={seat.id}>{seat.displayName} ({seat.kind})</li>
         ))}
       </ul>
-      {pending !== null && (
-        <section aria-label="Prompt">
-          {pending.prompt !== null && <h2>{pending.prompt}</h2>}
-          {promptOptions.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              onClick={() => applySelectedMove(option)}
-            >
-              {`${option.id} (${option.type})`}
-            </button>
-          ))}
-        </section>
-      )}
       <label>
         Player
         <select
           value={player}
-          onChange={(event) => setUi({ ...ui, player: event.target.value })}
+          onChange={(event) => setUi((current) => {
+            const next = { ...current, player: event.target.value };
+            delete next.selectedComponentId;
+            delete next.actionError;
+            return next;
+          })}
         >
           {session.seats.map((seat) => (
             <option key={seat.id} value={seat.id}>{seat.displayName}</option>
           ))}
         </select>
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={followActiveSeat}
+          onChange={(event) => setUi((current) => ({
+            ...current, followActiveSeat: event.target.checked,
+          }))}
+        />
+        Follow the active seat
       </label>
       <label>
         <input

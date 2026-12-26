@@ -2,7 +2,7 @@ import { initializeGame } from "@web-bg/engine";
 import type { GameState, Project, ZoneShape } from "@web-bg/engine";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import TableCanvas, { canvasPoint, computeZoneDraft, drawTable, dropTarget, hitTestVisible, isVisibleResizeHandle, panViewport, zoneDraftState, zonePointInHostSpace } from "../src/TableCanvas.js";
+import TableCanvas, { canvasPoint, cellAtPoint, computeZoneDraft, drawTable, dropTarget, hitTestVisible, isVisibleResizeHandle, panViewport, zoneDraftState, zonePointInHostSpace } from "../src/TableCanvas.js";
 import { createDefaultProject, createDefaultSeats } from "../src/project.js";
 import { cellFrame, componentFrame, hitTest, tableScale, zoneDepth, zoneFrame, zonePolygon } from "../src/tableGeometry.js";
 import { zoneResizeHandle } from "../src/zoneGeometry.js";
@@ -78,6 +78,23 @@ describe("table canvas drawing", () => {
     const cell = cellFrame(state, "grid", { row: 1, column: 1 }, viewport);
     expect(methods.strokeRect).toHaveBeenCalledWith(cell.x, cell.y, cell.width, cell.height);
     expect(rectStrokes).toContain("#999");
+  });
+
+  it("highlights legal grid cells with cellFrame instead of the whole zone", () => {
+    const state = game((project) => {
+      project.zoneDefinitions.find((zone) => zone.id === "grid")!.grid = { rows: 2, columns: 2 };
+    });
+    const cell = { row: 1, column: 1 };
+    const frame = cellFrame(state, "grid", cell, viewport);
+    const { context, methods, strokes, rectStrokes, rectStrokeWidths } = mockContext();
+    drawTable(
+      context, state, viewport, undefined, undefined, undefined, "s1", false,
+      ["grid"], "token", [{ zoneId: "grid", cell }],
+    );
+    expect(methods.strokeRect).toHaveBeenCalledWith(frame.x, frame.y, frame.width, frame.height);
+    expect(rectStrokes).toContain("#2f9e44");
+    expect(rectStrokeWidths[rectStrokes.indexOf("#2f9e44")]).toBe(3);
+    expect(strokes.some((stroke) => stroke.color === "#2f9e44")).toBe(false);
   });
 
   it("clears and scales the table, draws depth-sorted zone paths, and preserves input", () => {
@@ -298,6 +315,19 @@ describe("canvas pointer geometry", () => {
       { x: 0, y: 0 }, { x: 0, y: 0 }, viewport, onError);
     expect(result).toBeUndefined();
     expect(onError).toHaveBeenCalledWith("Resized rectangle dimensions must be positive.");
+  });
+});
+
+describe("grid cell hit testing", () => {
+  it("returns the declared cell under a point and null for non-grid zones", () => {
+    const state = game((project) => {
+      project.zoneDefinitions.find((zone) => zone.id === "grid")!.grid = { rows: 2, columns: 2 };
+    });
+    const cell = { row: 1, column: 0 };
+    const frame = cellFrame(state, "grid", cell, viewport);
+    const point = { x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 };
+    expect(cellAtPoint(state, viewport, "grid", point)).toEqual(cell);
+    expect(cellAtPoint(state, viewport, "pool", point)).toBeNull();
   });
 });
 

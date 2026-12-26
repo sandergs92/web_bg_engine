@@ -9,6 +9,7 @@ import {
   componentMoves,
   declineMove,
   moveFor,
+  moveForZone,
   moveLabel,
   offeredMoves,
   seatToAct,
@@ -94,8 +95,10 @@ describe("Play move providers", () => {
     ]);
     for (const cell of cells) {
       expect(moveFor(moves, "x-1", "board", cell)?.payload.cell).toEqual(cell);
+      expect(moveForZone(moves, "board", cell)?.payload.cell).toEqual(cell);
     }
     expect(moveFor(moves, "x-1", "board")).toBeUndefined();
+    expect(moveForZone(moves, "board")).toBeUndefined();
     expect(moveFor(moves, "x-1", "board", { row: 3, column: 0 })).toBeUndefined();
 
     const custom: Move = { id: "custom", type: "custom.act", actor: "s1", payload: {} };

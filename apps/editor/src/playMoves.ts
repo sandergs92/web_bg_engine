@@ -69,7 +69,9 @@ function uniqueMove(candidates: readonly Move[]): Move | undefined {
 
 /** Legal moves for the selected seat, using the runtime when the project has rules. */
 export function offeredMoves(state: GameState, player: SeatId): Move[] {
-  if (usesRuleRuntime(state.project)) return viewFor(state, player).legalMoves ?? [];
+  if (state.pendingDecision !== null || usesRuleRuntime(state.project)) {
+    return viewFor(state, player).legalMoves ?? [];
+  }
   return manualLegalMoves(state, player);
 }
 
@@ -138,6 +140,36 @@ export function moveFor(
         sameCell(cellAddress(move.payload.cell), cells[0]!));
     } else {
       // Non-grid moves use a null cell and have no targetCells entries.
+      candidates = candidates.filter((move) => move.payload.cell === null);
+    }
+  }
+  return uniqueMove(candidates);
+}
+
+/** Find the unique offered component move for a zone without a selected component. */
+export function moveForZone(
+  moves: readonly Move[],
+  zoneId: EntityId,
+  cell?: CellAddress | null,
+): Move | undefined {
+  let candidates = moves.filter((move) =>
+    move.type === "component.move" && move.payload.toZoneId === zoneId);
+  if (cell !== undefined && cell !== null) {
+    candidates = candidates.filter((move) =>
+      sameCell(cellAddress(move.payload.cell), cell));
+  } else {
+    const cells: CellAddress[] = [];
+    for (const move of candidates) {
+      const address = cellAddress(move.payload.cell);
+      if (address !== null && !cells.some((candidate) => sameCell(candidate, address))) {
+        cells.push(address);
+      }
+    }
+    if (cells.length > 1) return undefined;
+    if (cells.length === 1) {
+      candidates = candidates.filter((move) =>
+        sameCell(cellAddress(move.payload.cell), cells[0]!));
+    } else {
       candidates = candidates.filter((move) => move.payload.cell === null);
     }
   }
