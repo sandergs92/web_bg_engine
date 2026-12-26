@@ -517,3 +517,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.10a2 — DONE `46b1227`
 
 - 451 engine tests. Reviewer BLOCK: hidden cards in prompt options. The orchestrator decided that options are shown to the asked seat on purpose, fixed the engine's own ordering question, and the re-review was OK.
+
+### 3.10b1 — DONE `53636e1`
+
+- 458 engine tests. Reviewer BLOCK: events shared by two owners named each other's hidden cards. The orchestrator fixed it; the re-review was OK.
