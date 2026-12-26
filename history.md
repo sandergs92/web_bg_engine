@@ -525,3 +525,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### 3.10b2 — DONE `596820f`
 
 - 493 engine tests. Reviewer BLOCK twice on modifier events that named hidden cards or zones, and on prompt events in the public schema. The orchestrator fixed them; the last re-review was OK.
+
+### 3.13a — DONE `cbe08bf`
+
+- 502 engine tests. Reviewer found nothing wrong with the game and blocked only on size; accepted, because most of it is one pretty-printed JSON file.
