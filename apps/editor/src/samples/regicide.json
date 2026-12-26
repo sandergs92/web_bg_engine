@@ -5914,6 +5914,38 @@
         }
       },
       "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "handValue",
+      "name": "8.4 Hand value",
+      "formula": {
+        "kind": "sum",
+        "of": {
+          "kind": "components",
+          "zoneId": {
+            "kind": "perSeatZone",
+            "zoneId": {
+              "kind": "literal",
+              "value": "hand"
+            },
+            "seatId": {
+              "kind": "attribute",
+              "holder": {
+                "kind": "game"
+              },
+              "attributeId": "currentSeat"
+            }
+          }
+        },
+        "by": {
+          "kind": "attribute",
+          "holder": {
+            "kind": "item"
+          },
+          "attributeId": "value"
+        }
+      },
+      "sourceId": "regicide-rulebook"
     }
   ],
   "coreActions": [
@@ -5971,6 +6003,154 @@
         }
       },
       "budgetExempt": false
+    },
+    {
+      "id": "yield",
+      "name": "10.1 Yield",
+      "condition": {
+        "kind": "or",
+        "args": [
+          {
+            "kind": "and",
+            "args": [
+              {
+                "kind": "eq",
+                "args": [
+                  {
+                    "kind": "count",
+                    "of": {
+                      "kind": "seats"
+                    }
+                  },
+                  {
+                    "kind": "literal",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "kind": "eq",
+                "args": [
+                  {
+                    "kind": "attribute",
+                    "holder": {
+                      "kind": "game"
+                    },
+                    "attributeId": "soloMayYield"
+                  },
+                  {
+                    "kind": "literal",
+                    "value": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "gt",
+            "args": [
+              {
+                "kind": "count",
+                "of": {
+                  "kind": "filter",
+                  "of": {
+                    "kind": "seats"
+                  },
+                  "by": {
+                    "kind": "and",
+                    "args": [
+                      {
+                        "kind": "neq",
+                        "args": [
+                          {
+                            "kind": "item"
+                          },
+                          {
+                            "kind": "attribute",
+                            "holder": {
+                              "kind": "game"
+                            },
+                            "attributeId": "currentSeat"
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "eq",
+                        "args": [
+                          {
+                            "kind": "attribute",
+                            "holder": {
+                              "kind": "item"
+                            },
+                            "attributeId": "yielded"
+                          },
+                          {
+                            "kind": "literal",
+                            "value": false
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "kind": "literal",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "cost": {
+        "kind": "literal",
+        "value": null
+      },
+      "effectTemplateId": "effect-10-yield",
+      "sourceId": "regicide-rulebook",
+      "moves": [
+        {
+          "type": "turn.yield",
+          "payload": {}
+        }
+      ],
+      "budgetExempt": false
+    },
+    {
+      "id": "flip",
+      "name": "12.5 Flip a Jester",
+      "condition": {
+        "kind": "gt",
+        "args": [
+          {
+            "kind": "count",
+            "of": {
+              "kind": "components",
+              "zoneId": {
+                "kind": "literal",
+                "value": "jesters"
+              }
+            }
+          },
+          {
+            "kind": "literal",
+            "value": 0
+          }
+        ]
+      },
+      "cost": {
+        "kind": "literal",
+        "value": null
+      },
+      "effectTemplateId": "effect-12-flip-action",
+      "sourceId": "regicide-rulebook",
+      "moves": [
+        {
+          "type": "jester.flip",
+          "payload": {}
+        }
+      ],
+      "budgetExempt": false
     }
   ],
   "standingRules": [],
@@ -6027,7 +6207,9 @@
         "attributeId": "currentSeat"
       },
       "legalMoveIds": [
-        "play"
+        "play",
+        "yield",
+        "flip"
       ],
       "endCondition": null,
       "sourceId": "regicide-rulebook",
@@ -7383,8 +7565,76 @@
                   }
                 },
                 {
-                  "kind": "endGame",
-                  "reason": "Victory"
+                  "kind": "if",
+                  "condition": {
+                    "kind": "gt",
+                    "args": [
+                      {
+                        "kind": "count",
+                        "of": {
+                          "kind": "seats"
+                        }
+                      },
+                      {
+                        "kind": "literal",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  "then": {
+                    "kind": "endGame",
+                    "reason": "Victory"
+                  },
+                  "else": {
+                    "kind": "if",
+                    "condition": {
+                      "kind": "eq",
+                      "args": [
+                        {
+                          "kind": "attribute",
+                          "holder": {
+                            "kind": "game"
+                          },
+                          "attributeId": "jestersUsed"
+                        },
+                        {
+                          "kind": "literal",
+                          "value": 0
+                        }
+                      ]
+                    },
+                    "then": {
+                      "kind": "endGame",
+                      "reason": "Gold Victory"
+                    },
+                    "else": {
+                      "kind": "if",
+                      "condition": {
+                        "kind": "eq",
+                        "args": [
+                          {
+                            "kind": "attribute",
+                            "holder": {
+                              "kind": "game"
+                            },
+                            "attributeId": "jestersUsed"
+                          },
+                          {
+                            "kind": "literal",
+                            "value": 1
+                          }
+                        ]
+                      },
+                      "then": {
+                        "kind": "endGame",
+                        "reason": "Silver Victory"
+                      },
+                      "else": {
+                        "kind": "endGame",
+                        "reason": "Bronze Victory"
+                      }
+                    }
+                  }
                 }
               ]
             },
@@ -7425,15 +7675,367 @@
       }
     },
     {
-      "id": "effect-4-next-seat",
-      "name": "4.2 Next seat starts the next turn",
-      "textPattern": "Next seat",
+      "id": "effect-1.4-no-legal-move",
+      "name": "1.4 No card to play and yielding is not allowed",
+      "textPattern": "",
       "parameters": {},
       "workspace": {},
+      "compiled": {
+        "kind": "if",
+        "condition": {
+          "kind": "not",
+          "arg": {
+            "kind": "hasLegalMove",
+            "seatId": {
+              "kind": "attribute",
+              "holder": {
+                "kind": "game"
+              },
+              "attributeId": "currentSeat"
+            }
+          }
+        },
+        "then": {
+          "kind": "sequence",
+          "nodes": [
+            {
+              "kind": "setAttribute",
+              "holder": {
+                "kind": "game"
+              },
+              "attributeId": "won",
+              "value": {
+                "kind": "literal",
+                "value": false
+              }
+            },
+            {
+              "kind": "endGame",
+              "reason": "Defeat: no card to play and yielding is not allowed"
+            }
+          ]
+        }
+      },
       "sourceId": "regicide-rulebook",
       "trigger": {
         "eventType": "phase",
-        "timing": "when",
+        "timing": "after",
+        "optional": false,
+        "order": 0,
+        "condition": {
+          "kind": "eq",
+          "args": [
+            {
+              "kind": "currentPhase"
+            },
+            {
+              "kind": "literal",
+              "value": "attack"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "effect-8-suffer",
+      "name": "8.1 Suffer damage",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "sequence",
+        "nodes": [
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "owed",
+            "value": {
+              "kind": "derived",
+              "derivedValueId": "enemyAttack"
+            }
+          },
+          {
+            "kind": "while",
+            "condition": {
+              "kind": "and",
+              "args": [
+                {
+                  "kind": "gt",
+                  "args": [
+                    {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "game"
+                      },
+                      "attributeId": "owed"
+                    },
+                    {
+                      "kind": "literal",
+                      "value": 0
+                    }
+                  ]
+                },
+                {
+                  "kind": "gt",
+                  "args": [
+                    {
+                      "kind": "count",
+                      "of": {
+                        "kind": "components",
+                        "zoneId": {
+                          "kind": "literal",
+                          "value": "jesters"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "literal",
+                      "value": 0
+                    }
+                  ]
+                },
+                {
+                  "kind": "not",
+                  "arg": {
+                    "kind": "eq",
+                    "args": [
+                      {
+                        "kind": "answer",
+                        "path": [
+                          "declined"
+                        ]
+                      },
+                      {
+                        "kind": "literal",
+                        "value": true
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "do": {
+              "kind": "prompt",
+              "seatId": {
+                "kind": "attribute",
+                "holder": {
+                  "kind": "game"
+                },
+                "attributeId": "currentSeat"
+              },
+              "prompt": "Flip a Jester, or suffer the damage",
+              "required": false,
+              "options": [
+                {
+                  "type": "jester.flip",
+                  "payload": {}
+                }
+              ],
+              "then": {
+                "kind": "template",
+                "effectTemplateId": "effect-12-flip"
+              }
+            }
+          },
+          {
+            "kind": "if",
+            "condition": {
+              "kind": "gt",
+              "args": [
+                {
+                  "kind": "attribute",
+                  "holder": {
+                    "kind": "game"
+                  },
+                  "attributeId": "owed"
+                },
+                {
+                  "kind": "derived",
+                  "derivedValueId": "handValue"
+                }
+              ]
+            },
+            "then": {
+              "kind": "sequence",
+              "nodes": [
+                {
+                  "kind": "setAttribute",
+                  "holder": {
+                    "kind": "game"
+                  },
+                  "attributeId": "won",
+                  "value": {
+                    "kind": "literal",
+                    "value": false
+                  }
+                },
+                {
+                  "kind": "endGame",
+                  "reason": "Defeat: the damage could not be covered"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "while",
+            "condition": {
+              "kind": "gt",
+              "args": [
+                {
+                  "kind": "attribute",
+                  "holder": {
+                    "kind": "game"
+                  },
+                  "attributeId": "owed"
+                },
+                {
+                  "kind": "literal",
+                  "value": 0
+                }
+              ]
+            },
+            "do": {
+              "kind": "prompt",
+              "seatId": {
+                "kind": "attribute",
+                "holder": {
+                  "kind": "game"
+                },
+                "attributeId": "currentSeat"
+              },
+              "prompt": "Discard one card to cover the damage",
+              "required": true,
+              "options": [],
+              "generatedOptions": {
+                "of": {
+                  "kind": "components",
+                  "zoneId": {
+                    "kind": "perSeatZone",
+                    "zoneId": {
+                      "kind": "literal",
+                      "value": "hand"
+                    },
+                    "seatId": {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "game"
+                      },
+                      "attributeId": "currentSeat"
+                    }
+                  }
+                },
+                "move": {
+                  "type": "component.move",
+                  "payload": {
+                    "componentId": {
+                      "kind": "item"
+                    },
+                    "toZoneId": {
+                      "kind": "literal",
+                      "value": "discard"
+                    },
+                    "position": {
+                      "kind": "literal",
+                      "value": null
+                    },
+                    "cell": {
+                      "kind": "literal",
+                      "value": null
+                    }
+                  }
+                }
+              },
+              "then": {
+                "kind": "setAttribute",
+                "holder": {
+                  "kind": "game"
+                },
+                "attributeId": "owed",
+                "value": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "gt",
+                    "args": [
+                      {
+                        "kind": "attribute",
+                        "holder": {
+                          "kind": "game"
+                        },
+                        "attributeId": "owed"
+                      },
+                      {
+                        "kind": "attribute",
+                        "holder": {
+                          "kind": "component",
+                          "componentId": {
+                            "kind": "answer",
+                            "path": [
+                              "componentId"
+                            ]
+                          }
+                        },
+                        "attributeId": "value"
+                      }
+                    ]
+                  },
+                  "then": {
+                    "kind": "sub",
+                    "args": [
+                      {
+                        "kind": "attribute",
+                        "holder": {
+                          "kind": "game"
+                        },
+                        "attributeId": "owed"
+                      },
+                      {
+                        "kind": "attribute",
+                        "holder": {
+                          "kind": "component",
+                          "componentId": {
+                            "kind": "answer",
+                            "path": [
+                              "componentId"
+                            ]
+                          }
+                        },
+                        "attributeId": "value"
+                      }
+                    ]
+                  },
+                  "else": {
+                    "kind": "literal",
+                    "value": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "currentSeat",
+            "value": {
+              "kind": "nextSeat",
+              "seatId": {
+                "kind": "attribute",
+                "holder": {
+                  "kind": "game"
+                },
+                "attributeId": "currentSeat"
+              }
+            }
+          }
+        ]
+      },
+      "sourceId": "regicide-rulebook",
+      "trigger": {
+        "eventType": "phase",
+        "timing": "after",
         "optional": false,
         "order": 0,
         "condition": {
@@ -7448,24 +8050,238 @@
             }
           ]
         }
-      },
+      }
+    },
+    {
+      "id": "effect-10-yield",
+      "name": "10.1 Yield",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
       "compiled": {
-        "kind": "setAttribute",
-        "holder": {
-          "kind": "game"
-        },
-        "attributeId": "currentSeat",
-        "value": {
-          "kind": "nextSeat",
-          "seatId": {
-            "kind": "attribute",
+        "kind": "sequence",
+        "nodes": [
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "seat",
+              "seatId": {
+                "kind": "eventActor"
+              }
+            },
+            "attributeId": "yielded",
+            "value": {
+              "kind": "literal",
+              "value": true
+            }
+          },
+          {
+            "kind": "endPhase"
+          }
+        ]
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "effect-12-flip",
+      "name": "12.2 Flip a Jester and refill",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "sequence",
+        "nodes": [
+          {
+            "kind": "moveComponent",
+            "componentId": {
+              "kind": "at",
+              "of": {
+                "kind": "components",
+                "zoneId": {
+                  "kind": "literal",
+                  "value": "jesters"
+                }
+              },
+              "index": {
+                "kind": "literal",
+                "value": -1
+              }
+            },
+            "toZoneId": {
+              "kind": "literal",
+              "value": "jesterBox"
+            },
+            "position": null,
+            "cell": null
+          },
+          {
+            "kind": "setAttribute",
             "holder": {
               "kind": "game"
             },
-            "attributeId": "currentSeat"
+            "attributeId": "jestersUsed",
+            "value": {
+              "kind": "add",
+              "args": [
+                {
+                  "kind": "attribute",
+                  "holder": {
+                    "kind": "game"
+                  },
+                  "attributeId": "jestersUsed"
+                },
+                {
+                  "kind": "literal",
+                  "value": 1
+                }
+              ]
+            }
+          },
+          {
+            "kind": "forEach",
+            "of": {
+              "kind": "components",
+              "zoneId": {
+                "kind": "perSeatZone",
+                "zoneId": {
+                  "kind": "literal",
+                  "value": "hand"
+                },
+                "seatId": {
+                  "kind": "attribute",
+                  "holder": {
+                    "kind": "game"
+                  },
+                  "attributeId": "currentSeat"
+                }
+              }
+            },
+            "do": {
+              "kind": "moveComponent",
+              "componentId": {
+                "kind": "item"
+              },
+              "toZoneId": {
+                "kind": "literal",
+                "value": "discard"
+              },
+              "position": null,
+              "cell": null
+            }
+          },
+          {
+            "kind": "while",
+            "condition": {
+              "kind": "and",
+              "args": [
+                {
+                  "kind": "gt",
+                  "args": [
+                    {
+                      "kind": "literal",
+                      "value": 8
+                    },
+                    {
+                      "kind": "count",
+                      "of": {
+                        "kind": "components",
+                        "zoneId": {
+                          "kind": "perSeatZone",
+                          "zoneId": {
+                            "kind": "literal",
+                            "value": "hand"
+                          },
+                          "seatId": {
+                            "kind": "attribute",
+                            "holder": {
+                              "kind": "game"
+                            },
+                            "attributeId": "currentSeat"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "kind": "gt",
+                  "args": [
+                    {
+                      "kind": "count",
+                      "of": {
+                        "kind": "components",
+                        "zoneId": {
+                          "kind": "literal",
+                          "value": "tavern"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "literal",
+                      "value": 0
+                    }
+                  ]
+                }
+              ]
+            },
+            "do": {
+              "kind": "moveComponent",
+              "componentId": {
+                "kind": "at",
+                "of": {
+                  "kind": "components",
+                  "zoneId": {
+                    "kind": "literal",
+                    "value": "tavern"
+                  }
+                },
+                "index": {
+                  "kind": "literal",
+                  "value": -1
+                }
+              },
+              "toZoneId": {
+                "kind": "perSeatZone",
+                "zoneId": {
+                  "kind": "literal",
+                  "value": "hand"
+                },
+                "seatId": {
+                  "kind": "attribute",
+                  "holder": {
+                    "kind": "game"
+                  },
+                  "attributeId": "currentSeat"
+                }
+              },
+              "position": null,
+              "cell": null
+            }
           }
-        }
-      }
+        ]
+      },
+      "sourceId": "regicide-rulebook"
+    },
+    {
+      "id": "effect-12-flip-action",
+      "name": "12.5 Flip and return to attack",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "sequence",
+        "nodes": [
+          {
+            "kind": "template",
+            "effectTemplateId": "effect-12-flip"
+          },
+          {
+            "kind": "endPhase",
+            "nextPhaseId": "attack"
+          }
+        ]
+      },
+      "sourceId": "regicide-rulebook"
     }
   ],
   "vocabulary": [],

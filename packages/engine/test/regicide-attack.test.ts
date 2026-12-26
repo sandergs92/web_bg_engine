@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { legalMoves, redactEventsFor } from "../src/index.js";
 import {
-  answer, attribute, derivedValue, decline, hand, playCard, playCombo,
-  playSingle, project, putCards, start, zone,
+  answer, attribute, derivedValue, decline, hand, playCard, playComboAndPay,
+  playSingleAndPay, project, putCards, start, zone,
 } from "./regicideFixtures.js";
 
 const allCards = project.componentDefinitions.map((definition) => definition.id);
@@ -26,7 +26,7 @@ function table(
 
 describe("Regicide suit powers", () => {
   it("hearts heals at the full attack value alone and in a combo", () => {
-    const alone = playSingle(table(["hearts-3"], "clubs-king", {
+    const alone = playSingleAndPay(table(["hearts-3"], "clubs-king", {
       discard: without("hearts-3", "clubs-king", "spades-king", "clubs-2").slice(0, 5),
       tavern: ["clubs-2"],
     }), "hearts-3");
@@ -35,7 +35,7 @@ describe("Regicide suit powers", () => {
     expect(zone(alone.state, "discard").componentIds).toHaveLength(2);
     expect(zone(alone.state, "healing").componentIds).toEqual([]);
 
-    const combo = playCombo(table(["hearts-2", "spades-2"], "clubs-king", {
+    const combo = playComboAndPay(table(["hearts-2", "spades-2"], "clubs-king", {
       discard: without("hearts-2", "spades-2", "clubs-king", "spades-king").slice(0, 6),
     }), ["hearts-2", "spades-2"]);
     expect(zone(combo.state, "tavern").componentIds).toHaveLength(4);
@@ -43,13 +43,13 @@ describe("Regicide suit powers", () => {
   });
 
   it("diamonds draws at the full attack value alone and in a combo", () => {
-    const alone = playSingle(table(["diamonds-3"], "clubs-king", {
+    const alone = playSingleAndPay(table(["diamonds-3"], "clubs-king", {
       tavern: without("diamonds-3", "clubs-king", "spades-king").slice(0, 4),
     }), "diamonds-3");
     expect(hand(alone.state, "s1")).toHaveLength(2);
     expect(hand(alone.state, "s2")).toHaveLength(1);
 
-    const combo = playCombo(table(["diamonds-2", "spades-2"], "clubs-king", {
+    const combo = playComboAndPay(table(["diamonds-2", "spades-2"], "clubs-king", {
       tavern: without("diamonds-2", "spades-2", "clubs-king", "spades-king").slice(0, 5),
     }), ["diamonds-2", "spades-2"]);
     expect(hand(combo.state, "s1")).toHaveLength(2);
@@ -58,19 +58,19 @@ describe("Regicide suit powers", () => {
   });
 
   it("clubs doubles damage alone and in a combo", () => {
-    const alone = playSingle(table(["clubs-3"], "spades-king"), "clubs-3");
+    const alone = playSingleAndPay(table(["clubs-3"], "spades-king"), "clubs-3");
     expect(attribute(alone.state, "damageDealt")).toBe(6);
-    const combo = playCombo(table(["clubs-2", "spades-2"], "spades-king"),
+    const combo = playComboAndPay(table(["clubs-2", "spades-2"], "spades-king"),
       ["clubs-2", "spades-2"]);
     expect(attribute(combo.state, "damageDealt")).toBe(8);
   });
 
   it("spades adds shields alone and in a combo", () => {
-    const alone = playSingle(table(["spades-3"]), "spades-3");
+    const alone = playSingleAndPay(table(["spades-3"]), "spades-3");
     expect(attribute(alone.state, "spadesPlayed")).toBe(3);
     expect(derivedValue(alone.state, "shields")).toBe(3);
     expect(derivedValue(alone.state, "enemyAttack")).toBe(17);
-    const combo = playCombo(table(["spades-2", "hearts-2"]),
+    const combo = playComboAndPay(table(["spades-2", "hearts-2"]),
       ["spades-2", "hearts-2"]);
     expect(attribute(combo.state, "spadesPlayed")).toBe(4);
     expect(derivedValue(combo.state, "shields")).toBe(4);
@@ -78,7 +78,7 @@ describe("Regicide suit powers", () => {
 
   it.each([2, 4])("hearts resolves before diamonds with %i healed cards", (count) => {
     const healed = without("hearts-2", "diamonds-2", "clubs-king", "spades-king").slice(0, count);
-    const result = playCombo(table(["hearts-2", "diamonds-2"], "clubs-king", {
+    const result = playComboAndPay(table(["hearts-2", "diamonds-2"], "clubs-king", {
       discard: healed, tavern: [],
     }), ["hearts-2", "diamonds-2"]);
     expect([...hand(result.state, "s1"), ...hand(result.state, "s2")]).toHaveLength(count);
@@ -89,7 +89,7 @@ describe("Regicide suit powers", () => {
 
   it("redacts the hidden healing order for every seat", () => {
     const discarded = without("hearts-3", "clubs-king", "spades-king").slice(0, 3);
-    const result = playSingle(table(["hearts-3"], "clubs-king", { discard: discarded }),
+    const result = playSingleAndPay(table(["hearts-3"], "clubs-king", { discard: discarded }),
       "hearts-3");
     expect(zone(result.state, "healing").componentIds).toEqual([]);
     for (const seat of ["s1", "s2"]) {
@@ -113,7 +113,7 @@ describe("Regicide suit powers", () => {
       enemy: ["clubs-king"], castle: ["spades-king"], "hand::s1": ["diamonds-4"],
       "hand::s2": full, "hand::s3": [], attack: [], played: [], discard: [], tavern: deck,
     }, 3);
-    const result = playSingle(state, "diamonds-4");
+    const result = playSingleAndPay(state, "diamonds-4");
     expect(hand(result.state, "s1")).toEqual(["hearts-4", "spades-3"]);
     expect(hand(result.state, "s2")).toEqual(full);
     expect(hand(result.state, "s3")).toEqual(["clubs-4", "hearts-3"]);
@@ -122,13 +122,13 @@ describe("Regicide suit powers", () => {
 
 describe("Regicide companions and combos", () => {
   it("plays an ace alone", () => {
-    const result = playSingle(table(["clubs-ace"]), "clubs-ace");
+    const result = playSingleAndPay(table(["clubs-ace"]), "clubs-ace");
     expect(attribute(result.state, "damageDealt")).toBe(1);
     expect(zone(result.state, "played").componentIds).toEqual(["clubs-ace"]);
   });
 
   it("pairs an ace with a card, another ace, or a captured enemy", () => {
-    const card = playCombo(table(["clubs-ace", "hearts-5"]), ["clubs-ace", "hearts-5"]);
+    const card = playComboAndPay(table(["clubs-ace", "hearts-5"]), ["clubs-ace", "hearts-5"]);
     expect(attribute(card.state, "damageDealt")).toBe(6);
     const aceState = table(["clubs-ace", "spades-ace", "clubs-2"]);
     const aceFirst = playCard(aceState, "clubs-ace");
@@ -136,14 +136,14 @@ describe("Regicide companions and combos", () => {
     expect(ace.state.pendingDecision).toBeNull();
     expect(attribute(ace.state, "damageDealt")).toBe(2);
     expect(hand(ace.state, "s1")).toEqual(["clubs-2"]);
-    const captured = playCombo(table(["hearts-ace", "clubs-jack"]),
+    const captured = playComboAndPay(table(["hearts-ace", "clubs-jack"]),
       ["hearts-ace", "clubs-jack"]);
     expect(attribute(captured.state, "damageDealt")).toBe(11);
   });
 
   it("applies a shared suit power only once", () => {
     const discarded = without("hearts-ace", "hearts-5", "clubs-king", "spades-king").slice(0, 10);
-    const result = playCombo(table(["hearts-ace", "hearts-5"], "clubs-king", {
+    const result = playComboAndPay(table(["hearts-ace", "hearts-5"], "clubs-king", {
       discard: discarded,
     }), ["hearts-ace", "hearts-5"]);
     expect(zone(result.state, "tavern").componentIds).toHaveLength(6);
@@ -161,7 +161,7 @@ describe("Regicide companions and combos", () => {
     { ids: ["clubs-5", "spades-5"], value: 10 },
   ];
   it.each(allowed)("allows a combo of $ids.length cards", ({ ids, value }) => {
-    const result = playCombo(table(ids), ids);
+    const result = playComboAndPay(table(ids), ids);
     expect(zone(result.state, "played").componentIds).toEqual(ids);
     expect(attribute(result.state, "damageDealt")).toBe(value);
   });
@@ -207,7 +207,7 @@ describe("Regicide immunity and Jester", () => {
     const extra = suit === "hearts" || suit === "diamonds" ? {
       [suit === "hearts" ? "discard" : "tavern"]: without(card, enemy, "clubs-king", "spades-king").slice(0, 4),
     } : {};
-    const result = playSingle(table([card], enemy, extra), card);
+    const result = playSingleAndPay(table([card], enemy, extra), card);
     expect(attribute(result.state, "damageDealt")).toBe(3);
     if (suit === "clubs") expect(attribute(result.state, "damageDealt")).toBe(3);
     if (suit === "spades") {
@@ -238,10 +238,10 @@ describe("Regicide immunity and Jester", () => {
 
   it("counts earlier spades after Jester cancels immunity", () => {
     const state = scenario({
-      enemy: ["spades-king"], castle: ["clubs-king"], "hand::s1": ["spades-3"],
+      enemy: ["spades-king"], castle: ["clubs-king"], "hand::s1": ["spades-3", "hearts-king"],
       "hand::s2": ["jester-1"], attack: [], played: [], discard: [], tavern: [],
     });
-    const first = playSingle(state, "spades-3");
+    const first = playSingleAndPay(state, "spades-3");
     const jester = playCard(first.state, "jester-1", "s2");
     const result = answer(jester.state, "seat.choose", { seatId: "s1" });
     expect(attribute(result.state, "spadesPlayed")).toBe(3);
@@ -251,14 +251,15 @@ describe("Regicide immunity and Jester", () => {
 
   it("does not retroactively double clubs played before Jester", () => {
     const state = scenario({
-      enemy: ["clubs-king"], castle: ["spades-king"], "hand::s1": ["clubs-3", "clubs-2"],
+      enemy: ["clubs-king"], castle: ["spades-king"],
+      "hand::s1": ["clubs-3", "clubs-2", "hearts-king", "diamonds-king"],
       "hand::s2": ["jester-1"], attack: [], played: [], discard: [], tavern: [],
     });
-    const first = playSingle(state, "clubs-3");
+    const first = playSingleAndPay(state, "clubs-3");
     const jester = playCard(first.state, "jester-1", "s2");
     const chosen = answer(jester.state, "seat.choose", { seatId: "s1" });
     expect(attribute(chosen.state, "damageDealt")).toBe(3);
-    const result = playSingle(chosen.state, "clubs-2");
+    const result = playSingleAndPay(chosen.state, "clubs-2");
     expect(attribute(result.state, "damageDealt")).toBe(7);
   });
 });
@@ -266,11 +267,11 @@ describe("Regicide immunity and Jester", () => {
 describe("Regicide damage and defeat", () => {
   it("adds damage over turns", () => {
     const state = scenario({
-      enemy: ["clubs-king"], castle: ["spades-king"], "hand::s1": ["clubs-2"],
-      "hand::s2": ["clubs-3"], attack: [], played: [], discard: [], tavern: [],
+      enemy: ["clubs-king"], castle: ["spades-king"], "hand::s1": ["clubs-2", "hearts-king"],
+      "hand::s2": ["clubs-3", "diamonds-king"], attack: [], played: [], discard: [], tavern: [],
     });
-    const first = playSingle(state, "clubs-2");
-    const second = playSingle(first.state, "clubs-3", "s2");
+    const first = playSingleAndPay(state, "clubs-2");
+    const second = playSingleAndPay(first.state, "clubs-3", "s2");
     expect(attribute(second.state, "damageDealt")).toBe(5);
   });
 
@@ -278,7 +279,7 @@ describe("Regicide damage and defeat", () => {
     const state = table(["hearts-ace", "clubs-king"], "clubs-jack", {
       castle: ["spades-king"], tavern: ["clubs-2"],
     });
-    const result = playCombo(state, ["hearts-ace", "clubs-king"]);
+    const result = playComboAndPay(state, ["hearts-ace", "clubs-king"]);
     expect(zone(result.state, "enemy").componentIds).toEqual(["spades-king"]);
     expect(zone(result.state, "discard").componentIds).toContain("clubs-jack");
     expect(zone(result.state, "tavern").componentIds).not.toContain("clubs-jack");
@@ -290,10 +291,10 @@ describe("Regicide damage and defeat", () => {
     const state = table(["clubs-king", "diamonds-2"], "clubs-jack", {
       castle: ["spades-king"], tavern: ["clubs-2"],
     });
-    const defeated = playSingle(state, "clubs-king");
+    const defeated = playSingleAndPay(state, "clubs-king");
     expect(zone(defeated.state, "tavern").componentIds).toEqual(["clubs-2", "clubs-jack"]);
     expect(attribute(defeated.state, "currentSeat")).toBe("s1");
-    const drawn = playSingle(defeated.state, "diamonds-2");
+    const drawn = playSingleAndPay(defeated.state, "diamonds-2");
     expect(hand(drawn.state, "s1")).toContain("clubs-jack");
   });
 
@@ -302,7 +303,7 @@ describe("Regicide damage and defeat", () => {
     { card: "clubs-queen", value: 15 },
     { card: "hearts-king", value: 20 },
   ])("uses captured enemy value $value", ({ card, value }) => {
-    const result = playSingle(table([card]), card);
+    const result = playSingleAndPay(table([card]), card);
     expect(attribute(result.state, "damageDealt")).toBe(value);
   });
 
@@ -311,7 +312,7 @@ describe("Regicide damage and defeat", () => {
       enemy: ["spades-king"], castle: [], "hand::s1": ["clubs-ace", "clubs-king"],
       "hand::s2": [], attack: [], played: [], discard: [], tavern: [],
     });
-    const result = playCombo(state, ["clubs-ace", "clubs-king"]);
+    const result = playComboAndPay(state, ["clubs-ace", "clubs-king"]);
     expect(result.state.status).toBe("ended");
     expect(result.state.endReason).toBe("Victory");
     expect(attribute(result.state, "won")).toBe(true);
@@ -325,7 +326,8 @@ describe("Regicide attack performance", () => {
     const started = Date.now();
     const moves = legalMoves(state, "s1");
     const elapsed = Date.now() - started;
-    expect(moves).toHaveLength(7);
+    expect(moves).toHaveLength(8);
+    expect(moves.filter((move) => move.type === "turn.yield")).toHaveLength(1);
     expect(elapsed).toBeLessThan(1000);
   });
 });
