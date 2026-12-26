@@ -54,7 +54,7 @@ Then, in this order:
 - 3.13b Sample loader, confirmation, failed starts, New game: `63fb9d9`
 - 3.13c Browser tests: a full tic-tac-toe game, four Regicide turns, a solo Jester flip: `85cb250`
 
-**Stop after 3.13c and report to the user. Do not start step 4 or 5.**
+**Stopped here to report to the user. Do not start step 4 or 5 without their word.**
 
 ## On hold: pending authoring redesign
 
