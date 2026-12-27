@@ -31,7 +31,7 @@
 - `npm run bench` measures speed and rewrites `benchmarks.md`. Move generation for playouts uses `possibleMoves`; interfaces use `legalMoves`.
 - Replay consumes authoritative moves/full events. A redacted stream is not used to reconstruct hidden authoritative state.
 - Core rules are data-driven and overridable. Parser matching is deterministic: no match means `unmapped`, with no guessed behavior.
-- Worker tasks cover one module/feature, about 1–3 source files plus tests, and stay under about 300 changed lines including tests. Run focused tests, root tests, typecheck, and lint after every task; reviewer approval precedes commit.
+- Worker tasks cover one module/feature, about 1–3 source files plus tests, and stay under about 300 changed lines including tests. **Never compact code or tests to meet the limit:** one statement per line, lines of at most 100 characters, functions that fit on a screen; the limit is a guide for splitting tasks, and a readable file that is longer is better. New files under `apps/editor/src/table` and `src/play` are formatted with `npx prettier@3 --print-width 100`. Run focused tests, root tests, typecheck, and lint after every task; reviewer approval precedes commit.
 
 ## Files you must not touch
 

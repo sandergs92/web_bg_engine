@@ -13,17 +13,14 @@ Steps 1 to 3 are done, except the rule editors 3.11a to 3.11c, which Part E repl
 
 Read `ui_design.md` before every task here. Presentation data: `rule_contract.md` section 7.
 
-- B1 presentation data: types and validation in the engine
-- B2 Mantine, theme, tokens, canvas palette with contrast tests
-- B3 workspace: redo in Design and Play, import and export, project names
-- B4a table camera: fit, zoom, pan
-- B4b scene: zones, stacks, labels, counts, the hand tray
-- B4c scene: pins, highlights, legal targets, hit testing
+- B1, B2 presentation data; Mantine, theme, tokens, palette: `c47d4bb`
+- B4 table layout, camera, scene: done
 - B5a drawing: cards (faces, backs, symbols)
 - B5b drawing: tokens, dice, boards, zones, labels
 - B6a choices: which options are pieces, zones or cells, and which are buttons
 - B6b TableStage: pointer, wheel, keyboard, tooltip, focus proxies, zoom controls
 - B6c movement between scenes, drag preview, reduced motion
+- B3 workspace: redo in Design and Play, import and export, project names
 - B7a shell: top bar, project menu, dialogs, theme switch
 - B7b debug drawer
 - B8a Play: status bar, seat strip, action bar, summary

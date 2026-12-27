@@ -1,0 +1,108 @@
+import type {
+  CellAddress,
+  EntityId,
+  GameState,
+  JsonValue,
+  Point,
+  PlayerView,
+  SeatId,
+  Size,
+} from "@web-bg/engine";
+import type { Camera, Insets } from "./camera.js";
+import type { Box, PieceLayout, TableLayout, ZoneLayout } from "./layout.js";
+
+export interface SceneZoneItem {
+  kind: "zone";
+  id: string;
+  zoneId: EntityId;
+  polygon: Point[];
+  box: Box;
+  tray: boolean;
+}
+export interface SceneCellItem {
+  kind: "cell";
+  id: string;
+  zoneId: EntityId;
+  cell: CellAddress;
+  box: Box;
+}
+export interface ScenePieceItem {
+  kind: "piece";
+  id: string;
+  piece: PieceLayout;
+  box: Box;
+  tray: boolean;
+}
+export interface SceneLabelItem {
+  kind: "label";
+  id: string;
+  zoneId: EntityId;
+  text: string;
+  full: string;
+  box: Box;
+}
+export interface SceneCountItem {
+  kind: "count";
+  id: string;
+  zoneId: EntityId;
+  text: string;
+  box: Box;
+}
+export interface ScenePinItem {
+  kind: "pin";
+  id: string;
+  valueId: EntityId;
+  label: string;
+  text: string;
+  icon: string | null;
+  part: number | null;
+  box: Box;
+}
+export interface SceneMarkItem {
+  kind: "mark";
+  id: string;
+  boxes: Box[];
+  line: [Point, Point] | null;
+}
+export type SceneItem =
+  | SceneZoneItem
+  | SceneCellItem
+  | ScenePieceItem
+  | SceneLabelItem
+  | SceneCountItem
+  | ScenePinItem
+  | SceneMarkItem;
+export interface Scene {
+  items: SceneItem[];
+  camera: Camera;
+  fit: Camera;
+  tray: Box | null;
+}
+export interface BuildSceneInput {
+  state: GameState;
+  layout: TableLayout;
+  view: PlayerView | null;
+  viewer: SeatId | null;
+  values: Record<string, JsonValue>;
+  size: Size;
+  insets: Insets;
+  camera: Camera | null;
+  measure: (text: string, size: number, bold: boolean) => number;
+}
+export interface ScreenPiece {
+  layout: PieceLayout;
+  box: Box;
+  tray: boolean;
+}
+export interface ScreenCell {
+  cell: CellAddress;
+  box: Box;
+}
+export interface ScreenZone {
+  layout: ZoneLayout;
+  box: Box;
+  polygon: Point[];
+  cells: ScreenCell[];
+  pieces: ScreenPiece[];
+  tray: boolean;
+}

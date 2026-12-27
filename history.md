@@ -646,3 +646,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### B1, B2 — DONE
 
 - 667 engine and 291 editor tests. Presentation data with validation; Mantine 9, tokens, canvas palette with an AA contrast test. Reviewer BLOCK: any word passed as a colour name, value styles of a card layout that no card uses yet were refused, elevation tokens were missing, and Mantine did not follow the reduced motion setting. The orchestrator fixed all four with tests.
+
+### B4a, B4b — DONE
+
+- 315 editor tests. Table layout in millimetres, camera, and the scene in pixels (`src/table/`). The first worker result was compacted to meet the line limit; the orchestrator reformatted and split it. Reviewer BLOCK: a hidden grid showed the cell of a back, zones on a hidden piece gave away its place, hosted polygons were not scaled, and state keys could collide. Fixed by the orchestrator with tests; the re-review was OK. Decided: size and back of a hidden piece are public, and a pin or highlight shows a helper value because it is placed on purpose.

@@ -1,0 +1,134 @@
+import type { Point } from "@web-bg/engine";
+import { fitCamera, toScreen } from "./camera.js";
+import type { Camera } from "./camera.js";
+import { inside } from "./geometry.js";
+import type { Box, ZoneLayout } from "./layout.js";
+import { makeAnnotations, resolveAnnotations } from "./labels.js";
+import { makeMarks } from "./marks.js";
+import { makePins, placePins } from "./pins.js";
+import { makeTray } from "./tray.js";
+import type { BuildSceneInput, Scene, SceneItem, ScreenZone } from "./types.js";
+
+export type { BuildSceneInput, Scene, SceneItem } from "./types.js";
+
+const TRAY_FIT_GAP = 16;
+
+function screenPoint(camera: Camera, point: Point): Point {
+  return { x: point.x * camera.scale + camera.x, y: point.y * camera.scale + camera.y };
+}
+
+function screenZone(zone: ZoneLayout, camera: Camera): ScreenZone {
+  return {
+    layout: zone,
+    box: toScreen(camera, zone.box),
+    polygon: zone.polygon.map((point) => screenPoint(camera, point)),
+    cells: zone.cells.map((cell) => ({ cell: cell.cell, box: toScreen(camera, cell.box) })),
+    pieces: zone.pieces.map((piece) => ({
+      layout: piece,
+      box: toScreen(camera, piece.box),
+      tray: false,
+    })),
+    tray: false,
+  };
+}
+
+function zoneItems(zone: ScreenZone): SceneItem[] {
+  const id = zone.layout.zoneId;
+  const result: SceneItem[] = [
+    {
+      kind: "zone",
+      id: `zone:${id}`,
+      zoneId: id,
+      polygon: zone.polygon,
+      box: zone.box,
+      tray: zone.tray,
+    },
+  ];
+  for (const cell of zone.cells) {
+    result.push({
+      kind: "cell",
+      id: `cell:${id}:${cell.cell.row}:${cell.cell.column}`,
+      zoneId: id,
+      cell: cell.cell,
+      box: cell.box,
+    });
+  }
+  for (const piece of zone.pieces) {
+    result.push({
+      kind: "piece",
+      id: `piece:${piece.layout.key}`,
+      piece: piece.layout,
+      box: piece.box,
+      tray: zone.tray,
+    });
+  }
+  return result;
+}
+
+function contains(box: Box, point: Point): boolean {
+  return (
+    point.x >= box.x &&
+    point.x <= box.x + box.width &&
+    point.y >= box.y &&
+    point.y <= box.y + box.height
+  );
+}
+
+/** Build all canvas geometry in pixels while retaining the public layout DTOs. */
+export function buildScene(input: BuildSceneInput): Scene {
+  const trayResult = makeTray(
+    input.layout.zones.filter((zone) => zone.tray),
+    input.size,
+    input.insets,
+  );
+  const fitInsets =
+    trayResult.tray === null
+      ? input.insets
+      : {
+          ...input.insets,
+          bottom: input.insets.bottom + trayResult.tray.height + TRAY_FIT_GAP,
+        };
+  const fit = fitCamera(input.layout.content, input.size, fitInsets);
+  const camera = input.camera ?? fit;
+  const tableZones = input.layout.zones
+    .filter((zone) => !zone.tray)
+    .map((zone) => screenZone(zone, camera));
+  const zones = [...tableZones, ...trayResult.zones];
+  const annotations = resolveAnnotations(makeAnnotations(zones, input.measure), zones);
+  const trayZoneIds = new Set(trayResult.zones.map((zone) => zone.layout.zoneId));
+  const items: SceneItem[] = [];
+  for (const zone of tableZones) items.push(...zoneItems(zone));
+  items.push(...makeMarks(input.state, zones, input.values));
+  items.push(
+    ...annotations.filter((item) => !trayZoneIds.has(item.zoneId) && item.kind === "label"),
+  );
+  items.push(
+    ...annotations.filter((item) => !trayZoneIds.has(item.zoneId) && item.kind === "count"),
+  );
+  items.push(...placePins(makePins(input.state, zones, input.values), input.measure));
+  for (const zone of trayResult.zones) {
+    items.push(...zoneItems(zone));
+    items.push(
+      ...annotations.filter((item) => item.zoneId === zone.layout.zoneId && item.kind === "label"),
+    );
+    items.push(
+      ...annotations.filter((item) => item.zoneId === zone.layout.zoneId && item.kind === "count"),
+    );
+  }
+  return { items, camera, fit, tray: trayResult.tray };
+}
+
+/** Hit pieces first, then cells, then zone polygons; annotations are not interactive. */
+export function hitTest(scene: Scene, point: Point): SceneItem | null {
+  const pieces = scene.items.filter((item) => item.kind === "piece");
+  const trayPieces = pieces.filter((item) => item.tray).reverse();
+  const tablePieces = pieces.filter((item) => !item.tray).reverse();
+  for (const piece of [...trayPieces, ...tablePieces]) {
+    if (contains(piece.box, point)) return piece;
+  }
+  const cells = scene.items.filter((item) => item.kind === "cell").reverse();
+  for (const cell of cells) if (contains(cell.box, point)) return cell;
+  const zones = scene.items.filter((item) => item.kind === "zone").reverse();
+  for (const zone of zones) if (inside(point, zone.polygon)) return zone;
+  return null;
+}

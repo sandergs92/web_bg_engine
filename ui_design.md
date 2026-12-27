@@ -87,6 +87,8 @@ These are project data and general. No component checks which game is running. A
 
 - A **pin** is `{target, label, icon?, outOf?}`. `target` is `{kind:"zone",zoneId}` or `{kind:"component",componentDefinitionId}`. `outOf` names a second derived value, so that a pin can read "12 / 20" with a bar. A per-seat value pins to the matching copy of a per-seat zone.
 - **Symbols** are a fixed set drawn as vector paths: heart, diamond, club, spade, star, crown, shield, sword, skull, coin, drop, flame, leaf, bolt. Any other string is drawn as text.
+- `"helper"` keeps a value out of lists and the log. A pin or highlight is placed on purpose, so it shows a helper value as well.
+- The size and back of a hidden piece are public, as on a real table. Its name, front, state and grid cell are not, and zones lying on it are left out.
 - A pin, highlight or value follows the visibility of `viewFor`: when the viewer may not know the value, it is not drawn.
 
 ## 3. The shell
@@ -124,6 +126,7 @@ interface PieceLayout {
   componentId: EntityId | null;   // null for a hidden piece
   zoneId: EntityId; box: Box; face: "front" | "back";
   cell: CellAddress | null;
+  back: CardFace | null;          // the back of a hidden card; backs are public, fronts are not
 }
 interface ZoneLayout {
   zoneId: EntityId; definition: ZoneDefinition; box: Box; polygon: Point[];
@@ -158,6 +161,7 @@ type SceneItem =
 interface Scene { items: SceneItem[]; camera: Camera; fit: Camera; tray: Box | null }
 function buildScene(input: {
   state: GameState; layout: TableLayout; view: PlayerView | null; viewer: SeatId | null;
+  values: Record<string, JsonValue>;                           // derived values, keyed as in PlayerView
   size: Size; insets: Insets; camera: Camera | null;           // null: fit
   measure: (text: string, size: number, bold: boolean) => number;
 }): Scene;
