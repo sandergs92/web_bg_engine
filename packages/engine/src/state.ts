@@ -1,6 +1,7 @@
 import { assertValidAttributeValue } from "./attributes.js";
 import { createGenerator } from "./random.js";
 import { validateVisualDefinitions } from "./visual.js";
+import { validatePresentation } from "./presentation.js";
 import { validateRuleDefinitions } from "./rules-schema.js";
 import { guardResult } from "./immutability.js";
 import { runSetup, usesRuleRuntime } from "./transaction.js";
@@ -633,7 +634,10 @@ export function initializeGame(
   seed: number,
 ): ApplyResult {
   const reuseProject = initializedProjects.has(project);
-  if (!reuseProject) validateVisualDefinitions(project);
+  if (!reuseProject) {
+    validateVisualDefinitions(project);
+    validatePresentation(project);
+  }
   // Before copying: a JSON copy would silently repair invalid seat values.
   validateAttributeInputs(project, layoutId, seats, reuseProject);
   const projectSnapshot = reuseProject ? project : cloneJson(project);

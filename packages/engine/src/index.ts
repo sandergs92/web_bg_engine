@@ -13,6 +13,12 @@ export { redactEventsFor, viewFor } from "./view.js";
 export { acceptMove, rejectMove } from "./events.js";
 export { initializeGame } from "./state.js";
 export { validateVisualDefinitions } from "./visual.js";
+export {
+  validatePresentation,
+  SYMBOL_NAMES,
+  FACE_PATTERNS,
+  TOKEN_SHAPES,
+} from "./presentation.js";
 export { automaticIterationCap, validateRuleDefinitions } from "./rules-schema.js";
 export { replayGame, replayMoves } from "./replay.js";
 export { usesRuleRuntime } from "./transaction.js";

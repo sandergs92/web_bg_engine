@@ -1,0 +1,254 @@
+import type {
+  CardFace,
+  CardFaceLayoutDefinition,
+  CardRegionDefinition,
+  ComponentDefinition,
+  DerivedValueDefinition,
+  FacePattern,
+  Project,
+  SymbolName,
+  TokenShape,
+} from "./types.js";
+
+export const SYMBOL_NAMES = [
+  "heart", "diamond", "club", "spade", "star", "crown", "shield",
+  "sword", "skull", "coin", "drop", "flame", "leaf", "bolt",
+] as const satisfies readonly SymbolName[];
+
+export const FACE_PATTERNS = [
+  "plain", "lattice", "stripes", "dots", "rays",
+] as const satisfies readonly FacePattern[];
+
+export const TOKEN_SHAPES = [
+  "pawn", "meeple", "custom", "cross", "ring", "disc", "square",
+  "cube", "cylinder", "crown",
+] as const satisfies readonly TokenShape[];
+
+const CSS_COLOURS: ReadonlySet<string> = new Set([
+  "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue ",
+  "blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk ",
+  "crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki ",
+  "darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen ",
+  "darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue ",
+  "dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite ",
+  "gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki ",
+  "lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan ",
+  "lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen ",
+  "lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen ",
+  "magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen ",
+  "mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream ",
+  "mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid ",
+  "palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum ",
+  "powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown ",
+  "seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen ",
+  "steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen ",
+].join("").trim().split(" "));
+
+function fail(label: string, problem: string): never {
+  throw new Error(`${label} ${problem}`);
+}
+
+function object(value: unknown): Record<string, unknown> | null {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null;
+}
+
+function boolean(value: unknown, label: string): void {
+  if (value !== undefined && typeof value !== "boolean") {
+    fail(label, "must be a boolean.");
+  }
+}
+
+function nonEmpty(value: unknown, label: string): void {
+  if (typeof value !== "string" || value.length === 0) {
+    fail(label, "must be a non-empty string.");
+  }
+}
+
+function audience(value: unknown, label: string): void {
+  if (value !== undefined && value !== "players" && value !== "helper") {
+    fail(label, 'must be "players" or "helper".');
+  }
+}
+
+function enumeration(value: unknown, allowed: readonly string[], label: string): void {
+  if (typeof value !== "string" || !allowed.includes(value)) {
+    fail(label, `must be one of ${allowed.join(", ")}.`);
+  }
+}
+
+function colour(value: unknown, label: string): void {
+  if (typeof value !== "string" || !(/^#[0-9a-fA-F]{6}$/.test(value) || CSS_COLOURS.has(value.toLowerCase()))) {
+    fail(label, "must be #rrggbb or a CSS colour name.");
+  }
+}
+
+function validateFaceStyle(face: CardFace, label: string): void {
+  const style = object(face.style);
+  if (face.style !== undefined && style === null) fail(label, "style must be an object.");
+  if (style === null) return;
+  colour(style.background, `${label} style background`);
+  colour(style.accent, `${label} style accent`);
+  enumeration(style.pattern, FACE_PATTERNS, `${label} style pattern`);
+}
+
+function validateRegionStyle(
+  region: CardRegionDefinition,
+  layoutId: string,
+  attributes: ReadonlySet<string>,
+): void {
+  const label = `Card region "${region.id}"`;
+  const style = object(region.style);
+  if (region.style !== undefined && style === null) fail(label, "style must be an object.");
+  if (style === null) return;
+  if (style.size !== undefined && (typeof style.size !== "number" || !Number.isFinite(style.size) || style.size <= 0)) {
+    fail(`${label} style size`, "must be a positive finite number.");
+  }
+  if (style.weight !== undefined) enumeration(style.weight, ["regular", "bold"], `${label} style weight`);
+  if (style.align !== undefined) enumeration(style.align, ["left", "center", "right"], `${label} style align`);
+  if (style.valign !== undefined) enumeration(style.valign, ["top", "middle", "bottom"], `${label} style valign`);
+  if (style.rotate !== undefined && style.rotate !== 0 && style.rotate !== 180) {
+    fail(`${label} style rotate`, "must be 0 or 180.");
+  }
+  if (style.colorBy !== undefined) {
+    nonEmpty(style.colorBy, `${label} style colorBy`);
+    if (!attributes.has(style.colorBy as string)) {
+      fail(`${label} style colorBy`, `references unknown attribute "${String(style.colorBy)}" for card layout "${layoutId}".`);
+    }
+  }
+}
+
+function validateValueStyles(
+  layout: CardFaceLayoutDefinition,
+  attributes: ReadonlySet<string>,
+): void {
+  const styles: unknown = layout.valueStyles;
+  if (styles === undefined) return;
+  const entries = object(styles);
+  if (entries === null) fail(`Card layout "${layout.id}" valueStyles`, "must be an object.");
+  for (const [attributeId, byValue] of Object.entries(entries)) {
+    const label = `Card layout "${layout.id}" valueStyles attribute "${attributeId}"`;
+    if (!attributes.has(attributeId)) fail(label, "names an unknown attribute for this card layout.");
+    const values = object(byValue);
+    if (values === null) fail(label, "must contain an object of value styles.");
+    for (const [value, styleValue] of Object.entries(values)) {
+      const styleLabel = `${label} value "${value}"`;
+      const style = object(styleValue);
+      if (style === null) fail(styleLabel, "must be an object.");
+      if (style.text !== undefined && typeof style.text !== "string") fail(`${styleLabel} text`, "must be a string.");
+      if (style.symbol !== undefined) enumeration(style.symbol, SYMBOL_NAMES, `${styleLabel} symbol`);
+      if (style.color !== undefined) colour(style.color, `${styleLabel} color`);
+    }
+  }
+}
+
+/** Every attribute a card can show. A layout may be authored before a card uses it. */
+function cardAttributes(project: Project): Set<string> {
+  const attributes = new Set<string>();
+  for (const definition of project.componentDefinitions) {
+    for (const attribute of definition.attributes) attributes.add(attribute.id);
+    if (definition.appearance?.kind !== "card") continue;
+    for (const face of [definition.appearance.front, definition.appearance.back]) {
+      for (const key of Object.keys(object(face.fields) ?? {})) attributes.add(key);
+    }
+  }
+  return attributes;
+}
+
+function validatePins(project: Project, derived: DerivedValueDefinition): void {
+  const pins: unknown = derived.pins;
+  if (pins === undefined) return;
+  if (!Array.isArray(pins)) fail(`Derived value "${derived.id}" pins`, "must be an array.");
+  for (let index = 0; index < pins.length; index += 1) {
+    const value: unknown = pins[index];
+    const pin = object(value);
+    const rawLabel = pin?.label;
+    const label = typeof rawLabel === "string" && rawLabel.length > 0
+      ? `Pin "${rawLabel}" in derived value "${derived.id}"`
+      : `Derived value "${derived.id}" pin ${index}`;
+    if (pin === null) fail(label, "must be an object.");
+    nonEmpty(pin.label, `${label} label`);
+    if (pin.icon !== undefined && typeof pin.icon !== "string") fail(`${label} icon`, "must be a string.");
+    const target = object(pin.target);
+    if (target === null) fail(`${label} target`, "must be an object.");
+    if (target.kind === "zone") {
+      nonEmpty(target.zoneId, `${label} target zoneId`);
+      const zone = project.zoneDefinitions.find((candidate) => candidate.id === target.zoneId);
+      if (zone === undefined) fail(`${label} target`, `references unknown zone "${String(target.zoneId)}".`);
+      if (derived.perSeat === true && zone.perSeat !== true) {
+        fail(`${label} target`, `must use per-seat zone "${zone.id}" for a per-seat derived value.`);
+      }
+    } else if (target.kind === "component") {
+      nonEmpty(target.componentDefinitionId, `${label} target componentDefinitionId`);
+      if (!project.componentDefinitions.some((candidate) => candidate.id === target.componentDefinitionId)) {
+        fail(`${label} target`, `references unknown component definition "${String(target.componentDefinitionId)}".`);
+      }
+      if (derived.perSeat === true) fail(`${label} target`, `component definition "${String(target.componentDefinitionId)}" cannot be used by a per-seat derived value; use a per-seat zone.`);
+    } else {
+      fail(`${label} target`, 'kind must be "zone" or "component".');
+    }
+    if (pin.outOf !== undefined) {
+      nonEmpty(pin.outOf, `${label} outOf`);
+      if (pin.outOf === derived.id) fail(`${label} outOf`, "must name another derived value.");
+      const other = project.derivedValues.find((candidate) => candidate.id === pin.outOf);
+      if (other === undefined) fail(`${label} outOf`, `references unknown derived value "${String(pin.outOf)}".`);
+      if ((other.perSeat === true) !== (derived.perSeat === true)) {
+        fail(`${label} outOf`, `derived value "${other.id}" does not have the same perSeat setting.`);
+      }
+    }
+  }
+}
+
+function validateToken(definition: ComponentDefinition): void {
+  const appearance = definition.appearance;
+  if (appearance?.kind !== "token") return;
+  const label = `Component "${definition.id}" token appearance`;
+  enumeration(appearance.shape, TOKEN_SHAPES, label);
+  colour(appearance.color, `${label} color`);
+  const customShape: unknown = appearance.customShape;
+  if (appearance.shape === "custom") {
+    if (!Array.isArray(customShape)) fail(label, "customShape must be an array for a custom token.");
+    for (const value of customShape as unknown[]) {
+      const point = object(value);
+      if (point === null || typeof point.x !== "number" || !Number.isFinite(point.x) || typeof point.y !== "number" || !Number.isFinite(point.y)) {
+        fail(label, "customShape must contain finite Point records.");
+      }
+    }
+  } else if (customShape !== null) {
+    fail(label, "customShape must be null for non-custom tokens.");
+  }
+}
+
+/** Validate optional presentation JSON without changing or normalizing it. */
+export function validatePresentation(project: Project): void {
+  for (const definition of project.componentDefinitions) {
+    if (definition.name !== undefined) nonEmpty(definition.name, `Component "${definition.id}" name`);
+    for (const state of definition.states) {
+      if (state.side !== undefined) enumeration(state.side, ["front", "back"], `Component "${definition.id}" state "${state.id}" side`);
+    }
+    for (const attribute of definition.attributes) audience(attribute.audience, `Attribute "${attribute.id}" audience`);
+    if (definition.appearance?.kind === "card") {
+      validateFaceStyle(definition.appearance.front, `Component "${definition.id}" front face`);
+      validateFaceStyle(definition.appearance.back, `Component "${definition.id}" back face`);
+    }
+    validateToken(definition);
+  }
+  for (const attribute of project.attributes) audience(attribute.audience, `Attribute "${attribute.id}" audience`);
+  for (const attribute of project.seatAttributes ?? []) audience(attribute.audience, `Attribute "${attribute.id}" audience`);
+  for (const zone of project.zoneDefinitions) boolean(zone.shownInPlay, `Zone "${zone.id}" shownInPlay`);
+  for (const derived of project.derivedValues) {
+    audience(derived.audience, `Derived value "${derived.id}" audience`);
+    boolean(derived.highlight, `Derived value "${derived.id}" highlight`);
+    validatePins(project, derived);
+  }
+  if (project.scoring !== undefined) {
+    boolean(project.scoring.showScores, `Scoring "${project.scoring.sourceId}" showScores`);
+    boolean(project.scoring.shared, `Scoring "${project.scoring.sourceId}" shared`);
+  }
+  const attributes = cardAttributes(project);
+  for (const layout of project.cardLayouts ?? []) {
+    for (const region of layout.regions) validateRegionStyle(region, layout.id, attributes);
+    validateValueStyles(layout, attributes);
+  }
+}

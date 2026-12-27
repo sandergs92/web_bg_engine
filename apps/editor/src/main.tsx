@@ -2,7 +2,9 @@
 import { createRoot } from "react-dom/client";
 import { setImmutabilityGuard } from "@web-bg/engine";
 import App from "./App";
+import { ThemeProvider } from "./theme/ThemeProvider.js";
 import "./styles.css";
+import "./theme/base.css";
 
 const root = document.getElementById("root");
 
@@ -12,4 +14,8 @@ if (!root) {
 
 if (import.meta.env.DEV) setImmutabilityGuard(true);
 
-createRoot(root).render(<App />);
+createRoot(root).render(
+  <ThemeProvider>
+    <App />
+  </ThemeProvider>,
+);

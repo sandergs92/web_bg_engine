@@ -11,7 +11,7 @@ The bar: a board game designer takes this for a current product. "The element is
 - **Mantine 9** (`@mantine/core`, `@mantine/hooks`) for every control, and **`@tabler/icons-react`** for every icon. Both are mature, accessible and themeable. No other UI library.
 - No hand-made buttons, selects, checkboxes, inputs, tabs, menus, dialogs or disclosure widgets, and no styling of raw form elements. A raw `<button>`, `<select>`, `<input>`, `<textarea>`, `<details>` or `<ul>` with bullets in `src/` is a defect. One exception: the focus proxies of the canvas (section 4).
 - Styles live in CSS modules next to their component and use tokens only. No literal colour or pixel value outside `src/theme/`.
-- `src/theme/theme.ts` exports the Mantine theme; `src/theme/tokens.css` defines the tokens below for `[data-mantine-color-scheme="light"]` and `"dark"`; `src/theme/palette.ts` exports the same values to the canvas as `tablePalette(scheme)`.
+- `src/theme/tokens.ts` holds every value below. `theme.ts` turns it into the Mantine theme and CSS variables, `palette.ts` into `tablePalette(scheme)` for the canvas.
 
 ### Tokens
 
@@ -114,10 +114,68 @@ The table is one 2D canvas, sharp on high-density screens (`devicePixelRatio`). 
 
 ### Structure in code
 
-- `src/table/scene.ts`: `buildScene(input): Scene`, pure. It turns state, view, screen size, camera and selection into a flat, ordered list of items with frames in screen pixels: zones, pieces, pins, labels, counts, targets. Drawing, hit testing, tooltips, focus proxies and tests all use the scene and nothing else.
-- `src/table/draw/*.ts`: one file per kind of item (card, token, die, board, zone, label).
-- `src/table/camera.ts`: fit, zoom, pan. `src/table/motion.ts`: movement between two scenes.
-- `src/table/TableStage.tsx`: the canvas, its events, the zoom controls, the tooltip and the focus proxies.
+Everything is in `src/table/`. Data flows one way: state → layout (mm) → scene (px) → drawing, hit testing, proxies.
+
+```ts
+// layout.ts: where everything lies, in millimetres. No pixels, no camera.
+interface Box { x: number; y: number; width: number; height: number }
+interface PieceLayout {
+  key: string;                    // the component ID, or "back:<zoneId>:<n>" for a hidden piece
+  componentId: EntityId | null;   // null for a hidden piece
+  zoneId: EntityId; box: Box; face: "front" | "back";
+  cell: CellAddress | null;
+}
+interface ZoneLayout {
+  zoneId: EntityId; definition: ZoneDefinition; box: Box; polygon: Point[];
+  cells: { cell: CellAddress; box: Box }[]; pieces: PieceLayout[]; count: number;
+  hidden: boolean;                // the viewer may not see its contents
+  tray: boolean;                  // shown in the hand tray, not on the table
+}
+interface TableLayout { zones: ZoneLayout[]; content: Box }   // drawing order; content: all that is shown
+function layoutTable(state: GameState, options: {
+  viewer: SeatId | null;          // null in Design: every zone and every seat's copy of the first seat
+  view: PlayerView | null;        // null: everything is visible
+  play: boolean;                  // applies shownInPlay and the hand tray
+}): TableLayout;
+
+// camera.ts
+interface Camera { scale: number; x: number; y: number }      // px = mm * scale + offset
+interface Insets { top: number; right: number; bottom: number; left: number }
+function fitCamera(content: Box, size: Size, insets: Insets): Camera;
+function zoomAt(camera: Camera, factor: number, point: Point, fit: Camera): Camera;
+function panBy(camera: Camera, dx: number, dy: number): Camera;
+
+// scene.ts: everything to draw, in pixels, in drawing order.
+type SceneItem =
+  | { kind: "zone"; id: string; zoneId: EntityId; polygon: Point[]; box: Box; tray: boolean }
+  | { kind: "cell"; id: string; zoneId: EntityId; cell: CellAddress; box: Box }
+  | { kind: "piece"; id: string; piece: PieceLayout; box: Box; tray: boolean }
+  | { kind: "label"; id: string; zoneId: EntityId; text: string; full: string; box: Box }
+  | { kind: "count"; id: string; zoneId: EntityId; text: string; box: Box }
+  | { kind: "pin"; id: string; valueId: EntityId; label: string; text: string; icon: string | null;
+      part: number | null; box: Box }                          // part: 0 to 1, for a bar
+  | { kind: "mark"; id: string; boxes: Box[]; line: [Point, Point] | null };  // a highlight
+interface Scene { items: SceneItem[]; camera: Camera; fit: Camera; tray: Box | null }
+function buildScene(input: {
+  state: GameState; layout: TableLayout; view: PlayerView | null; viewer: SeatId | null;
+  size: Size; insets: Insets; camera: Camera | null;           // null: fit
+  measure: (text: string, size: number, bold: boolean) => number;
+}): Scene;
+function hitTest(scene: Scene, point: Point): SceneItem | null; // topmost piece, else cell, else zone
+
+// draw/index.ts
+interface Interaction {
+  selected: string | null; hovered: string | null; focused: string | null;
+  legalPieces: ReadonlySet<EntityId>;
+  legalTargets: readonly { zoneId: EntityId; cell: CellAddress | null }[];
+}
+function drawScene(context: CanvasRenderingContext2D, scene: Scene, state: GameState,
+  interaction: Interaction, palette: TablePalette): void;
+```
+
+- One file per kind of item in `draw/`: `card.ts`, `token.ts`, `die.ts`, `board.ts`, `zone.ts`, `label.ts`, `symbols.ts`.
+- `motion.ts` moves pieces between two scenes. `TableStage.tsx` holds the canvas, its events, the zoom controls, the tooltip and the focus proxies.
+- Zones appear in the state's order, those on a piece after the piece that carries them.
 
 ### Camera
 

@@ -642,3 +642,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - 661 engine, 286 editor and 8 browser tests. Play can start from a deal number; the pinned 2-seat win is played to its end by clicking (12 s). A general rollout player, tested on tic-tac-toe, with the Regicide knowledge in its own helper (split asked for by the user), found a solo win at seed 9. Reviewer BLOCK: the drawer told every seat the deal number, which gives away the deck order, and the tactical tests would pass for a player that always takes the first move. The orchestrator fixed both; the re-review was OK.
 
 ## Part B
+
+### B1, B2 — DONE
+
+- 667 engine and 291 editor tests. Presentation data with validation; Mantine 9, tokens, canvas palette with an AA contrast test. Reviewer BLOCK: any word passed as a colour name, value styles of a card layout that no card uses yet were refused, elevation tokens were missing, and Mantine did not follow the reduced motion setting. The orchestrator fixed all four with tests.

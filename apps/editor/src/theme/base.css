@@ -1,0 +1,12 @@
+:root, body, #root {
+  width: 100%; height: 100%; overflow: hidden;
+  color: var(--text); background: var(--bg);
+}
+body { margin: 0; font-family: var(--mantine-font-family); }
+:focus-visible {
+  outline: var(--focus-ring-width) solid var(--accent) !important;
+  outline-offset: var(--focus-ring-offset) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

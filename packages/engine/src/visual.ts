@@ -1,4 +1,5 @@
 import { assertValidAttributeValue } from "./attributes.js";
+import { TOKEN_SHAPES } from "./presentation.js";
 import type {
   CardFace,
   CardFaceLayoutDefinition,
@@ -9,7 +10,6 @@ import type {
 
 const regionKinds: readonly string[] = ["title", "text", "icon", "image", "field"];
 const appearanceKinds: readonly string[] = ["board", "card", "token", "die"];
-const tokenShapes: readonly string[] = ["pawn", "meeple", "custom"];
 
 function finite(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
@@ -104,7 +104,7 @@ function validateAppearance(definition: ComponentDefinition, layouts: CardFaceLa
     validateFace(appearance.front, definition, layouts, `${label} front`);
     validateFace(appearance.back, definition, layouts, `${label} back`);
   } else if (appearance.kind === "token") {
-    if (!tokenShapes.includes(appearance.shape)) throw new Error(`${label} has unknown token shape "${String(appearance.shape)}".`);
+    if (!TOKEN_SHAPES.includes(appearance.shape)) throw new Error(`${label} has unknown token shape "${String(appearance.shape)}".`);
     if (typeof appearance.color !== "string" || appearance.color.length === 0) throw new Error(`${label} color must be a non-empty string.`);
     if (appearance.shape === "custom") {
       if (!Array.isArray(appearance.customShape)) throw new Error(`${label} customShape must be an array for a custom token.`);
@@ -113,7 +113,7 @@ function validateAppearance(definition: ComponentDefinition, layouts: CardFaceLa
           throw new Error(`${label} customShape must contain finite Point records.`);
         }
       }
-    } else if (appearance.customShape !== null) throw new Error(`${label} customShape must be null for pawn/meeple tokens.`);
+    } else if (appearance.customShape !== null) throw new Error(`${label} customShape must be null for non-custom tokens.`);
   } else {
     if (!Number.isInteger(appearance.sideCount) || appearance.sideCount < 2 || appearance.sideCount > 20) throw new RangeError(`${label} sideCount must be an integer from 2 to 20.`);
     if (!Array.isArray(appearance.faces) || appearance.faces.length !== appearance.sideCount) throw new Error(`${label} must have exactly sideCount faces.`);

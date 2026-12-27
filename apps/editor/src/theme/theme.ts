@@ -1,0 +1,83 @@
+import { colorsTuple, createTheme, defaultVariantColorsResolver } from "@mantine/core";
+import type { ConvertCSSVariablesInput, VariantColorsResolver } from "@mantine/core";
+import { tokens } from "./tokens.js";
+import type { Scheme } from "./tokens.js";
+
+const type = tokens.type;
+const heading = (style: { size: string; lineHeight: string; weight: string }) => ({
+  fontSize: style.size, lineHeight: style.lineHeight, fontWeight: style.weight,
+});
+
+const variantColorResolver: VariantColorsResolver = (input) => {
+  const colors = defaultVariantColorsResolver(input);
+  if (input.variant === "filled" && input.color === "primary") {
+    return { ...colors, color: "var(--on-accent)" };
+  }
+  return colors;
+};
+
+export const theme = createTheme({
+  respectReducedMotion: true,
+  fontFamily: type.fontFamily,
+  fontSizes: { xs: type.caption.size, sm: type.body.size, md: type.title.size, lg: type.headline.size, xl: type.headline.size },
+  lineHeights: { xs: type.caption.lineHeight, sm: type.body.lineHeight, md: type.title.lineHeight, lg: type.headline.lineHeight, xl: type.headline.lineHeight },
+  fontWeights: { regular: type.body.weight, medium: type.caption.weight, semibold: type.strong.weight, bold: type.headline.weight },
+  headings: {
+    fontFamily: type.fontFamily,
+    fontWeight: type.headline.weight,
+    textWrap: "wrap",
+    sizes: {
+      h1: heading(type.headline), h2: heading(type.title), h3: heading(type.strong),
+      h4: heading(type.body), h5: heading(type.caption), h6: heading(type.caption),
+    },
+  },
+  radius: { xs: tokens.radii.control, sm: tokens.radii.control, md: tokens.radii.panel, lg: tokens.radii.panel, xl: tokens.radii.pill },
+  defaultRadius: "sm",
+  spacing: { xs: tokens.spacing.s1, sm: tokens.spacing.s2, md: tokens.spacing.s3, lg: tokens.spacing.s4, xl: tokens.spacing.s5, xxl: tokens.spacing.s6 },
+  primaryColor: "primary",
+  primaryShade: { light: 6, dark: 6 },
+  colors: { primary: colorsTuple(tokens.primaryScale.light) },
+  autoContrast: true,
+  white: tokens.schemes.light.onAccent,
+  black: tokens.schemes.dark.onAccent,
+  variantColorResolver,
+  components: {
+    Button: { defaultProps: { size: "sm" } },
+    ActionIcon: { defaultProps: { variant: "subtle" } },
+    Tooltip: { defaultProps: { openDelay: 400, withArrow: true } },
+  },
+});
+
+function colorVariables(scheme: Scheme): Record<string, string> {
+  const colors = tokens.schemes[scheme];
+  const variables: Record<string, string> = {
+    "--bg": colors.bg, "--surface": colors.surface, "--surface-2": colors.surface2, "--border": colors.border,
+    "--text": colors.text, "--text-2": colors.text2, "--accent": colors.accent, "--on-accent": colors.onAccent,
+    "--legal": colors.legal, "--danger": colors.danger, "--table": colors.table, "--zone": colors.zone, "--zone-line": colors.zoneLine,
+    "--mantine-color-body": "var(--bg)", "--mantine-color-text": "var(--text)", "--mantine-color-bright": "var(--text)",
+    "--mantine-color-dimmed": "var(--text-2)", "--mantine-color-placeholder": "var(--text-2)",
+    "--mantine-color-default": "var(--surface)", "--mantine-color-default-hover": "var(--surface-2)",
+    "--mantine-color-default-color": "var(--text)", "--mantine-color-default-border": "var(--border)",
+    "--mantine-color-border": "var(--border)", "--mantine-color-surface": "var(--surface)", "--mantine-color-surface-2": "var(--surface-2)",
+    "--mantine-color-error": "var(--danger)", "--mantine-color-success": "var(--legal)", "--mantine-color-anchor": "var(--accent)",
+    "--mantine-primary-color-contrast": "var(--on-accent)",
+    "--mantine-color-disabled": "var(--surface-2)", "--mantine-color-disabled-color": "var(--text-2)", "--mantine-color-disabled-border": "var(--border)",
+  };
+  for (const [name, shadow] of Object.entries(tokens.elevation[scheme])) variables[`--${name}`] = shadow;
+  tokens.primaryScale[scheme].forEach((color, index) => {
+    variables[`--mantine-color-primary-${index}`] = color;
+  });
+  return variables;
+}
+
+export function cssVariablesResolver(): ConvertCSSVariablesInput {
+  return {
+    variables: {
+      "--s1": tokens.spacing.s1, "--s2": tokens.spacing.s2, "--s3": tokens.spacing.s3,
+      "--s4": tokens.spacing.s4, "--s5": tokens.spacing.s5, "--s6": tokens.spacing.s6,
+      "--focus-ring-width": tokens.focus.ring, "--focus-ring-offset": tokens.focus.offset,
+    },
+    light: colorVariables("light"),
+    dark: colorVariables("dark"),
+  };
+}

@@ -40,12 +40,14 @@ export interface Rulebook {
 }
 
 export type AttributeType = "string" | "number" | "boolean" | "json";
+export type Audience = "players" | "helper";
 
 export interface AttributeDefinition {
   id: EntityId;
   name: string;
   type: AttributeType;
   defaultValue: JsonValue;
+  audience?: Audience;
 }
 
 /** An attribute value held by the game, a seat, or a component. */
@@ -124,9 +126,12 @@ export type Expression =
 
 export type ComponentType = "board" | "card" | "token" | "die";
 
+export type CardSide = "front" | "back";
+
 export interface ComponentStateDefinition {
   id: EntityId;
   name: string;
+  side?: CardSide;
 }
 
 export interface IconDefinition {
@@ -152,6 +157,24 @@ export interface DieFace {
   value: number | null;
 }
 
+export type FacePattern = "plain" | "lattice" | "stripes" | "dots" | "rays";
+
+export interface CardFaceStyle {
+  background: string;
+  accent: string;
+  pattern: FacePattern;
+}
+
+export type SymbolName =
+  | "heart" | "diamond" | "club" | "spade" | "star" | "crown"
+  | "shield" | "sword" | "skull" | "coin" | "drop" | "flame" | "leaf" | "bolt";
+
+export interface ValueStyle {
+  text?: string;
+  symbol?: SymbolName;
+  color?: string;
+}
+
 export interface CardFace {
   layoutId: EntityId;
   title: string;
@@ -159,6 +182,16 @@ export interface CardFace {
   image: string | null;
   icons: EntityId[];
   fields: JsonObject;
+  style?: CardFaceStyle;
+}
+
+export interface CardRegionStyle {
+  size?: number;
+  weight?: "regular" | "bold";
+  align?: "left" | "center" | "right";
+  valign?: "top" | "middle" | "bottom";
+  rotate?: 0 | 180;
+  colorBy?: EntityId;
 }
 
 export interface CardRegionDefinition {
@@ -169,20 +202,26 @@ export interface CardRegionDefinition {
   width: number;
   height: number;
   fieldAttributeId: EntityId | null;
+  style?: CardRegionStyle;
 }
 
 export interface CardFaceLayoutDefinition {
   id: EntityId;
   name: string;
   regions: CardRegionDefinition[];
+  valueStyles?: Record<string, Record<string, ValueStyle>>;
 }
+
+export type TokenShape =
+  | "pawn" | "meeple" | "custom" | "cross" | "ring" | "disc"
+  | "square" | "cube" | "cylinder" | "crown";
 
 export type ComponentAppearance =
   | { kind: "board"; image: string }
   | { kind: "card"; front: CardFace; back: CardFace }
   | {
       kind: "token";
-      shape: "pawn" | "meeple" | "custom";
+      shape: TokenShape;
       color: string;
       customShape: Point[] | null;
     }
@@ -191,6 +230,7 @@ export type ComponentAppearance =
 export interface ComponentDefinition {
   id: EntityId;
   type: ComponentType;
+  name?: string;
   size: Size;
   appearance?: ComponentAppearance;
   /** A hard supply limit, or null for an unlimited supply. */
@@ -266,6 +306,7 @@ export interface ZoneDefinition {
   /** A seat ID, or null for no owner. */
   owner: SeatId | null;
   adjacency: ZoneAdjacency[];
+  shownInPlay?: boolean;
 }
 
 export interface ZoneInstance {
@@ -303,12 +344,26 @@ export interface GeneratedMoves {
   move: CoreActionMove;
 }
 
+export type PinTarget =
+  | { kind: "zone"; zoneId: EntityId }
+  | { kind: "component"; componentDefinitionId: EntityId };
+
+export interface DerivedPin {
+  target: PinTarget;
+  label: string;
+  icon?: string;
+  outOf?: EntityId;
+}
+
 export interface DerivedValueDefinition {
   id: EntityId;
   name: string;
   formula: Expression;
   sourceId: EntityId;
   perSeat?: boolean;
+  audience?: Audience;
+  pins?: DerivedPin[];
+  highlight?: boolean;
 }
 
 export interface CoreActionDefinition {
@@ -399,6 +454,8 @@ export interface ScoringDefinition {
   score: Expression;
   result?: Expression;
   endReason: string;
+  showScores?: boolean;
+  shared?: boolean;
 }
 
 export type SeatResult = "win" | "loss" | "draw";

@@ -1,5 +1,4 @@
 :root {
-  font-family: system-ui, sans-serif;
   color: #1f2933;
   background: #f5f7fa;
 }
@@ -276,11 +275,6 @@ body {
 
 .editor-shell button:hover {
   background: #243b53;
-}
-
-.editor-shell button:focus-visible {
-  outline: 3px solid #9fb3c8;
-  outline-offset: 3px;
 }
 
 @media (max-width: 48rem) {

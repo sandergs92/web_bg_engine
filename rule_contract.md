@@ -322,7 +322,7 @@ Project data that decides how a game is shown. It never changes the rules, the e
 - `ComponentStateDefinition.side?`: `"front"` (default) or `"back"`: which side of a card shows in that state.
 - Token appearance `shape`: `pawn`, `meeple`, `custom`, `cross`, `ring`, `disc`, `square`, `cube`, `cylinder` or `crown`. Only `custom` has a `customShape`.
 - `CardFace.style?`: `{background,accent,pattern}` with two colours and pattern `plain`, `lattice`, `stripes`, `dots` or `rays`.
-- `CardRegionDefinition.style?`: `{size?,weight?,align?,valign?,rotate?,colorBy?}`. `size` is a positive number of millimetres, `weight` `regular` or `bold`, `align` `left`, `center` or `right`, `valign` `top`, `middle` or `bottom`, `rotate` 0 or 180, `colorBy` an attribute ID.
+- `CardRegionDefinition.style?`: `{size?,weight?,align?,valign?,rotate?,colorBy?}`. `size` is a positive number of millimetres, `weight` `regular` or `bold`, `align` `left`, `center` or `right`, `valign` `top`, `middle` or `bottom`, `rotate` 0 or 180, `colorBy` an attribute ID that some component definition or card face has; the same holds for the keys of `valueStyles`.
 - `CardFaceLayoutDefinition.valueStyles?`: `{[attributeId]: {[value]: {text?,symbol?,color?}}}`. `symbol` is one of the names in `ui_design.md`.
 - A region of kind `field` shows the face's `fields` entry of its attribute, else the component's own attribute.
 - A colour is `#rrggbb` or a CSS colour name.
