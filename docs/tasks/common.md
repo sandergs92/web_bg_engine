@@ -1,0 +1,11 @@
+Rules for every task of the interface rebuild (repository /home/sanderg/Projects/web_bg_engine, app in apps/editor):
+- Read AGENTS.md (rules for every agent), context.md and the sections of ui_design.md named in the task before you start. ui_design.md is the specification.
+- Nothing in the interface or its code knows a particular game. No internal ID or engine word is shown to people.
+- Hidden information: whatever a seat may not see must not reach the page, not even as an attribute, title, aria-label, key or data in the DOM. Use viewFor / playView data for anything shown.
+- Controls come from Mantine, icons from @tabler/icons-react, styles from CSS modules with the CSS variables of src/theme. No raw form elements, no literal colours or font sizes outside src/theme.
+- Old files (design/OldDesign.tsx, TableCanvas.tsx, tableGeometry.ts, the old property editors, …) stay until the task that replaces them says so.
+- Strict TypeScript, no `any`. Do not compact: one statement per line, at most 100 characters per line, small components and functions. Format new files with `npx prettier@3 --print-width 100 --write`.
+- Never delete, move or revert files you did not create, except where the task names them. Do not commit.
+- Acceptance from the root: `npm test`, `npm run typecheck`, `npm run lint`; and from apps/editor `npm run test:browser` when the task touches a screen.
+- Report what you built, what you left out and why, and anything the specification does not answer.
+- Dev servers you start for screenshots or checks: start them so that you can stop them (`node node_modules/.bin/vite … & PID=$!`, not through npx or npm), and stop them before you finish. Check with `pgrep -f node_modules/.bin/vite`. Never stop a server that runs without a `--port` argument; it may be the user's.

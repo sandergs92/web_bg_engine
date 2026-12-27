@@ -1,0 +1,21 @@
+Task B5b: drawing tokens, dice, boards, zones, labels, pins and marks, and `drawScene`.
+
+Repository: /home/sanderg/Projects/web_bg_engine, app in apps/editor. Read AGENTS.md (rules for every agent), context.md, ui_design.md sections 1, 2 and 4 (types in "Structure in code"; "Pieces"; the table "Interaction states"), src/table/scene.ts, src/table/draw/card.ts and symbols.ts, src/theme/palette.ts.
+
+Files in src/table/draw/:
+- token.ts `drawToken(context, {appearance, box, palette})`: every TOKEN_SHAPES value. `cross` and `ring`: strokes 18% of the size wide with round ends, inside the box with 12% margin, no backdrop. `disc`: a filled circle with a darker rim and a light upper arc. `square`: rounded square. `cube`: a front square with a lighter top and a darker right side (a small isometric look). `cylinder`: two ellipses and a body. `crown`: the crown symbol on a disc. `pawn` and `meeple`: recognisable silhouettes. `custom`: its polygon scaled to the box. Fill with the token's colour, a 1.5 px edge in a darker shade of it, a small soft shadow. Helper `shade(color, amount)` that works for #rrggbb and CSS names (resolve names through a canvas-independent table or by letting the context normalise `fillStyle`).
+- die.ts: a rounded square in white with pips for 1 to 6 on a six-sided die, else the face's text or symbol, for the die's current state (its state ID is a face ID; the first face otherwise).
+- board.ts: the board's image when it is a URL that loads, else a surface-coloured rounded rectangle with a thin edge. No name inside; the zone label carries names.
+- zone.ts: rounded (10 px) fill `zone` with a 1 px `zoneLine`; polygons with softly rounded corners. The tray: `surface` with elevation e2 look (a shadow upwards). Cells: 1 px `zoneLine`, with 2 px gaps so that a 3×3 board looks like nine tiles.
+- label.ts: names in `text2` 13 px medium; counts as pills (surface fill, border, text); pins as pills with an icon (a symbol of symbols.ts), their label in text2 and value in bold text; with `part` a 4 px bar under the text in `accent` on `border`.
+- index.ts `drawScene(context, scene, state, interaction, palette)`: clears to the `table` colour, draws all items in order, with the interaction states of the table in ui_design.md: legal pieces outlined, other tray pieces dimmed to 60% when there is any legal piece, selected lifted by 10 px with an accent outline, hovered lifted by 4 px, legal targets filled at 14% with a ring marker (28% when hovered), focus ring, marks as 4 px legal outlines with a line. A hovered or selected piece is drawn last within its zone so that it is not covered. Component attributes and definitions come from `state` only for pieces with a componentId; a hidden piece is drawn from `piece.back`, or as a plain back in `border` and `surface2` when it has none.
+
+Also `measureWith(context)` that returns the `measure` function for buildScene with the interface font.
+
+Tests: test/draw-scene.test.ts with test/fakeContext.ts: a hidden piece never causes a read of its component's name, title or attributes in the drawing calls (no text of a hidden card is drawn; use Regicide, both seats); dimming, selection, legal targets, marks; every token shape draws something and stays inside its box; cells of a grid.
+Gallery: extend apps/editor/dev/pieces.html with all token shapes, dice, a tic-tac-toe board with a winning line, and one full Regicide table scene (viewer s1, legal pieces and one selected card) at 1120×780, both themes. Take a screenshot with Playwright to /tmp/pieces.png, look at it and fix what looks wrong.
+
+Size: about 350 lines of source over these files; more is fine. Strict TypeScript, no `any`. Do not compact: one statement per line, at most 100 characters per line, format new files with `npx prettier@3 --print-width 100 --write`.
+Acceptance from the root: `npm test`, `npm run typecheck`, `npm run lint`. Do not commit. Report what you saw in the screenshot.
+
+Also fix in src/table/pins.ts: the width of a pin must include its label (13 px regular) next to the value (13 px bold), and the scene test for it. And the cards in the tray must keep 10 px free space below them (src/table/tray.ts): their height is the tray's height minus 28 px above and 10 px below.

@@ -112,3 +112,6 @@ npm run dev --workspace @web-bg/server
 - **One table layout is chosen for Design and Play together,** in the top bar when a project has several, as `design_doc.md` lists it.
 - **Pictures stay out of the engine.** `Project.assets` is saved and exported, but the engine gets the project without it, because every edit copies the project.
 - **No rules yet means free play.** A template can be tried at once: pieces are dragged freely, and the top card of a hidden pile can be drawn.
+- **Bots, step 6:** once a game has bot seats, the view stays on the human seat by default instead of following the seat to act. The user asked for this; build it with the bots.
+- **Two pieces in one grid cell are allowed.** `design_doc.md` says a cell holds a component or a stack, so Design does not refuse it.
+- **Task texts live in `docs/tasks/`,** with `common.md` as the general rules for interface tasks; finished ones in `docs/tasks/done/`. Drafts for Part C are in `example_rulebooks/`.

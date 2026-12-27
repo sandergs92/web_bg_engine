@@ -34,7 +34,7 @@ Design mode:
 - B17 Card faces surface: regions with handles; region inspector; value styles; paper
 - B18 pictures: `Project.assets`, import, use, export
 - B19 templates and the New project dialog; Layout select in the top bar
-- B20 proofs: build the tic-tac-toe table from an empty one; strip and rebuild the samples' presentation; no-ids in Design; no sample names in the source; screenshots of both templates in Play; old Design code removed
+- B20 proofs: build the tic-tac-toe table from an empty one; build the Regicide table (54 cards pasted into the sheet, card face with symbols and colours per suit, all zones, a face-down state) without Advanced or the debug drawer, drawn the same as the sample's with all cards in one zone; every gap is solved generally and reported; strip and rebuild the samples' presentation; no-ids in Design; no sample names in the source; screenshots of both templates in Play; old Design code removed
 
 Before Part C:
 

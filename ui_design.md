@@ -335,8 +335,8 @@ A project without any presentation data plays with the same finish. Nobody has t
 ### Card faces surface
 
 - One face at up to 560 px high, drawn with real data of a card that uses it; arrows step through those cards. A line below says how many cards use it.
-- A row of buttons adds a region: Name, Text, Picture, Symbol, Value. Regions are selected, moved and resized with the same handles, guides and keys as zones, with 0.5 mm steps. There are no coordinate fields.
-- The inspector shows the region: what it shows, text size with a slider, bold, left / centre / right, top / middle / bottom, upside down, colour (fixed, or "by" an attribute), and for a value "Show values as".
+- A row of buttons adds a region: Name, Text, Picture, Symbol, Value. Regions are selected, moved and resized with the same handles, guides and keys as zones, with 0.5 mm steps. Dragging is the usual way; the inspector has the exact numbers as well.
+- The inspector shows the region: what it shows, position and size (four numbers in mm, as for a zone), text size with a slider, bold, left / centre / right, top / middle / bottom, upside down, colour (fixed, or "by" an attribute), and for a value "Show values as".
 
 ### Pictures
 
