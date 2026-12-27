@@ -11,6 +11,7 @@ The bar: a board game designer takes this for a current product. "The element is
 - **Mantine 9** (`@mantine/core`, `@mantine/hooks`) for every control, and **`@tabler/icons-react`** for every icon. Both are mature, accessible and themeable. No other UI library.
 - No hand-made buttons, selects, checkboxes, inputs, tabs, menus, dialogs or disclosure widgets, and no styling of raw form elements. A raw `<button>`, `<select>`, `<input>`, `<textarea>`, `<details>` or `<ul>` with bullets in `src/` is a defect. One exception: the focus proxies of the canvas (section 4).
 - Styles live in CSS modules next to their component and use tokens only. No literal colour or pixel value outside `src/theme/`.
+- The editor source never names a sample or one of its IDs outside `src/samples` (`no-sample-names.test.ts`).
 - `src/theme/tokens.ts` holds every value below. `theme.ts` turns it into the Mantine theme and CSS variables, `palette.ts` into `tablePalette(scheme)` for the canvas.
 
 ### Tokens
@@ -19,7 +20,7 @@ Spacing is a 4 px scale: `--s1` 4, `--s2` 8, `--s3` 12, `--s4` 16, `--s5` 24, `-
 
 Radius: controls 6, panels and zones 10, pills 999. Elevation: `--e0` none, `--e1` a 1 px border, `--e2` floating bars, `--e3` menus and dialogs.
 
-Type: Inter if installed, else the system UI font. No web font is downloaded.
+Type: Inter, bundled with the app (`@fontsource-variable/inter`), so nothing is fetched from elsewhere. The canvas waits for it before it measures text.
 
 | Token | Size / line / weight | Use |
 | --- | --- | --- |
@@ -97,7 +98,7 @@ One screen, no page scrolling, from 1024 × 640 upwards.
 
 ### Top bar, 52 px, `--surface`, bottom border
 
-- **Left:** the app mark, then the **project menu**: a subtle button with the project's name and a chevron. It opens a menu with New project…, Samples, Import…, Export, and Rename.
+- **Left:** the app mark, then the **project menu**: a subtle button with the project's name and a chevron. It opens a menu with New project…, Samples, Import…, Export, and Rename. With several table layouts, the Layout select follows.
 - **Centre:** a segmented control **Design | Play**, each with an icon. It stays exactly centred.
 - **Right, in both modes:** undo and redo icon buttons with their shortcut in the tooltip. **In Play also:** Players (a select with the allowed counts, hidden when only one is possible) and New game (a split button; its menu holds "Restart this deal" and "Start from a deal number…"). Then the theme switch and the debug button.
 - Loading a project with unsaved edits asks first, in a dialog with Cancel and "Discard and open".
@@ -244,24 +245,114 @@ From top to bottom, all inside the canvas area:
 
 ## 6. Design
 
-Three columns: left 264 px, canvas, right 320 px; both panels collapse to a rail below 1200 px.
+Three columns: the tree (264 px), the work area, the inspector (320 px). Both side panels collapse to a rail below 1200 px. Everything a person needs to give a game the finish of the samples is here; nothing is reachable only through JSON.
 
-**Left: the tree.** A search field, then groups with an icon, a count and an **add button** each: Components, Zones, Table layouts, Card layouts. (Part E adds the rule surfaces above them.) Rows show the kind's icon and the name; similar pieces with the same card layout fold into one row ("Cards, 54"). The selected row is filled. Rows have a menu with Rename, Duplicate and Delete, and are dragged onto the canvas to place a piece. Adding opens a small menu of kinds with a picture and one line of explanation, creates the item with a sensible name and size, and selects it.
+### The work area and its surfaces
 
-**Right: the inspector.** Title with icon and editable name. Fields are grouped (Size, Look, Behaviour, Who can see it, …), labels above fields, numbers with their unit, pairs such as width and height side by side.
+The work area shows one **surface** at a time. A bar of 40 px on top of it holds the surfaces as tabs with icons; the tree and the inspector stay where they are.
 
-- Every edit applies at once. There are no Apply or Reset buttons. Typing counts as one edit when the field is left or after a pause of 600 ms, and undo reverses one edit.
-- An impossible value stays in its field with the reason under it, and the project keeps the last good value.
-- Engine-level fields (IDs, roles, adjacency kinds, effect links, quantity limits for unlimited supplies) sit under a closed **Advanced** section.
-- With nothing selected, the inspector shows the project: name, description, players, table size, rulebook.
+| Surface | Holds | Built in |
+| --- | --- | --- |
+| Table | The table with its zones and starting pieces | Part B |
+| Pieces | The sheet: one row per piece, one column per attribute | Part B |
+| Card faces | One card face, large, with its regions | Part B |
+| Turns | The outline of rounds, turns and steps | Part E |
+| Rules | The block workspaces and the rulebook view | Part E |
+| Values | Named values, tables, scoring | Part E |
+| Scenarios | "Given, when, then" cases | Part E |
 
-**Canvas.** Selecting on the canvas and in the tree is the same selection. A selected zone has eight resize handles (corners and edges), 10 px square with a 20 px hit area, a size badge while resizing, and arrow keys move it by one grid step (Shift: 1 mm). Moving or resizing shows alignment guides against the edges and centres of other zones and snaps within 6 px. Escape cancels a drag. Delete removes with undo.
+- A surface is one entry in `src/design/surfaces.ts`: `{ kind, label, icon, Main, Inspector, accepts(selection) }`. Adding one changes nothing else. A tab appears only when its surface exists.
+- There is one **selection** for the whole of Design: the project, a piece (or several), a placed piece, a zone, a table layout, a card face or a region of it. The tree, the work area and the inspector show the same one. Part E adds kinds.
+- Selecting something in the tree that the current surface cannot show opens the surface that can (`accepts`); a zone selected on Pieces opens Table. The last selection and camera of each surface are kept.
+- The right end of the bar belongs to the surface: tools (Table: select, draw a zone, draw a free shape), whose copy of a per-player zone is shown ("Player 1's zones"), or front and back (Card faces).
 
-**New project** opens a dialog with three templates: **Empty table**, **Card game** (a deck of 52, draw pile, discard pile, a hand per player) and **Board game** (a grid board, two colours of tokens, a supply per player). Everything in them has a real name.
+### Table layouts
+
+A project with several table layouts, such as one per number of players, shows a **Layout** select in the top bar, right of the project menu, in both modes. It is one choice: Design edits the chosen layout, and Play plays it. Changing it in Play starts that layout with the same deal number. With one layout the select is hidden. Layouts are added, renamed, duplicated and deleted in the tree.
+
+### The tree
+
+A search field, then groups with an icon, a count and an add button: **Pieces** (cards, tokens, dice, boards), **Zones**, **Table layouts**, **Card faces**. Rows show the kind's icon and the name. Pieces that share a card face fold into one row ("Number card, 40 cards"). Rows have a menu with Rename, Duplicate and Delete. Deleting something in use says where it is used and asks. A piece is dragged from the tree onto the table to place it. Adding opens a menu of kinds with a picture and one line of explanation, creates the item with a sensible name and size, and selects it.
+
+### The inspector
+
+A title with icon and editable name, then groups of fields. Labels above fields, numbers with their unit, pairs side by side.
+
+- Every edit applies at once and shows on the canvas while typing. There are no Apply or Reset buttons. Typing in one field is one undo step, until the field is left or 600 ms pass.
+- An impossible value stays in its field with the reason under it in plain words, and the project keeps the last good value.
+- Several selected pieces show their common values; differing ones read "Mixed", and an edit goes to all of them.
+- **Advanced**, closed by default, holds: internal IDs, what a zone counts as, connections between zones that depend on a value, effect links of symbols, supply limits, attributes of type JSON.
+
+### Where every presentation field is edited
+
+Fields of `rule_contract.md` section 7, in the words of the interface. Part B covers what a thing looks like; Part E covers what the game says.
+
+| Field | In the editor | Part |
+| --- | --- | --- |
+| Component `name` | The title of the inspector; first column of the sheet | B |
+| Token `shape`, `color`, `customShape` | Piece › Look: a grid of pictures, a colour; free shape drawn by points | B |
+| Board, card and back images | Piece › Look, sheet column Picture: import or choose from the project's pictures | B |
+| `CardFace.style` | Card faces › Paper: colour, second colour, pattern, for all cards with this face; one card can differ (Piece › Look) | B |
+| Card regions, `CardRegionDefinition.style` | Card faces: drawn and moved on the face; Region: what it shows, text size, bold, position, upside down, colour | B |
+| `valueStyles`, `colorBy` | Region › "Show values as": one row per value that occurs, with text or symbol and colour | B |
+| `ComponentStateDefinition.side` | Piece › Sides and states: "Shows its front / back" | B |
+| `ZoneDefinition.shownInPlay` | Zone › In play: "On the table: always / only when something is in it / never (a helper)" | B |
+| `audience` of a piece's attribute | Sheet, column menu: "Players see this" | B |
+| `audience` of game and player attributes | Trackers: "Players see this" | E |
+| `audience`, `pins`, `highlight` of a named value | Named value › Show: in the Table tab, on a zone or piece, out of another value, marked on the table | E |
+| `showScores`, `shared` | Scoring: "Scores matter", "Everybody wins or loses together" | E |
+| Labels of moves, `{field}` | The button's text on the action's block | E |
+| Prompt texts, `{valueId}` | The question's text on its block, named values picked from a list | E |
+| `reference` | "Rule" field of a block, step or value | E |
+
+### Defaults
+
+A project without any presentation data plays with the same finish. Nobody has to open Card faces to get a decent card.
+
+- **Card without regions:** an automatic face: the name in bold at the top, the first number or short text attribute large in the middle, others as "Rank 7" lines at the bottom. A value that is the name of a symbol (heart, hearts, sword, …) is drawn as that symbol; hearts and diamonds in red.
+- **Region without style:** text size from the region's height, titles bold, values centred.
+- **Back without style:** a lattice in indigo; the second card face's cards get teal, and so on, so that two decks differ.
+- **Token without appearance:** a disc; colours follow the seat colours in the order of the tree.
+- **Board without image:** a plain surface with soft shadow.
+- **No rules yet:** Play is free play. The status bar says "Free play", the action bar "Move any piece.". Any piece can be dragged, the top card of a hidden pile can be drawn or dragged, and a pile's tooltip has a Shuffle button.
+
+### Table surface
+
+- **Select** by click; Shift adds. A selected zone has eight handles (corners and edges), 10 px with a 20 px hit area, a size badge while resizing. Moving or resizing shows alignment guides to the edges and centres of other zones and the table, and snaps within 6 px. Arrow keys move by one grid step, with Shift by 1 mm. Escape cancels, Delete removes, mod+D duplicates.
+- **Draw a zone:** the tool, then drag a rectangle. The new zone is a row named "Zone 1" with its name ready to be typed. A click without dragging makes one of card size.
+- **Draw a free shape:** click point by point; clicking the first point, or Enter, closes it. A selected free shape shows its points: drag to move, click the middle of an edge to add one, Delete removes the selected one (at least three stay).
+- **Zone › Holds:** pile, row, group, grid (rows and columns), track or hand, each with a picture. **Zone › Who sees it:** everybody, its player, nobody. **Per player** makes a copy for each. **Borders:** neighbouring zones, picked from a list or by clicking them.
+- **Starting pieces:** dragging from the tree places one; Zone › Starts with lists pieces and their number with plus and minus; a placed piece can be dragged to another zone or cell.
+
+### Pieces surface: the sheet
+
+- A switch Cards | Tokens | Dice | Boards. One row per piece, sticky first column with a small drawing and the name, then Copies, Starts in, Face (cards), Picture, Text, and one column per attribute.
+- Cells are edited in place: arrows move, Enter or typing edits, Tab goes right, Escape cancels, Delete empties. Selected cells can be copied and pasted.
+- **Paste** from a spreadsheet fills from the active cell. When the first row holds column names they are matched and not pasted as data. Rows beyond the last create new pieces, unknown columns become new attributes. One paste is one undo step; what could not be read is listed with its cell and stays out.
+- A column's menu: rename, kind (text, number, yes or no), "Players see this", move, delete. A plus at the end adds one.
+- Copies and Starts in belong to the chosen table layout. Double-clicking the small drawing opens the card's face.
+
+### Card faces surface
+
+- One face at up to 560 px high, drawn with real data of a card that uses it; arrows step through those cards. A line below says how many cards use it.
+- A row of buttons adds a region: Name, Text, Picture, Symbol, Value. Regions are selected, moved and resized with the same handles, guides and keys as zones, with 0.5 mm steps. There are no coordinate fields.
+- The inspector shows the region: what it shows, text size with a slider, bold, left / centre / right, top / middle / bottom, upside down, colour (fixed, or "by" an attribute), and for a value "Show values as".
+
+### Pictures
+
+PNG, JPEG, WebP or SVG, chosen from a file or dropped on the piece. A picture larger than 2048 px or 1 MB is made smaller. Pictures are stored in the project (`Project.assets`), so Export holds them; one picture can be used by many pieces. Pictures no piece uses are removed on export.
+
+### Saving
+
+The project, its undo history of this visit excepted, the chosen layout and the running game are saved in the browser (IndexedDB) within a second after a change, and are there again after a reload. The project menu says "Saved in this browser". If saving fails, for example in a private window, a notice says so and suggests Export.
+
+### New project
+
+On the first visit, and from the project menu, a dialog offers **Empty table**, **Card game** (52 cards, draw pile, discard pile, a hand per player) and **Board game** (a board with a grid, two colours of pieces, a supply per player), and below them the samples. Everything in a template has a real name.
 
 ## 7. Checks for every interface task
 
 1. Screenshots at 1440 × 900 and 1024 × 768 in both themes, for each screen the task touches: `npm run shots --workspace @web-bg/editor` writes them to `apps/editor/screenshots/`.
-2. `no-ids.spec.ts` opens every sample in Play and fails when visible text or an accessible name contains an ID of the project that is not also a name.
+2. `no-ids.spec.ts` opens every sample in Play and in Design (Advanced closed) and fails when visible text or an accessible name contains an ID of the project that is not also a name.
 3. No page scrolling, no element cut off, no horizontal scrollbar in a panel.
 4. Unit, browser and lint checks pass.

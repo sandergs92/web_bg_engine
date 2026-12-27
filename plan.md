@@ -21,12 +21,28 @@ Read `ui_design.md` before every task here. Presentation data: `rule_contract.md
 - B8b, B8c side panel and log: done
 - B10 screenshots script, no-IDs test, old Play code removed: done
 
-**Stopped here for the user's reply** (the stop inside Part B): shell, Regicide Play and tic-tac-toe Play are rebuilt; before and after screenshots are in `docs/ui/`.
+The user accepted Play and its decisions (28 December) and gave the requirements for Design mode, now in `ui_design.md` section 6. No extra stop after Design mode.
 
-- B11 and later: Design mode (tree, inspector, canvas editing, templates), planned after the user's reply
+Design mode:
+
+- B11 edits: one edit function with undo steps that join while typing, plain error messages; autosave in the browser
+- B12 defaults of ui_design.md: automatic card faces, backs, tokens; Inter bundled; free play with piles
+- B13 frame: surfaces, one selection, the tree
+- B14 inspector: project, zones, pieces, table layouts, all fields of Part B
+- B15 Table surface: select, move, resize handles, guides; draw zones and free shapes; place pieces
+- B16 Pieces surface: the sheet; columns; paste
+- B17 Card faces surface: regions with handles; region inspector; value styles; paper
+- B18 pictures: `Project.assets`, import, use, export
+- B19 templates and the New project dialog; Layout select in the top bar
+- B20 proofs: build the tic-tac-toe table from an empty one; strip and rebuild the samples' presentation; no-ids in Design; no sample names in the source; screenshots of both templates in Play; old Design code removed
+
+Before Part C:
+
+- S1 values that only the interface shows cost a playout nothing, with exact replay; benchmark again
 
 ## Later parts
 
-- Part C: The King is Dead, second edition, as project JSON.
+- Part C: The King is Dead, second edition, as project JSON. At its end: a report of every change to `apps/editor/src` it needed, and every presentation need the data could not express, each solved generally.
 - Part D: second paper test, then update `design_doc.md` (orchestrator only).
-- Part E: the rule editors from `authoring_design.md`. **Stop for the user** once tic-tac-toe is authored in the editor.
+- Part E: the rule editors from `authoring_design.md`, as surfaces of `ui_design.md` section 6, with the presentation fields listed there for Part E and the rebuild test extended to them. **Stop for the user** once tic-tac-toe is authored in the editor.
+- Step 6 of the design document (bots), later: once a game has bot seats, the view stays on the human seat by default.

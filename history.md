@@ -670,3 +670,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### B10 — DONE
 
 - 669 engine, 373 editor and 33 browser tests. `npm run shots`, `no-ids.spec.ts` (proved by a deliberate ID), the old Play code removed. The orchestrator fixed the last layout points. Reviewer BLOCK: "Take back" had been dropped to keep the automatic player going, stale text in the JSON move editor, room for the zoom controls, and two lost tests. Fixing them uncovered that the debug drawer opened outside the screen in Play and that all cells had the same accessible name; both fixed and tested. The re-review was OK.
+
+### Tests removed in B10, checked on the user's question
+
+- Of 55 removed editor tests, those of `PlayMode.test.tsx` and most of `gamePanel.test.tsx` belonged to removed code. 13 of `EditorWorkspace.test.tsx` covered functions that had only moved to `OldDesign.tsx`; they are back in `test/oldDesign.test.ts`. One more only searched the source text and stays out. 386 editor tests.

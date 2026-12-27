@@ -108,3 +108,7 @@ npm run dev --workspace @web-bg/server
 - **The log tells net movements.** Passing through a helper zone is left out, a pile the viewer cannot see into ends a card's journey, and cards that were mixed in a helper zone are counted, never named.
 - **Size and back of a hidden piece are public,** as on a real table; its front, name, state and grid cell are not.
 - **Player rules in the samples** are written for players. The numbered restatement in `example_rulebooks/` stays the source for implementation.
+- **Design has surfaces.** The work area switches between the table, the sheet of pieces and card faces by tabs; Part E adds its outline and block workspaces as more surfaces. One selection, one tree and one inspector serve all of them.
+- **One table layout is chosen for Design and Play together,** in the top bar when a project has several, as `design_doc.md` lists it.
+- **Pictures stay out of the engine.** `Project.assets` is saved and exported, but the engine gets the project without it, because every edit copies the project.
+- **No rules yet means free play.** A template can be tried at once: pieces are dragged freely, and the top card of a hidden pile can be drawn.
