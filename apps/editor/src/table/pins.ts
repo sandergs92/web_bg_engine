@@ -11,6 +11,7 @@ import type { ScenePinItem, ScreenPiece, ScreenZone } from "./types.js";
 
 const PIN_HEIGHT = 26;
 const PIN_GAP = 4;
+const MIN_EDGE = 3;
 const COMPACT_PIN_GAP = 2;
 const BELOW_GAP = 8;
 const PIN_PADDING = 16;
@@ -250,8 +251,12 @@ function insidePass(
 ): GroupResult {
   const last = zone.pieces[zone.pieces.length - 1];
   const startX = last === undefined ? zone.box.x + 8 : last.box.x + last.box.width + 8;
-  const startY = last?.box.y ?? zone.box.y + 8;
   const step = PIN_HEIGHT + gap;
+  const columnHeight = group.length * step - gap;
+  const spare = zone.box.y + zone.box.height - columnHeight - MIN_EDGE;
+  // A column that fits only when it starts a little higher does so.
+  const wanted = last?.box.y ?? zone.box.y + 8;
+  const startY = spare >= zone.box.y + MIN_EDGE ? Math.min(wanted, spare) : wanted;
   const boxes = new Map<PinDraft, Box>();
   const added: Box[] = [];
   const placed = [...inherited];

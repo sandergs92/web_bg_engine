@@ -124,7 +124,7 @@ describe("tellStory", () => {
     ).toHaveLength(1);
     expect(lines).toContain("Damage 0 of 20 · Attack 10 · Shields 0 · Immune to clubs");
     expect(lines.some((line) => line.includes("Healing"))).toBe(false);
-    for (const helper of ["Damage dealt", "Draws left", "Current seat", "Attack value"]) {
+    for (const helper of ["Damage dealt", "Draws left", "Current player", "Attack value"]) {
       expect(lines.some((line) => line.includes(helper))).toBe(false);
     }
   });

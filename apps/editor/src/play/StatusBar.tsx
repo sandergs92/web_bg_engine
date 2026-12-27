@@ -30,8 +30,9 @@ export function StatusBar({ state, viewer, actor, follow }: StatusBarProps) {
   const seat = state.seats.find((candidate) => candidate.id === actor);
   const name = seat?.displayName ?? "Player";
   const ownTurn = !follow && actor === viewer;
-  const step =
-    state.project.phases.find((phase) => phase.id === state.phasePointer)?.name ?? "Play";
+  const phase = state.project.phases.find((candidate) => candidate.id === state.phasePointer);
+  // The bar already says whose turn it is; only a step inside the turn adds something.
+  const step = phase === undefined || phase.kind === "turn" ? null : phase.name;
   return (
     <div className={styles.statusBar} role="status" aria-live="polite">
       <span className={styles.seatInitial} style={seatStyle(seatIndex, scheme)} aria-hidden="true">
@@ -40,9 +41,11 @@ export function StatusBar({ state, viewer, actor, follow }: StatusBarProps) {
       <Text className={styles.statusText} size="sm" fw={600}>
         {ownTurn ? "Your turn" : `${name}'s turn`}
       </Text>
-      <Text className={styles.statusText} size="sm">
-        {step}
-      </Text>
+      {step === null ? null : (
+        <Text className={styles.statusText} size="sm">
+          {step}
+        </Text>
+      )}
       <Text className={styles.statusMeta} size="xs">
         Turn {state.turn ?? 1}
       </Text>

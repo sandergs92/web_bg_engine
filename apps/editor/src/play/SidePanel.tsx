@@ -255,7 +255,7 @@ function scalarTableText(
   return formatValue(state, value, { visible: view }, key);
 }
 
-function tableModel(state: GameState, view: PlayerView): TableModel {
+export function tableModel(state: GameState, view: PlayerView): TableModel {
   const values = state.project.derivedValues.flatMap((definition): TableValue[] => {
     if (definition.perSeat === true || definition.audience === "helper") return [];
     if ((definition.pins?.length ?? 0) > 0) return [];
@@ -286,7 +286,7 @@ function hasTableContent(model: TableModel): boolean {
   return model.values.length > 0 || model.seatColumns.length > 0 || model.showScores;
 }
 
-function TableTab({
+export function TableTab({
   state,
   view,
   model,
@@ -348,7 +348,7 @@ function TableTab({
               Rank
             </Text>
             <Text size="xs" className={styles.scoreName}>
-              Seat
+              Player
             </Text>
             <Text size="xs" className={styles.scoreNumber}>
               Score

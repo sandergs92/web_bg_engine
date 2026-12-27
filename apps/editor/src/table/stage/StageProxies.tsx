@@ -28,6 +28,7 @@ export function StageProxies({
             proxyRefs.current[index] = element;
           }}
           type="button"
+          data-table-proxy="true"
           className={styles.proxy}
           style={{
             left: entry.box.x,

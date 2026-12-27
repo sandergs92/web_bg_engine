@@ -8,7 +8,7 @@ function renderToStaticMarkup(children: ReactNode): string {
 import { viewFor } from "@web-bg/engine";
 import { describe, expect, it } from "vitest";
 
-import EditorWorkspace from "../src/EditorWorkspace.js";
+import Workspace from "../src/shell/Workspace.js";
 import { applyPlayMove, undoPlayMove } from "../src/playSession.js";
 import { createDefaultProject } from "../src/project.js";
 import { samples } from "../src/samples/index.js";
@@ -33,6 +33,8 @@ import {
   restartDeal,
   sampleSeatCount,
   setSession,
+  snapshotEditor,
+  undoEditorSnapshot,
   undoDesign,
 } from "../src/workspaceState.js";
 
@@ -263,7 +265,7 @@ describe("workspace state transitions", () => {
 
   it("renders the project menu and Play player selector for an initially loaded sample", () => {
     const design = renderToStaticMarkup(
-      createElement(EditorWorkspace, {
+      createElement(Workspace, {
         initialSampleId: "tic-tac-toe",
       }),
     );
@@ -272,7 +274,7 @@ describe("workspace state transitions", () => {
     expect(design).not.toContain('id="project-selector"');
 
     const play = renderToStaticMarkup(
-      createElement(EditorWorkspace, {
+      createElement(Workspace, {
         initialSampleId: "regicide",
         initialMode: "play",
       }),
@@ -402,5 +404,21 @@ describe("workspace state transitions", () => {
     expect(renamed.session).toBe(playing.session);
     expect(renamed.edited).toBe(true);
     expect(undoDesign(renamed).project.name).toBe("Tic-tac-toe");
+  });
+
+  it("keeps snapshots apart from the history they came from", () => {
+    const project = createDefaultProject();
+    const first = snapshotEditor(project, "layout-default");
+    const second = snapshotEditor({ ...project, name: "Second" }, "layout-default");
+    project.componentDefinitions[0]!.id = "changed later";
+    expect(first.project.componentDefinitions[0]?.id).toBe("board");
+    const undone = undoEditorSnapshot([first, second])!;
+    expect(undone.snapshot.project.name).toBe("Second");
+    expect(undone.history).toEqual([first]);
+    undone.history[0]!.project.componentDefinitions[0]!.id = "changed copy";
+    undone.snapshot.project.name = "Changed copy";
+    expect(first.project.componentDefinitions[0]?.id).toBe("board");
+    expect(second.project.name).toBe("Second");
+    expect(undoEditorSnapshot([])).toBeNull();
   });
 });

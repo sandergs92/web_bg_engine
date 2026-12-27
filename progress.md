@@ -6,8 +6,8 @@
 - Step 2 editor and local Play: done (`44a82a3`), interface milestone (`77dc3ce`, `6fd63c1`, `44e3345`).
 - Step 3: runtime, both sample games and Play mode done (`plan.md`). The rule editors 3.11a-c are replaced by Part E.
 - Part A: whole Regicide games for 1 and 2 seats, engine speed (71 to about 9,200 steps/s for 2-seat Regicide), done.
-- Tests: 669 engine, 416 editor, 25 Playwright, all passing. Typecheck, lint and editor build pass.
-- Parts A to E of `plan.md` are under way; Part B is current.
+- Tests: 669 engine, 373 editor, 33 Playwright, all passing. Typecheck, lint and the editor build pass.
+- Part B: shell and Play rebuilt (`plan.md`). Waiting for the user's reply before the Design mode is rebuilt.
 
 ## Blocked
 
@@ -22,3 +22,5 @@ None.
 - A piece in a visible zone is known to every viewer in the engine's view, also when its state shows its back. The interface then calls it "Face-down card".
 - `npm install` reports three development-toolchain audit vulnerabilities; no automatic fix applied.
 - B8b/B8c and the follow-up log fixes are implemented but uncommitted and awaiting review. Browser tests rewrote tracked screenshots; those files were left unrestored under the no-revert rule.
+- Design mode is still the old screen inside the new shell, with raw forms and IDs. It is rebuilt after the user's reply.
+- Eight named values that only the interface needs are evaluated on every move; they cost Regicide about 13% of its speed. Values for display could be left out of bot playouts later.

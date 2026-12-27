@@ -19,8 +19,10 @@ Read `ui_design.md` before every task here. Presentation data: `rule_contract.md
 - B6 choices, stage, movement: done
 - B3, B7, B8a workspace state, shell, Play screen: done
 - B8b, B8c side panel and log: done
-- B10 browser tests on the new interface, `no-ids.spec.ts`, `npm run shots`
-- **Stop for the user:** before and after screenshots in `docs/ui/`
+- B10 screenshots script, no-IDs test, old Play code removed: done
+
+**Stopped here for the user's reply** (the stop inside Part B): shell, Regicide Play and tic-tac-toe Play are rebuilt; before and after screenshots are in `docs/ui/`.
+
 - B11 and later: Design mode (tree, inspector, canvas editing, templates), planned after the user's reply
 
 ## Later parts

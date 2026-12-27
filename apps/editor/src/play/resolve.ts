@@ -59,7 +59,14 @@ export function describeItem(
   const target = targetAt(choices, selected, item.zoneId, cell);
   if (target === undefined) return null;
   const authored = label?.(target.move);
-  if (authored !== null && authored !== undefined) return authored;
+  if (authored !== null && authored !== undefined) {
+    // Many cells share one label; the place tells them apart, also for a screen reader.
+    const place =
+      item.kind === "cell"
+        ? `row ${item.cell.row + 1}, column ${item.cell.column + 1}`
+        : names.zone(item.zoneId);
+    return place.length === 0 || authored.includes(place) ? authored : `${authored}: ${place}`;
+  }
   if (selected !== null) {
     const piece = names.piece(selected) || "Piece";
     const zone = names.zone(item.zoneId) || "Zone";

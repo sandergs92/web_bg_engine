@@ -436,6 +436,7 @@ export function readChoices(
     });
   }
   const pending = view.pendingDecision;
+  // An optional prompt can be skipped; a required one can be taken back while the engine allows it.
   const decline =
     pending !== null && (pending.required === false || pending.canDecline)
       ? declineMove(seat)

@@ -1,11 +1,7 @@
-import { mkdir } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
 import type { Point } from "@web-bg/engine";
 import { expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import type { Frame, Viewport } from "../src/tableGeometry.js";
-
-const screenshotDirectory = fileURLToPath(new URL("../screenshots/", import.meta.url));
 
 export interface CanvasGeometry {
   canvas: Locator;
@@ -25,7 +21,6 @@ export async function expectNoDocumentScrolling(page: Page): Promise<void> {
 }
 
 export async function loadEditor(page: Page): Promise<void> {
-  await mkdir(screenshotDirectory, { recursive: true });
   await page.goto("http://127.0.0.1:4173");
   await expect(page.getByRole("banner", { name: "Editor top bar" })).toBeVisible();
   await expectNoDocumentScrolling(page);
@@ -90,13 +85,13 @@ export async function canvasGeometry(page: Page): Promise<CanvasGeometry> {
   await expect(canvas).toBeVisible();
   await expect
     .poll(async () => {
-    const bounds = await canvas.boundingBox();
-    if (bounds === null) return false;
-    const size = await canvas.evaluate((element) => {
-      const table = element as HTMLCanvasElement;
-      return { width: table.width, height: table.height };
-    });
-    return Math.abs(size.width - bounds.width) < 1 && Math.abs(size.height - bounds.height) < 1;
+      const bounds = await canvas.boundingBox();
+      if (bounds === null) return false;
+      const size = await canvas.evaluate((element) => {
+        const table = element as HTMLCanvasElement;
+        return { width: table.width, height: table.height };
+      });
+      return Math.abs(size.width - bounds.width) < 1 && Math.abs(size.height - bounds.height) < 1;
     })
     .toBe(true);
   const bounds = await canvas.boundingBox();

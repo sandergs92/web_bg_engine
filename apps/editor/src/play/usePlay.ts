@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useReducedMotion } from "@mantine/hooks";
 import { viewFor } from "@web-bg/engine";
 import type { CellAddress, EntityId, GameState, Move, PlayerView, SeatId } from "@web-bg/engine";
 import { applyPlayMove } from "../playSession.js";
@@ -101,13 +102,19 @@ export function usePlay({
   const [follow, setFollow] = useState(true);
   const [selected, setSelected] = useState<EntityId | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
-  const [moveText, setMoveText] = useState(() => moveTemplate(actor, session.moves.length + 1));
+  const template = moveTemplate(actor, session.moves.length + 1);
+  // What was typed belongs to the position it was typed in; every other position has its template.
+  const [draft, setDraft] = useState<{ template: string; text: string } | null>(null);
+  const moveText = draft?.template === template ? draft.text : template;
+  const setMoveText = useCallback((text: string): void => setDraft({ template, text }), [template]);
+  const reducedMotion = useReducedMotion() === true;
 
   useEffect(() => {
     if (!follow) return;
-    const timer = window.setTimeout(() => setFollowedSeat(actor), FOLLOW_DELAY_MS);
+    const delay = reducedMotion ? 0 : FOLLOW_DELAY_MS;
+    const timer = window.setTimeout(() => setFollowedSeat(actor), delay);
     return () => window.clearTimeout(timer);
-  }, [actor, follow]);
+  }, [actor, follow, reducedMotion]);
 
   useEffect(() => {
     if (refusal === null) return;

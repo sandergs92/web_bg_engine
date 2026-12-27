@@ -16,6 +16,7 @@
 - Tests: Vitest. Typecheck: TypeScript project references. Lint: ESLint.
 - Editor: React + Vite with Mantine 9 and Tabler icons for all controls, and a 2D canvas for the table. Design and Play share one view without a rebuild between them.
 - Online sync: WebSocket, planned for step 7.
+- Editor source: `src/shell` (top bar, menus, debug drawer; `Workspace.tsx` is the root), `src/play` (Play screen, choices, log), `src/table` (layout, scene, drawing, stage), `src/theme` (all colours and sizes), `src/design/OldDesign.tsx` (old design screen, to be rebuilt), `workspaceState.ts` and `playSession.ts` (pure state).
 - Existing workspaces: `packages/engine` (standalone deterministic engine, no UI/network) and `apps/editor` (React/Vite Design and local Play).
 - Planned workspaces from the architecture: `packages/parser`, `packages/bot`, and `apps/server`.
 
@@ -51,6 +52,8 @@ npm test --workspace @web-bg/engine
 npm test --workspace @web-bg/editor
 npm run build --workspace @web-bg/editor
 npm run dev --workspace @web-bg/editor
+npm run test:browser --workspace @web-bg/editor
+npm run shots --workspace @web-bg/editor -- <folder>
 npm run dev --workspace @web-bg/server
 ```
 
@@ -61,7 +64,7 @@ npm run dev --workspace @web-bg/server
 - `authoring_design.md` is no longer on hold, but only Part E tasks build from it.
 - Step 3.13 ships a complete tic-tac-toe game as project JSON only: two seats alternate on a 3x3 grid, three in a row wins and ranks first. If something is inexpressible, extend the contract, never the engine with game-specific rules.
 - After tic-tac-toe, step 3 also ships Regicide for 1 to 4 seats as project JSON only, loadable as a sample. Rules: `example_rulebooks/regicide_rules.md`. How each rule is expressed: `example_rulebooks/regicide_mapping.md`. Nothing Regicide-specific in the engine. Table talk limits are not enforced.
-- Interface: one screen without page scrolling, canvas dominant, raw JSON only in the collapsed debug drawer, errors beside their control. Playwright covers real drag, resize and play; the orchestrator inspects screenshots.
+- Interface: one screen without page scrolling, canvas dominant, raw JSON only in the collapsed debug drawer, errors beside their control. Playwright covers real drag, resize and play, and `no-ids.spec.ts` fails when an internal ID or engine word shows in Play; the orchestrator inspects screenshots.
 - `AGENTS.md`, `design_doc.md` and `authoring_design.md` belong to the user. Workers never change them; the orchestrator edits them only where the user's instructions say so.
 - Rules are restated in our own words. No rulebook text or artwork in the repository or the app. Workers never open the PDFs.
 
@@ -100,3 +103,8 @@ npm run dev --workspace @web-bg/server
 - **The hand is drawn in a tray at the bottom of the canvas,** not at its rectangle on the table. It stays readable at any zoom, and cards can be dragged from it.
 - **Rule numbers moved from names to `reference`.** Names such as "5.1 Play a card" are read by players. The number is kept on the record, and Part E's "why" trace can use it.
 - **`shownInPlay: "whenNotEmpty"`.** The solo Jester box would otherwise be an empty frame in every other game.
+- **The view follows the seat to act** in a local game, after the pieces have moved (at most 700 ms). A click on a player's chip fixes the view.
+- **`helper` hides a value from lists and the log only.** A pin, a highlight or a value named in a prompt was placed on purpose, so it shows.
+- **The log tells net movements.** Passing through a helper zone is left out, a pile the viewer cannot see into ends a card's journey, and cards that were mixed in a helper zone are counted, never named.
+- **Size and back of a hidden piece are public,** as on a real table; its front, name, state and grid cell are not.
+- **Player rules in the samples** are written for players. The numbered restatement in `example_rulebooks/` stays the source for implementation.

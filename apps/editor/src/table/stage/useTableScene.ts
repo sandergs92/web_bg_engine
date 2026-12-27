@@ -10,6 +10,9 @@ import { measureWith } from "../draw/index.js";
 import { fallbackMeasure, itemIsVisible } from "./utils.js";
 import type { ProxyEntry } from "./utils.js";
 
+/** The zoom controls with their distance to the edges. */
+const ZOOM_CONTROLS = { width: 160, height: 44 };
+
 interface TableSceneOptions {
   state: GameState;
   view: PlayerView | null;
@@ -73,6 +76,7 @@ export function useTableScene({
         ...(trayBottom === undefined ? {} : { trayBottom }),
         ...(trayLabel === undefined ? {} : { trayLabel }),
         ...(trayMaxWidth === undefined ? {} : { trayMaxWidth }),
+        keepClear: ZOOM_CONTROLS,
         camera,
         measure,
       }),

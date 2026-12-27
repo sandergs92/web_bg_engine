@@ -105,7 +105,9 @@ describe("play resolve", () => {
     current.targetMoves = [{ zoneId: "board", cell: { row: 0, column: 0 }, move: placed }];
     const label = (candidate: Move): string | null => candidate.label ?? null;
     expect(describeItem(piece("card"), current, null, names, label)).toBe("Play 4 of Spades");
-    expect(describeItem(cell(0, 0), current, null, names, label)).toBe("Discard 4 of Spades");
+    expect(describeItem(cell(0, 0), current, null, names, label)).toBe(
+      "Discard 4 of Spades: row 1, column 1",
+    );
   });
 
   it("describes direct targets when nothing is selected", () => {
@@ -116,5 +118,27 @@ describe("play resolve", () => {
     expect(describeItem(zone("reserve"), current, null, names)).toBe("Reserve");
     expect(moveForPlace(current, null, "board", { row: 1, column: 2 })?.id).toBe("direct-cell");
     expect(moveForPlace(current, null, "reserve", null)?.id).toBe("direct-zone");
+  });
+
+  it("adds the place to an authored label that several places share", () => {
+    const move = { id: "place", type: "custom", actor: "s1", payload: {}, label: "Place a mark" };
+    const targets: Choices = {
+      pieceMoves: new Map(),
+      sources: new Map(),
+      targetMoves: [{ zoneId: "board", cell: { row: 1, column: 2 }, move }],
+      buttons: [],
+      decline: null,
+    };
+    const item: SceneItem = {
+      kind: "cell",
+      id: "cell:board:1:2",
+      zoneId: "board",
+      cell: { row: 1, column: 2 },
+      box: { x: 0, y: 0, width: 1, height: 1 },
+    };
+    const plain = { piece: () => "X", zone: () => "Board" };
+    expect(describeItem(item, targets, null, plain, (candidate) => candidate.label ?? null)).toBe(
+      "Place a mark: row 2, column 3",
+    );
   });
 });

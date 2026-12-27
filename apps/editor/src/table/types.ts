@@ -95,6 +95,8 @@ export interface BuildSceneInput {
   trayBottom?: number;
   trayLabel?: (zone: ScreenZone) => string;
   trayMaxWidth?: number;
+  /** Room for controls in the lower left corner, which the fitted table must not touch. */
+  keepClear?: { width: number; height: number };
   measure: (text: string, size: number, bold: boolean) => number;
 }
 export interface ScreenPiece {

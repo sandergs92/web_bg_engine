@@ -320,7 +320,7 @@ export default function Workspace({
             }
           />
         ) : (
-          <div className="play-workspace">
+          <div className={`play-workspace ${styles.playWorkspace}`}>
             {session === null ? (
               <Alert color="danger" role="alert">
                 No game is available.

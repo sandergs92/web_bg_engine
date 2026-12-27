@@ -22,6 +22,7 @@ function ActionButton({
   return (
     <Button
       className={styles.actionButton}
+      data-choice={item.decline ? "decline" : undefined}
       variant={item.decline ? "subtle" : filled ? "filled" : "default"}
       onClick={() => onMove(item.move)}
     >
@@ -36,6 +37,7 @@ export interface ActionBarProps {
   declineLabel: string;
   instruction: string;
   refusal: string | null;
+  prompt?: boolean;
   bottom: number;
   overflowBottom: number;
   onMove(move: Move): void;
@@ -47,6 +49,7 @@ export function ActionBar({
   declineLabel,
   instruction,
   refusal,
+  prompt = false,
   bottom,
   overflowBottom,
   onMove,
@@ -84,7 +87,13 @@ export function ActionBar({
           ))}
         </Paper>
       ) : null}
-      <Paper className={styles.actionBar} style={{ bottom }} role="region" aria-label="Actions">
+      <Paper
+        className={styles.actionBar}
+        style={{ bottom }}
+        role="region"
+        aria-label="Actions"
+        data-prompt={prompt ? "true" : undefined}
+      >
         {refusal !== null ? (
           <Text className={styles.refusal} size="sm" role="alert">
             <IconAlertCircle size={18} aria-hidden="true" />

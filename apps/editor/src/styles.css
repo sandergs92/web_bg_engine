@@ -29,25 +29,6 @@ body {
   overflow: hidden;
 }
 
-.editor-topbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
-}
-
-.legacy-editor .editor-topbar h1,
-.legacy-editor .editor-topbar p {
-  margin: 0;
-}
-
-.legacy-editor .editor-topbar h1 {
-  font-size: 1.25rem;
-}
-
 .design-workspace {
   display: grid;
   grid-template-columns: minmax(9rem, 0.75fr) minmax(0, 2.5fr) minmax(15rem, 1fr);
@@ -57,8 +38,7 @@ body {
 }
 
 .design-list,
-.design-properties,
-.play-sidebar {
+.design-properties {
   min-height: 0;
   overflow: auto;
   padding: 1rem;
@@ -69,8 +49,7 @@ body {
   border-right: 1px solid var(--border);
 }
 
-.design-properties,
-.play-sidebar {
+.design-properties {
   border-left: 1px solid var(--border);
 }
 
@@ -79,8 +58,7 @@ body {
   max-width: 100%;
 }
 
-.design-canvas,
-.play-canvas {
+.design-canvas {
   min-width: 0;
   min-height: 0;
   overflow: auto;
@@ -88,8 +66,7 @@ body {
   background: var(--table);
 }
 
-.design-canvas canvas,
-.play-canvas canvas {
+.design-canvas canvas {
   max-width: 100%;
   height: auto;
 }
@@ -144,120 +121,6 @@ body {
   background: var(--accent);
 }
 
-.play-workspace {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.play-workspace > .canvas-error {
-  margin: 0;
-  padding: 0.5rem 1rem;
-  background: var(--surface);
-}
-
-.play-workspace .play-mode {
-  flex: 1;
-}
-
-.editor-topbar .project-error {
-  margin: 0;
-  color: var(--danger);
-  font-weight: 600;
-}
-
-.sample-confirmation {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.sample-confirmation p {
-  margin: 0;
-}
-
-.play-mode {
-  display: grid;
-  grid-template-columns: minmax(0, 2.5fr) minmax(15rem, 1fr);
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.play-sidebar label {
-  display: block;
-  margin: 0.5rem 0;
-}
-
-.play-sidebar section {
-  margin-bottom: 1rem;
-}
-
-.play-sidebar .game-result {
-  padding: 0.5rem;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-}
-
-.play-sidebar .derived-values p {
-  margin: 0.35rem 0;
-}
-
-.play-sidebar .derived-records {
-  margin: 0.35rem 0;
-}
-
-.play-sidebar .derived-records > summary {
-  cursor: pointer;
-}
-
-.play-sidebar .game-outcome ul {
-  margin-bottom: 0;
-}
-
-.play-sidebar h2 {
-  margin: 0 0 0.5rem;
-}
-
-.play-sidebar ul {
-  margin: 0 0 1rem;
-  padding-left: 1.25rem;
-}
-
-.play-sidebar li {
-  margin: 0.25rem 0;
-}
-
-.play-sidebar [aria-label="Your move"] > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.play-sidebar textarea {
-  width: 100%;
-}
-
-.debug-drawer,
-.play-sidebar li > details {
-  margin: 0.5rem 0;
-}
-
-.debug-drawer > summary,
-.play-sidebar li > details > summary {
-  margin-bottom: 0.35rem;
-  cursor: pointer;
-}
-
-.play-sidebar li > details > pre {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-size: 0.75rem;
-}
-
 .legacy-editor h1 {
   margin: 0 0 1rem;
   font-size: clamp(1.5rem, 4vw, 2rem);
@@ -288,12 +151,9 @@ body {
 }
 
 @media (max-width: 48rem) {
-  .design-workspace,
-  .play-mode {
+  .design-workspace {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto auto;
-  }
-  .design-workspace {
     grid-template-areas: "canvas" "list" "properties";
   }
   .design-list {
@@ -305,19 +165,8 @@ body {
   .design-properties {
     grid-area: properties;
   }
-  .play-mode {
-    grid-template-rows: minmax(0, 1fr) auto;
-    grid-template-areas: "canvas" "sidebar";
-  }
-  .play-canvas {
-    grid-area: canvas;
-  }
-  .play-sidebar {
-    grid-area: sidebar;
-  }
   .design-list,
-  .design-properties,
-  .play-sidebar {
+  .design-properties {
     max-height: 12rem;
   }
 }

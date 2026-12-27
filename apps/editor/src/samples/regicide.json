@@ -5514,7 +5514,7 @@
   "attributes": [
     {
       "id": "currentSeat",
-      "name": "Current seat",
+      "name": "Current player",
       "type": "string",
       "defaultValue": "",
       "audience": "helper"
@@ -5556,7 +5556,7 @@
     },
     {
       "id": "drawSeat",
-      "name": "Draw seat",
+      "name": "Draw player",
       "type": "string",
       "defaultValue": "",
       "audience": "helper"
@@ -7801,7 +7801,7 @@
     },
     {
       "id": "effect-3.6-first-seat",
-      "name": "First seat takes the first turn",
+      "name": "First player takes the first turn",
       "textPattern": "",
       "parameters": {},
       "workspace": {},

@@ -37,7 +37,7 @@ async function clickCell(page: Page, row: number, column: number): Promise<void>
   );
   if (point === null) throw new Error(`Missing board cell ${row}, ${column}.`);
   await page.mouse.click(point.x, point.y);
-  await page.waitForTimeout(750);
+  await page.waitForTimeout(100);
 }
 
 test("log details work by keyboard and the panel collapses without page scrolling", async ({
@@ -61,6 +61,7 @@ test("log details work by keyboard and the panel collapses without page scrollin
 });
 
 test("the log scrolls inside the panel and the other tabs stay usable", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1024, height: 640 });
   await loadSample(page, "Tic-tac-toe");
   const seatBox = await page.locator('[aria-label="Players"]').boundingBox();

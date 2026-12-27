@@ -91,6 +91,8 @@ export const theme = createTheme({
       },
     },
     ActionIcon: { defaultProps: { variant: "subtle" } },
+    Modal: { defaultProps: { closeButtonProps: { "aria-label": "Close" } } },
+    Drawer: { defaultProps: { closeButtonProps: { "aria-label": "Close" } } },
     Tooltip: { defaultProps: { openDelay: 400, withArrow: true } },
   },
 });

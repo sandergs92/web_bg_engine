@@ -184,6 +184,7 @@ function drawScene(context: CanvasRenderingContext2D, scene: Scene, state: GameS
 ### Camera
 
 - **Fit** is the default: the bounding box of everything drawn, with 24 px margin, scaled to the free area (canvas minus docked bars) and centred. It refits when the window or the content changes, until the person zooms or pans.
+- The fitted table never touches the zoom controls: when it would, it moves up above them.
 - **Zoom controls** float bottom left: zoom out, percentage, zoom in, fit. Wheel zooms at the cursor, dragging empty table pans, `0` fits, `+` and `-` zoom. Range 25% to 400% of fit.
 
 ### Labels
@@ -223,7 +224,7 @@ function drawScene(context: CanvasRenderingContext2D, scene: Scene, state: GameS
 
 From top to bottom, all inside the canvas area:
 
-1. **Status bar**, floating top centre: whose turn it is ("Player 2's turn" with the seat's colour and initial), the step ("Play or yield"), and the turn number in secondary text. For a fixed viewer who is to act it reads "Your turn"; while the view follows whoever's turn it is, it always gives the name.
+1. **Status bar**, floating top centre: whose turn it is ("Player 2's turn" with the seat's colour and initial), the step ("Play or yield"; left out when it is the turn itself), and the turn number in secondary text. For a fixed viewer who is to act it reads "Your turn"; while the view follows whoever's turn it is, it always gives the name.
 2. **Seat strip**, floating top left, one chip per seat: initial, name, number of cards in hand, player-facing per-seat values. The active seat has a filled chip and a "to act" marker; the viewed seat has an eye icon. Clicking a chip views that seat; a menu on the strip offers "Follow whoever's turn it is" (on by default) .
 3. **The table**, fitted to the space between the bars.
 4. **Action bar**, docked above the hand: the prompt or the instruction on the left ("Discard a card. 7 damage left to cover."), its buttons on the right. The main option is filled, the others are outlined, declining is subtle and last. It is always in the same place, with a fixed height of 56 px, so the table does not jump. When someone else must act it says so ("Waiting for Player 1").

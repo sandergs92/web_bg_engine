@@ -143,4 +143,27 @@ describe("Play screen", () => {
     expect(html).toContain("New game");
     expect(html).toContain("Restart this deal");
   });
+
+  it("shows only the scores the player view holds", () => {
+    const session = sessionFor("tic-tac-toe");
+    const project = structuredClone(session.state.project);
+    project.scoring!.showScores = true;
+    const state = { ...session.state, project, scores: { s1: 7731, s2: 3 } };
+    const summary = (scores: PlayerView["scores"]) => {
+      const view = { ...viewFor(state, "s1"), status: "ended" as const, scores };
+      return renderToStaticMarkup(
+        <ThemeProvider>
+          <Summary
+            state={state}
+            view={view as PlayerView}
+            bottom={0}
+            onNewGame={noop}
+            onRestartDeal={noop}
+          />
+        </ThemeProvider>,
+      );
+    };
+    expect(summary({ s1: 7731, s2: 3 })).toContain("7731");
+    expect(summary({})).not.toContain("7731");
+  });
 });

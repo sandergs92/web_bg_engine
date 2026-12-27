@@ -6,7 +6,7 @@ import { viewFor } from "@web-bg/engine";
 import type { GameEvent, PlayerView } from "@web-bg/engine";
 import { DebugDrawer } from "../src/shell/DebugDrawer.js";
 import type { DebugMoveControls } from "../src/shell/DebugDrawer.js";
-import { SidePanel } from "../src/play/SidePanel.js";
+import { SidePanel, TableTab, tableModel } from "../src/play/SidePanel.js";
 import { Markdown } from "../src/play/markdown.js";
 import { createPlaySession, playView } from "../src/playSession.js";
 import { createDefaultSeats } from "../src/project.js";
@@ -89,6 +89,24 @@ describe("Play side panel", () => {
     expect(html).toContain('aria-controls="story-details-setup"');
     expect(html).toContain("Details for The game was set up.");
     expect(html).not.toContain("tabler-icon-dots");
+  });
+
+  it("shows only the scores the player view holds", () => {
+    const session = sessionFor("tic-tac-toe");
+    const project = structuredClone(session.state.project);
+    project.scoring!.showScores = true;
+    const state = { ...session.state, project, scores: { s1: 7731, s2: 3 } };
+    const panel = (scores: { [seat: string]: number }) => {
+      const view = { ...playView(session, "s1", false).state, scores };
+      return renderToStaticMarkup(
+        <ThemeProvider>
+          <TableTab state={state} view={view} model={tableModel(state, view)} />
+        </ThemeProvider>,
+      );
+    };
+    expect(panel({ s1: 7731, s2: 3 })).toContain("7731");
+    expect(panel({})).toContain("Scoreboard");
+    expect(panel({})).not.toContain("7731");
   });
 
   it("redacts debug names unless See everything is on", () => {

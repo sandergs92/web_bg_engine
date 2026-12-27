@@ -80,8 +80,9 @@ export function PlayScreen({
     (ended ? summaryHeight : actionHeight) +
     (offTableVisible ? offTableHeight + gap : 0) +
     (wrapped && !ended ? overflowHeight + gap : 0);
-  const dockGap = trayHeight > 0 ? gap : 0;
-  const dockBottom = trayHeight > 0 ? trayHeight + gap : 0;
+  const edge = numberValue(tokens.spacing.s3);
+  const dockGap = trayHeight > 0 ? gap : edge;
+  const dockBottom = trayHeight > 0 ? trayHeight + gap : edge;
   const offTableBottom = dockBottom + (ended ? summaryHeight : actionHeight) + gap;
   const overflowBottom = offTableBottom + (offTableVisible ? offTableHeight + gap : 0);
   const declineLabel =
@@ -188,6 +189,7 @@ export function PlayScreen({
             declineLabel={declineLabel}
             instruction={play.instruction}
             refusal={play.refusal}
+            prompt={play.playerView.pendingDecision !== null}
             bottom={dockBottom}
             overflowBottom={overflowBottom}
             onMove={play.onMove}

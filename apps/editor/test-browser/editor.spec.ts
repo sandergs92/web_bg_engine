@@ -1,9 +1,8 @@
-import { fileURLToPath } from "node:url";
 import { initializeGame } from "@web-bg/engine";
 import type { GameState, Point } from "@web-bg/engine";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { commitComponentMove } from "../src/EditorWorkspace.js";
+import { commitComponentMove } from "../src/design/OldDesign.js";
 import { createDefaultProject, createDefaultSeats } from "../src/project.js";
 import { zonePointInHostSpace } from "../src/TableCanvas.js";
 import { componentFrame, tableScale, zoneFrame } from "../src/tableGeometry.js";
@@ -21,15 +20,6 @@ import {
   openPlay,
 } from "./helpers.js";
 import type { CanvasGeometry } from "./helpers.js";
-
-const designScreenshot = fileURLToPath(new URL("../screenshots/design-edit.png", import.meta.url));
-const playScreenshot = fileURLToPath(new URL("../screenshots/play-move.png", import.meta.url));
-const designDragScreenshot = fileURLToPath(
-  new URL("../screenshots/design-drag.png", import.meta.url),
-);
-const designResizeScreenshot = fileURLToPath(
-  new URL("../screenshots/design-resize.png", import.meta.url),
-);
 
 async function playScene(page: Page): Promise<Scene> {
   return page.evaluate(() => {
@@ -116,7 +106,6 @@ test("edits the project and moves a token by clicking the canvas", async ({ page
   await expect(
     topBar.getByRole("button", { name: `Project: ${projectName}`, exact: true }),
   ).toBeVisible();
-  await page.screenshot({ path: designScreenshot, fullPage: true });
 
   await openPlay(page);
   await clickPlayPiece(page, "token");
@@ -130,7 +119,6 @@ test("edits the project and moves a token by clicking the canvas", async ({ page
         item.piece.zoneId === "stack",
     ),
   ).toBe(true);
-  await page.screenshot({ path: playScreenshot, fullPage: true });
   await expectNoDocumentScrolling(page);
 });
 
@@ -146,7 +134,6 @@ test("persists a real Design component pointer drag", async ({ page }) => {
   const stackFrame = zoneFrame(state, stack.id, design.viewport);
 
   await dragCanvasPoints(page, design, center(tokenFrame), center(stackFrame));
-  await page.screenshot({ path: designDragScreenshot, fullPage: true });
 
   const movedProject = commitComponentMove(
     project,
@@ -211,6 +198,5 @@ test("resizes a selected Design zone with the canvas pointer handle", async ({ p
   await expect(page.locator("#zone-shape-width")).toHaveValue(String(expectedShape.width));
   await expect(page.locator("#zone-shape-height")).toHaveValue(String(expectedShape.height));
   await expect(page.locator(".canvas-error")).toHaveCount(0);
-  await page.screenshot({ path: designResizeScreenshot, fullPage: true });
   await expectNoDocumentScrolling(page);
 });

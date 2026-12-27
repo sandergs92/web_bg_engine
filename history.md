@@ -666,3 +666,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### B8b, B8c — DONE
 
 - 669 engine, 416 editor and 25 browser tests. Side panel with log, table values and rules; the log tells each turn step by step. The orchestrator corrected its layout and wrote player rules for both samples. Three review rounds: names through debug sentences and end reasons, order of flows through helper zones, values in old prompts, a dead switch, journeys through hidden piles, prompt answers told as plays. The worker fixed most; the orchestrator fixed the last ones and compared whole turns of the pinned game by reading them.
+
+### B10 — DONE
+
+- 669 engine, 373 editor and 33 browser tests. `npm run shots`, `no-ids.spec.ts` (proved by a deliberate ID), the old Play code removed. The orchestrator fixed the last layout points. Reviewer BLOCK: "Take back" had been dropped to keep the automatic player going, stale text in the JSON move editor, room for the zoom controls, and two lost tests. Fixing them uncovered that the debug drawer opened outside the screen in Play and that all cells had the same accessible name; both fixed and tested. The re-review was OK.

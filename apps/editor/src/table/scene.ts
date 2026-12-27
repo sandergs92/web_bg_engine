@@ -1,6 +1,6 @@
 import type { Point } from "@web-bg/engine";
 import { fitCamera, toScreen } from "./camera.js";
-import type { Camera } from "./camera.js";
+import type { Camera, Insets } from "./camera.js";
 import { inside } from "./geometry.js";
 import type { Box, ZoneLayout } from "./layout.js";
 import { makeAnnotations, resolveAnnotations } from "./labels.js";
@@ -77,6 +77,21 @@ function contains(box: Box, point: Point): boolean {
   );
 }
 
+/** Fit the table, and once more above the corner controls when it would touch them. */
+function clearFit(input: BuildSceneInput, insets: Insets): Camera {
+  const fit = fitCamera(input.layout.content, input.size, insets);
+  const corner = input.keepClear;
+  if (corner === undefined) return fit;
+  const content = toScreen(fit, input.layout.content);
+  const right = insets.left + corner.width;
+  const top = input.size.height - insets.bottom - corner.height;
+  if (content.x >= right || content.y + content.height <= top) return fit;
+  return fitCamera(input.layout.content, input.size, {
+    ...insets,
+    bottom: insets.bottom + corner.height,
+  });
+}
+
 /** Build all canvas geometry in pixels while retaining the public layout DTOs. */
 export function buildScene(input: BuildSceneInput): Scene {
   const trayResult = makeTray(
@@ -92,7 +107,7 @@ export function buildScene(input: BuildSceneInput): Scene {
           ...input.insets,
           bottom: input.insets.bottom + trayResult.tray.height + TRAY_FIT_GAP,
         };
-  const fit = fitCamera(input.layout.content, input.size, fitInsets);
+  const fit = clearFit(input, fitInsets);
   const camera = input.camera ?? fit;
   const tableZones = input.layout.zones
     .filter((zone) => !zone.tray)

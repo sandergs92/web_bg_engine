@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { createGenerator, randomInteger, viewFor } from "@web-bg/engine";
 import type { CellAddress, GameState, Move, Point, SeatId } from "@web-bg/engine";
 import { expect, test } from "@playwright/test";
@@ -21,15 +20,8 @@ import {
   startDeal,
 } from "./helpers.js";
 
-const ticTacToeScreenshot = fileURLToPath(
-  new URL("../screenshots/tic-tac-toe-win.png", import.meta.url),
-);
-const regicideScreenshot = fileURLToPath(
-  new URL("../screenshots/regicide-play.png", import.meta.url),
-);
-const regicidePromptScreenshot = fileURLToPath(
-  new URL("../screenshots/regicide-prompt.png", import.meta.url),
-);
+test.use({ reducedMotion: "reduce" });
+
 const seed = 42;
 
 type PinnedGame = { seats: number; seed: number; moves: Move[] };
@@ -177,7 +169,7 @@ function labelForMove(state: GameState, move: Move, player: SeatId): string {
 }
 
 async function expectMoveApplied(page: Page): Promise<void> {
-  await page.waitForTimeout(750);
+  await page.waitForTimeout(100);
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expectNoDocumentScrolling(page);
 }
@@ -342,7 +334,6 @@ test("plays a tic-tac-toe win, reads the summary and restarts", async ({ page })
   await expect(summary).toContainText("Player 1 wins");
   await expect(summary).toContainText("Player 1: win");
   await expect(summary).toContainText("Player 2: loss");
-  await page.screenshot({ path: ticTacToeScreenshot, fullPage: true });
   await summary.getByRole("button", { name: "Restart this deal", exact: true }).click();
   await expect(page.getByRole("region", { name: "Game summary" })).toHaveCount(0);
   await expect(page.getByText("Turn 1", { exact: true })).toBeVisible();
@@ -366,7 +357,6 @@ test("plays Regicide turns with prompts, damage, a yield and hidden hands", asyn
   let yielded = false;
   let damagePayments = 0;
   let handPlays = 0;
-  let promptScreenshot = false;
 
   for (let ply = 0; ply < 40; ply += 1) {
     const state = session.state;
@@ -388,10 +378,6 @@ test("plays Regicide turns with prompts, damage, a yield and hidden hands", asyn
       );
       if (sameRank.length > 0) {
         candidates = sameRank;
-        if (!promptScreenshot) {
-          await page.screenshot({ path: regicidePromptScreenshot, fullPage: true });
-          promptScreenshot = true;
-        }
       } else if (joins.length > 0) {
         candidates = joins;
       } else {
@@ -428,8 +414,6 @@ test("plays Regicide turns with prompts, damage, a yield and hidden hands", asyn
   expect(yielded).toBe(true);
   expect(damagePayments).toBeGreaterThanOrEqual(2);
   expect(handPlays).toBeGreaterThan(0);
-  expect(promptScreenshot).toBe(true);
-  await page.screenshot({ path: regicideScreenshot, fullPage: true });
   await expectNoDocumentScrolling(page);
 });
 
@@ -520,4 +504,57 @@ test("plays a first Regicide turn using only the keyboard", async ({ page }) => 
   await page.keyboard.press("Enter");
   await expectMoveApplied(page);
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("takes a card back from an attack that is not finished", async ({ page }) => {
+  await loadEditor(page);
+  await openSample(page, "Regicide");
+  await openPlay(page);
+  await startDeal(page, 4);
+  const cards = page.locator('[data-table-proxy="true"]');
+  const actions = page.getByRole("region", { name: "Actions", exact: true });
+  const before = await cards.evaluateAll((all) =>
+    all.map((item) => item.getAttribute("aria-label")),
+  );
+  // The first card that lets another one join leaves the attack open.
+  for (const label of before) {
+    await page.getByRole("button", { name: label!, exact: true }).focus();
+    await page.keyboard.press("Enter");
+    const takeBack = actions.getByRole("button", { name: "Take back", exact: true });
+    const open = await takeBack.waitFor({ timeout: 400 }).then(
+      () => true,
+      () => false,
+    );
+    if (!open) {
+      await page.getByRole("button", { name: "Undo", exact: true }).click();
+      await expect(actions.getByRole("button", { name: "Yield", exact: true })).toBeVisible();
+      continue;
+    }
+    await takeBack.click();
+    await expect(actions.getByRole("button", { name: "Yield", exact: true })).toBeVisible();
+    const after = await cards.evaluateAll((all) =>
+      all.map((item) => item.getAttribute("aria-label")),
+    );
+    expect(after).toEqual(before);
+    return;
+  }
+  throw new Error("No card of this deal leaves the attack open.");
+});
+
+test("the move editor follows the position and keeps what was typed in it", async ({ page }) => {
+  await loadEditor(page);
+  await openSample(page, "Tic-tac-toe");
+  await openPlay(page);
+  await page.getByRole("button", { name: "Debug", exact: true }).click();
+  const drawer = await page.getByRole("dialog", { name: "Debug", exact: true }).boundingBox();
+  expect(drawer?.x).toBe(0);
+  expect(drawer?.width).toBe(1440);
+  await page.getByRole("tab", { name: "Move as JSON", exact: true }).click();
+  const editor = page.getByRole("textbox", { name: "Move as JSON", exact: true });
+  await expect(editor).toHaveValue(/"actor": "s1"/);
+  await editor.fill("{}");
+  await expect(editor).toHaveValue("{}");
+  await page.getByRole("button", { name: "Place a mark: row 1, column 1", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(editor).toHaveValue(/"actor": "s2"/);
 });

@@ -1,7 +1,7 @@
 import { Button, Drawer, ScrollArea, Switch, Tabs, Text, Textarea } from "@mantine/core";
 import { viewFor } from "@web-bg/engine";
 import type { GameEvent, GameState, PlayerView } from "@web-bg/engine";
-import { nestEvents } from "../PlayMode.js";
+import { nestEvents } from "../play/eventTree.js";
 import { eventSentence } from "../eventSentences.js";
 import styles from "./DebugDrawer.module.css";
 
@@ -99,7 +99,7 @@ export function DebugDrawer({
       lockScroll={false}
       title="Debug"
       padding="md"
-      classNames={{ content: styles.content, body: styles.body }}
+      classNames={{ inner: styles.inner, content: styles.content, body: styles.body }}
     >
       <div className={styles.columns}>
         <div className={styles.switches}>
