@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useComputedColorScheme } from "@mantine/core";
 import { useReducedMotion } from "@mantine/hooks";
 import type {
@@ -12,6 +12,7 @@ import type {
 import { tablePalette } from "../../theme/palette.js";
 import type { Insets } from "../camera.js";
 import type { Scene, SceneItem } from "../scene.js";
+import type { ScreenZone } from "../types.js";
 import { drawMovingPiece, drawScene } from "../draw/index.js";
 import type { Interaction, StageInteraction } from "../draw/index.js";
 import { StageProxies } from "./StageProxies.js";
@@ -38,12 +39,20 @@ export interface TableStageProps {
   play: boolean;
   values: Record<string, JsonValue>;
   insets: Insets;
+  /** Keep the tray at the canvas bottom while bars occupy the bottom inset. */
+  trayBottom?: number;
+  /** Additional docked height above the tray, used by the zoom controls. */
+  aboveTrayInset?: number;
+  onTrayHeightChange?(height: number): void;
+  trayLabel?(zone: ScreenZone): string;
+  trayMaxWidth?: number;
   interaction: Omit<Interaction, "hovered" | "focused">;
   names: StageNames;
   describe?(item: SceneItem): string | null;
   onPiece?(id: EntityId): void;
   onPlace?(zoneId: EntityId, cell: CellAddress | null): void;
   onDrop?(id: EntityId, zoneId: EntityId, cell: CellAddress | null): void;
+  onDropError?(): void;
   onClear?(): void;
   targetsFor?(id: EntityId): readonly { zoneId: EntityId; cell: CellAddress | null }[] | undefined;
 }
@@ -56,12 +65,18 @@ export function TableStage({
   play,
   values,
   insets,
+  trayBottom,
+  aboveTrayInset = 0,
+  onTrayHeightChange,
+  trayLabel,
+  trayMaxWidth,
   interaction,
   names,
   describe,
   onPiece,
   onPlace,
   onDrop,
+  onDropError,
   onClear,
   targetsFor,
 }: TableStageProps) {
@@ -85,6 +100,9 @@ export function TableStage({
     play,
     values,
     insets,
+    ...(trayBottom === undefined ? {} : { trayBottom }),
+    ...(trayLabel === undefined ? {} : { trayLabel }),
+    ...(trayMaxWidth === undefined ? {} : { trayMaxWidth }),
     size,
     camera,
     canvasRef,
@@ -92,6 +110,10 @@ export function TableStage({
     describe,
   });
 
+  const trayHeight = scene.tray?.height ?? 0;
+  useEffect(() => {
+    onTrayHeightChange?.(trayHeight);
+  }, [onTrayHeightChange, trayHeight]);
   const motion = useTableMotion({ scene, state, viewer, play, viewGiven: !!view, reducedMotion });
   const activate = useCallback(
     (item: SceneItem | null): void => {
@@ -121,6 +143,7 @@ export function TableStage({
     panByPoints,
     onClear,
     onDrop,
+    onDropError,
     targetsFor,
     onDragEnd: motion.dragEnded,
   });
@@ -185,7 +208,7 @@ export function TableStage({
     focused,
     selected: interaction.selected,
   });
-  const { percentage, controlsBottom } = stageMetrics(scene, insets, size);
+  const { percentage, controlsBottom } = stageMetrics(scene, insets, size, aboveTrayInset);
   const hoveredUsable = proxies.some((entry) => entry.item.id === hovered);
   return (
     <div

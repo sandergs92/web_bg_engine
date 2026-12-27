@@ -389,7 +389,7 @@ describe("table drawing", () => {
       "score pin",
     );
     if (pin.kind !== "pin") throw new Error("Expected a pin");
-    const needed = measure("Score", 13, false) + 6 + measure("12", 13, true) + 16 + 18 + 8;
+    const needed = measure("Score", 13, false) + 6 + measure("12", 13, true) + 16 + 18 + 4;
     expect(pin.box.width).toBeGreaterThanOrEqual(needed);
   });
 

@@ -1,0 +1,130 @@
+.topBar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s2);
+  flex: 0 0 var(--shell-top-bar-height);
+  height: var(--shell-top-bar-height);
+  min-width: 0;
+  padding: 0 var(--s3);
+  border-bottom: var(--e1);
+  background: var(--surface);
+}
+
+.topBar :global(.mantine-Button-root),
+.topBar :global(.mantine-ActionIcon-root),
+.topBar :global(.mantine-Select-input),
+.topBar :global(.mantine-SegmentedControl-root) {
+  height: var(--shell-control-height);
+  min-height: var(--shell-control-height);
+}
+
+.topBar :global(.mantine-ActionIcon-root) {
+  width: var(--shell-control-height);
+  min-width: var(--shell-control-height);
+}
+
+.topBar :global(.mantine-SegmentedControl-indicator) {
+  height: var(--shell-control-height);
+}
+
+.left,
+.right {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.right {
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+
+.appMark {
+  display: grid;
+  flex: 0 0 var(--s5);
+  width: var(--s5);
+  height: var(--s5);
+  place-items: center;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.modeSwitch {
+  justify-self: center;
+}
+
+.modeSwitch :global(.mantine-SegmentedControl-label) {
+  padding-block: 0;
+  line-height: var(--mantine-line-height-sm);
+}
+
+.modeLabel,
+.playersLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  white-space: nowrap;
+}
+
+.playersControl {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  min-width: 0;
+}
+
+.playersSelect {
+  width: var(--shell-players-narrow-width);
+}
+
+.newGame {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+.newGameMain {
+  white-space: nowrap;
+}
+
+.newGameMenu {
+  border: var(--e1);
+}
+
+.themeSwitch {
+  flex-wrap: nowrap;
+}
+
+.seeingBadge {
+  max-width: var(--shell-project-name-width);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+@media (max-width: 75rem) {
+  .left,
+  .right {
+    gap: var(--s1);
+  }
+
+  .projectName,
+  .projectButton,
+  .seeingBadge {
+    max-width: var(--shell-project-name-narrow-width);
+  }
+
+  .playersSelect {
+    width: var(--shell-players-narrow-width);
+  }
+
+  .playersLabel > span {
+    display: none;
+  }
+
+  .themeSwitch {
+    gap: 0;
+  }
+}

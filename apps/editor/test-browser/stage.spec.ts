@@ -139,7 +139,7 @@ test("dragging elsewhere returns the piece to its zone", async ({ page }) => {
   await page.mouse.down();
   await page.mouse.move(bounds.x + 4, bounds.y + 4, { steps: 8 });
   await page.mouse.up();
-  await expect(stage).toContainText("Choose a piece, or an action below.");
+  await expect(stage).toContainText("Choose a piece or an action.");
   const next = await currentScene(page);
   expect(piece(next, "hearts-7").piece.zoneId).toBe("hand::s1");
 });

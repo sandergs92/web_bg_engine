@@ -5,6 +5,7 @@ import type { Camera, Insets } from "../camera.js";
 import { layoutTable } from "../layout.js";
 import { buildScene } from "../scene.js";
 import type { Scene, SceneItem } from "../scene.js";
+import type { ScreenZone } from "../types.js";
 import { measureWith } from "../draw/index.js";
 import { fallbackMeasure, itemIsVisible } from "./utils.js";
 import type { ProxyEntry } from "./utils.js";
@@ -16,6 +17,9 @@ interface TableSceneOptions {
   play: boolean;
   values: Record<string, JsonValue>;
   insets: Insets;
+  trayBottom?: number;
+  trayLabel?: (zone: ScreenZone) => string;
+  trayMaxWidth?: number;
   size: Size;
   camera: Camera | null;
   canvasRef: RefObject<HTMLCanvasElement | null>;
@@ -31,6 +35,9 @@ export function useTableScene({
   play,
   values,
   insets,
+  trayBottom,
+  trayLabel,
+  trayMaxWidth,
   size,
   camera,
   canvasRef,
@@ -54,8 +61,35 @@ export function useTableScene({
     [canvasRef],
   );
   const scene = useMemo(
-    () => buildScene({ state, layout, view, viewer, values, size, insets, camera, measure }),
-    [state, layout, view, viewer, values, size, insets, camera, measure],
+    () =>
+      buildScene({
+        state,
+        layout,
+        view,
+        viewer,
+        values,
+        size,
+        insets,
+        ...(trayBottom === undefined ? {} : { trayBottom }),
+        ...(trayLabel === undefined ? {} : { trayLabel }),
+        ...(trayMaxWidth === undefined ? {} : { trayMaxWidth }),
+        camera,
+        measure,
+      }),
+    [
+      state,
+      layout,
+      view,
+      viewer,
+      values,
+      size,
+      insets,
+      trayBottom,
+      trayLabel,
+      trayMaxWidth,
+      camera,
+      measure,
+    ],
   );
   sceneRef.current = scene;
   const proxies = useMemo<ProxyEntry[]>(() => {

@@ -6,7 +6,7 @@
 - Step 2 editor and local Play: done (`44a82a3`), interface milestone (`77dc3ce`, `6fd63c1`, `44e3345`).
 - Step 3: runtime, both sample games and Play mode done (`plan.md`). The rule editors 3.11a-c are replaced by Part E.
 - Part A: whole Regicide games for 1 and 2 seats, engine speed (71 to about 9,200 steps/s for 2-seat Regicide), done.
-- Tests: 661 engine, 286 editor, 8 Playwright, all passing. Typecheck and lint pass.
+- Tests: 669 engine, 393 editor, 23 Playwright, all passing. Typecheck, lint and editor build pass.
 - Parts A to E of `plan.md` are under way; Part B is current.
 
 ## Blocked
@@ -18,7 +18,7 @@ None.
 - Nonblocking: public apply lacks a mocked envelope-metadata failure test; phase validation boundary values actionBudget 0/max-safe and max-safe cap lack explicit tests although accepted; eventCount condition item-context forwarding lacks a focused regression test although implemented. Direct supplied-context immutability is now covered at `be847b5`.
 - Step 1 conservatively omits some private/modifier/window/object-valued public details until later visibility models exist.
 - Default `board.png`/`card-back.png` are replaceable strings without bundled assets.
-- Browser-mounted form, Play, and canvas interactions are not all jsdom-tested; pure models, SSR, and real Chromium click/drag/resize flows are covered. Specific gaps include token shape transitions, die and layout Apply/Reset, layout remove → Apply recovery, Play template/full-log toggling (including fullLog off), cyclic parents, mounted session resume/invalidation, top-bar Undo/Reset, zone pointer cancel, and computed responsive layout.
-- Track/hand arrangement, multi-level nesting, differing grid footprints, small canvas labels, and some canvas style branches lack focused tests or need visual polish. Default unrelated zone overlap is fixed and real browser drag/resize coverage is complete. Browser resize expectations reuse production geometry helpers, with independent unit math coverage; explicit error-path ghost-alpha restoration also lacks a direct test.
+- For online play (step 7): `cause.moveId` in redacted events holds the index of the chosen option ("play:generated:3"), which shows where a card was in a hand.
+- A piece in a visible zone is known to every viewer in the engine's view, also when its state shows its back. The interface then calls it "Face-down card".
 - `npm install` reports three development-toolchain audit vulnerabilities; no automatic fix applied.
-- Play display: enemy health and damage are inside the collapsed "Values" section; a card title can overlap the count on a face-up stack; Play has a second Reset button in the sidebar; pieces without a card appearance show their ID (`mark-x`).
+- B8b right panel is intentionally a placeholder until the next task; B8a screenshot review is complete.

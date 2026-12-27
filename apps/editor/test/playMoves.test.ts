@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { createDefaultProject, createDefaultSeats } from "../src/project.js";
 import {
   buttonMoves,
+  componentName,
   componentMoves,
   declineMove,
   moveFor,
@@ -14,9 +15,11 @@ import {
   offeredMoves,
   promptText,
   seatToAct,
+  shownName,
   targetCells,
   targetZones,
 } from "../src/playMoves.js";
+import { formatValue } from "../src/eventSentences.js";
 
 function seats(count = 2): Seat[] {
   return Array.from({ length: count }, (_, index) => ({
@@ -226,7 +229,7 @@ describe("Play move providers", () => {
     ).state;
     const tokenMove = componentMoves(offeredMoves(manual, "s1"), "token")
       .find((move) => move.payload.toZoneId === "pool")!;
-    expect(moveLabel(manual, tokenMove)).toBe("token to pool");
+    expect(moveLabel(manual, tokenMove)).toBe("Token to pool");
   });
 
   it("keeps decline labels and exposes equally good moves as buttons", () => {
@@ -255,5 +258,20 @@ describe("Play move providers", () => {
     expect(buttonMoves([first, second])).toEqual([first, second]);
     expect(moveFor([first, duplicate], "x", "z", cell)).toBe(first);
     expect(buttonMoves([first, duplicate])).toEqual([]);
+  });
+
+  it("does not name a card that shows its back", () => {
+    const project = createDefaultProject();
+    const card = project.componentDefinitions.find((definition) => definition.id === "card")!;
+    card.states = [{ id: "down", name: "Down", side: "back" }];
+    const layout = project.layouts[0]!;
+    const state = initializeGame(project, layout.id, createDefaultSeats(), 1).state;
+    expect(shownName(state, "card")).toBe(componentName(state, "card"));
+    const components = state.components.map((component) =>
+      component.id === "card" ? { ...component, state: "down" } : component);
+    const turned = { ...state, components };
+    expect(shownName(turned, "card")).toBe("Face-down card");
+    const visible = viewFor(turned, "s1");
+    expect(formatValue(turned, "card", { visible })).toBe("Face-down card");
   });
 });

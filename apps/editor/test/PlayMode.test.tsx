@@ -225,7 +225,7 @@ describe("Play click and panel behavior", () => {
     const selected = (componentId: string) => renderToStaticMarkup(
       <MovePanel state={session.state} player="s1" selectedComponentId={componentId} onMove={() => undefined} />,
     );
-    expect(selected("token")).toContain("token selected. Click where it goes.");
+    expect(selected("token")).toContain("Token selected. Click where it goes.");
     expect(selected("not-movable")).not.toContain("selected");
 
     const empty = structuredClone(session);
@@ -499,7 +499,7 @@ describe("PlayMode", () => {
     );
     expect(html).toContain("Choose pool");
     expect(html).not.toContain("{target}");
-    expect(html).toContain("token to pool");
+    expect(html).toContain("Token to pool");
     expect(html).not.toContain("prompt-valid");
     expect(html).not.toContain("prompt-missing");
     const prompt = html.match(/<div aria-label="Prompt">[\s\S]*?<\/div>/)?.[0] ?? "";
@@ -531,7 +531,7 @@ describe("PlayMode", () => {
 
     expect(html).toContain("move-2");
     expect(html).toContain("made a move: component move");
-    expect(html).toContain("moved token");
+    expect(html).toContain("moved Token");
     expect(html).toContain("to pool");
   });
 });

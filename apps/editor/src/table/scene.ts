@@ -82,7 +82,8 @@ export function buildScene(input: BuildSceneInput): Scene {
   const trayResult = makeTray(
     input.layout.zones.filter((zone) => zone.tray),
     input.size,
-    input.insets,
+    input.trayBottom === undefined ? input.insets : { ...input.insets, bottom: input.trayBottom },
+    input.trayMaxWidth,
   );
   const fitInsets =
     trayResult.tray === null
@@ -97,7 +98,10 @@ export function buildScene(input: BuildSceneInput): Scene {
     .filter((zone) => !zone.tray)
     .map((zone) => screenZone(zone, camera));
   const zones = [...tableZones, ...trayResult.zones];
-  const annotations = resolveAnnotations(makeAnnotations(zones, input.measure), zones);
+  const annotations = resolveAnnotations(
+    makeAnnotations(zones, input.measure, input.trayLabel),
+    zones,
+  );
   const trayZoneIds = new Set(trayResult.zones.map((zone) => zone.layout.zoneId));
   const items: SceneItem[] = [];
   for (const zone of tableZones) items.push(...zoneItems(zone));

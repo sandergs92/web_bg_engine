@@ -122,7 +122,7 @@ function attributesFor(
 ): Record<string, JsonValue> {
   const result: Record<string, JsonValue> = {};
   for (const attribute of definition.attributes) result[attribute.id] = attribute.defaultValue;
-  for (const attribute of component.attributes) result[attribute.id] = attribute.value;
+  for (const attribute of component.attributes) result[attribute.definitionId] = attribute.value;
   return result;
 }
 

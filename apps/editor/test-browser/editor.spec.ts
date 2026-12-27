@@ -7,6 +7,9 @@ import { commitComponentMove } from "../src/EditorWorkspace.js";
 import { createDefaultProject, createDefaultSeats } from "../src/project.js";
 import { zonePointInHostSpace } from "../src/TableCanvas.js";
 import { componentFrame, tableScale, zoneFrame } from "../src/tableGeometry.js";
+import { hitTest } from "../src/table/scene.js";
+import type { Scene, SceneItem } from "../src/table/scene.js";
+import type { Box } from "../src/table/layout.js";
 import { resizeZoneShape, snapSizeForZone, zoneResizeHandle } from "../src/zoneGeometry.js";
 import {
   canvasGeometry,
@@ -15,13 +18,69 @@ import {
   clientPoint,
   expectNoDocumentScrolling,
   loadEditor,
+  openPlay,
 } from "./helpers.js";
 import type { CanvasGeometry } from "./helpers.js";
 
 const designScreenshot = fileURLToPath(new URL("../screenshots/design-edit.png", import.meta.url));
 const playScreenshot = fileURLToPath(new URL("../screenshots/play-move.png", import.meta.url));
-const designDragScreenshot = fileURLToPath(new URL("../screenshots/design-drag.png", import.meta.url));
-const designResizeScreenshot = fileURLToPath(new URL("../screenshots/design-resize.png", import.meta.url));
+const designDragScreenshot = fileURLToPath(
+  new URL("../screenshots/design-drag.png", import.meta.url),
+);
+const designResizeScreenshot = fileURLToPath(
+  new URL("../screenshots/design-resize.png", import.meta.url),
+);
+
+async function playScene(page: Page): Promise<Scene> {
+  return page.evaluate(() => {
+    const getScene = window.__tableScene;
+    if (getScene === undefined) throw new Error("The table scene is unavailable.");
+    return getScene();
+  });
+}
+
+function exposedPoint(scene: Scene, box: Box, matches: (item: SceneItem | null) => boolean): Point {
+  for (const x of [0.5, 0.2, 0.8, 0.1, 0.9]) {
+    for (const y of [0.5, 0.2, 0.8, 0.1, 0.9]) {
+      const point = { x: box.x + box.width * x, y: box.y + box.height * y };
+      if (matches(hitTest(scene, point))) return point;
+    }
+  }
+  throw new Error("No exposed table point was found.");
+}
+
+async function clickPlayPoint(page: Page, point: Point): Promise<void> {
+  const canvas = page.getByRole("img", { name: "Game table" });
+  const bounds = await canvas.boundingBox();
+  if (bounds === null) throw new Error("The game table has no bounds.");
+  await page.mouse.click(bounds.x + point.x, bounds.y + point.y);
+}
+
+async function clickPlayPiece(page: Page, componentId: string): Promise<void> {
+  const scene = await playScene(page);
+  const piece = scene.items.find(
+    (item) => item.kind === "piece" && item.piece.componentId === componentId,
+  );
+  if (piece?.kind !== "piece") throw new Error(`Missing piece ${componentId}.`);
+  await clickPlayPoint(
+    page,
+    exposedPoint(
+      scene,
+      piece.box,
+      (item) => item?.kind === "piece" && item.piece.componentId === componentId,
+    ),
+  );
+}
+
+async function clickPlayZone(page: Page, zoneId: string): Promise<void> {
+  const scene = await playScene(page);
+  const zone = scene.items.find((item) => item.kind === "zone" && item.zoneId === zoneId);
+  if (zone?.kind !== "zone") throw new Error(`Missing zone ${zoneId}.`);
+  await clickPlayPoint(
+    page,
+    exposedPoint(scene, zone.box, (item) => item?.kind === "zone" && item.zoneId === zoneId),
+  );
+}
 
 function requireZone(state: GameState, definitionId: string) {
   const zone = state.zones.find((candidate) => candidate.definitionId === definitionId);
@@ -54,25 +113,23 @@ test("edits the project and moves a token by clicking the canvas", async ({ page
   await page.getByRole("button", { name: "Project", exact: true }).click();
   const projectName = "Browser Café 東京";
   await page.locator("#project-name").fill(projectName);
-  await expect(topBar.getByRole("heading", { name: projectName, exact: true })).toBeVisible();
+  await expect(
+    topBar.getByRole("button", { name: `Project: ${projectName}`, exact: true }),
+  ).toBeVisible();
   await page.screenshot({ path: designScreenshot, fullPage: true });
 
-  await page.getByRole("button", { name: "Switch to play", exact: true }).click();
-  const geometry = await canvasGeometry(page);
-  const project = createDefaultProject();
-  project.name = projectName;
-  const state = initializeGame(project, project.layouts[0]!.id, createDefaultSeats(), 42).state;
-  const grid = requireZone(state, "grid");
-  const tokenFrame = componentFrame(state, "token", geometry.viewport);
-  const gridFrame = zoneFrame(state, grid.id, geometry.viewport);
-  const scale = tableScale(state, geometry.viewport);
-  expect(center(gridFrame)).toEqual({ x: 395 * scale, y: 185 * scale });
-
-  await clickCanvasPoint(page, geometry, center(tokenFrame));
-  await clickCanvasPoint(page, geometry, center(gridFrame));
-
-  const sidebar = page.getByRole("complementary", { name: "Play sidebar" });
-  await expect(sidebar.getByText(/moved token from board-pool to grid/)).toBeVisible();
+  await openPlay(page);
+  await clickPlayPiece(page, "token");
+  await clickPlayZone(page, "stack");
+  const movedScene = await playScene(page);
+  expect(
+    movedScene.items.some(
+      (item) =>
+        item.kind === "piece" &&
+        item.piece.componentId === "token" &&
+        item.piece.zoneId === "stack",
+    ),
+  ).toBe(true);
   await page.screenshot({ path: playScreenshot, fullPage: true });
   await expectNoDocumentScrolling(page);
 });
@@ -91,18 +148,29 @@ test("persists a real Design component pointer drag", async ({ page }) => {
   await dragCanvasPoints(page, design, center(tokenFrame), center(stackFrame));
   await page.screenshot({ path: designDragScreenshot, fullPage: true });
 
-  const movedProject = commitComponentMove(project, project.layouts[0]!.id, "token", "stack", seats);
+  const movedProject = commitComponentMove(
+    project,
+    project.layouts[0]!.id,
+    "token",
+    "stack",
+    seats,
+  );
   const movedState = initializeGame(movedProject, project.layouts[0]!.id, seats, 42).state;
-  expect(movedState.components.find((component) => component.id === "token")?.zoneId).toBe(stack.id);
-  await page.getByRole("button", { name: "Switch to play", exact: true }).click();
-  const play = await canvasGeometry(page);
-  const movedTokenFrame = componentFrame(movedState, "token", play.viewport);
-  const gridFrame = zoneFrame(movedState, requireZone(movedState, "grid").id, play.viewport);
-  await clickCanvasPoint(page, play, center(movedTokenFrame));
-  await clickCanvasPoint(page, play, center(gridFrame));
-
-  const sidebar = page.getByRole("complementary", { name: "Play sidebar" });
-  await expect(sidebar.getByText(/moved token from stack to grid/)).toBeVisible();
+  expect(movedState.components.find((component) => component.id === "token")?.zoneId).toBe(
+    stack.id,
+  );
+  await openPlay(page);
+  await clickPlayPiece(page, "token");
+  await clickPlayZone(page, "hand::s1");
+  const playSceneAfterMove = await playScene(page);
+  expect(
+    playSceneAfterMove.items.some(
+      (item) =>
+        item.kind === "piece" &&
+        item.piece.componentId === "token" &&
+        item.piece.zoneId === "hand::s1",
+    ),
+  ).toBe(true);
   await expectNoDocumentScrolling(page);
 });
 
@@ -127,7 +195,9 @@ test("resizes a selected Design zone with the canvas pointer handle", async ({ p
   const from = center(handle);
   const delta = 20 * scale;
   const to = { x: from.x + delta, y: from.y + delta };
-  const definition = state.project.zoneDefinitions.find((candidate) => candidate.id === grid.definitionId);
+  const definition = state.project.zoneDefinitions.find(
+    (candidate) => candidate.id === grid.definitionId,
+  );
   if (definition === undefined) throw new Error("Default grid definition is missing.");
   const expectedShape = resizeZoneShape(
     definition.shape,

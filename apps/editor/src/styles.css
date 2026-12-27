@@ -1,6 +1,6 @@
 :root {
-  color: #1f2933;
-  background: #f5f7fa;
+  color: var(--text);
+  background: var(--bg);
 }
 
 * {
@@ -35,16 +35,16 @@ body {
   align-items: center;
   gap: 0.75rem;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid #9fb3c8;
-  background: #fff;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
 }
 
-.editor-shell .editor-topbar h1,
-.editor-shell .editor-topbar p {
+.legacy-editor .editor-topbar h1,
+.legacy-editor .editor-topbar p {
   margin: 0;
 }
 
-.editor-shell .editor-topbar h1 {
+.legacy-editor .editor-topbar h1 {
   font-size: 1.25rem;
 }
 
@@ -62,16 +62,21 @@ body {
   min-height: 0;
   overflow: auto;
   padding: 1rem;
-  background: #fff;
+  background: var(--surface);
 }
 
 .design-list {
-  border-right: 1px solid #9fb3c8;
+  border-right: 1px solid var(--border);
 }
 
 .design-properties,
 .play-sidebar {
-  border-left: 1px solid #9fb3c8;
+  border-left: 1px solid var(--border);
+}
+
+.design-properties input,
+.design-properties select {
+  max-width: 100%;
 }
 
 .design-canvas,
@@ -80,7 +85,7 @@ body {
   min-height: 0;
   overflow: auto;
   padding: 1rem;
-  background: #e8eef3;
+  background: var(--table);
 }
 
 .design-canvas canvas,
@@ -111,32 +116,32 @@ body {
   font-size: 0.9rem;
 }
 
-.editor-shell .canvas-hint {
+.legacy-editor .canvas-hint {
   margin: 0 0 0.5rem;
   font-size: 0.85rem;
 }
 
-.editor-shell .canvas-error {
+.legacy-editor .canvas-error {
   margin: 0 0 0.5rem;
-  color: #b42318;
+  color: var(--danger);
   font-weight: 600;
 }
 
-.editor-shell .design-list button {
+.legacy-editor .design-list button {
   display: block;
   width: 100%;
   margin: 0.25rem 0;
   padding: 0.5rem;
-  border: 1px solid #9fb3c8;
-  color: #1f2933;
-  background: #f5f7fa;
+  border: 1px solid var(--border);
+  color: var(--text);
+  background: var(--surface-2);
   text-align: left;
 }
 
-.editor-shell .design-list button[aria-pressed="true"] {
-  border-color: #334e68;
-  color: #1f2933;
-  background: #d9e2ec;
+.legacy-editor .design-list button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--on-accent);
+  background: var(--accent);
 }
 
 .play-workspace {
@@ -150,7 +155,7 @@ body {
 .play-workspace > .canvas-error {
   margin: 0;
   padding: 0.5rem 1rem;
-  background: #fff;
+  background: var(--surface);
 }
 
 .play-workspace .play-mode {
@@ -159,7 +164,7 @@ body {
 
 .editor-topbar .project-error {
   margin: 0;
-  color: #b42318;
+  color: var(--danger);
   font-weight: 600;
 }
 
@@ -192,8 +197,8 @@ body {
 
 .play-sidebar .game-result {
   padding: 0.5rem;
-  border: 1px solid #9fb3c8;
-  background: #f5f7fa;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
 }
 
 .play-sidebar .derived-values p {
@@ -253,28 +258,33 @@ body {
   font-size: 0.75rem;
 }
 
-.editor-shell h1 {
+.legacy-editor h1 {
   margin: 0 0 1rem;
   font-size: clamp(1.5rem, 4vw, 2rem);
 }
 
-.editor-shell p {
+.legacy-editor p {
   margin: 0 0 1rem;
   line-height: 1.5;
 }
 
-.editor-shell button {
+.legacy-editor
+  button:not(:where(.mantine-Button-root, .mantine-ActionIcon-root, .mantine-UnstyledButton-root)) {
   padding: 0.625rem 1rem;
-  border: 1px solid #334e68;
+  border: 1px solid var(--accent);
   border-radius: 0.375rem;
-  color: #fff;
-  background: #334e68;
+  color: var(--on-accent);
+  background: var(--accent);
   font: inherit;
   cursor: pointer;
 }
 
-.editor-shell button:hover {
-  background: #243b53;
+.legacy-editor
+  button:not(
+    :where(.mantine-Button-root, .mantine-ActionIcon-root, .mantine-UnstyledButton-root)
+  ):hover {
+  color: var(--text);
+  background: var(--surface-2);
 }
 
 @media (max-width: 48rem) {
@@ -286,14 +296,28 @@ body {
   .design-workspace {
     grid-template-areas: "canvas" "list" "properties";
   }
-  .design-list { grid-area: list; }
-  .design-canvas { grid-area: canvas; }
-  .design-properties { grid-area: properties; }
+  .design-list {
+    grid-area: list;
+  }
+  .design-canvas {
+    grid-area: canvas;
+  }
+  .design-properties {
+    grid-area: properties;
+  }
   .play-mode {
     grid-template-rows: minmax(0, 1fr) auto;
     grid-template-areas: "canvas" "sidebar";
   }
-  .play-canvas { grid-area: canvas; }
-  .play-sidebar { grid-area: sidebar; }
-  .design-list, .design-properties, .play-sidebar { max-height: 12rem; }
+  .play-canvas {
+    grid-area: canvas;
+  }
+  .play-sidebar {
+    grid-area: sidebar;
+  }
+  .design-list,
+  .design-properties,
+  .play-sidebar {
+    max-height: 12rem;
+  }
 }

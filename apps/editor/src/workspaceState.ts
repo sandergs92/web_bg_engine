@@ -23,12 +23,15 @@ export interface WorkspaceState {
   project: Project;
   layoutId: string;
   seats: Seat[];
-  sampleId: string;
+  sampleId: string | null;
   canvasState: GameState;
   startError: string | null;
   loadError: string | null;
   pendingSampleId: string | null;
+  /** The project and layout most recently loaded from a sample or file. */
+  baseline: EditorSnapshot;
   history: EditorSnapshot[];
+  future: EditorSnapshot[];
   edited: boolean;
   session: PlaySession | null;
   /** Seed of the current game; Reset keeps it, a new game replaces it. */
@@ -79,7 +82,7 @@ export function loadSampleProject(id: string): LoadedProject {
 }
 
 function fromLoaded(
-  sampleId: string,
+  sampleId: string | null,
   loaded: LoadedProject,
   loadError: string | null = null,
 ): WorkspaceState {
@@ -92,7 +95,9 @@ function fromLoaded(
     startError: null,
     loadError,
     pendingSampleId: null,
+    baseline: snapshotEditor(loaded.project, loaded.layoutId),
     history: [],
+    future: [],
     edited: false,
     session: loaded.session,
     seed: defaultSeed,
@@ -153,14 +158,8 @@ function editedFor(
   project: Project,
   layoutId: string,
 ): boolean {
-  const sample = samples.find((candidate) => candidate.id === state.sampleId);
-  if (sample === undefined) return true;
-  try {
-    const loaded = sample.load();
-    return layoutId !== (loaded.layouts[0]?.id ?? "") || !sameJson(project, loaded);
-  } catch {
-    return true;
-  }
+  return layoutId !== state.baseline.layoutId ||
+    !sameJson(project, state.baseline.project);
 }
 
 function startTransition(
@@ -201,7 +200,9 @@ function loadSample(state: WorkspaceState, id: string): WorkspaceState {
       startError: null,
       loadError: null,
       pendingSampleId: null,
+      baseline: snapshotEditor(loaded.project, loaded.layoutId),
       history: [],
+      future: [],
       edited: false,
       session: loaded.session,
       seed: defaultSeed,
@@ -252,6 +253,7 @@ export function changeProject(state: WorkspaceState, next: Project): WorkspaceSt
     nextSeats,
     {
       history: [...state.history, snapshotEditor(state.project, state.layoutId)],
+      future: [],
       edited: editedFor(state, next, state.layoutId),
       pendingSampleId: null,
     },
@@ -270,6 +272,7 @@ export function changeLayout(state: WorkspaceState, next: string): WorkspaceStat
     state.seats,
     {
       history: [...state.history, snapshotEditor(state.project, state.layoutId)],
+      future: [],
       edited: editedFor(state, state.project, next),
       pendingSampleId: null,
     },
@@ -302,6 +305,7 @@ export function undoDesign(state: WorkspaceState): WorkspaceState {
     state.seats,
     {
       history: undone.history,
+      future: [...state.future, snapshotEditor(state.project, state.layoutId)],
       edited: editedFor(state, undone.snapshot.project, undone.snapshot.layoutId),
       pendingSampleId: null,
     },
@@ -309,19 +313,40 @@ export function undoDesign(state: WorkspaceState): WorkspaceState {
   );
 }
 
-export function resetWorkspace(state: WorkspaceState): WorkspaceState {
+export function redoDesign(state: WorkspaceState): WorkspaceState {
+  const snapshot = state.future[state.future.length - 1];
+  if (snapshot === undefined) return state;
   return startTransition(
     state,
-    state.project,
-    state.layoutId,
+    snapshot.project,
+    snapshot.layoutId,
     state.seats,
     {
-      history: [],
-      edited: editedFor(state, state.project, state.layoutId),
+      history: [...state.history, snapshotEditor(state.project, state.layoutId)],
+      future: state.future.slice(0, -1),
+      edited: editedFor(state, snapshot.project, snapshot.layoutId),
       pendingSampleId: null,
     },
     true,
   );
+}
+
+/** Restart the current deal without changing the design or its history. */
+export function restartDeal(state: WorkspaceState): WorkspaceState {
+  return startTransition(
+    state, state.project, state.layoutId, state.seats, {}, true,
+  );
+}
+
+export function resetWorkspace(state: WorkspaceState): WorkspaceState {
+  const restarted = restartDeal(state);
+  return {
+    ...restarted,
+    history: [],
+    future: [],
+    edited: editedFor(state, state.project, state.layoutId),
+    pendingSampleId: null,
+  };
 }
 
 /** Starts the same project again with another shuffle; the design is untouched. */
@@ -329,6 +354,150 @@ export function newGame(state: WorkspaceState, seed: number): WorkspaceState {
   return startTransition(
     state, state.project, state.layoutId, state.seats, { seed }, true,
   );
+}
+
+export type WorkspaceMode = "design" | "play";
+
+export function canUndo(state: WorkspaceState, mode: WorkspaceMode): boolean {
+  if (mode === "play") return (state.session?.moves.length ?? 0) > 0;
+  return state.history.length > 0;
+}
+
+export function canRedo(state: WorkspaceState, mode: WorkspaceMode): boolean {
+  if (mode === "play") return (state.session?.undone.length ?? 0) > 0;
+  return state.future.length > 0;
+}
+
+export function exportProject(project: Project): string {
+  return JSON.stringify(project, null, 2);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isRecordArray(value: unknown): value is Record<string, unknown>[] {
+  return Array.isArray(value) && value.every(isRecord);
+}
+
+function isDefinitionArray(value: unknown): value is Record<string, unknown>[] {
+  return isRecordArray(value) && value.every((item) => typeof item.id === "string");
+}
+
+const projectArrays = [
+  "componentDefinitions",
+  "zoneDefinitions",
+  "layouts",
+  "attributes",
+  "derivedValues",
+  "coreActions",
+  "standingRules",
+  "phases",
+  "effectTemplates",
+  "vocabulary",
+] as const;
+
+function isProjectShape(value: unknown): value is Project {
+  if (!isRecord(value)) return false;
+  if (
+    typeof value.id !== "string" || typeof value.name !== "string" ||
+    typeof value.description !== "string" || !isRecord(value.table) ||
+    !isRecord(value.rulebook)
+  ) {
+    return false;
+  }
+  const table = value.table;
+  const rulebook = value.rulebook;
+  if (
+    typeof table.width !== "number" || typeof table.height !== "number" ||
+    (table.snapGrid !== null && !isRecord(table.snapGrid)) ||
+    typeof rulebook.markdown !== "string" || typeof rulebook.version !== "string" ||
+    !isDefinitionArray(rulebook.sources)
+  ) {
+    return false;
+  }
+  if (!projectArrays.every((key) => isDefinitionArray(value[key]))) return false;
+  if (!isRecordArray(value.layouts)) return false;
+  if (!value.layouts.every((layout) =>
+    isDefinitionArray(layout.zones) && isDefinitionArray(layout.components) &&
+    isDefinitionArray(layout.setupScript)
+  )) return false;
+  if (value.cardLayouts !== undefined && !isDefinitionArray(value.cardLayouts)) return false;
+  if (value.seatAttributes !== undefined && !isDefinitionArray(value.seatAttributes)) return false;
+  if (value.seatRange !== undefined && !isRecord(value.seatRange)) return false;
+  if (value.scoring !== undefined && !isRecord(value.scoring)) return false;
+  return value.ruleConfig === undefined || isRecord(value.ruleConfig);
+}
+
+function smallestAllowedSeatCount(project: Project): number {
+  const minimum = project.seatRange?.minimum;
+  return typeof minimum === "number" && Number.isSafeInteger(minimum) && minimum > 0
+    ? minimum
+    : 2;
+}
+
+export function importProject(text: string): { project: Project } | { error: string } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text) as unknown;
+  } catch {
+    return { error: "This file is not a project." };
+  }
+  if (!isProjectShape(parsed)) return { error: "This file is not a project." };
+  try {
+    const layoutId = parsed.layouts[0]?.id ?? "";
+    const seats = createDefaultSeats(smallestAllowedSeatCount(parsed));
+    initializeGame(parsed, layoutId, seats, defaultSeed);
+  } catch (cause) {
+    return { error: `This project cannot start: ${errorMessage(cause)}` };
+  }
+  return { project: parsed };
+}
+
+export function openProject(state: WorkspaceState, project: Project): WorkspaceState {
+  try {
+    const layoutId = project.layouts[0]?.id ?? "";
+    const seats = createDefaultSeats(sampleSeatCount(project));
+    const { state: canvasState } = initializeGame(project, layoutId, seats, defaultSeed);
+    const session = createPlaySession(project, layoutId, seats, defaultSeed);
+    return {
+      ...state,
+      project,
+      layoutId,
+      seats,
+      sampleId: null,
+      canvasState,
+      startError: null,
+      loadError: null,
+      pendingSampleId: null,
+      baseline: snapshotEditor(project, layoutId),
+      history: [],
+      future: [],
+      edited: false,
+      session,
+      seed: defaultSeed,
+      resetVersion: state.resetVersion + 1,
+      loadVersion: state.loadVersion + 1,
+    };
+  } catch (cause) {
+    return { ...state, loadError: `Could not open project: ${errorMessage(cause)}` };
+  }
+}
+
+/** A name changes nothing in the game, so the running game goes on. */
+export function renameProject(state: WorkspaceState, name: string): WorkspaceState {
+  if (name.trim().length === 0) {
+    return { ...state, startError: "Project name cannot be empty." };
+  }
+  const project = { ...state.project, name };
+  return {
+    ...state,
+    project,
+    history: [...state.history, snapshotEditor(state.project, state.layoutId)],
+    future: [],
+    edited: editedFor(state, project, state.layoutId),
+    startError: null,
+  };
 }
 
 export function setSession(

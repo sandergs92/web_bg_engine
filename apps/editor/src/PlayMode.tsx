@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { usesRuleRuntime, viewFor } from "@web-bg/engine";
 import type {
   CellAddress,
@@ -13,15 +14,13 @@ import type {
   SeatId,
 } from "@web-bg/engine";
 import TableCanvas, { componentLabel } from "./TableCanvas.js";
+import type { Scheme } from "./theme/tokens.js";
 import { eventSentence, formatValue } from "./eventSentences.js";
 import { parseDealNumber } from "./workspaceState.js";
+import { moveTemplate, parsePlayMove, validatePlayMoveText } from "./play/moveText.js";
 export { eventSentence } from "./eventSentences.js";
-import {
-  applyPlayMove,
-  createPlaySession,
-  playView,
-  type PlaySession,
-} from "./playSession.js";
+export { parsePlayMove, validatePlayMoveText } from "./play/moveText.js";
+import { applyPlayMove, createPlaySession, playView, type PlaySession } from "./playSession.js";
 import {
   buttonMoves,
   componentMoves,
@@ -37,44 +36,18 @@ import {
   targetZones,
 } from "./playMoves.js";
 
-export function parsePlayMove(text: string): Move {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text) as unknown;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`Malformed move JSON: ${message}`);
-  }
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    throw new Error("Move must be a non-array object.");
-  }
-  const candidate = parsed as Record<string, unknown>;
-  for (const field of ["id", "type", "actor"] as const) {
-    const value = candidate[field];
-    if (typeof value !== "string" || value.trim().length === 0) {
-      throw new Error(`Move ${field} must be a nonempty string.`);
-    }
-  }
-  if (typeof candidate.payload !== "object" || candidate.payload === null || Array.isArray(candidate.payload)) {
-    throw new Error("Move payload must be a non-array object.");
-  }
-  return candidate as unknown as Move;
+export interface EventNode {
+  event: GameEvent;
+  children: EventNode[];
 }
-
-export function validatePlayMoveText(text: string): string | null {
-  try {
-    parsePlayMove(text);
-    return null;
-  } catch (error) {
-    return error instanceof Error ? error.message : String(error);
-  }
-}
-
-export interface EventNode { event: GameEvent; children: EventNode[]; }
 
 function isBookkeepingEvent(event: GameEvent): boolean {
-  return event.type === "window.opened" || event.type === "window.closed" ||
-    event.type === "effect.queued" || event.type === "effect.resolved";
+  return (
+    event.type === "window.opened" ||
+    event.type === "window.closed" ||
+    event.type === "effect.queued" ||
+    event.type === "effect.resolved"
+  );
 }
 
 function collapseBookkeeping(nodes: readonly EventNode[]): EventNode[] {
@@ -84,10 +57,7 @@ function collapseBookkeeping(nodes: readonly EventNode[]): EventNode[] {
   });
 }
 
-export function nestEvents(
-  events: readonly GameEvent[],
-  showTimingWindows = true,
-): EventNode[] {
+export function nestEvents(events: readonly GameEvent[], showTimingWindows = true): EventNode[] {
   const nodes = events.map((event): EventNode => ({ event, children: [] }));
   const bySequence = new Map(nodes.map((node) => [node.event.sequence, node]));
   const roots: EventNode[] = [];
@@ -105,30 +75,43 @@ export function nestEvents(
   return showTimingWindows ? roots : collapseBookkeeping(roots);
 }
 
-export function EventItems({ nodes, state, visible }: {
+export function EventItems({
+  nodes,
+  state,
+  visible,
+}: {
   nodes: readonly EventNode[];
   state?: GameState;
   visible?: PlayerView;
 }) {
-  return <>{nodes.map(({ event, children }) => (
-    <li key={event.sequence}>
-      <details>
-        <summary>#{event.sequence} {state === undefined
-          ? eventSentence(event)
-          : eventSentence(state, event, {
-            ...(visible === undefined ? {} : { visible }),
-          })}</summary>
-        <pre>{JSON.stringify(event, null, 2)}</pre>
-      </details>
-      {children.length > 0 && (
-        <ol><EventItems
-          nodes={children}
-          {...(state === undefined ? {} : { state })}
-          {...(visible === undefined ? {} : { visible })}
-        /></ol>
-      )}
-    </li>
-  ))}</>;
+  return (
+    <>
+      {nodes.map(({ event, children }) => (
+        <li key={event.sequence}>
+          <details>
+            <summary>
+              #{event.sequence}{" "}
+              {state === undefined
+                ? eventSentence(event)
+                : eventSentence(state, event, {
+                    ...(visible === undefined ? {} : { visible }),
+                  })}
+            </summary>
+            <pre>{JSON.stringify(event, null, 2)}</pre>
+          </details>
+          {children.length > 0 && (
+            <ol>
+              <EventItems
+                nodes={children}
+                {...(state === undefined ? {} : { state })}
+                {...(visible === undefined ? {} : { visible })}
+              />
+            </ol>
+          )}
+        </li>
+      ))}
+    </>
+  );
 }
 
 interface DerivedEntry {
@@ -150,7 +133,11 @@ export function GamePanel({ state, view }: { state: GameState; view: PlayerView 
       for (const seat of state.seats) {
         const key = `${definition.id}::${seat.id}`;
         if (Object.prototype.hasOwnProperty.call(derivedValues, key)) {
-          entries.push({ key, label: `${seat.displayName} — ${definition.name}`, value: derivedValues[key]! });
+          entries.push({
+            key,
+            label: `${seat.displayName} — ${definition.name}`,
+            value: derivedValues[key]!,
+          });
         }
       }
     } else if (Object.prototype.hasOwnProperty.call(derivedValues, definition.id)) {
@@ -173,9 +160,9 @@ export function GamePanel({ state, view }: { state: GameState; view: PlayerView 
       {ended && (
         <p className="game-result">
           <strong>{view.endReason ?? "Game over"}.</strong>{" "}
-          {state.seats.map((seat) =>
-            `${seat.displayName}: ${view.results?.[seat.id] ?? "no result"}`,
-          ).join("; ")}
+          {state.seats
+            .map((seat) => `${seat.displayName}: ${view.results?.[seat.id] ?? "no result"}`)
+            .join("; ")}
         </p>
       )}
       <p>Turn {state.turn ?? 1}</p>
@@ -183,16 +170,18 @@ export function GamePanel({ state, view }: { state: GameState; view: PlayerView 
       {entries.length > 0 && (
         <details className="derived-values" open={entries.length <= 6}>
           <summary>Values</summary>
-          {entries.map((entry) => isRecordList(entry.value) ? (
-            <details className="derived-records" key={entry.key}>
-              <summary>{entry.label}</summary>
-              <p>{formatValue(state, entry.value, { visible: view })}</p>
-            </details>
-          ) : (
-            <p key={entry.key}>
-              <strong>{entry.label}:</strong> {formatValue(state, entry.value, { visible: view })}
-            </p>
-          ))}
+          {entries.map((entry) =>
+            isRecordList(entry.value) ? (
+              <details className="derived-records" key={entry.key}>
+                <summary>{entry.label}</summary>
+                <p>{formatValue(state, entry.value, { visible: view })}</p>
+              </details>
+            ) : (
+              <p key={entry.key}>
+                <strong>{entry.label}:</strong> {formatValue(state, entry.value, { visible: view })}
+              </p>
+            ),
+          )}
         </details>
       )}
       {ranking.length > 0 && (
@@ -218,13 +207,15 @@ export function GamePanel({ state, view }: { state: GameState; view: PlayerView 
   );
 }
 
-function moveTemplate(actor: SeatId, number: number): string {
-  return JSON.stringify({
-    id: `move-${number}`,
-    type: "component.move",
-    actor,
-    payload: { componentId: "token", toZoneId: "pool", position: null, cell: null },
-  }, null, 2);
+export interface PlayDebugControls {
+  moveText: string;
+  validationError: string | null;
+  onMoveTextChange: (text: string) => void;
+  onApplyMove: () => void;
+  events: readonly GameEvent[];
+  state: GameState;
+  visible: PlayerView | null;
+  showInternalNames: boolean;
 }
 
 export interface PlayUi {
@@ -244,8 +235,8 @@ export function manualMoveForZone(
   componentId: EntityId,
   zoneId: EntityId,
 ): Move | undefined {
-  return moves.find((move) =>
-    move.payload.componentId === componentId && move.payload.toZoneId === zoneId,
+  return moves.find(
+    (move) => move.payload.componentId === componentId && move.payload.toZoneId === zoneId,
   );
 }
 
@@ -280,7 +271,9 @@ export function otherSeatZoneSummaries(
   return state.zones
     .filter((zone) => zone.seatId !== null && zone.seatId !== player)
     .map((zone) => {
-      const definition = state.project.zoneDefinitions.find((candidate) => candidate.id === zone.definitionId);
+      const definition = state.project.zoneDefinitions.find(
+        (candidate) => candidate.id === zone.definitionId,
+      );
       const seat = state.seats.find((candidate) => candidate.id === zone.seatId);
       const visible = visibleZones === null || visibleZones.has(zone.id);
       return {
@@ -305,18 +298,33 @@ export function freshUi(
 ): PlayUi {
   if (seats.length === 0) {
     return {
-      session: null, player: "", fullLog: false, showTimingWindows: false, moveNumber: 1,
-      moveText: moveTemplate("", 1), followActiveSeat: true,
+      session: null,
+      player: "",
+      fullLog: false,
+      showTimingWindows: false,
+      moveNumber: 1,
+      moveText: moveTemplate("", 1),
+      followActiveSeat: true,
     };
   }
-  const session = initialSession === undefined
-    ? createPlaySession(project, layoutId, seats, seed)
-    : structuredClone(initialSession);
+  let session: PlaySession;
+  if (initialSession === undefined) {
+    session = createPlaySession(project, layoutId, seats, seed);
+  } else {
+    // Resume without serializing the immutable earlier-state history.
+    const { states: earlierStates, ...sessionData } = initialSession;
+    session = { ...structuredClone(sessionData), states: earlierStates };
+  }
   const firstPlayer = session.seats[0]?.id ?? "";
   const player = seatToAct(session.state, firstPlayer);
   const moveNumber = initialSession === undefined ? 1 : session.moves.length + 1;
   return {
-    session, player, fullLog: false, showTimingWindows: false, moveNumber, followActiveSeat: true,
+    session,
+    player,
+    fullLog: false,
+    showTimingWindows: false,
+    moveNumber,
+    followActiveSeat: true,
     moveText: moveTemplate(player, moveNumber),
   };
 }
@@ -344,9 +352,10 @@ export function applyMoveToUi(current: PlayUi, move: Move): PlayUi {
     delete next.actionError;
     // With rules, an accepted move starts with a window or an answer.
     if (firstResultEvent?.type === "move.rejected") {
-      next.actionError = typeof firstResultEvent.payload.reason === "string"
-        ? firstResultEvent.payload.reason
-        : "Move was refused.";
+      next.actionError =
+        typeof firstResultEvent.payload.reason === "string"
+          ? firstResultEvent.payload.reason
+          : "Move was refused.";
     } else {
       delete next.selectedComponentId;
     }
@@ -360,7 +369,10 @@ export function applyMoveToUi(current: PlayUi, move: Move): PlayUi {
 export function clickComponent(current: PlayUi, componentId: EntityId): PlayUi {
   const validPlayer = current.session?.seats.some((seat) => seat.id === current.player) ?? false;
   if (current.session === null || !validPlayer) return current;
-  const candidates = componentMoves(offeredMoves(current.session.state, current.player), componentId);
+  const candidates = componentMoves(
+    offeredMoves(current.session.state, current.player),
+    componentId,
+  );
   if (candidates.length === 0) {
     const next = { ...current };
     delete next.selectedComponentId;
@@ -385,26 +397,37 @@ export function clickZone(
   const validPlayer = current.session?.seats.some((seat) => seat.id === current.player) ?? false;
   if (current.session === null || !validPlayer) return current;
   const moves = offeredMoves(current.session.state, current.player);
-  let move = componentId === undefined
-    ? moveForZone(moves, zoneId, cell)
-    : moveFor(moves, componentId, zoneId, cell);
-  if (move === undefined && componentId !== undefined && !usesRuleRuntime(current.session.state.project)) {
+  let move =
+    componentId === undefined
+      ? moveForZone(moves, zoneId, cell)
+      : moveFor(moves, componentId, zoneId, cell);
+  if (
+    move === undefined &&
+    componentId !== undefined &&
+    !usesRuleRuntime(current.session.state.project)
+  ) {
     // Preserve the original manual zone-click behavior when cell matching is ambiguous.
     move = manualMoveForZone(moves, componentId, zoneId);
   }
   if (move === undefined) {
     return {
       ...current,
-      actionError: componentId === undefined
-        ? "No unique legal move matches that zone."
-        : "No legal move matches that component and zone.",
+      actionError:
+        componentId === undefined
+          ? "No unique legal move matches that zone."
+          : "No legal move matches that component and zone.",
     };
   }
   return applyMoveToUi(current, move);
 }
 
 /** What one seat can do now: its moves without a target on the table, or its prompt. */
-export function MovePanel({ state, player, selectedComponentId, onMove }: {
+export function MovePanel({
+  state,
+  player,
+  selectedComponentId,
+  onMove,
+}: {
   state: GameState;
   player: SeatId;
   selectedComponentId?: EntityId | undefined;
@@ -419,10 +442,13 @@ export function MovePanel({ state, player, selectedComponentId, onMove }: {
   const hasButtons = choices.length > 0 || pending?.canDecline === true;
   const hasComponentMoves = moves.some((move) => move.type === "component.move");
   // Only a piece this seat can move is named, so a leftover selection reveals nothing.
-  const selectedName = selectedComponentId !== undefined && moves.some((move) =>
-    move.type === "component.move" && move.payload.componentId === selectedComponentId)
-    ? componentName(state, selectedComponentId) ?? "Piece"
-    : undefined;
+  const selectedName =
+    selectedComponentId !== undefined &&
+    moves.some(
+      (move) => move.type === "component.move" && move.payload.componentId === selectedComponentId,
+    )
+      ? (componentName(state, selectedComponentId) ?? "Piece")
+      : undefined;
   return (
     <section aria-label="Your move">
       <h2>Your move</h2>
@@ -447,7 +473,9 @@ export function MovePanel({ state, player, selectedComponentId, onMove }: {
             <p>{`${selectedName} selected. Click where it goes.`}</p>
           )}
           {pending === null && selectedName === undefined && !hasButtons && (
-            <p>{hasComponentMoves ? "Click or drag a piece on the table." : "No moves available."}</p>
+            <p>
+              {hasComponentMoves ? "Click or drag a piece on the table." : "No moves available."}
+            </p>
           )}
         </div>
       )}
@@ -464,6 +492,11 @@ export default function PlayMode({
   onSessionChange,
   onStartDeal,
   seeEverything = false,
+  scheme = "light",
+  showInternalNames = false,
+  fullLog: fullLogProp,
+  showTimingWindows: showTimingWindowsProp,
+  renderDebugDrawer,
 }: {
   project: Project;
   layoutId: EntityId;
@@ -473,8 +506,15 @@ export default function PlayMode({
   onSessionChange?: (session: PlaySession) => void;
   onStartDeal?: (seed: number) => void;
   seeEverything?: boolean;
+  scheme?: Scheme;
+  showInternalNames?: boolean;
+  fullLog?: boolean;
+  showTimingWindows?: boolean;
+  renderDebugDrawer?: (controls: PlayDebugControls | null) => ReactNode;
 }) {
-  const [ui, setUi] = useState<PlayUi>(() => freshUi(project, layoutId, seats, seed, initialSession));
+  const [ui, setUi] = useState<PlayUi>(() =>
+    freshUi(project, layoutId, seats, seed, initialSession),
+  );
   const [dealNumberText, setDealNumberText] = useState("");
   const skipInitialReset = useRef(true);
   useEffect(() => {
@@ -489,33 +529,36 @@ export default function PlayMode({
     if (ui.session !== null) onSessionChange?.(ui.session);
   }, [ui.session, onSessionChange]);
 
-  const {
-    session, player, fullLog, showTimingWindows, moveText, followActiveSeat,
-    selectedComponentId, actionError,
-  } = ui;
+  const { session, player, moveText, followActiveSeat, selectedComponentId, actionError } = ui;
+  const fullLog = fullLogProp ?? ui.fullLog;
+  const showTimingWindows = showTimingWindowsProp ?? ui.showTimingWindows;
   const validationError = validatePlayMoveText(moveText);
   const dealNumber = parseDealNumber(dealNumberText);
   if (session === null) {
     return (
-      <main className="play-mode">
+      <main className="play-mode legacy-editor">
         <section className="play-canvas" aria-label="Play canvas">
           {actionError !== undefined && <p role="alert">{actionError}</p>}
           <p role="alert">No valid player seat is available.</p>
         </section>
         <aside className="play-sidebar" aria-label="Play sidebar" />
+        {renderDebugDrawer?.(null)}
       </main>
     );
   }
   const validPlayer = session.seats.some((seat) => seat.id === player);
   const view = validPlayer ? playView(session, player, fullLog) : null;
   const moves = validPlayer ? offeredMoves(session.state, player) : [];
-  const legalZoneIds = validPlayer && selectedComponentId !== undefined
-    ? targetZones(moves, selectedComponentId)
-    : [];
+  const legalZoneIds =
+    validPlayer && selectedComponentId !== undefined ? targetZones(moves, selectedComponentId) : [];
   const legalCells = legalZoneIds.flatMap((zoneId) =>
-    selectedComponentId === undefined ? [] : targetCells(moves, selectedComponentId, zoneId)
-      .map((cell) => ({ zoneId, cell })));
-  const otherSeats = validPlayer ? otherSeatZoneSummaries(session.state, player, seeEverything) : [];
+    selectedComponentId === undefined
+      ? []
+      : targetCells(moves, selectedComponentId, zoneId).map((cell) => ({ zoneId, cell })),
+  );
+  const otherSeats = validPlayer
+    ? otherSeatZoneSummaries(session.state, player, seeEverything)
+    : [];
 
   function applyMove(): void {
     setUi((current) => {
@@ -538,153 +581,189 @@ export default function PlayMode({
   }
 
   return (
-    <main className="play-mode">
+    <main className="play-mode legacy-editor">
       <section className="play-canvas" aria-label="Play canvas">
-      {view === null ? (
-        <p role="alert">No valid player seat is available.</p>
-      ) : (
-        <TableCanvas
-          state={session.state}
-          player={player}
-          seeEverything={seeEverything}
-          legalZoneIds={legalZoneIds}
-          legalCells={legalCells}
-          {...(selectedComponentId === undefined ? {} : { selectedComponentId })}
-          onSelectComponent={selectComponent}
-          onSelectZone={(zoneId, cell) => {
-            setUi((current) => clickZone(current, current.selectedComponentId, zoneId, cell));
-          }}
-          onComponentMove={(componentId, toZoneId, point, cell) => {
-            void point;
-            setUi((current) => clickZone(current, componentId, toZoneId, cell));
-          }}
-          onDropError={setActionError}
-        />
-      )}
+        {view === null ? (
+          <p role="alert">No valid player seat is available.</p>
+        ) : (
+          <TableCanvas
+            state={session.state}
+            scheme={scheme}
+            player={player}
+            seeEverything={seeEverything}
+            legalZoneIds={legalZoneIds}
+            legalCells={legalCells}
+            {...(selectedComponentId === undefined ? {} : { selectedComponentId })}
+            onSelectComponent={selectComponent}
+            onSelectZone={(zoneId, cell) => {
+              setUi((current) => clickZone(current, current.selectedComponentId, zoneId, cell));
+            }}
+            onComponentMove={(componentId, toZoneId, point, cell) => {
+              void point;
+              setUi((current) => clickZone(current, componentId, toZoneId, cell));
+            }}
+            onDropError={setActionError}
+          />
+        )}
       </section>
       <aside className="play-sidebar" aria-label="Play sidebar">
-      {actionError !== undefined && <p role="alert" className="canvas-error">{actionError}</p>}
-      {validPlayer && (
-        <MovePanel
-          state={session.state}
-          player={player}
-          selectedComponentId={selectedComponentId}
-          onMove={applySelectedMove}
-        />
-      )}
-      {view !== null && <GamePanel state={session.state} view={view.state} />}
-      <ul aria-label="Seats">
-        {session.seats.map((seat) => (
-          <li key={seat.id}>{seat.displayName} ({seat.kind})</li>
-        ))}
-      </ul>
-      {otherSeats.length > 0 && (
-        <section aria-label="Other seats">
-          <h2>Other seats</h2>
-          <ul>
-            {otherSeats.map((summary) => (
-              <li key={summary.zoneId}>
-                <strong>{summary.seatName}</strong>: {summary.zoneName} — {summary.count}
-                {summary.componentNames !== null && summary.componentNames.length > 0
-                  ? ` (${summary.componentNames.join(", ")})`
-                  : ""}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <label>
-        Player
-        <select
-          value={player}
-          onChange={(event) => setUi((current) => {
-            const next = { ...current, player: event.target.value };
-            delete next.selectedComponentId;
-            delete next.actionError;
-            return next;
-          })}
-        >
+        {actionError !== undefined && (
+          <p role="alert" className="canvas-error">
+            {actionError}
+          </p>
+        )}
+        {validPlayer && (
+          <MovePanel
+            state={session.state}
+            player={player}
+            selectedComponentId={selectedComponentId}
+            onMove={applySelectedMove}
+          />
+        )}
+        {view !== null && <GamePanel state={session.state} view={view.state} />}
+        <ul aria-label="Seats">
           {session.seats.map((seat) => (
-            <option key={seat.id} value={seat.id}>{seat.displayName}</option>
+            <li key={seat.id}>
+              {seat.displayName} ({seat.kind})
+            </li>
           ))}
-        </select>
-      </label>
-      <label>
-        <input
-          type="checkbox"
-          checked={followActiveSeat}
-          onChange={(event) => setUi((current) => ({
-            ...current, followActiveSeat: event.target.checked,
-          }))}
-        />
-        Follow the active seat
-      </label>
-      <label>
-        <input
-          type="checkbox"
-          checked={fullLog}
-          onChange={(event) => setUi({ ...ui, fullLog: event.target.checked })}
-        />
-        Full local log (privileged)
-      </label>
-      <label>
-        <input
-          type="checkbox"
-          checked={showTimingWindows}
-          onChange={(event) => setUi({ ...ui, showTimingWindows: event.target.checked })}
-        />
-        Show timing windows
-      </label>
-      <button type="button" onClick={() => setUi(freshUi(project, layoutId, seats, seed))}>
-        Reset
-      </button>
-      <details className="debug-drawer">
-        <summary>Debug move JSON</summary>
+        </ul>
+        {otherSeats.length > 0 && (
+          <section aria-label="Other seats">
+            <h2>Other seats</h2>
+            <ul>
+              {otherSeats.map((summary) => (
+                <li key={summary.zoneId}>
+                  <strong>{summary.seatName}</strong>: {summary.zoneName} — {summary.count}
+                  {summary.componentNames !== null && summary.componentNames.length > 0
+                    ? ` (${summary.componentNames.join(", ")})`
+                    : ""}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <label>
-          Deal number
+          Player
+          <select
+            value={player}
+            onChange={(event) =>
+              setUi((current) => {
+                const next = { ...current, player: event.target.value };
+                delete next.selectedComponentId;
+                delete next.actionError;
+                return next;
+              })
+            }
+          >
+            {session.seats.map((seat) => (
+              <option key={seat.id} value={seat.id}>
+                {seat.displayName}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
           <input
-            type="number"
-            min={0}
-            max={4294967295}
-            step={1}
-            value={dealNumberText}
-            onChange={(event) => setDealNumberText(event.currentTarget.value)}
+            type="checkbox"
+            checked={followActiveSeat}
+            onChange={(event) =>
+              setUi((current) => ({
+                ...current,
+                followActiveSeat: event.target.checked,
+              }))
+            }
           />
+          Follow the active seat
         </label>
-        {/* The deal number gives away the order of every deck. */}
-        {seeEverything && <p>{`This game is deal ${seed}.`}</p>}
-        {dealNumberText !== "" && dealNumber === null && <p role="alert">Use a whole number from 0 to 4294967295.</p>}
-        <button
-          type="button"
-          onClick={() => { if (dealNumber !== null) onStartDeal?.(dealNumber); }}
-        >
-          Start this deal
+        {renderDebugDrawer === undefined && (
+          <>
+            <label>
+              <input
+                type="checkbox"
+                checked={fullLog}
+                onChange={(event) => setUi({ ...ui, fullLog: event.target.checked })}
+              />
+              Full local log (privileged)
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={showTimingWindows}
+                onChange={(event) => setUi({ ...ui, showTimingWindows: event.target.checked })}
+              />
+              Show timing windows
+            </label>
+          </>
+        )}
+        <button type="button" onClick={() => setUi(freshUi(project, layoutId, seats, seed))}>
+          Reset
         </button>
-        <label>
-          Manual move JSON
-          <textarea
-            value={moveText}
-            onChange={(event) => setUi({ ...ui, moveText: event.target.value })}
-          />
-        </label>
-        {validationError !== null && <p role="alert">{validationError}</p>}
-        <button
-          type="button"
-          disabled={validationError !== null || !validPlayer}
-          onClick={applyMove}
-        >
-          Apply
-        </button>
-      </details>
-      <section>
-        <h2>Game log</h2>
-        <ol><EventItems
-          nodes={nestEvents(view?.events ?? [], showTimingWindows)}
-          state={session.state}
-          {...(fullLog || view === null ? {} : { visible: view.state })}
-        /></ol>
-      </section>
+        {renderDebugDrawer === undefined && (
+          <details className="debug-drawer">
+            <summary>Debug move JSON</summary>
+            <label>
+              Deal number
+              <input
+                type="number"
+                min={0}
+                max={4294967295}
+                step={1}
+                value={dealNumberText}
+                onChange={(event) => setDealNumberText(event.currentTarget.value)}
+              />
+            </label>
+            {/* The deal number gives away the order of every deck. */}
+            {seeEverything && <p>{`This game is deal ${seed}.`}</p>}
+            {dealNumberText !== "" && dealNumber === null && (
+              <p role="alert">Use a whole number from 0 to 4294967295.</p>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (dealNumber !== null) onStartDeal?.(dealNumber);
+              }}
+            >
+              Start this deal
+            </button>
+            <label>
+              Manual move JSON
+              <textarea
+                value={moveText}
+                onChange={(event) => setUi({ ...ui, moveText: event.target.value })}
+              />
+            </label>
+            {validationError !== null && <p role="alert">{validationError}</p>}
+            <button
+              type="button"
+              disabled={validationError !== null || !validPlayer}
+              onClick={applyMove}
+            >
+              Apply
+            </button>
+          </details>
+        )}
+        <section>
+          <h2>Game log</h2>
+          <ol>
+            <EventItems
+              nodes={nestEvents(view?.events ?? [], showTimingWindows)}
+              state={session.state}
+              {...(fullLog || view === null ? {} : { visible: view.state })}
+            />
+          </ol>
+        </section>
       </aside>
+      {renderDebugDrawer?.({
+        moveText,
+        validationError,
+        onMoveTextChange: (text) => setUi((current) => ({ ...current, moveText: text })),
+        onApplyMove: applyMove,
+        events: view?.events ?? [],
+        state: session.state,
+        visible: view?.state ?? null,
+        showInternalNames,
+      })}
     </main>
   );
 }

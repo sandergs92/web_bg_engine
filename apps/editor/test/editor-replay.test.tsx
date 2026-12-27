@@ -1,5 +1,10 @@
 import type { Move } from "@web-bg/engine";
-import { renderToStaticMarkup } from "react-dom/server";
+import type { ReactNode } from "react";
+import { renderWithTheme } from "./render.js";
+
+function renderToStaticMarkup(children: ReactNode): string {
+  return renderWithTheme(children);
+}
 import { describe, expect, it } from "vitest";
 
 import EditorWorkspace from "../src/EditorWorkspace.js";
@@ -38,17 +43,23 @@ describe("editor and local Play integration", () => {
     const invalidMove = componentMove("move-invalid", "missing");
     let played = createPlaySession(project, "layout-default", seats, 42);
     played = applyPlayMove(played, validMove);
-    expect(played.events.some((event) =>
-      event.type === "component.moved" && event.cause.moveId === validMove.id,
-    )).toBe(true);
+    expect(
+      played.events.some(
+        (event) => event.type === "component.moved" && event.cause.moveId === validMove.id,
+      ),
+    ).toBe(true);
     played = applyPlayMove(played, invalidMove);
-    expect(played.events.some((event) =>
-      event.type === "move.rejected" && event.cause.moveId === invalidMove.id,
-    )).toBe(true);
+    expect(
+      played.events.some(
+        (event) => event.type === "move.rejected" && event.cause.moveId === invalidMove.id,
+      ),
+    ).toBe(true);
     expect(played.events.map((event) => event.type)).toEqual(
       expect.arrayContaining(["component.moved", "move.rejected"]),
     );
-    expect(played.state.components.find((component) => component.id === "token")?.zoneId).toBe("pool");
+    expect(played.state.components.find((component) => component.id === "token")?.zoneId).toBe(
+      "pool",
+    );
     expect(played.moves).toEqual([validMove, invalidMove]);
 
     const ui = freshUi(project, "layout-default", seats, 42, played);
@@ -80,7 +91,15 @@ describe("editor and local Play integration", () => {
 
     const beforeReplay = clone(played);
     const replayed = replayPlaySession(played);
-    for (const key of ["project", "layoutId", "seats", "seed", "moves", "state", "events"] as const) {
+    for (const key of [
+      "project",
+      "layoutId",
+      "seats",
+      "seed",
+      "moves",
+      "state",
+      "events",
+    ] as const) {
       expect(replayed[key]).toEqual(played[key]);
     }
     expect(replayed).not.toBe(played);
@@ -101,13 +120,15 @@ describe("editor and local Play integration", () => {
 
     const designHtml = renderToStaticMarkup(<EditorWorkspace />);
     for (const text of [
-      "Current mode: design", "Switch to play", "Project", "Component",
-      'id="component-selector"', "Game table",
-    ]) expect(designHtml).toContain(text);
+      "Design or Play",
+      "Project",
+      "Component",
+      'id="component-selector"',
+      "Game table",
+    ])
+      expect(designHtml).toContain(text);
     const workspacePlayHtml = renderToStaticMarkup(<EditorWorkspace initialMode="play" />);
-    for (const text of [
-      "Current mode: play", "Switch to design", "Player 2 (bot)",
-      "Manual move JSON", "Apply", "Game log",
-    ]) expect(workspacePlayHtml).toContain(text);
+    for (const text of ["Design or Play", "Player 2", "Log", "Debug"])
+      expect(workspacePlayHtml).toContain(text);
   });
 });

@@ -194,7 +194,7 @@ describe("readChoices", () => {
     expect(choices.sources.size).toBe(7);
     expect(choices.targetMoves).toEqual([]);
     expect(choices.buttons.map((button) => button.label)).toEqual(["Yield"]);
-    expect(instruction(state, "s1", choices)).toBe("Choose a piece, or an action below.");
+    expect(instruction(state, "s1", choices)).toBe("Choose a piece or an action.");
   });
 
   it("handles join and damage prompts, including take-back and prompt values", () => {
@@ -406,7 +406,7 @@ describe("instruction", () => {
     const buttons = { ...blank, buttons: [{ move: dummy, label: "Go", offTable: null }] };
     expect(instruction(state, "s1", buttons)).toBe("Choose an action.");
     expect(instruction(state, "s1", { ...pieces, buttons: buttons.buttons })).toBe(
-      "Choose a piece, or an action below.",
+      "Choose a piece or an action.",
     );
     const ended = structuredClone(state);
     ended.status = "ended";

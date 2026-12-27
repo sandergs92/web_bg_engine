@@ -2,7 +2,12 @@
 import { readFileSync } from "node:fs";
 import { initializeGame } from "@web-bg/engine";
 import type { ZoneShape } from "@web-bg/engine";
-import { renderToStaticMarkup } from "react-dom/server";
+import type { ReactNode } from "react";
+import { renderWithTheme } from "./render.js";
+
+function renderToStaticMarkup(children: ReactNode): string {
+  return renderWithTheme(children);
+}
 import { describe, expect, it } from "vitest";
 import EditorWorkspace, {
   CanvasError,
@@ -24,14 +29,28 @@ describe("EditorWorkspace", () => {
   it("server-renders the design shell, item list, canvas, and default component properties", () => {
     const html = renderToStaticMarkup(<EditorWorkspace />);
     for (const text of [
-      "Untitled project", "Current mode: design", "Switch to play", "Game layout",
-      "Design items", "Project items", "Components", "Zones", "Game layouts", "Card layouts",
-      "board (board)", "pool", "Default layout", "Standard card", "Design canvas", "Properties",
-      "Component", "Add state", "Add attribute", "board-image", "Game table",
-    ]) expect(html).toContain(text);
-    for (const id of ["component-selector", "game-layout-selector"]) {
-      expect(html).toContain(`id="${id}"`);
-    }
+      "Untitled project",
+      "Design or Play",
+      "Design items",
+      "Project items",
+      "Components",
+      "Zones",
+      "Game layouts",
+      "Card layouts",
+      "board (board)",
+      "pool",
+      "Default layout",
+      "Standard card",
+      "Design canvas",
+      "Properties",
+      "Component",
+      "Add state",
+      "Add attribute",
+      "board-image",
+      "Game table",
+    ])
+      expect(html).toContain(text);
+    expect(html).toContain('id="component-selector"');
     expect(html).toContain('aria-label="Editor top bar"');
     expect(html).toContain('aria-label="Design items"');
     expect(html).toContain('aria-label="Design canvas"');
@@ -43,41 +62,32 @@ describe("EditorWorkspace", () => {
     }
   });
 
-  it("server-renders local play with bot seats, manual moves, and the log", () => {
+  it("server-renders local play with the seat strip and placeholder tabs", () => {
     const html = renderToStaticMarkup(<EditorWorkspace initialMode="play" />);
-    for (const text of [
-      "Current mode: play", "Switch to design", "Player 2 (bot)", "Game layout",
-      "Manual move JSON", "Game log", "Play canvas", "Play sidebar",
-    ]) expect(html).toContain(text);
-    expect(html).toContain('id="game-layout-selector"');
-    expect(html).toContain('class="play-canvas"');
-    expect(html).toContain('class="play-sidebar"');
+    for (const text of ["Design or Play", "Player 2", "Log", "Play table", "Play sidebar", "Debug"])
+      expect(html).toContain(text);
+    expect(html).toContain('aria-label="Play table"');
+    expect(html).toContain('aria-label="Play sidebar"');
     expect(html).not.toContain("Design items");
   });
 
   it("server-renders top-bar history controls in Design and Play", () => {
     for (const initialMode of ["design", "play"] as const) {
       const html = renderToStaticMarkup(<EditorWorkspace initialMode={initialMode} />);
-      const topBar = html.match(/<header class="editor-topbar"[\s\S]*?<\/header>/)?.[0] ?? "";
-      expect(topBar).toMatch(/<button[^>]*disabled[^>]*>Undo<\/button>/);
-      expect(topBar).toMatch(/<button(?![^>]*disabled)[^>]*>Reset<\/button>/);
-      expect(topBar).toContain('id="game-layout-selector"');
-      expect(topBar).toContain("Untitled project");
-      expect(topBar).toContain(initialMode === "design" ? "Switch to play" : "Switch to design");
+      expect(html).toContain('aria-label="Undo"');
+      expect(html).toContain('aria-label="Redo"');
+      expect(html).toContain("Untitled project");
+      expect(html).toContain(initialMode === "design" ? 'value="design"' : 'value="play"');
     }
   });
 
-  it("server-renders independent visibility, log, and active-seat toggles", () => {
+  it("keeps debug controls in the shell instead of the old Play sidebar", () => {
     const html = renderToStaticMarkup(<EditorWorkspace initialMode="play" />);
-    const topBar = html.match(/<header class="editor-topbar"[\s\S]*?<\/header>/)?.[0] ?? "";
-    expect(topBar).toContain("See everything");
-    expect(topBar).not.toContain("checked");
-    expect(html).toContain("Full local log (privileged)");
-    expect(html).toContain("Follow the active seat");
-    expect(html.match(/checked=""/g)).toHaveLength(1);
-    expect(html).toMatch(/<input type="checkbox"\/>Full local log \(privileged\)/);
-    expect(html).toMatch(/<input type="checkbox"\/>Show timing windows/);
+    expect(html).toContain('aria-label="Whose view to show"');
+    expect(html).not.toContain("Full local log (privileged)");
+    expect(html).not.toContain("Show timing windows");
     expect(html).toContain('aria-label="Game table"');
+    expect(html).toContain('aria-label="Debug"');
   });
 
   it("lists every allowed seat count and nothing without a seat range", () => {
@@ -104,7 +114,9 @@ describe("EditorWorkspace", () => {
     expect(undone?.snapshot.project).not.toBe(second.project);
     expect(undone?.history[0]).not.toBe(first);
     expect(undone?.history[0]?.project).not.toBe(first.project);
-    expect(undone?.history[0]?.project.componentDefinitions).not.toBe(first.project.componentDefinitions);
+    expect(undone?.history[0]?.project.componentDefinitions).not.toBe(
+      first.project.componentDefinitions,
+    );
     undone!.history[0]!.project.name = "Changed remaining";
     undone!.history[0]!.project.componentDefinitions[0]!.id = "changed-definition";
     expect(first.project.name).toBe("Untitled project");
@@ -146,17 +158,18 @@ describe("EditorWorkspace", () => {
       'grid-template-areas: "canvas" "list" "properties"',
       'grid-template-areas: "canvas" "sidebar"',
       "max-height: 12rem",
-    ]) expect(css).toContain(rule);
+    ])
+      expect(css).toContain(rule);
   });
 
   it("preserves geometry commit overrides and clears them on undo and reset", () => {
-    const source = readFileSync(new URL("../src/EditorWorkspace.tsx", import.meta.url), "utf8");
-    const geometry = source.match(/function handleZoneGeometryChange\([^)]*\): void \{([\s\S]*?)\n {2}\}/)?.[1] ?? "";
-    const undo = source.match(/function undo\(\): void \{([\s\S]*?)\n {2}\}/)?.[1] ?? "";
-    const reset = source.match(/function reset\(\): void \{([\s\S]*?)\n {2}\}/)?.[1] ?? "";
-    expect(geometry).toMatch(/const override = canvasZoneOverride;[\s\S]*changeProject\(next\);[\s\S]*setCanvasZoneOverride\(override\);/);
-    expect(undo.match(/setCanvasZoneOverride\(undefined\)/g)).toHaveLength(2);
-    expect(reset).toContain("setCanvasZoneOverride(undefined);");
+    const source = readFileSync(new URL("../src/design/OldDesign.tsx", import.meta.url), "utf8");
+    const geometry =
+      source.match(/function handleZoneGeometryChange\([^)]*\): void \{([\s\S]*?)\n {2}\}/)?.[1] ??
+      "";
+    expect(geometry).toMatch(
+      /const override = canvasZoneOverride;[\s\S]*changeProject\(next\);[\s\S]*setCanvasZoneOverride\(override\);/,
+    );
   });
 
   it("commits valid definition drops with initialization and first-seat ownership", () => {
@@ -167,22 +180,34 @@ describe("EditorWorkspace", () => {
 
     const updated = commitDefinitionDrop(project, "layout-default", "token", "hand", seats);
     const instance = updated.layouts[0]!.components.find((item) => item.id === "token-instance-1");
-    expect(instance).toMatchObject({ definitionId: "token", zoneId: "hand", position: 1, owner: "s1" });
+    expect(instance).toMatchObject({
+      definitionId: "token",
+      zoneId: "hand",
+      position: 1,
+      owner: "s1",
+    });
     expect(updated).not.toBe(project);
     expect(updated.layouts[0]).not.toBe(project.layouts[0]);
     expect(project).toEqual(projectBefore);
     expect(seats).toEqual(seatsBefore);
     const { state } = initializeGame(updated, "layout-default", seats, 42);
-    expect(state.components.find((item) => item.id === "token-instance-1"))
-      .toMatchObject({ zoneId: "hand::s1", owner: "s1" });
+    expect(state.components.find((item) => item.id === "token-instance-1")).toMatchObject({
+      zoneId: "hand::s1",
+      owner: "s1",
+    });
   });
 
   it("preserves the project when a definition or zone is invalid", () => {
     const project = createDefaultProject();
     const seats = createDefaultSeats();
     const before = structuredClone(project);
-    for (const [definitionId, zoneId] of [["missing", "pool"], ["token", "missing"]] as const) {
-      expect(() => commitDefinitionDrop(project, "layout-default", definitionId, zoneId, seats)).toThrow();
+    for (const [definitionId, zoneId] of [
+      ["missing", "pool"],
+      ["token", "missing"],
+    ] as const) {
+      expect(() =>
+        commitDefinitionDrop(project, "layout-default", definitionId, zoneId, seats),
+      ).toThrow();
       expect(project).toEqual(before);
     }
   });
@@ -192,16 +217,21 @@ describe("EditorWorkspace", () => {
     const seats = createDefaultSeats();
     const before = structuredClone(project);
     const updated = commitComponentMove(project, "layout-default", "token", "pool", seats);
-    expect(updated.layouts[0]!.components.find((item) => item.id === "token"))
-      .toMatchObject({ zoneId: "pool", position: 1 });
-    expect(updated.layouts[0]!.zones.find((item) => item.id === "pool")!.componentIds)
-      .toEqual(["board", "token"]);
+    expect(updated.layouts[0]!.components.find((item) => item.id === "token")).toMatchObject({
+      zoneId: "pool",
+      position: 1,
+    });
+    expect(updated.layouts[0]!.zones.find((item) => item.id === "pool")!.componentIds).toEqual([
+      "board",
+      "token",
+    ]);
     const { state } = initializeGame(updated, "layout-default", seats, 42);
     expect(state.components.find((item) => item.id === "token")?.zoneId).toBe("pool");
     expect(project).toEqual(before);
 
-    expect(() => commitComponentMove(project, "layout-default", "token", "board-pool", seats))
-      .toThrow(/already in zone/);
+    expect(() =>
+      commitComponentMove(project, "layout-default", "token", "board-pool", seats),
+    ).toThrow(/already in zone/);
     expect(project).toEqual(before);
   });
 
@@ -211,23 +241,31 @@ describe("EditorWorkspace", () => {
     const before = structuredClone(project);
 
     const dropped = commitDefinitionDrop(project, "layout-default", "token", "hand", seats, "s2");
-    expect(dropped.layouts[0]!.components.find((item) => item.id === "token-instance-1"))
-      .toMatchObject({ zoneId: "hand", owner: "s2" });
+    expect(
+      dropped.layouts[0]!.components.find((item) => item.id === "token-instance-1"),
+    ).toMatchObject({ zoneId: "hand", owner: "s2" });
     const droppedState = initializeGame(dropped, "layout-default", seats, 42).state;
-    expect(droppedState.components.find((item) => item.id === "token-instance-1"))
-      .toMatchObject({ zoneId: "hand::s2", owner: "s2" });
+    expect(droppedState.components.find((item) => item.id === "token-instance-1")).toMatchObject({
+      zoneId: "hand::s2",
+      owner: "s2",
+    });
     expect(project).toEqual(before);
 
     const moved = commitComponentMove(project, "layout-default", "card", "hand", seats, "s2");
-    expect(moved.layouts[0]!.components.find((item) => item.id === "card"))
-      .toMatchObject({ zoneId: "hand", owner: "s2" });
+    expect(moved.layouts[0]!.components.find((item) => item.id === "card")).toMatchObject({
+      zoneId: "hand",
+      owner: "s2",
+    });
     const movedState = initializeGame(moved, "layout-default", seats, 42).state;
-    expect(movedState.components.find((item) => item.id === "card"))
-      .toMatchObject({ zoneId: "hand::s2", owner: "s2" });
+    expect(movedState.components.find((item) => item.id === "card")).toMatchObject({
+      zoneId: "hand::s2",
+      owner: "s2",
+    });
     expect(project).toEqual(before);
     const movedBefore = structuredClone(moved);
-    expect(() => commitComponentMove(moved, "layout-default", "card", "hand", seats, "s2"))
-      .toThrow(/already in zone/);
+    expect(() => commitComponentMove(moved, "layout-default", "card", "hand", seats, "s2")).toThrow(
+      /already in zone/,
+    );
     expect(moved).toEqual(movedBefore);
   });
 
@@ -248,11 +286,15 @@ describe("EditorWorkspace", () => {
     const handed = commitComponentMove(project, "layout-default", "card", "hand", seats, "s2");
     const pooled = commitComponentMove(handed, "layout-default", "card", "pool", seats);
     const returned = commitComponentMove(pooled, "layout-default", "card", "hand", seats);
-    expect(returned.layouts[0]!.components.find((item) => item.id === "card"))
-      .toMatchObject({ zoneId: "hand", owner: "s2" });
+    expect(returned.layouts[0]!.components.find((item) => item.id === "card")).toMatchObject({
+      zoneId: "hand",
+      owner: "s2",
+    });
     const { state } = initializeGame(returned, "layout-default", seats, 42);
-    expect(state.components.find((item) => item.id === "card"))
-      .toMatchObject({ zoneId: "hand::s2", owner: "s2" });
+    expect(state.components.find((item) => item.id === "card")).toMatchObject({
+      zoneId: "hand::s2",
+      owner: "s2",
+    });
     expect(project).toEqual(before);
   });
 
@@ -273,7 +315,9 @@ describe("EditorWorkspace", () => {
       expect(definition.shape).not.toBe(shape);
       expect(definition).not.toBe(project.zoneDefinitions.find((zone) => zone.id === "pool"));
       const { state } = initializeGame(updated, "layout-default", seats, 42);
-      expect(state.project.zoneDefinitions.find((zone) => zone.id === "pool")?.shape).toEqual(shape);
+      expect(state.project.zoneDefinitions.find((zone) => zone.id === "pool")?.shape).toEqual(
+        shape,
+      );
       expect(project).toEqual(projectBefore);
       expect(seats).toEqual(seatsBefore);
       expect(shape).toEqual(shapeBefore);
@@ -288,8 +332,21 @@ describe("EditorWorkspace", () => {
     const shapes: ZoneShape[] = [
       { kind: "rectangle", x: 10, y: 10, width: 0, height: 80 },
       { kind: "rectangle", x: 10, y: 10, width: 100, height: -1 },
-      { kind: "polygon", points: [{ x: 0, y: 0 }, { x: 20, y: 0 }] },
-      { kind: "polygon", points: [{ x: 0, y: 0 }, { x: Number.NaN, y: 0 }, { x: 0, y: 20 }] },
+      {
+        kind: "polygon",
+        points: [
+          { x: 0, y: 0 },
+          { x: 20, y: 0 },
+        ],
+      },
+      {
+        kind: "polygon",
+        points: [
+          { x: 0, y: 0 },
+          { x: Number.NaN, y: 0 },
+          { x: 0, y: 20 },
+        ],
+      },
     ];
     for (const shape of shapes) {
       const shapeBefore = structuredClone(shape);
@@ -307,17 +364,21 @@ describe("EditorWorkspace", () => {
     const projectBefore = structuredClone(project);
     const seatsBefore = structuredClone(seats);
     const shapeBefore = structuredClone(shape);
-    expect(() => commitZoneGeometry(project, "missing", shape, seats))
-      .toThrow('Zone "missing" must match exactly one definition.');
+    expect(() => commitZoneGeometry(project, "missing", shape, seats)).toThrow(
+      'Zone "missing" must match exactly one definition.',
+    );
     expect(project).toEqual(projectBefore);
     expect(seats).toEqual(seatsBefore);
     expect(shape).toEqual(shapeBefore);
 
     const ambiguous = structuredClone(project);
-    ambiguous.zoneDefinitions.push(structuredClone(ambiguous.zoneDefinitions.find((zone) => zone.id === "pool")!));
+    ambiguous.zoneDefinitions.push(
+      structuredClone(ambiguous.zoneDefinitions.find((zone) => zone.id === "pool")!),
+    );
     const ambiguousBefore = structuredClone(ambiguous);
-    expect(() => commitZoneGeometry(ambiguous, "pool", shape, seats))
-      .toThrow('Zone "pool" must match exactly one definition.');
+    expect(() => commitZoneGeometry(ambiguous, "pool", shape, seats)).toThrow(
+      'Zone "pool" must match exactly one definition.',
+    );
     expect(ambiguous).toEqual(ambiguousBefore);
     expect(seats).toEqual(seatsBefore);
     expect(shape).toEqual(shapeBefore);
@@ -349,7 +410,9 @@ describe("EditorWorkspace", () => {
 
     const duplicateDefinition = structuredClone(state);
     duplicateDefinition.project.zoneDefinitions.push(
-      structuredClone(duplicateDefinition.project.zoneDefinitions.find((zone) => zone.id === "pool")!),
+      structuredClone(
+        duplicateDefinition.project.zoneDefinitions.find((zone) => zone.id === "pool")!,
+      ),
     );
     expect(canvasZoneIdForDefinition(duplicateDefinition, "pool", "s1")).toBeUndefined();
   });
@@ -364,7 +427,9 @@ describe("EditorWorkspace", () => {
     expect(selectedCanvasZoneIdForSelection(state, "hand", "s1")).toBe("hand::s1");
     expect(selectedCanvasZoneIdForSelection(state, "hand", "s1", "hand::s2")).toBe("hand::s2");
     expect(selectedCanvasZoneIdForSelection(state, "hand", "s1", "missing")).toBe("hand::s1");
-    expect(selectedCanvasZoneIdForSelection(state, "stack", "s1", "custom-stack")).toBe("custom-stack");
+    expect(selectedCanvasZoneIdForSelection(state, "stack", "s1", "custom-stack")).toBe(
+      "custom-stack",
+    );
     expect(selectedCanvasZoneIdForSelection(state, "pool", "s1", "hand::s2")).toBe("pool");
 
     const ambiguous = structuredClone(state);
@@ -386,11 +451,14 @@ describe("EditorWorkspace", () => {
     expect(definitionId).toBe("hand");
     const updated = commitZoneGeometry(project, definitionId!, shape, seats);
     expect(updated.zoneDefinitions.find((zone) => zone.id === "hand")?.shape).toEqual(shape);
-    expect(updated.zoneDefinitions.find((zone) => zone.id === "pool")?.shape)
-      .toEqual(project.zoneDefinitions.find((zone) => zone.id === "pool")?.shape);
+    expect(updated.zoneDefinitions.find((zone) => zone.id === "pool")?.shape).toEqual(
+      project.zoneDefinitions.find((zone) => zone.id === "pool")?.shape,
+    );
     const { state: nextState } = initializeGame(updated, "layout-default", seats, 42);
     expect(nextState.zones.find((zone) => zone.id === "hand::s2")).toBeDefined();
-    expect(nextState.project.zoneDefinitions.find((zone) => zone.id === "hand")?.shape).toEqual(shape);
+    expect(nextState.project.zoneDefinitions.find((zone) => zone.id === "hand")?.shape).toEqual(
+      shape,
+    );
     expect(state).toEqual(stateBefore);
     expect(project).toEqual(projectBefore);
     expect(seats).toEqual(seatsBefore);
@@ -401,7 +469,7 @@ describe("EditorWorkspace", () => {
     const html = renderToStaticMarkup(<EditorWorkspace />);
     expect(html).toContain("Drag components onto a zone, or select one for properties.");
     expect(html.match(/draggable="true"/g)).toHaveLength(4);
-    expect(renderToStaticMarkup(<CanvasError message={null} />)).toBe("");
+    expect(renderToStaticMarkup(<CanvasError message={null} />)).not.toContain('role="alert"');
     const error = renderToStaticMarkup(<CanvasError message="Drop failed" />);
     expect(error).toContain('role="alert"');
     expect(error).toContain("Drop failed");

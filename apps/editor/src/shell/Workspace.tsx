@@ -1,0 +1,438 @@
+import { useCallback, useEffect, useState } from "react";
+import {
+  Alert,
+  Anchor,
+  Button,
+  Group,
+  Modal,
+  NumberInput,
+  Stack,
+  Text,
+  TextInput,
+  useComputedColorScheme,
+} from "@mantine/core";
+import { useHotkeys } from "@mantine/hooks";
+import type { Project } from "@web-bg/engine";
+import OldDesign from "../design/OldDesign.js";
+import type { PanelSelection } from "../design/OldDesign.js";
+import PlayScreen from "../play/PlayScreen.js";
+import { undoPlayMove, redoPlayMove } from "../playSession.js";
+import type { PlaySession } from "../playSession.js";
+import { createDefaultProject } from "../project.js";
+import { samples } from "../samples/index.js";
+import {
+  canRedo as canRedoWorkspace,
+  canUndo as canUndoWorkspace,
+  changeLayout as changeLayoutTransition,
+  changeProject as changeProjectTransition,
+  changeSeatCount as changeSeatCountTransition,
+  confirmSample,
+  createWorkspaceState,
+  exportProject,
+  importProject,
+  newGame,
+  openProject,
+  parseDealNumber,
+  redoDesign,
+  renameProject,
+  requestSample as requestSampleTransition,
+  cancelSample as cancelSampleTransition,
+  restartDeal,
+  seatCountOptions,
+  setSession,
+  undoDesign,
+} from "../workspaceState.js";
+import type { WorkspaceMode, WorkspaceState } from "../workspaceState.js";
+import { DebugDrawer } from "./DebugDrawer.js";
+import { TopBar } from "./TopBar.js";
+import styles from "./Workspace.module.css";
+
+export type EditorMode = WorkspaceMode;
+
+export function nextMode(mode: EditorMode): EditorMode {
+  return mode === "design" ? "play" : "design";
+}
+
+type PendingProject = { kind: "project"; project: Project } | { kind: "default" };
+
+function errorMessage(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause);
+}
+
+function downloadProject(project: Project): void {
+  const blob = new Blob([exportProject(project)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${project.name}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+export default function Workspace({
+  initialMode = "design",
+  initialSelection = "component",
+  initialSampleId,
+}: {
+  initialMode?: EditorMode;
+  initialSelection?: PanelSelection;
+  initialSampleId?: string;
+}) {
+  const [workspace, setWorkspace] = useState<WorkspaceState>(() =>
+    createWorkspaceState(initialSampleId),
+  );
+  const computedColorScheme = useComputedColorScheme("light");
+  const [mode, setMode] = useState<EditorMode>(initialMode);
+  const [debugOpen, setDebugOpen] = useState(false);
+  const [seeEverything, setSeeEverything] = useState(false);
+  const [showTimingWindows, setShowTimingWindows] = useState(false);
+  const [showHelperValues, setShowHelperValues] = useState(false);
+  const [showInternalNames, setShowInternalNames] = useState(false);
+  const [pendingProject, setPendingProject] = useState<PendingProject | null>(null);
+  const [newProjectOpen, setNewProjectOpen] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [renameText, setRenameText] = useState(workspace.project.name);
+  const [renameError, setRenameError] = useState<string | null>(null);
+  const [dealOpen, setDealOpen] = useState(false);
+  const [dealText, setDealText] = useState("");
+
+  const {
+    project,
+    layoutId,
+    seats,
+    sampleId,
+    canvasState,
+    startError,
+    loadError,
+    pendingSampleId,
+    session,
+    seed,
+    resetVersion,
+    loadVersion,
+  } = workspace;
+  const pendingSample = samples.find((sample) => sample.id === pendingSampleId);
+  const mainError = startError ?? loadError;
+  const discardOpen = pendingSampleId !== null || pendingProject !== null;
+  const dealNumber = parseDealNumber(dealText);
+  const dealError = "Use a whole number from 0 to 4294967295.";
+
+  useEffect(() => {
+    setSeeEverything(false);
+  }, [loadVersion]);
+
+  const handleSessionChange = useCallback((next: PlaySession): void => {
+    setWorkspace((current) => setSession(current, next));
+  }, []);
+
+  function openLoadedProject(next: PendingProject): void {
+    setPendingProject(null);
+    setNewProjectOpen(false);
+    if (next.kind === "default") {
+      setWorkspace((current) => openProject(current, createDefaultProject()));
+    } else {
+      setWorkspace((current) => openProject(current, next.project));
+    }
+  }
+
+  function requestProject(next: PendingProject): void {
+    setNewProjectOpen(false);
+    if (workspace.edited) {
+      setPendingProject(next);
+      return;
+    }
+    openLoadedProject(next);
+  }
+
+  function requestSample(id: string): void {
+    setNewProjectOpen(false);
+    setWorkspace((current) => requestSampleTransition(current, id));
+  }
+
+  function cancelDiscard(): void {
+    setPendingProject(null);
+    setWorkspace((current) => cancelSampleTransition(current));
+  }
+
+  function confirmDiscard(): void {
+    if (pendingSampleId !== null) {
+      setWorkspace((current) => confirmSample(current));
+      setPendingProject(null);
+      return;
+    }
+    if (pendingProject !== null) openLoadedProject(pendingProject);
+  }
+
+  async function importFile(file: File): Promise<void> {
+    try {
+      const result = importProject(await file.text());
+      if ("error" in result) {
+        setImportError(result.error);
+        return;
+      }
+      requestProject({ kind: "project", project: result.project });
+    } catch (cause) {
+      setImportError(errorMessage(cause));
+    }
+  }
+
+  function openRename(): void {
+    setRenameText(project.name);
+    setRenameError(null);
+    setRenameOpen(true);
+  }
+
+  function submitRename(): void {
+    const next = renameProject(workspace, renameText);
+    if (next.startError !== null) {
+      setRenameError(next.startError);
+      return;
+    }
+    setWorkspace(next);
+    setRenameOpen(false);
+  }
+
+  function undo(): void {
+    if (mode === "play") {
+      setWorkspace((current) => {
+        if (current.session === null || current.session.moves.length === 0) return current;
+        return setSession(current, undoPlayMove(current.session), true);
+      });
+      return;
+    }
+    setWorkspace((current) => undoDesign(current));
+  }
+
+  function redo(): void {
+    if (mode === "play") {
+      setWorkspace((current) => {
+        if (current.session === null || current.session.undone.length === 0) return current;
+        return setSession(current, redoPlayMove(current.session), true);
+      });
+      return;
+    }
+    setWorkspace((current) => redoDesign(current));
+  }
+
+  useHotkeys(
+    [
+      ["mod+z", undo],
+      ["mod+shift+z", redo],
+      ["mod+y", redo],
+    ],
+    ["INPUT", "TEXTAREA", "SELECT"],
+  );
+
+  function startNewGame(): void {
+    const nextSeed = crypto.getRandomValues(new Uint32Array(1))[0]!;
+    setWorkspace((current) => newGame(current, nextSeed));
+  }
+
+  function startDeal(): void {
+    if (dealNumber === null) return;
+    setWorkspace((current) => newGame(current, dealNumber));
+    setDealOpen(false);
+    setDealText("");
+  }
+
+  const debugDrawer = (controls: Parameters<typeof DebugDrawer>[0]["controls"]) => (
+    <DebugDrawer
+      opened={debugOpen}
+      onClose={() => setDebugOpen(false)}
+      seeEverything={seeEverything}
+      onSeeEverythingChange={setSeeEverything}
+      showTimingWindows={showTimingWindows}
+      onShowTimingWindowsChange={setShowTimingWindows}
+      showHelperValues={showHelperValues}
+      onShowHelperValuesChange={setShowHelperValues}
+      showInternalNames={showInternalNames}
+      onShowInternalNamesChange={setShowInternalNames}
+      seed={seed}
+      controls={controls}
+    />
+  );
+
+  return (
+    <div className={`editor-shell ${styles.workspace}`}>
+      <TopBar
+        projectName={project.name}
+        sampleId={sampleId}
+        mode={mode}
+        onModeChange={setMode}
+        canUndo={canUndoWorkspace(workspace, mode)}
+        canRedo={canRedoWorkspace(workspace, mode)}
+        onUndo={undo}
+        onRedo={redo}
+        seatOptions={seatCountOptions(project)}
+        seatCount={seats.length}
+        onSeatCount={(count) =>
+          setWorkspace((current) => changeSeatCountTransition(current, count))
+        }
+        onNewGame={startNewGame}
+        gameEnded={session?.state.status === "ended"}
+        onRestartDeal={() => setWorkspace((current) => restartDeal(current))}
+        onStartDeal={() => {
+          setDealText("");
+          setDealOpen(true);
+        }}
+        seeEverything={seeEverything}
+        onSeeEverythingOff={() => setSeeEverything(false)}
+        onDebug={() => setDebugOpen(true)}
+        onNewProject={() => setNewProjectOpen(true)}
+        onSample={requestSample}
+        onImport={(file) => void importFile(file)}
+        onExport={() => downloadProject(project)}
+        onRename={openRename}
+      />
+      <main className={styles.main} id="design">
+        {mainError !== null && (
+          <Alert color="danger" className={styles.startAlert} role="alert">
+            <Text>{mainError}</Text>
+            <Anchor
+              href="#design"
+              onClick={(event) => {
+                event.preventDefault();
+                setMode("design");
+              }}
+            >
+              Open Design
+            </Anchor>
+          </Alert>
+        )}
+        {mode === "design" ? (
+          <OldDesign
+            project={project}
+            layoutId={layoutId}
+            seats={seats}
+            canvasState={canvasState}
+            scheme={computedColorScheme}
+            initialSelection={initialSelection}
+            loadVersion={loadVersion}
+            resetVersion={resetVersion}
+            onProjectChange={(next) => {
+              setPendingProject(null);
+              setWorkspace((current) => changeProjectTransition(current, next));
+            }}
+            onLayoutChange={(next) =>
+              setWorkspace((current) => changeLayoutTransition(current, next))
+            }
+          />
+        ) : (
+          <div className="play-workspace">
+            {session === null ? (
+              <Alert color="danger" role="alert">
+                No game is available.
+              </Alert>
+            ) : (
+              <PlayScreen
+                key={`${sampleId ?? "imported"}:${resetVersion}:${canvasState.layoutId}`}
+                session={session}
+                onSessionChange={handleSessionChange}
+                onNewGame={startNewGame}
+                onRestartDeal={() => setWorkspace((current) => restartDeal(current))}
+                showInternalNames={debugOpen && showInternalNames}
+                showHelperValues={debugOpen && showHelperValues}
+                seeEverything={seeEverything}
+                renderDebugDrawer={debugDrawer}
+              />
+            )}
+          </div>
+        )}
+      </main>
+      {mode === "design" && debugDrawer(null)}
+
+      <Modal opened={discardOpen} onClose={cancelDiscard} title="Discard your changes?" centered>
+        <Text>Discard your changes to {project.name}?</Text>
+        {pendingSample !== undefined && <Text size="sm">Opening {pendingSample.name}.</Text>}
+        <Group justify="flex-end" mt="md">
+          <Button variant="subtle" onClick={cancelDiscard}>
+            Keep editing
+          </Button>
+          <Button color="danger" onClick={confirmDiscard}>
+            Discard and open
+          </Button>
+        </Group>
+      </Modal>
+
+      <Modal
+        opened={newProjectOpen}
+        onClose={() => setNewProjectOpen(false)}
+        title="New project…"
+        centered
+      >
+        <Stack>
+          <Button onClick={() => requestProject({ kind: "default" })}>
+            Create default project
+          </Button>
+          <Text size="sm">Or choose a sample:</Text>
+          {samples.map((sample) => (
+            <Button key={sample.id} variant="subtle" onClick={() => requestSample(sample.id)}>
+              {sample.name}
+            </Button>
+          ))}
+        </Stack>
+      </Modal>
+
+      <Modal
+        opened={renameOpen}
+        onClose={() => setRenameOpen(false)}
+        title="Rename project"
+        centered
+      >
+        <TextInput
+          label="Project name"
+          value={renameText}
+          error={renameError}
+          onChange={(event) => setRenameText(event.currentTarget.value)}
+        />
+        <Group justify="flex-end" mt="md">
+          <Button variant="subtle" onClick={() => setRenameOpen(false)}>
+            Cancel
+          </Button>
+          <Button onClick={submitRename}>Rename</Button>
+        </Group>
+      </Modal>
+
+      <Modal
+        opened={dealOpen}
+        onClose={() => setDealOpen(false)}
+        title="Start from a deal number…"
+        centered
+      >
+        <NumberInput
+          label="Deal number"
+          description={dealText !== "" && dealNumber === null ? null : dealError}
+          error={dealText !== "" && dealNumber === null ? dealError : null}
+          value={dealText}
+          onChange={(value) => setDealText(String(value))}
+          min={0}
+          max={4294967295}
+          allowDecimal={false}
+          allowNegative={false}
+        />
+        <Group justify="flex-end" mt="md">
+          <Button variant="subtle" onClick={() => setDealOpen(false)}>
+            Cancel
+          </Button>
+          <Button disabled={dealNumber === null} onClick={startDeal}>
+            Start this deal
+          </Button>
+        </Group>
+      </Modal>
+
+      <Modal
+        opened={importError !== null}
+        onClose={() => setImportError(null)}
+        title="Could not import project"
+        centered
+      >
+        <Alert color="danger">{importError}</Alert>
+        <Group justify="flex-end" mt="md">
+          <Button onClick={() => setImportError(null)}>Close</Button>
+        </Group>
+      </Modal>
+    </div>
+  );
+}

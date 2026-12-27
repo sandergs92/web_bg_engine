@@ -16,15 +16,20 @@ import type {
   SeatId,
 } from "@web-bg/engine";
 
-/** A detached, JSON-only local Play session and its authoritative log. */
+/** A local Play session and log; earlier states are shared immutable memory. */
 export interface PlaySession {
   project: Project;
   layoutId: EntityId;
   seats: Seat[];
   seed: number;
   moves: Move[];
+  undone: Move[];
   state: GameState;
+  /** The immutable state before each move, aligned with moves. */
+  states: GameState[];
   events: GameEvent[];
+  /** The log length before each move, aligned with moves. */
+  eventCounts: number[];
 }
 
 function cloneJson<T>(value: T): T {
@@ -48,36 +53,53 @@ export function createPlaySession(
     seats: seatsSnapshot,
     seed: initialized.state.generator.seed,
     moves: [],
+    undone: [],
     state: initialized.state,
+    states: [],
     events: initialized.events,
+    eventCounts: [],
   };
 }
 
 export function applyPlayMove(session: PlaySession, move: Move): PlaySession {
-  const result = apply(session.state, cloneJson(move));
-  const next = cloneJson(session);
-  next.state = result.state;
-  next.moves.push(cloneJson(move));
-  next.events.push(...cloneJson(result.events));
-  return next;
+  const recordedMove = cloneJson(move);
+  const result = apply(session.state, recordedMove);
+  return {
+    ...session,
+    moves: [...session.moves, recordedMove],
+    undone: [],
+    state: result.state,
+    states: [...session.states, session.state],
+    events: [...session.events, ...result.events],
+    eventCounts: [...session.eventCounts, session.events.length],
+  };
 }
 
 export function undoPlayMove(session: PlaySession): PlaySession {
   if (session.moves.length === 0) {
+    if (session.undone.length > 0) return session;
     return createPlaySession(session.project, session.layoutId, session.seats, session.seed);
   }
-  const detached = cloneJson(session);
-  detached.moves = detached.moves.slice(0, -1);
-  const replayed = replayGame(
-    detached.project,
-    detached.layoutId,
-    detached.seats,
-    detached.seed,
-    detached.moves,
-  );
-  detached.state = replayed.state;
-  detached.events = replayed.events;
-  return detached;
+  const index = session.moves.length - 1;
+  const move = session.moves[index]!;
+  const eventCount = session.eventCounts[index]!;
+  return {
+    ...session,
+    moves: session.moves.slice(0, index),
+    undone: [...session.undone, move],
+    state: session.states[index]!,
+    states: session.states.slice(0, index),
+    events: session.events.slice(0, eventCount),
+    eventCounts: session.eventCounts.slice(0, index),
+  };
+}
+
+export function redoPlayMove(session: PlaySession): PlaySession {
+  const index = session.undone.length - 1;
+  if (index < 0) return session;
+  const move = session.undone[index]!;
+  const remaining = session.undone.slice(0, index);
+  return { ...applyPlayMove(session, move), undone: remaining };
 }
 
 export function playView(
@@ -94,22 +116,27 @@ export function playView(
 }
 
 export function replayPlaySession(session: PlaySession): PlaySession {
-  const detached = cloneJson(session);
+  const project = cloneJson(session.project);
+  const seats = cloneJson(session.seats);
+  const moves = cloneJson(session.moves);
+  const events = cloneJson(session.events);
   const replayed = replayGame(
-    detached.project,
-    detached.layoutId,
-    detached.seats,
-    detached.seed,
-    detached.moves,
-    detached.events,
+    project,
+    session.layoutId,
+    seats,
+    session.seed,
+    moves,
+    events,
   );
   return {
-    project: detached.project,
-    layoutId: detached.layoutId,
-    seats: detached.seats,
-    seed: detached.seed,
-    moves: detached.moves,
+    ...session,
+    project,
+    seats,
+    moves,
     state: replayed.state,
     events: replayed.events,
+    undone: cloneJson(session.undone),
+    states: [...session.states],
+    eventCounts: [...session.eventCounts],
   };
 }

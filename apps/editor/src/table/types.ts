@@ -91,6 +91,10 @@ export interface BuildSceneInput {
   size: Size;
   insets: Insets;
   camera: Camera | null;
+  /** Distance from the canvas bottom to the tray; defaults to the bottom inset. */
+  trayBottom?: number;
+  trayLabel?: (zone: ScreenZone) => string;
+  trayMaxWidth?: number;
   measure: (text: string, size: number, bold: boolean) => number;
 }
 export interface ScreenPiece {

@@ -45,12 +45,14 @@ function showCount(zone: ScreenZone): boolean {
 export function makeAnnotations(
   zones: readonly ScreenZone[],
   measure: (text: string, size: number, bold: boolean) => number,
+  trayLabel?: (zone: ScreenZone) => string,
 ): Annotation[] {
   const result: Annotation[] = [];
   let order = 0;
   for (const zone of zones) {
     const id = zone.layout.zoneId;
-    const full = zone.layout.definition.name;
+    const full =
+      zone.tray && trayLabel !== undefined ? trayLabel(zone) : zone.layout.definition.name;
     const withCount = showCount(zone);
     const countText = String(zone.layout.count);
     const countWidth = withCount ? Math.max(24, measure(countText, 13, false) + COUNT_PADDING) : 0;

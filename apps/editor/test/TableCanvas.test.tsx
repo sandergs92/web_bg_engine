@@ -6,6 +6,9 @@ import TableCanvas, { canvasPoint, cellAtPoint, componentLabel, computeZoneDraft
 import { createDefaultProject, createDefaultSeats } from "../src/project.js";
 import { cellFrame, componentFrame, hitTest, tableScale, zoneDepth, zoneFrame, zonePolygon } from "../src/tableGeometry.js";
 import { zoneResizeHandle } from "../src/zoneGeometry.js";
+import { tablePalette } from "../src/theme/palette.js";
+
+const light = tablePalette("light");
 
 const viewport = { width: 1200, height: 800 };
 
@@ -117,7 +120,7 @@ describe("table canvas drawing", () => {
     drawTable(context, state, viewport);
     const cell = cellFrame(state, "grid", { row: 1, column: 1 }, viewport);
     expect(methods.strokeRect).toHaveBeenCalledWith(cell.x, cell.y, cell.width, cell.height);
-    expect(rectStrokes).toContain("#999");
+    expect(rectStrokes).toContain(light.zoneLine);
   });
 
   it("highlights legal grid cells with cellFrame instead of the whole zone", () => {
@@ -132,9 +135,9 @@ describe("table canvas drawing", () => {
       ["grid"], "token", [{ zoneId: "grid", cell }],
     );
     expect(methods.strokeRect).toHaveBeenCalledWith(frame.x, frame.y, frame.width, frame.height);
-    expect(rectStrokes).toContain("#2f9e44");
-    expect(rectStrokeWidths[rectStrokes.indexOf("#2f9e44")]).toBe(3);
-    expect(strokes.some((stroke) => stroke.color === "#2f9e44")).toBe(false);
+    expect(rectStrokes).toContain(light.legal);
+    expect(rectStrokeWidths[rectStrokes.indexOf(light.legal)]).toBe(3);
+    expect(strokes.some((stroke) => stroke.color === light.legal)).toBe(false);
   });
 
   it("draws and highlights hosted zones at the same Play and Design positions", () => {
@@ -180,8 +183,8 @@ describe("table canvas drawing", () => {
     expect(methods.moveTo.mock.calls).toEqual(expectedPoints.map((point) => [point.x, point.y]));
     expect(methods.fillText.mock.calls.map((call) => call[0])).toContain("Pool α");
     expect(strokes).toEqual(expect.arrayContaining([
-      { color: "#1769aa", dash: [] },
-      { color: "#777", dash: [4, 2] },
+      { color: light.accent, dash: [] },
+      { color: light.text2, dash: [4, 2] },
     ]));
     expect(state).toEqual(before);
   });
@@ -202,8 +205,8 @@ describe("table canvas drawing", () => {
       return [frame.x, frame.y, frame.width, frame.height];
     }));
     const labels = methods.fillText.mock.calls.map((call) => call[0]);
-    expect(labels).toEqual(expect.arrayContaining(["token", "Café 東京 (flipped)"]));
-    expect(labels.filter((label) => label === "token")).toHaveLength(3);
+    expect(labels).toEqual(expect.arrayContaining(["Token", "Café 東京 (flipped)"]));
+    expect(labels.filter((label) => label === "Token")).toHaveLength(3);
   });
 
   it("adds state names to labels and draws unowned components white", () => {
@@ -213,12 +216,12 @@ describe("table canvas drawing", () => {
       die.states = [{ id: "three", name: "three" }];
     });
     state.components.find((candidate) => candidate.id === "die")!.state = "three";
-    expect(componentLabel(state, "die")).toBe("die (three)");
+    expect(componentLabel(state, "die")).toBe("Die (three)");
     const { context, methods, fills } = mockContext();
     drawTable(context, state, viewport);
-    expect(methods.fillText.mock.calls.map((call) => String(call[0]))).toContain("die (three)");
-    expect(fills).toContain("#fff");
-    expect(fills).toContain("#90caf9");
+    expect(methods.fillText.mock.calls.map((call) => String(call[0]))).toContain("Die (three)");
+    expect(fills).toContain(light.surface);
+    expect(fills).toContain(light.seats[0]!.fill);
   });
 
   it("caps visible stacks at three offsets and draws the full stack count", () => {
@@ -235,7 +238,7 @@ describe("table canvas drawing", () => {
       const state = hiddenZoneGame(type, count);
       const { context, methods, fills } = mockContext();
       drawTable(context, state, viewport, undefined, undefined, undefined, "s1", false);
-      expect(fills.filter((color) => color === "#666")).toHaveLength(backs);
+      expect(fills.filter((color) => color === light.surface2)).toHaveLength(backs);
       const labels = methods.fillText.mock.calls.map((call) => String(call[0]));
       expect(labels).toContain("stack");
       expect(labels).toContain(String(count));
@@ -248,12 +251,12 @@ describe("table canvas drawing", () => {
       const state = hiddenZoneGame(type, 0);
       const { context, methods, fills, strokes } = mockContext();
       drawTable(context, state, viewport, undefined, undefined, undefined, "s1", false);
-      expect(fills.filter((color) => color === "#666")).toHaveLength(0);
+      expect(fills.filter((color) => color === light.surface2)).toHaveLength(0);
       const labels = methods.fillText.mock.calls.map((call) => String(call[0]));
       expect(labels).toContain("stack");
       expect(labels).toContain("0");
       expect(labels).not.toContain("Hidden (0)");
-      expect(strokes).toContainEqual({ color: "#777", dash: [4, 2] });
+      expect(strokes).toContainEqual({ color: light.text2, dash: [4, 2] });
     }
   });
 
@@ -290,7 +293,7 @@ describe("table canvas drawing", () => {
     const frame = componentFrame(state, "token", viewport);
     expect(methods.fillRect).toHaveBeenCalledWith(500, 600, frame.width, frame.height);
     expect(methods.fillText).toHaveBeenCalledWith("Moving", 502, 612);
-    expect(methods.fillText).toHaveBeenCalledWith("token", 502, 626.4);
+    expect(methods.fillText).toHaveBeenCalledWith("Token", 502, 626.4);
     expect(alphas).toContain(0.5);
     expect(context.globalAlpha).toBe(1);
     expect(state).toEqual(stateBefore);
@@ -360,8 +363,8 @@ describe("table canvas drawing", () => {
     drawTable(context, state, viewport, undefined, "pool");
     expect(methods.fillRect).toHaveBeenLastCalledWith(handle.x, handle.y, handle.width, handle.height);
     expect(methods.strokeRect).toHaveBeenLastCalledWith(handle.x, handle.y, handle.width, handle.height);
-    expect(fills[fills.length - 1]).toBe("#fff");
-    expect(rectStrokes[rectStrokes.length - 1]).toBe("#222");
+    expect(fills[fills.length - 1]).toBe(light.surface);
+    expect(rectStrokes[rectStrokes.length - 1]).toBe(light.accent);
   });
 
   it("highlights visible legal zones and selection, but never hidden records", () => {
@@ -371,13 +374,13 @@ describe("table canvas drawing", () => {
       context, state, viewport, undefined, undefined, undefined, "s1", false,
       ["pool", "hand::s2"], "token",
     );
-    const legalIndex = strokes.findIndex((stroke) => stroke.color === "#2f9e44");
+    const legalIndex = strokes.findIndex((stroke) => stroke.color === light.legal);
     expect(legalIndex).toBeGreaterThanOrEqual(0);
-    expect(strokes.filter((stroke) => stroke.color === "#2f9e44")).toHaveLength(1);
+    expect(strokes.filter((stroke) => stroke.color === light.legal)).toHaveLength(1);
     expect(strokeWidths[legalIndex]).toBe(3);
-    const selectedIndex = rectStrokes.indexOf("#f08c00");
+    const selectedIndex = rectStrokes.indexOf(light.accent);
     expect(selectedIndex).toBeGreaterThanOrEqual(0);
-    expect(rectStrokes.filter((color) => color === "#f08c00")).toHaveLength(1);
+    expect(rectStrokes.filter((color) => color === light.accent)).toHaveLength(1);
     expect(rectStrokeWidths[selectedIndex]).toBe(3);
     expect(context.lineWidth).toBe(1);
 
@@ -386,8 +389,8 @@ describe("table canvas drawing", () => {
       hidden.context, state, viewport, undefined, undefined, undefined, "s1", true,
       ["hand::s2"], "secret-card",
     );
-    expect(hidden.strokes.some((stroke) => stroke.color === "#2f9e44")).toBe(false);
-    expect(hidden.rectStrokes).not.toContain("#f08c00");
+    expect(hidden.strokes.some((stroke) => stroke.color === light.legal)).toBe(false);
+    expect(hidden.rectStrokes).not.toContain(light.accent);
   });
 
   it("draws only the viewer's per-seat copy in Play and all copies in Design", () => {

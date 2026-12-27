@@ -476,10 +476,10 @@ export function instruction(state: GameState, seat: SeatId, choices: Choices): s
   if (hasPieces && !hasPlaces && !hasButtons) return "Choose a piece to play.";
   if (!hasPieces && hasPlaces && !hasButtons) return "Choose a place.";
   if (!hasPieces && !hasPlaces && hasButtons) return "Choose an action.";
-  if (hasPieces && !hasPlaces && hasButtons) return "Choose a piece, or an action below.";
-  if (!hasPieces && hasPlaces && hasButtons) return "Choose a place, or an action below.";
+  if (hasPieces && !hasPlaces && hasButtons) return "Choose a piece or an action.";
+  if (!hasPieces && hasPlaces && hasButtons) return "Choose a place or an action.";
   if (hasPieces && hasPlaces && !hasButtons) return "Choose a piece or a place.";
-  return "Choose a piece, a place, or an action below.";
+  return "Choose a piece, a place or an action.";
 }
 
 /** Places to highlight for a selected source, or the direct targets otherwise. */

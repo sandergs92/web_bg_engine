@@ -84,13 +84,16 @@ export function makeTray(
   zones: readonly ZoneLayout[],
   size: Size,
   insets: Insets,
+  maxWidth?: number,
 ): { tray: Box | null; zones: ScreenZone[] } {
   if (zones.length === 0) return { tray: null, zones: [] };
   const height = size.height < 700 ? 116 : 148;
+  const availableWidth = Math.max(0, size.width - insets.left - insets.right - 2 * SIDE_MARGIN);
+  const width = Math.min(availableWidth, maxWidth ?? availableWidth);
   const tray: Box = {
-    x: insets.left + SIDE_MARGIN,
+    x: insets.left + SIDE_MARGIN + (availableWidth - width) / 2,
     y: size.height - insets.bottom - height,
-    width: Math.max(0, size.width - insets.left - insets.right - 2 * SIDE_MARGIN),
+    width,
     height,
   };
   const segmentWidth = tray.width / zones.length;

@@ -27,7 +27,7 @@ function previewInput(
   for (const attribute of definition.attributes) {
     attributes[attribute.id] = attribute.defaultValue;
   }
-  for (const attribute of component.attributes) attributes[attribute.id] = attribute.value;
+  for (const attribute of component.attributes) attributes[attribute.definitionId] = attribute.value;
   return {
     definition,
     attributes,

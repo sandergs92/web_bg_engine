@@ -15,6 +15,7 @@ interface StagePointerOptions {
   panByPoints(dx: number, dy: number): void;
   onClear?: (() => void) | undefined;
   onDrop?: ((id: EntityId, zoneId: EntityId, cell: CellAddress | null) => void) | undefined;
+  onDropError?: (() => void) | undefined;
   targetsFor?:
     | ((id: EntityId) => readonly { zoneId: EntityId; cell: CellAddress | null }[] | undefined)
     | undefined;
@@ -37,6 +38,7 @@ export function useStagePointer({
   panByPoints,
   onClear,
   onDrop,
+  onDropError,
   targetsFor,
   onDragEnd,
 }: StagePointerOptions) {
@@ -133,6 +135,8 @@ export function useStagePointer({
       const componentId = activeDrag.item.piece.componentId;
       if (target !== null && componentId !== null) {
         onDrop?.(componentId, target.target.zoneId, target.target.cell);
+      } else if (componentId !== null) {
+        onDropError?.();
       }
       if (componentId !== null) onDragEnd?.(componentId, point, target?.target ?? null);
     } else if (press.mode !== "pan" && distance < DRAG_THRESHOLD) {

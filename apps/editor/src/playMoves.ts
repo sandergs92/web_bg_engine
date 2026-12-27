@@ -204,7 +204,19 @@ export function componentName(state: GameState, id: EntityId): string | undefine
   if (definition.appearance?.kind === "card" && definition.appearance.front.title.length > 0) {
     return definition.appearance.front.title;
   }
-  return definition.id;
+  return typeNames[definition.type];
+}
+
+const typeNames = { board: "Board", card: "Card", token: "Token", die: "Die" } as const;
+
+/** The name to show for a piece on the table: a card that shows its back keeps its name to itself. */
+export function shownName(state: GameState, id: EntityId): string | undefined {
+  const instance = state.components.find((component) => component.id === id);
+  const definition = state.project.componentDefinitions.find(
+    (candidate) => candidate.id === instance?.definitionId,
+  );
+  const side = definition?.states.find((candidate) => candidate.id === instance?.state)?.side;
+  return side === "back" ? "Face-down card" : componentName(state, id);
 }
 
 export function seatName(state: GameState, id: SeatId): string | undefined {
@@ -237,7 +249,7 @@ function componentNameFor(
   if (visible !== undefined && !visible.components.some((component) => component.id === id)) {
     return undefined;
   }
-  return componentName(state, id);
+  return visible === undefined ? componentName(state, id) : shownName(state, id);
 }
 
 /** Return undefined for values that would expose null, booleans, or an unknown ID. */
@@ -330,7 +342,7 @@ export function moveLabel(state: GameState, move: Move, visible?: PlayerView): s
       ? componentNameFor(state, componentId, visible)
       : undefined;
     const zone = typeof zoneId === "string" ? zoneName(state, zoneId) : undefined;
-    return `${component ?? "component"} to ${zone ?? "zone"}`;
+    return `${component ?? "Piece"} to ${zone ?? "another place"}`;
   }
   return moveTypeWords(move.type);
 }

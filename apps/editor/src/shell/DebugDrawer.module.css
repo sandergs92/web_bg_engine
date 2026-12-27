@@ -1,0 +1,80 @@
+.content {
+  height: var(--shell-debug-drawer-height);
+  background: var(--surface);
+}
+
+.body {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: var(--s5);
+  height: 100%;
+  min-height: 0;
+}
+
+.switches {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.tabs {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.panel {
+  flex: 1;
+  min-height: 0;
+  padding-top: var(--s2);
+}
+
+.log {
+  height: 100%;
+  max-height: 100%;
+}
+
+.logList {
+  margin: 0;
+  padding-left: var(--s5);
+}
+
+.logEntry {
+  margin-bottom: var(--s2);
+  overflow-wrap: anywhere;
+}
+
+.logJson {
+  margin: var(--s1) 0 0;
+  white-space: pre-wrap;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+}
+
+.moveEditor {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.monoInput {
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.error {
+  color: var(--danger);
+}
+
+.playMove {
+  align-self: flex-end;
+}

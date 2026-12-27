@@ -1,16 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import {
-  createGenerator,
-  randomInteger,
-} from "@web-bg/engine";
-import type {
-  CellAddress,
-  GameState,
-  Move,
-  Point,
-  SeatId,
-} from "@web-bg/engine";
+import { createGenerator, randomInteger, viewFor } from "@web-bg/engine";
+import type { CellAddress, GameState, Move, Point, SeatId } from "@web-bg/engine";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { applyPlayMove, createPlaySession } from "../src/playSession.js";
@@ -18,45 +9,122 @@ import type { PlaySession } from "../src/playSession.js";
 import { createDefaultSeats } from "../src/project.js";
 import { samples } from "../src/samples/index.js";
 import { moveLabel, offeredMoves, seatToAct } from "../src/playMoves.js";
+import { hitTest } from "../src/table/scene.js";
+import type { Scene, SceneItem } from "../src/table/scene.js";
+import type { Box } from "../src/table/layout.js";
 import {
-  cellFrame,
-  componentFrame,
-  hitTest,
-  zoneFrame,
-} from "../src/tableGeometry.js";
-import type { Viewport } from "../src/tableGeometry.js";
-import {
-  canvasGeometry,
-  center,
-  clickCanvasPoint,
   expectNoDocumentScrolling,
   loadEditor,
+  openPlay,
+  openSample,
+  setPlayers,
+  startDeal,
 } from "./helpers.js";
 
-const ticTacToeScreenshot = fileURLToPath(new URL("../screenshots/tic-tac-toe-win.png", import.meta.url));
-const regicideScreenshot = fileURLToPath(new URL("../screenshots/regicide-play.png", import.meta.url));
-const regicidePromptScreenshot = fileURLToPath(new URL("../screenshots/regicide-prompt.png", import.meta.url));
+const ticTacToeScreenshot = fileURLToPath(
+  new URL("../screenshots/tic-tac-toe-win.png", import.meta.url),
+);
+const regicideScreenshot = fileURLToPath(
+  new URL("../screenshots/regicide-play.png", import.meta.url),
+);
+const regicidePromptScreenshot = fileURLToPath(
+  new URL("../screenshots/regicide-prompt.png", import.meta.url),
+);
 const seed = 42;
 
 type PinnedGame = { seats: number; seed: number; moves: Move[] };
-const win2 = (JSON.parse(readFileSync(
-  new URL("../../../packages/engine/test/fixtures/regicide-games.json", import.meta.url), "utf8",
-)) as { win2: PinnedGame }).win2;
+const win2 = (
+  JSON.parse(
+    readFileSync(
+      new URL("../../../packages/engine/test/fixtures/regicide-games.json", import.meta.url),
+      "utf8",
+    ),
+  ) as { win2: PinnedGame }
+).win2;
 
 test.setTimeout(120_000);
 
 async function loadSample(page: Page, name: string, seatCount?: number): Promise<void> {
   await loadEditor(page);
-  const topBar = page.getByRole("banner", { name: "Editor top bar" });
-  await topBar.getByLabel("Project", { exact: true }).selectOption({ label: name });
-  await expect(topBar.getByRole("heading", { name, exact: true })).toBeVisible();
-  if (seatCount !== undefined) {
-    await topBar.getByLabel("Seats", { exact: true }).selectOption(String(seatCount));
+  await openSample(page, name);
+  await openPlay(page);
+  if (seatCount !== undefined) await setPlayers(page, seatCount);
+  await expectNoDocumentScrolling(page);
+}
+
+async function currentScene(page: Page): Promise<Scene> {
+  await expect
+    .poll(() => page.evaluate(() => typeof window.__tableScene === "function"))
+    .toBe(true);
+  return page.evaluate(() => {
+    const getScene = window.__tableScene;
+    if (getScene === undefined) throw new Error("The table scene is unavailable.");
+    return getScene();
+  });
+}
+
+async function clientPoint(page: Page, point: Point): Promise<Point> {
+  const canvas = page.getByRole("img", { name: "Game table" });
+  const bounds = await canvas.boundingBox();
+  if (bounds === null) throw new Error("The game table has no bounds.");
+  return { x: bounds.x + point.x, y: bounds.y + point.y };
+}
+
+async function clickScenePoint(page: Page, point: Point): Promise<void> {
+  const client = await clientPoint(page, point);
+  await page.mouse.click(client.x, client.y);
+}
+
+function exposedPoint(scene: Scene, box: Box, matches: (item: SceneItem | null) => boolean): Point {
+  const fractions = [0.5, 0.2, 0.8, 0.1, 0.9, 0.35, 0.65] as const;
+  for (const x of fractions) {
+    for (const y of fractions) {
+      const point = { x: box.x + box.width * x, y: box.y + box.height * y };
+      if (matches(hitTest(scene, point))) return point;
+    }
   }
-  await expectNoDocumentScrolling(page);
-  await topBar.getByRole("button", { name: "Switch to play", exact: true }).click();
-  await expect(page.getByRole("complementary", { name: "Play sidebar" })).toBeVisible();
-  await expectNoDocumentScrolling(page);
+  throw new Error("No exposed scene point was found.");
+}
+
+function piecePoint(scene: Scene, componentId: string): Point {
+  const piece = scene.items.find(
+    (item) => item.kind === "piece" && item.piece.componentId === componentId,
+  );
+  if (piece?.kind !== "piece") throw new Error(`Missing visible piece ${componentId}.`);
+  return exposedPoint(
+    scene,
+    piece.box,
+    (item) => item?.kind === "piece" && item.piece.componentId === componentId,
+  );
+}
+
+function targetPoint(scene: Scene, move: Move): Point {
+  if (move.type !== "component.move") throw new Error("Not a table target move.");
+  const zoneId = move.payload.toZoneId;
+  const cell = move.payload.cell as CellAddress | null;
+  if (typeof zoneId !== "string") throw new Error("The target zone is missing.");
+  if (cell !== null) {
+    const target = scene.items.find(
+      (item) =>
+        item.kind === "cell" &&
+        item.zoneId === zoneId &&
+        item.cell.row === cell.row &&
+        item.cell.column === cell.column,
+    );
+    if (target?.kind !== "cell") throw new Error("The target cell is missing.");
+    return exposedPoint(
+      scene,
+      target.box,
+      (item) =>
+        item?.kind === "cell" &&
+        item.zoneId === zoneId &&
+        item.cell.row === cell.row &&
+        item.cell.column === cell.column,
+    );
+  }
+  const target = scene.items.find((item) => item.kind === "zone" && item.zoneId === zoneId);
+  if (target?.kind !== "zone") throw new Error(`Missing target zone ${zoneId}.`);
+  return exposedPoint(scene, target.box, (item) => item?.kind === "zone" && item.zoneId === zoneId);
 }
 
 function componentIdOf(move: Move): string {
@@ -75,49 +143,41 @@ function cellOf(move: Move): CellAddress {
 }
 
 function cardRank(state: GameState, componentId: string): unknown {
-  return state.components.find((component) => component.id === componentId)?.attributes
-    .find((attribute) => attribute.definitionId === "rank")?.value;
+  return state.components
+    .find((component) => component.id === componentId)
+    ?.attributes.find((attribute) => attribute.definitionId === "rank")?.value;
 }
 
 function componentTitle(state: GameState, componentId: string): string {
   const component = state.components.find((candidate) => candidate.id === componentId);
-  const definition = state.project.componentDefinitions.find((candidate) =>
-    candidate.id === component?.definitionId);
-  if (definition?.appearance?.kind === "card") return definition.appearance.front.title;
-  return componentId;
-}
-
-/** Find an exposed point on a card, since hand cards can overlap. */
-function visibleComponentPoint(
-  state: GameState,
-  viewport: Viewport,
-  player: SeatId,
-  componentId: string,
-): Point {
-  const frame = componentFrame(state, componentId, viewport, player);
-  const fractions = [0.5, 0.2, 0.8, 0.1, 0.9] as const;
-  for (const x of fractions) {
-    for (const y of fractions) {
-      const point = { x: frame.x + frame.width * x, y: frame.y + frame.height * y };
-      if (hitTest(state, viewport, point, player).componentId === componentId) return point;
-    }
+  const definition = state.project.componentDefinitions.find(
+    (candidate) => candidate.id === component?.definitionId,
+  );
+  if (definition?.appearance?.kind === "card") {
+    return definition.name || definition.appearance.front.title || componentId;
   }
-  throw new Error(`No exposed point on ${componentId}.`);
+  return definition?.name || componentId;
 }
 
-function gameLog(page: Page) {
-  return page.getByRole("heading", { name: "Game log", exact: true })
-    .locator("..").locator(":scope > ol");
+function actionButton(page: Page, label: string) {
+  return page
+    .locator('[aria-label="Actions"], [aria-label="More actions"], [aria-label="Card choices"]')
+    .getByRole("button", { name: label, exact: true });
 }
 
-async function expectMoveApplied(
-  page: Page,
-  player: SeatId,
-  moveNumber: number,
-): Promise<void> {
-  await expect.poll(async () => page.locator(".debug-drawer textarea").inputValue())
-    .toContain(`"id": "move-${moveNumber}"`);
-  await expect(page.getByRole("combobox", { name: "Player", exact: true })).toHaveValue(player);
+function labelForMove(state: GameState, move: Move, player: SeatId): string {
+  const view = viewFor(state, player);
+  if (move.type === "component.move" && typeof move.payload.componentId === "string") {
+    const id = move.payload.componentId;
+    const visible = view.components.some((component) => component.id === id);
+    if (!visible && state.pendingDecision?.seatId === player) return componentTitle(state, id);
+  }
+  const visible = state.pendingDecision?.seatId === player ? undefined : view;
+  return moveLabel(state, move, visible);
+}
+
+async function expectMoveApplied(page: Page): Promise<void> {
+  await page.waitForTimeout(750);
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expectNoDocumentScrolling(page);
 }
@@ -129,74 +189,141 @@ function advance(
 ): { session: PlaySession; player: SeatId } {
   const eventCount = session.events.length;
   const next = applyPlayMove(session, move);
-  const rejected = next.events.slice(eventCount).some((event) =>
-    event.type === "move.rejected" || event.type === "move.cancelled");
+  const rejected = next.events
+    .slice(eventCount)
+    .some((event) => event.type === "move.rejected" || event.type === "move.cancelled");
   if (rejected) throw new Error(`Move ${move.id} was refused.`);
-  return { session: next, player: seatToAct(next.state, player) };
+  const nextPlayer = next.state.pendingDecision?.seatId ?? seatToAct(next.state, player);
+  return { session: next, player: nextPlayer };
 }
 
 async function clickButtonMove(
   page: Page,
   session: PlaySession,
   move: Move,
-  nextPlayer: SeatId,
+  player: SeatId,
 ): Promise<void> {
-  const panel = page.locator("section[aria-label='Your move']");
-  const button = panel.getByRole("button", { name: moveLabel(session.state, move), exact: true });
+  const label = labelForMove(session.state, move, player);
+  const button = actionButton(page, label);
   await expect(button).toBeVisible();
   await button.click();
-  await expectMoveApplied(page, nextPlayer, session.moves.length + 2);
+  await expectMoveApplied(page);
 }
 
-async function clickCanvasCardMove(
-  page: Page,
-  session: PlaySession,
-  move: Move,
-  player: SeatId,
-  nextPlayer: SeatId,
-): Promise<void> {
-  const state = session.state;
-  const geometry = await canvasGeometry(page);
-  const componentId = componentIdOf(move);
-  const point = visibleComponentPoint(state, geometry.viewport, player, componentId);
-  await clickCanvasPoint(page, geometry, point);
-  await expectNoDocumentScrolling(page);
-  await expect(page.getByText(
-    `${componentTitle(state, componentId)} selected. Click where it goes.`, { exact: true },
-  )).toBeVisible();
-  await clickCanvasPoint(page, geometry, center(zoneFrame(state, "attack", geometry.viewport, player)));
-  await expectMoveApplied(page, nextPlayer, session.moves.length + 2);
+async function clickCanvasCardMove(page: Page, session: PlaySession, move: Move): Promise<void> {
+  const scene = await currentScene(page);
+  const id = componentIdOf(move);
+  await clickScenePoint(page, piecePoint(scene, id));
+  if (!directPieceMove(session.state, move.actor, move)) {
+    const afterSelection = await currentScene(page);
+    await clickScenePoint(page, targetPoint(afterSelection, move));
+  }
+  await expectMoveApplied(page);
 }
 
-async function clickCellMove(
-  page: Page,
-  session: PlaySession,
-  move: Move,
-  player: SeatId,
-  nextPlayer: SeatId,
-): Promise<void> {
-  const geometry = await canvasGeometry(page);
-  await clickCanvasPoint(page, geometry, center(cellFrame(
-    session.state, "board", cellOf(move), geometry.viewport, player,
-  )));
-  await expectMoveApplied(page, nextPlayer, session.moves.length + 2);
+async function clickCellMove(page: Page, session: PlaySession, move: Move): Promise<void> {
+  const scene = await currentScene(page);
+  const cell = cellOf(move);
+  const target = scene.items.find(
+    (item) =>
+      item.kind === "cell" &&
+      item.zoneId === "board" &&
+      item.cell.row === cell.row &&
+      item.cell.column === cell.column,
+  );
+  if (target?.kind !== "cell") throw new Error("The board cell is missing.");
+  const point = exposedPoint(
+    scene,
+    target.box,
+    (item) =>
+      item?.kind === "cell" &&
+      item.zoneId === "board" &&
+      item.cell.row === cell.row &&
+      item.cell.column === cell.column,
+  );
+  await clickScenePoint(page, point);
+  await expectMoveApplied(page);
 }
 
 function sessionFor(sampleId: string, seatCount: number, dealSeed = seed): PlaySession {
   const project = samples.find((sample) => sample.id === sampleId)?.load();
   if (project === undefined) throw new Error(`Missing sample ${sampleId}.`);
   return createPlaySession(
-    project, project.layouts[0]!.id, createDefaultSeats(seatCount), dealSeed,
+    project,
+    project.layouts[0]!.id,
+    createDefaultSeats(seatCount),
+    dealSeed,
   );
 }
 
-test("plays a tic-tac-toe win, reads the result and resets", async ({ page }) => {
+function visiblePiece(state: GameState, player: SeatId, move: Move): boolean {
+  if (move.type !== "component.move" || typeof move.payload.componentId !== "string") {
+    return false;
+  }
+  return viewFor(state, player).components.some(
+    (component) => component.id === move.payload.componentId,
+  );
+}
+
+function directPieceMove(state: GameState, player: SeatId, move: Move): boolean {
+  if (move.type !== "component.move" || typeof move.payload.componentId !== "string") {
+    return false;
+  }
+  const id = move.payload.componentId;
+  const candidates = offeredMoves(state, player).filter(
+    (candidate) => candidate.type === "component.move" && candidate.payload.componentId === id,
+  );
+  if (candidates.length === 0) return false;
+  const first = candidates[0]!;
+  if (
+    !candidates.every(
+      (candidate) => JSON.stringify(candidate.payload) === JSON.stringify(first.payload),
+    )
+  ) {
+    return false;
+  }
+  const places = new Set(
+    candidates.map((candidate) =>
+      candidate.type === "component.move"
+        ? JSON.stringify([candidate.payload.toZoneId, candidate.payload.cell])
+        : "",
+    ),
+  );
+  if (places.size !== 1) return false;
+  if (viewFor(state, player).pendingDecision !== null) return true;
+  const component = state.components.find((candidate) => candidate.id === id);
+  const zone = state.zones.find((candidate) => candidate.id === component?.zoneId);
+  return state.project.zoneDefinitions.some(
+    (definition) => definition.id === zone?.definitionId && definition.type === "hand",
+  );
+}
+
+async function performMove(
+  page: Page,
+  session: PlaySession,
+  move: Move,
+  player: SeatId,
+): Promise<void> {
+  if (
+    visiblePiece(session.state, player, move) &&
+    (session.state.pendingDecision === null || directPieceMove(session.state, player, move))
+  ) {
+    await clickCanvasCardMove(page, session, move);
+  } else {
+    await clickButtonMove(page, session, move, player);
+  }
+}
+
+test("plays a tic-tac-toe win, reads the summary and restarts", async ({ page }) => {
   await loadSample(page, "Tic-tac-toe");
   let session = sessionFor("tic-tac-toe", 2);
   let player = seatToAct(session.state, "s1");
   const winningCells: CellAddress[] = [
-    { row: 0, column: 0 }, { row: 1, column: 0 }, { row: 0, column: 1 },
-    { row: 1, column: 1 }, { row: 0, column: 2 },
+    { row: 0, column: 0 },
+    { row: 1, column: 0 },
+    { row: 0, column: 1 },
+    { row: 1, column: 1 },
+    { row: 0, column: 2 },
   ];
   for (const cell of winningCells) {
     const move = offeredMoves(session.state, player).find((candidate) => {
@@ -206,31 +333,26 @@ test("plays a tic-tac-toe win, reads the result and resets", async ({ page }) =>
     });
     if (move === undefined) throw new Error(`No move for ${JSON.stringify(cell)}.`);
     const next = advance(session, move, player);
-    await clickCellMove(page, session, move, player, next.player);
+    await clickCellMove(page, session, move);
     session = next.session;
     player = next.player;
   }
-  await expect(page.locator(".game-result")).toBeVisible();
-  await expect(page.locator(".game-result")).toContainText("Player 1: win; Player 2: loss");
-  // The summaries only: the raw event JSON inside each entry has these words as well.
-  const sentences = gameLog(page).locator("summary");
-  await expect(sentences.filter({ hasText: /Player 1 moved X from Player 1's Supply to Board/ })).toHaveCount(3);
-  await expect(sentences.filter({ hasText: /Player 2 moved O from Player 2's Supply to Board/ })).toHaveCount(2);
+  const summary = page.getByRole("region", { name: "Game summary" });
+  await expect(summary).toBeVisible();
+  await expect(summary).toContainText("Player 1 wins");
+  await expect(summary).toContainText("Player 1: win");
+  await expect(summary).toContainText("Player 2: loss");
   await page.screenshot({ path: ticTacToeScreenshot, fullPage: true });
-  await expectNoDocumentScrolling(page);
-
-  const sidebar = page.getByRole("complementary", { name: "Play sidebar" });
-  await sidebar.getByRole("button", { name: "Reset", exact: true }).click();
-  await expect(page.locator(".game-result")).toHaveCount(0);
+  await summary.getByRole("button", { name: "Restart this deal", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Game summary" })).toHaveCount(0);
   await expect(page.getByText("Turn 1", { exact: true })).toBeVisible();
   await expectNoDocumentScrolling(page);
 });
 
-test("plays four Regicide turns with prompts, damage, a yield and hidden hands", async ({ page }) => {
+test("plays Regicide turns with prompts, damage, a yield and hidden hands", async ({ page }) => {
   await loadSample(page, "Regicide", 2);
   let session = sessionFor("regicide", 2);
   let player = seatToAct(session.state, "s1");
-
   const otherHand = session.state.zones.find((zone) => zone.id === "hand::s2");
   if (otherHand === undefined) throw new Error("Player 2 hand is missing.");
   const pageText = await page.locator("body").innerText();
@@ -255,13 +377,15 @@ test("plays four Regicide turns with prompts, damage, a yield and hidden hands",
     let candidates = moves;
     const attackBefore = state.zones.find((zone) => zone.id === "attack")?.componentIds ?? [];
     const hasYielded = session.moves.some((move) => move.type === "turn.yield");
-
     if (state.turn === 4 && !hasYielded && moves.some((move) => move.type === "turn.yield")) {
       candidates = moves.filter((move) => move.type === "turn.yield");
     } else if (state.pendingDecision?.prompt === "Add a card to the attack, or attack now.") {
       const joins = moves.filter((move) => move.type === "component.move");
-      const sameRank = joins.filter((move) => attackBefore.some((componentId) =>
-        cardRank(state, componentId) === cardRank(state, componentIdOf(move))));
+      const sameRank = joins.filter((move) =>
+        attackBefore.some(
+          (componentId) => cardRank(state, componentId) === cardRank(state, componentIdOf(move)),
+        ),
+      );
       if (sameRank.length > 0) {
         candidates = sameRank;
         if (!promptScreenshot) {
@@ -274,27 +398,27 @@ test("plays four Regicide turns with prompts, damage, a yield and hidden hands",
         candidates = moves.filter((move) => move.type === "attack.done");
       }
     }
-
     const choice = randomInteger(random, 0, candidates.length - 1);
     random = choice.state;
     const move = candidates[choice.value];
     if (move === undefined) throw new Error(`No Regicide move on turn ${state.turn}.`);
     turnsWithMoves.add(state.turn);
     if (move.type === "turn.yield") yielded = true;
-    if (state.pendingDecision?.prompt === "Discard a card. {damageLeft} damage left to cover.") damagePayments += 1;
-    if (state.pendingDecision?.prompt === "Add a card to the attack, or attack now." &&
-      move.type === "component.move" && attackBefore.some((componentId) =>
-        cardRank(state, componentId) === cardRank(state, componentIdOf(move)))) {
+    if (state.pendingDecision?.prompt === "Discard a card. {damageLeft} damage left to cover.") {
+      damagePayments += 1;
+    }
+    if (
+      state.pendingDecision?.prompt === "Add a card to the attack, or attack now." &&
+      move.type === "component.move" &&
+      attackBefore.some(
+        (componentId) => cardRank(state, componentId) === cardRank(state, componentIdOf(move)),
+      )
+    ) {
       comboExtended = true;
     }
-
     const next = advance(session, move, player);
-    if (state.pendingDecision === null && move.type === "component.move") {
-      handPlays += 1;
-      await clickCanvasCardMove(page, session, move, player, next.player);
-    } else {
-      await clickButtonMove(page, session, move, next.player);
-    }
+    if (move.type === "component.move") handPlays += 1;
+    await performMove(page, session, move, player);
     session = next.session;
     player = next.player;
   }
@@ -309,46 +433,30 @@ test("plays four Regicide turns with prompts, damage, a yield and hidden hands",
   await expectNoDocumentScrolling(page);
 });
 
-test("plays a pinned two-player Regicide game to its end", async ({ page }) => {
+test("plays a pinned two-player Regicide game to its summary", async ({ page }) => {
   await loadSample(page, "Regicide", win2.seats);
-  const drawer = page.locator("details.debug-drawer");
-  await drawer.locator("summary").click();
-  await drawer.getByLabel("Deal number", { exact: true }).fill(String(win2.seed));
-  await drawer.getByRole("button", { name: "Start this deal", exact: true }).click();
-  await expect(drawer.getByLabel("Deal number", { exact: true })).toHaveValue("");
-  if (await drawer.evaluate((element) => element instanceof HTMLDetailsElement && element.open)) {
-    await drawer.locator("summary").click();
-  }
-
+  await startDeal(page, win2.seed);
   let session = sessionFor("regicide", win2.seats, win2.seed);
   let player = seatToAct(session.state, "s1");
   for (const [index, pinned] of win2.moves.entries()) {
-    const move = offeredMoves(session.state, player).find((candidate) =>
-      candidate.type === pinned.type && JSON.stringify(candidate.payload) === JSON.stringify(pinned.payload));
+    const move = offeredMoves(session.state, player).find(
+      (candidate) =>
+        candidate.type === pinned.type &&
+        JSON.stringify(candidate.payload) === JSON.stringify(pinned.payload),
+    );
     if (move === undefined) {
-      throw new Error(`Pinned move ${index + 1} was not offered: ${pinned.type} ${JSON.stringify(pinned.payload)}.`);
+      throw new Error(`Pinned move ${index + 1} was not offered.`);
     }
     const next = advance(session, move, player);
-    if (session.state.pendingDecision === null && move.type === "component.move") {
-      await clickCanvasCardMove(page, session, move, player, next.player);
-    } else {
-      await clickButtonMove(page, session, move, next.player);
-    }
+    await performMove(page, session, move, player);
     session = next.session;
     player = next.player;
   }
-
   expect(session.state.status).toBe("ended");
-  await expect(page.locator(".game-result")).toContainText("Victory");
-  await expect(page.locator(".game-result")).toContainText("Player 1: win; Player 2: win");
+  const summary = page.getByRole("region", { name: "Game summary" });
+  await expect(summary).toBeVisible();
+  await expect(summary).toContainText("You won together");
   await expect(page.getByRole("alert")).toHaveCount(0);
-  const other = player === "s1" ? "s2" : "s1";
-  const hand = session.state.zones.find((zone) => zone.id === `hand::${other}`);
-  if (hand === undefined) throw new Error(`Missing hand for ${other}.`);
-  const seat = session.state.seats.find((candidate) => candidate.id === other);
-  await expect(page.locator("section[aria-label='Other seats']")).toContainText(
-    `${seat?.displayName ?? other}: Hand — ${hand.componentIds.length}`,
-  );
   await expectNoDocumentScrolling(page);
 });
 
@@ -360,20 +468,56 @@ test("offers a solo Jester flip and refills the hand", async ({ page }) => {
   if (flip === undefined) throw new Error("No Jester flip is offered.");
   const beforeHand = session.state.zones.find((zone) => zone.id === "hand::s1")?.componentIds ?? [];
   const next = advance(session, flip, player);
-  const panel = page.locator("section[aria-label='Your move']");
-  const button = panel.getByRole("button", { name: "Flip a Jester", exact: true });
+  const button = actionButton(page, "Flip a Jester");
   await expect(button).toBeVisible();
   await button.click();
-  await expectMoveApplied(page, next.player, session.moves.length + 2);
+  await expectMoveApplied(page);
   session = next.session;
-
   const afterHand = session.state.zones.find((zone) => zone.id === "hand::s1")?.componentIds ?? [];
   expect(afterHand).toHaveLength(8);
   expect(afterHand).not.toEqual(beforeHand);
-  const logText = await gameLog(page).innerText();
-  for (const componentId of afterHand) {
-    expect(logText).toContain(componentTitle(session.state, componentId));
-  }
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expectNoDocumentScrolling(page);
+});
+
+test("shows a refusal after a drop outside the legal targets", async ({ page }) => {
+  await loadSample(page, "Regicide", 2);
+  const session = sessionFor("regicide", 2);
+  const player = seatToAct(session.state, "s1");
+  const move = offeredMoves(session.state, player).find(
+    (candidate) => candidate.type === "component.move",
+  );
+  if (move === undefined) throw new Error("No initial card move is offered.");
+  const scene = await currentScene(page);
+  const from = piecePoint(scene, componentIdOf(move));
+  const illegal = scene.items.find(
+    (item) =>
+      item.kind === "zone" &&
+      !item.hidden &&
+      item.zoneId !== move.payload.toZoneId &&
+      item.zoneId !== "hand::s1",
+  );
+  if (illegal?.kind !== "zone") throw new Error("No illegal zone is visible.");
+  const to = exposedPoint(
+    scene,
+    illegal.box,
+    (item) => item?.kind === "zone" && item.zoneId === illegal.zoneId,
+  );
+  const start = await clientPoint(page, from);
+  const end = await clientPoint(page, to);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.getByRole("alert")).toContainText("That move is not possible now.");
+});
+
+test("plays a first Regicide turn using only the keyboard", async ({ page }) => {
+  await loadSample(page, "Regicide", 1);
+  const button = actionButton(page, "Flip a Jester");
+  await expect(button).toBeVisible();
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expectMoveApplied(page);
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });

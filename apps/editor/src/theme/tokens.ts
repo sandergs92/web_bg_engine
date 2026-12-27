@@ -4,6 +4,8 @@ const white = "#FFFFFF";
 const darkText = "#11131A";
 const lightAccent = "#4453C9";
 const darkAccent = "#8E9BFF";
+const lightDanger = "#B3261E";
+const darkDanger = "#FF8A80";
 
 function channels(hex: string): number[] {
   return [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16));
@@ -14,12 +16,14 @@ function mix(hex: string, target: string, amount: number): string {
   const to = channels(target);
   const result = from.map((channel, index) => {
     const destination = to[index] ?? channel;
-    return Math.round(channel + (destination - channel) * amount).toString(16).padStart(2, "0");
+    return Math.round(channel + (destination - channel) * amount)
+      .toString(16)
+      .padStart(2, "0");
   });
   return `#${result.join("").toUpperCase()}`;
 }
 
-function primaryScale(accent: string): string[] {
+function colourScale(accent: string): string[] {
   return Array.from({ length: 10 }, (_, index) => {
     if (index === 6) return accent;
     const target = index < 6 ? white : darkText;
@@ -48,25 +52,82 @@ export const tokens = {
     zoomWidth: "60px",
     tooltipWidth: "260px",
   },
+  play: {
+    topInset: 75,
+    statusHeight: "40px",
+    seatAvatarSize: "24px",
+    actionBarHeight: "56px",
+    actionBarMaxWidth: "960px",
+    overflowHeight: "48px",
+    offTableHeight: "104px",
+    rightPanelWidth: "320px",
+    rightPanelNarrowWidth: "280px",
+    seatNameWidth: "120px",
+    seatNameNarrowWidth: "80px",
+    trayMaxWidth: 960,
+    offTableCardWidth: 64,
+    offTableCardHeight: 88,
+  },
+  shell: {
+    topBarHeight: "52px",
+    controlHeight: "32px",
+    debugDrawerHeight: "280px",
+    projectNameWidth: "220px",
+    projectNameNarrowWidth: "160px",
+    playersWidth: "144px",
+    playersNarrowWidth: "64px",
+    narrowWidth: "75rem",
+  },
   elevation: {
-    light: { e0: "none", e1: "0 0 0 1px #D9DCE4", e2: "0 2px 8px #1B1E2724", e3: "0 8px 28px #1B1E2738" },
-    dark: { e0: "none", e1: "0 0 0 1px #343945", e2: "0 2px 8px #00000080", e3: "0 8px 28px #000000A6" },
+    light: {
+      e0: "none",
+      e1: "0 0 0 1px #D9DCE4",
+      e2: "0 2px 8px #1B1E2724",
+      e3: "0 8px 28px #1B1E2738",
+    },
+    dark: {
+      e0: "none",
+      e1: "0 0 0 1px #343945",
+      e2: "0 2px 8px #00000080",
+      e3: "0 8px 28px #000000A6",
+    },
   },
   schemes: {
     light: {
-      bg: "#F4F5F8", surface: white, surface2: "#F0F1F5", border: "#D9DCE4",
-      text: "#1B1E27", text2: "#5A6072", accent: lightAccent, onAccent: white,
-      legal: "#0A6F4D", danger: "#B3261E", table: "#DDE3EA", zone: "#EDF1F5", zoneLine: "#AEB8C5",
+      bg: "#F4F5F8",
+      surface: white,
+      surface2: "#F0F1F5",
+      border: "#D9DCE4",
+      text: "#1B1E27",
+      text2: "#5A6072",
+      accent: lightAccent,
+      onAccent: white,
+      legal: "#0A6F4D",
+      danger: lightDanger,
+      table: "#DDE3EA",
+      zone: "#EDF1F5",
+      zoneLine: "#AEB8C5",
     },
     dark: {
-      bg: "#111318", surface: "#1A1D24", surface2: "#232731", border: "#343945",
-      text: "#ECEEF3", text2: "#A4ABBC", accent: darkAccent, onAccent: darkText,
-      legal: "#3DD6A0", danger: "#FF8A80", table: "#1F252D", zone: "#29303A", zoneLine: "#465160",
+      bg: "#111318",
+      surface: "#1A1D24",
+      surface2: "#232731",
+      border: "#343945",
+      text: "#ECEEF3",
+      text2: "#A4ABBC",
+      accent: darkAccent,
+      onAccent: darkText,
+      legal: "#3DD6A0",
+      danger: darkDanger,
+      table: "#1F252D",
+      zone: "#29303A",
+      zoneLine: "#465160",
     },
   },
   seats: {
     light: lightSeatFills.map((fill) => ({ fill, text: white })),
     dark: lightSeatFills.map((fill) => ({ fill: mix(fill, white, 0.3), text: darkText })),
   },
-  primaryScale: { light: primaryScale(lightAccent), dark: primaryScale(darkAccent) },
+  primaryScale: { light: colourScale(lightAccent), dark: colourScale(darkAccent) },
+  dangerScale: { light: colourScale(lightDanger), dark: colourScale(darkDanger) },
 } as const;

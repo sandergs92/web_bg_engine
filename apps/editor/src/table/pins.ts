@@ -170,7 +170,7 @@ function width(
   const icon = draft.icon === null ? 0 : ICON_WIDTH;
   const label = draft.label.length === 0 ? 0 : measure(draft.label, 13, false) + LABEL_VALUE_GAP;
   const needed =
-    measure(draft.text, 13, true) + label + icon + PIN_PADDING + (draft.icon === null ? 0 : 8);
+    measure(draft.text, 13, true) + label + icon + PIN_PADDING + (draft.icon === null ? 0 : 4);
   return Math.max(PIN_HEIGHT, Math.ceil(needed));
 }
 

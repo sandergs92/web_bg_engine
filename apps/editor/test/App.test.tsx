@@ -1,4 +1,9 @@
-import { renderToStaticMarkup } from "react-dom/server";
+import type { ReactNode } from "react";
+import { renderWithTheme } from "./render.js";
+
+function renderToStaticMarkup(children: ReactNode): string {
+  return renderWithTheme(children);
+}
 import { describe, expect, it } from "vitest";
 
 import App, { nextMode } from "../src/App.js";
@@ -8,8 +13,8 @@ describe("editor shell", () => {
     const html = renderToStaticMarkup(<App />);
 
     expect(html).toContain("Untitled project");
-    expect(html).toContain("Current mode: design");
-    expect(html).toContain("Switch to play");
+    expect(html).toContain("Design or Play");
+    expect(html).toContain("Design items");
   });
 
   it("toggles between design and play modes", () => {

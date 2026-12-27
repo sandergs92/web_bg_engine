@@ -43,12 +43,14 @@ export function describeItem(
   choices: Choices,
   selected: EntityId | null,
   names: ResolveNames,
+  label?: (move: Move) => string | null,
 ): string | null {
   if (item.kind === "piece") {
     const id = item.piece.componentId;
     if (id === null) return null;
     const name = names.piece(id) || "Piece";
-    if (choices.pieceMoves.has(id)) return `Play ${name}`;
+    const direct = choices.pieceMoves.get(id);
+    if (direct !== undefined) return label?.(direct) ?? `Play ${name}`;
     if (choices.sources.has(id)) return `Pick up ${name}`;
     return null;
   }
@@ -56,6 +58,8 @@ export function describeItem(
   const cell = item.kind === "cell" ? item.cell : null;
   const target = targetAt(choices, selected, item.zoneId, cell);
   if (target === undefined) return null;
+  const authored = label?.(target.move);
+  if (authored !== null && authored !== undefined) return authored;
   if (selected !== null) {
     const piece = names.piece(selected) || "Piece";
     const zone = names.zone(item.zoneId) || "Zone";

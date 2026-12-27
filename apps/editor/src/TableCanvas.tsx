@@ -3,6 +3,9 @@ import type { DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, Wh
 import { viewFor } from "@web-bg/engine";
 import type { CellAddress, EntityId, GameState, Point, SeatId, ZoneShape } from "@web-bg/engine";
 import { componentName } from "./playMoves.js";
+import { tablePalette } from "./theme/palette.js";
+import type { TablePalette } from "./theme/palette.js";
+import type { Scheme } from "./theme/tokens.js";
 import {
   cellFrame,
   componentFrame,
@@ -27,7 +30,6 @@ import {
 } from "./zoneGeometry.js";
 
 const DEFAULT_VIEWPORT: Viewport = { width: 1200, height: 800 };
-const SEAT_COLORS = ["#90caf9", "#ffb74d", "#a5d6a7", "#ce93d8", "#fff59d", "#80cbc4"];
 
 interface Transform { zoom: number; offsetX: number; offsetY: number }
 interface DragState {
@@ -263,7 +265,7 @@ function drawWrappedText(
   text: string,
   frame: Frame,
   viewport: Viewport,
-  color = "#222",
+  color: string,
 ): void {
   const fontSize = labelFontSize(viewport);
   context.save();
@@ -287,7 +289,7 @@ function drawCount(
   frame: Frame,
   count: number,
   viewport: Viewport,
-  color = "#222",
+  color: string,
 ): void {
   const fontSize = labelFontSize(viewport);
   context.save();
@@ -302,10 +304,10 @@ function drawCount(
   }
 }
 
-function drawBack(context: CanvasRenderingContext2D, frame: Frame): void {
-  context.fillStyle = "#666";
+function drawBack(context: CanvasRenderingContext2D, frame: Frame, palette: TablePalette): void {
+  context.fillStyle = palette.surface2;
   context.fillRect(frame.x, frame.y, frame.width, frame.height);
-  context.strokeStyle = "#222";
+  context.strokeStyle = palette.border;
   context.lineWidth = 1;
   context.strokeRect(frame.x, frame.y, frame.width, frame.height);
 }
@@ -322,8 +324,10 @@ export function drawTable(
   legalZoneIds?: readonly EntityId[],
   selectedComponentId?: EntityId,
   legalCells?: readonly LegalCell[],
+  scheme: Scheme = "light",
 ): void {
   if (context === null) throw new Error("A canvas rendering context is required to draw the table.");
+  const palette = tablePalette(scheme);
   const drawingState = zoneDraft === undefined ? state : zoneDraftState(state, zoneDraft);
   const view = seeEverything || player === undefined ? null : viewFor(drawingState, player);
   const highlightView = legalZoneIds === undefined && selectedComponentId === undefined && legalCells === undefined
@@ -343,7 +347,7 @@ export function drawTable(
 
   const scale = tableScale(drawingState, viewport);
   context.clearRect(0, 0, viewport.width, viewport.height);
-  context.strokeStyle = "#222";
+  context.strokeStyle = palette.zoneLine;
   context.setLineDash([]);
   context.strokeRect(
     viewport.offsetX ?? 0,
@@ -372,9 +376,9 @@ export function drawTable(
       else context.lineTo(point.x, point.y);
     });
     context.closePath();
-    context.strokeStyle = legal ? "#2f9e44" : hidden ? "#777" : definition.visibility === "owner-only"
-      ? "#1769aa"
-      : definition.visibility === "hidden-from-all" ? "#777" : "#222";
+    context.strokeStyle = legal ? palette.legal : hidden ? palette.text2 : definition.visibility === "owner-only"
+      ? palette.accent
+      : definition.visibility === "hidden-from-all" ? palette.text2 : palette.zoneLine;
     context.setLineDash(hidden || definition.visibility === "hidden-from-all" ? [4, 2] : []);
     context.lineWidth = legal ? 3 : 1;
     context.stroke();
@@ -382,7 +386,7 @@ export function drawTable(
     context.setLineDash([]);
 
     if (definition.grid !== undefined) {
-      context.strokeStyle = "#999";
+      context.strokeStyle = palette.zoneLine;
       for (let row = 0; row < definition.grid.rows; row += 1) {
         for (let column = 0; column < definition.grid.columns; column += 1) {
           const cell = cellFrame(drawingState, zone.id, { row, column }, viewport, player);
@@ -393,7 +397,7 @@ export function drawTable(
     if (definition.type === "grid" && canHighlight) {
       for (const cell of zoneLegalCells) {
         const frame = cellFrame(drawingState, zone.id, cell, viewport, player);
-        context.strokeStyle = "#2f9e44";
+        context.strokeStyle = palette.legal;
         context.lineWidth = 3;
         context.strokeRect(frame.x, frame.y, frame.width, frame.height);
       }
@@ -404,7 +408,7 @@ export function drawTable(
     const hiddenStackOrHand = hidden && player !== undefined &&
       (definition.type === "stack" || definition.type === "hand");
     const hiddenBack = hiddenStackOrHand && zone.componentIds.length > 0;
-    context.fillStyle = hidden ? "#777" : "#222";
+    context.fillStyle = hidden ? palette.text2 : palette.text;
     if (!hiddenStackOrHand)
       context.fillText(hidden ? `Hidden (${zone.componentIds.length})` : definition.name, frame.x + 2, frame.y + 12);
     else if (!hiddenBack)
@@ -413,11 +417,11 @@ export function drawTable(
       if (hiddenBack) {
         const ids = drawnComponentIds(drawingState, zone, player);
         const backs = ids.map((id) => componentFrame(drawingState, id, viewport, player));
-        for (const back of backs) drawBack(context, back);
-        drawWrappedText(context, definition.name, backs[0]!, viewport, "#fff");
-        drawCount(context, backs[backs.length - 1]!, zone.componentIds.length, viewport, "#fff");
+        for (const back of backs) drawBack(context, back, palette);
+        drawWrappedText(context, definition.name, backs[0]!, viewport, palette.text);
+        drawCount(context, backs[backs.length - 1]!, zone.componentIds.length, viewport, palette.text);
       } else if (hiddenStackOrHand) {
-        drawCount(context, frame, 0, viewport, "#777");
+        drawCount(context, frame, 0, viewport, palette.text2);
       }
       continue;
     }
@@ -430,20 +434,24 @@ export function drawTable(
       const selected = selectedComponentId === id &&
         (player === undefined || highlightComponents.has(id)) && definition.visibility !== "hidden-from-all";
       const seatIndex = drawingState.seats.findIndex((seat) => seat.id === component.owner);
+      const seatPalette = seatIndex < 0 ? undefined : palette.seats[seatIndex % palette.seats.length];
       context.fillStyle = component.owner === null
-        ? "#fff"
-        : seatIndex < 0 ? "#999" : SEAT_COLORS[seatIndex % SEAT_COLORS.length]!;
+        ? palette.surface
+        : seatPalette?.fill ?? palette.surface2;
       context.fillRect(componentBounds.x, componentBounds.y, componentBounds.width, componentBounds.height);
-      context.strokeStyle = selected ? "#f08c00" : "#222";
+      context.strokeStyle = selected ? palette.accent : palette.border;
       context.lineWidth = selected ? 3 : 1;
       context.strokeRect(componentBounds.x, componentBounds.y, componentBounds.width, componentBounds.height);
       context.lineWidth = 1;
-      drawWrappedText(context, componentLabel(drawingState, id), componentBounds, viewport);
+      drawWrappedText(
+        context, componentLabel(drawingState, id), componentBounds, viewport,
+        component.owner === null ? palette.text : seatPalette?.text ?? palette.text,
+      );
     }
     if (player !== undefined && definition.type === "stack" && componentIds.length > 0) {
       const topId = componentIds[componentIds.length - 1]!;
       const topFrame = componentFrame(drawingState, topId, viewport, player);
-      drawCount(context, topFrame, zone.componentIds.length, viewport);
+      drawCount(context, topFrame, zone.componentIds.length, viewport, palette.text);
     }
   }
 
@@ -452,11 +460,12 @@ export function drawTable(
     try {
       const frame = componentFrame(drawingState, ghost.componentId, viewport, player);
       context.globalAlpha = 0.5;
-      context.fillStyle = "orange";
+      context.fillStyle = palette.accent;
       context.fillRect(ghost.point.x, ghost.point.y, frame.width, frame.height);
       drawWrappedText(
         context, `Moving ${componentLabel(drawingState, ghost.componentId)}`,
         { x: ghost.point.x, y: ghost.point.y, width: frame.width, height: frame.height }, viewport,
+        palette.text,
       );
     } finally {
       context.globalAlpha = previousAlpha;
@@ -465,8 +474,8 @@ export function drawTable(
 
   if (selectedZoneId !== undefined && (view === null || visibleZones.has(selectedZoneId))) {
     const handle = zoneResizeHandle(drawingState, selectedZoneId, viewport, player);
-    context.fillStyle = "#fff";
-    context.strokeStyle = "#222";
+    context.fillStyle = palette.surface;
+    context.strokeStyle = palette.accent;
     context.fillRect(handle.x, handle.y, handle.width, handle.height);
     context.strokeRect(handle.x, handle.y, handle.width, handle.height);
   }
@@ -487,8 +496,10 @@ export default function TableCanvas({
   legalZoneIds,
   legalCells,
   selectedComponentId,
+  scheme = "light",
 }: {
   state: GameState;
+  scheme?: Scheme;
   viewport?: Viewport;
   player?: SeatId;
   seeEverything?: boolean;
@@ -547,9 +558,9 @@ export default function TableCanvas({
     if (context != null && currentViewport.width > 0 && currentViewport.height > 0)
       drawTable(
         context, state, currentViewport, dragGhost, selectedZoneId, zoneDraft, player, seeEverything,
-        legalZoneIds, selectedComponentId, legalCells,
+        legalZoneIds, selectedComponentId, legalCells, scheme,
       );
-  }, [state, currentViewport, dragGhost, selectedZoneId, zoneDraft, player, seeEverything, legalZoneIds, selectedComponentId, legalCells]);
+  }, [state, currentViewport, dragGhost, selectedZoneId, zoneDraft, player, seeEverything, legalZoneIds, selectedComponentId, legalCells, scheme]);
 
   function handleWheel(event: ReactWheelEvent<HTMLCanvasElement>): void {
     event.preventDefault();

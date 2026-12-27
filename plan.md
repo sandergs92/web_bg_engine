@@ -17,10 +17,7 @@ Read `ui_design.md` before every task here. Presentation data: `rule_contract.md
 - B4 table layout, camera, scene: done
 - B5, B9 drawing of all pieces and zones; presentation data of both samples: done
 - B6 choices, stage, movement: done
-- B3 workspace: redo in Design and Play, import and export, project names
-- B7a shell: top bar, project menu, dialogs, theme switch
-- B7b debug drawer
-- B8a Play: status bar, seat strip, action bar, summary
+- B3, B7, B8a workspace state, shell, Play screen: done
 - B8b Play: right panel with log, table values and rules
 - B8c log sentences: grouped by turn, net movements, no helpers
 - B10 browser tests on the new interface, `no-ids.spec.ts`, `npm run shots`

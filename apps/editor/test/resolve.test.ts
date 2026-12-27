@@ -97,6 +97,17 @@ describe("play resolve", () => {
     expect(moveForPlace(current, "die", "board", { row: 0, column: 1 })).toBeNull();
   });
 
+  it("uses authored labels for direct pieces and targets", () => {
+    const current = choices();
+    const direct = { ...move("play-card"), label: "Play 4 of Spades" };
+    const placed = { ...move("place-card"), label: "Discard 4 of Spades" };
+    current.pieceMoves = new Map([["card", direct]]);
+    current.targetMoves = [{ zoneId: "board", cell: { row: 0, column: 0 }, move: placed }];
+    const label = (candidate: Move): string | null => candidate.label ?? null;
+    expect(describeItem(piece("card"), current, null, names, label)).toBe("Play 4 of Spades");
+    expect(describeItem(cell(0, 0), current, null, names, label)).toBe("Discard 4 of Spades");
+  });
+
   it("describes direct targets when nothing is selected", () => {
     const current = choices();
     current.targetMoves = [target("board", { row: 1, column: 2 }, "direct-cell")];

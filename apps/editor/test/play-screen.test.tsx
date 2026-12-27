@@ -1,0 +1,145 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { viewFor } from "@web-bg/engine";
+import type { PlayerView } from "@web-bg/engine";
+import { createPlaySession } from "../src/playSession.js";
+import type { PlaySession } from "../src/playSession.js";
+import { createDefaultSeats } from "../src/project.js";
+import { samples } from "../src/samples/index.js";
+import { ActionBar } from "../src/play/ActionBar.js";
+import { PlayScreen } from "../src/play/PlayScreen.js";
+import { Summary } from "../src/play/Summary.js";
+import { StatusBar } from "../src/play/StatusBar.js";
+import { seatAvatar } from "../src/play/seatStyle.js";
+import { readChoices } from "../src/play/choices.js";
+import { ThemeProvider } from "../src/theme/ThemeProvider.js";
+
+const noop = () => undefined;
+
+function sessionFor(sampleId: string, seats = 2): PlaySession {
+  const project = samples.find((sample) => sample.id === sampleId)?.load();
+  if (project === undefined) throw new Error(`Missing sample ${sampleId}.`);
+  return createPlaySession(project, project.layouts[0]!.id, createDefaultSeats(seats), 42);
+}
+
+function renderPlay(session: PlaySession): string {
+  return renderToStaticMarkup(
+    <ThemeProvider>
+      <PlayScreen session={session} onSessionChange={noop} onNewGame={noop} onRestartDeal={noop} />
+    </ThemeProvider>,
+  );
+}
+
+describe("Play screen", () => {
+  it("server-renders the table, bars, seat strip and placeholder tabs for both games", () => {
+    for (const [sampleId, expected] of [
+      ["tic-tac-toe", "Place a mark"],
+      ["regicide", "Choose a piece"],
+    ] as const) {
+      const html = renderPlay(sessionFor(sampleId));
+      expect(html).toContain("Play table");
+      expect(html).toContain("Players");
+      expect(html).toContain("Actions");
+      expect(html).toContain("Log");
+      expect(html).toContain("Table");
+      expect(html).toContain("Rules");
+      expect(html).toContain("Player 1&#x27;s turn");
+      expect(html).not.toContain("Your turn");
+      expect(html).toContain(expected);
+    }
+  });
+
+  it("uses seat numbers for duplicate initials and omits hand counters without hands", () => {
+    const session = sessionFor("tic-tac-toe");
+    expect(seatAvatar(session.state, 0)).toBe("1");
+    expect(seatAvatar(session.state, 1)).toBe("2");
+    const html = renderPlay(session);
+    expect(html).not.toContain("tabler-icon-cards");
+    const regicide = renderPlay(sessionFor("regicide"));
+    expect(regicide).not.toContain("Maximum hand:");
+  });
+
+  it("shows only Game over in the ended status", () => {
+    const session = sessionFor("tic-tac-toe");
+    const html = renderToStaticMarkup(
+      <ThemeProvider>
+        <StatusBar
+          state={{ ...session.state, status: "ended" }}
+          viewer="s1"
+          actor="s1"
+          follow={true}
+        />
+      </ThemeProvider>,
+    );
+    expect(html).toContain("Game over");
+    expect(html).not.toContain("Final result");
+    expect(html).not.toContain("Turn");
+    expect(html).not.toContain("seatInitial");
+  });
+
+  it("does not put the other seat's hidden hand names in the page", () => {
+    const session = sessionFor("regicide");
+    const otherHand = session.state.zones.find((zone) => zone.id === "hand::s2");
+    expect(otherHand).toBeDefined();
+    const html = renderPlay(session);
+    for (const componentId of otherHand!.componentIds) {
+      const component = session.state.components.find((candidate) => candidate.id === componentId);
+      const definition = session.state.project.componentDefinitions.find(
+        (candidate) => candidate.id === component?.definitionId,
+      );
+      const title =
+        definition?.appearance?.kind === "card" ? definition.appearance.front.title : null;
+      if (title !== null && title.length > 0) expect(html).not.toContain(title);
+      expect(html).not.toContain(componentId);
+    }
+  });
+
+  it("renders a refusal as an announced danger message in the action bar", () => {
+    const session = sessionFor("tic-tac-toe");
+    const choices = readChoices(session.state, "s1", { pieces: new Set(), zones: new Set() });
+    const html = renderToStaticMarkup(
+      <ThemeProvider>
+        <ActionBar
+          choices={choices}
+          labelFor={() => null}
+          declineLabel="Skip"
+          instruction="Choose a place."
+          refusal="That move is not possible now."
+          bottom={0}
+          overflowBottom={64}
+          onMove={noop}
+        />
+      </ThemeProvider>,
+    );
+    expect(html).toContain('role="alert"');
+    expect(html).toContain("That move is not possible now.");
+  });
+
+  it("renders winner, differing results, scores and summary actions from a player view", () => {
+    const session = sessionFor("tic-tac-toe");
+    const view: PlayerView = {
+      ...viewFor(session.state, "s1"),
+      status: "ended",
+      results: { s1: "win", s2: "loss" },
+      scores: { s1: 1, s2: 0 },
+      endReason: "Three in a row",
+    };
+    const html = renderToStaticMarkup(
+      <ThemeProvider>
+        <Summary
+          state={session.state}
+          view={view}
+          bottom={0}
+          onNewGame={noop}
+          onRestartDeal={noop}
+        />
+      </ThemeProvider>,
+    );
+    expect(html).toContain("Player 1 wins");
+    expect(html).toContain("Three in a row");
+    expect(html).toContain("Player 1: win");
+    expect(html).toContain("Player 2: loss");
+    expect(html).toContain("New game");
+    expect(html).toContain("Restart this deal");
+  });
+});

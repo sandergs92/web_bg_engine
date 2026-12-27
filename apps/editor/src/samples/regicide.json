@@ -4467,7 +4467,7 @@
       "type": "stack",
       "shape": {
         "kind": "rectangle",
-        "x": 410,
+        "x": 426,
         "y": 20,
         "width": 80,
         "height": 104
@@ -4592,7 +4592,7 @@
       "type": "stack",
       "shape": {
         "kind": "rectangle",
-        "x": 520,
+        "x": 524,
         "y": 20,
         "width": 80,
         "height": 104
@@ -4612,7 +4612,7 @@
       "type": "pool",
       "shape": {
         "kind": "rectangle",
-        "x": 630,
+        "x": 622,
         "y": 20,
         "width": 150,
         "height": 104
@@ -4633,9 +4633,9 @@
       "type": "row",
       "shape": {
         "kind": "rectangle",
-        "x": 130,
+        "x": 118,
         "y": 20,
-        "width": 250,
+        "width": 290,
         "height": 104
       },
       "host": {
@@ -4654,8 +4654,8 @@
       "shape": {
         "kind": "rectangle",
         "x": 20,
-        "y": 164,
-        "width": 280,
+        "y": 158,
+        "width": 283,
         "height": 104
       },
       "host": {
@@ -4673,9 +4673,9 @@
       "type": "row",
       "shape": {
         "kind": "rectangle",
-        "x": 320,
-        "y": 164,
-        "width": 280,
+        "x": 321,
+        "y": 158,
+        "width": 283,
         "height": 104
       },
       "host": {
@@ -5616,7 +5616,8 @@
       },
       "sourceId": "regicide-rulebook",
       "perSeat": true,
-      "reference": "3.4"
+      "reference": "3.4",
+      "audience": "players"
     },
     {
       "id": "tavernJesters",
@@ -6879,16 +6880,7 @@
         }
       },
       "sourceId": "regicide-rulebook",
-      "pins": [
-        {
-          "target": {
-            "kind": "zone",
-            "zoneId": "enemy"
-          },
-          "label": "Attack",
-          "icon": "bolt"
-        }
-      ]
+      "audience": "helper"
     },
     {
       "id": "shields",
@@ -6969,6 +6961,77 @@
         }
       },
       "sourceId": "regicide-rulebook",
+      "audience": "helper"
+    },
+    {
+      "id": "enemyAttackNow",
+      "name": "Attack",
+      "reference": "6.8",
+      "sourceId": "regicide-rulebook",
+      "formula": {
+        "kind": "if",
+        "condition": {
+          "kind": "eq",
+          "args": [
+            {
+              "kind": "derived",
+              "derivedValueId": "enemyCard"
+            },
+            {
+              "kind": "literal",
+              "value": null
+            }
+          ]
+        },
+        "then": {
+          "kind": "literal",
+          "value": null
+        },
+        "else": {
+          "kind": "derived",
+          "derivedValueId": "enemyAttack"
+        }
+      },
+      "pins": [
+        {
+          "target": {
+            "kind": "zone",
+            "zoneId": "enemy"
+          },
+          "label": "Attack",
+          "icon": "bolt"
+        }
+      ]
+    },
+    {
+      "id": "shieldsNow",
+      "name": "Shields",
+      "reference": "6.8",
+      "sourceId": "regicide-rulebook",
+      "formula": {
+        "kind": "if",
+        "condition": {
+          "kind": "eq",
+          "args": [
+            {
+              "kind": "derived",
+              "derivedValueId": "enemyCard"
+            },
+            {
+              "kind": "literal",
+              "value": null
+            }
+          ]
+        },
+        "then": {
+          "kind": "literal",
+          "value": null
+        },
+        "else": {
+          "kind": "derived",
+          "derivedValueId": "shields"
+        }
+      },
       "pins": [
         {
           "target": {

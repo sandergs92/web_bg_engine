@@ -1,11 +1,14 @@
 import type { Move } from "@web-bg/engine";
 import { describe, expect, it } from "vitest";
 
+import { offeredMoves, seatToAct } from "../src/playMoves.js";
 import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { samples } from "../src/samples/index.js";
 import {
   applyPlayMove,
   createPlaySession,
   playView,
+  redoPlayMove,
   replayPlaySession,
   undoPlayMove,
 } from "../src/playSession.js";
@@ -21,6 +24,27 @@ function componentMove(id: string, actor: string, componentId = "token"): Move {
     actor,
     payload: { componentId, toZoneId: "pool", position: null, cell: null },
   };
+}
+
+function playSample(id: string, stopAtPrompt = false) {
+  const sample = samples.find((candidate) => candidate.id === id)!;
+  const project = sample.load();
+  let session = createPlaySession(
+    project,
+    project.layouts[0]!.id,
+    createDefaultSeats(2),
+    42,
+  );
+  for (let index = 0; index < 150; index += 1) {
+    if (session.state.status === "ended") return session;
+    if (stopAtPrompt && index > 0 && session.state.pendingDecision !== null) return session;
+    const actor = seatToAct(session.state, "s1");
+    const moves = offeredMoves(session.state, actor);
+    const move = moves.find((candidate) => candidate.type !== "decision.decline") ?? moves[0];
+    if (move === undefined) throw new Error(`No move for ${id} at step ${index}.`);
+    session = applyPlayMove(session, move);
+  }
+  throw new Error(`Sample ${id} did not reach the requested state.`);
 }
 
 describe("local Play session controller", () => {
@@ -58,6 +82,12 @@ describe("local Play session controller", () => {
     expect(initial).toEqual(initialBefore);
     expect(valid).toEqual(validBefore);
     expect(accepted).not.toBe(initial);
+    expect(accepted.project).toBe(initial.project);
+    expect(accepted.seats).toBe(initial.seats);
+    expect(accepted.states).toHaveLength(1);
+    expect(accepted.states[0]).toBe(initial.state);
+    expect(accepted.eventCounts).toEqual([initial.events.length]);
+    expect(accepted.events[0]).toBe(initial.events[0]);
     expect(accepted.moves).toEqual([valid]);
     expect(accepted.events.map((event) => event.type)).toEqual([
       "game.initialized", "move.applied", "component.moved",
@@ -76,28 +106,37 @@ describe("local Play session controller", () => {
     expect(clone(rejected)).toEqual(rejected);
   });
 
-  it("undoes the latest move by replaying the truncated stream purely", () => {
-    const initial = createPlaySession(createDefaultProject(), "layout-default", createDefaultSeats(), 42);
+  it("undoes and redoes the latest move without replaying or cloning history", () => {
+    const initial = createPlaySession(
+      createDefaultProject(), "layout-default", createDefaultSeats(), 42,
+    );
     const first = applyPlayMove(initial, componentMove("first", "s1"));
     const second = applyPlayMove(first, componentMove("second", "s1", "missing"));
     const before = clone(second);
 
     const undone = undoPlayMove(second);
-    expect(undone).toEqual(first);
     expect(undone.moves).toEqual(first.moves);
-    expect(undone.state).toEqual(first.state);
+    expect(undone.state).toBe(first.state);
     expect(undone.events).toEqual(first.events);
+    expect(undone.undone).toEqual([second.moves[1]]);
+    expect(undone.project).toBe(second.project);
+    expect(undone.seats).toBe(second.seats);
     expect(second).toEqual(before);
     expect(undone).not.toBe(second);
-    expect(undone.project).not.toBe(second.project);
-    expect(undone.seats).not.toBe(second.seats);
     expect(undone.moves).not.toBe(second.moves);
     expect(undone.state).not.toBe(second.state);
     expect(undone.events).not.toBe(second.events);
     expect(replayPlaySession(undone)).toEqual(undone);
+
+    const redone = redoPlayMove(undone);
+    expect(redone.state).toEqual(second.state);
+    expect(redone.events).toEqual(second.events);
+    expect(redone.moves).toEqual(second.moves);
+    expect(redone.undone).toEqual([]);
+    expect(replayPlaySession(redone)).toEqual(redone);
   });
 
-  it("returns a fresh detached initialization when there are no moves", () => {
+  it("returns a fresh initialization when there are no moves", () => {
     const session = createPlaySession(createDefaultProject(), "layout-default", createDefaultSeats(), 42);
     const before = clone(session);
     const undone = undoPlayMove(session);
@@ -110,6 +149,12 @@ describe("local Play session controller", () => {
     expect(undone.events).not.toBe(session.events);
     expect(session).toEqual(before);
     expect(replayPlaySession(undone)).toEqual(undone);
+    expect(redoPlayMove(session)).toBe(session);
+
+    const played = applyPlayMove(session, componentMove("only", "s1"));
+    const initial = undoPlayMove(played);
+    expect(undoPlayMove(initial)).toBe(initial);
+    expect(redoPlayMove(initial).state).toEqual(played.state);
   });
 
   it("provides full logs and per-seat state and event redaction", () => {
@@ -168,5 +213,48 @@ describe("local Play session controller", () => {
 
     replayed.moves[0]!.payload.toZoneId = "changed";
     expect(session.moves[0]?.payload.toZoneId).toBe("pool");
+  });
+
+  it("clears redo history when a new move is played", () => {
+    const initial = createPlaySession(
+      createDefaultProject(), "layout-default", createDefaultSeats(), 42,
+    );
+    const first = applyPlayMove(initial, componentMove("first", "s1"));
+    const second = applyPlayMove(first, componentMove("second", "s1"));
+    const undone = undoPlayMove(second);
+    const replacement = applyPlayMove(undone, componentMove("replacement", "s1"));
+
+    expect(replacement.undone).toEqual([]);
+    expect(redoPlayMove(replacement)).toBe(replacement);
+    expect(replacement.moves[1]?.id).toBe("replacement");
+  });
+
+  it("undoes and redoes an answer to a prompt", () => {
+    const prompted = playSample("regicide", true);
+    const actor = seatToAct(prompted.state, "s1");
+    const moves = offeredMoves(prompted.state, actor);
+    const answer = moves.find((candidate) => candidate.type !== "decision.decline") ?? moves[0];
+    if (answer === undefined) throw new Error("The prompt has no answer.");
+    const answered = applyPlayMove(prompted, answer);
+    const undone = undoPlayMove(answered);
+
+    expect(undone.state).toBe(prompted.state);
+    expect(undone.events).toEqual(prompted.events);
+    const redone = redoPlayMove(undone);
+    expect(redone.state).toEqual(answered.state);
+    expect(redone.events).toEqual(answered.events);
+    expect(redone.moves).toEqual(answered.moves);
+  });
+
+  it("undoes and redoes the move that ends a game", () => {
+    const ended = playSample("tic-tac-toe");
+    expect(ended.state.status).toBe("ended");
+    const undone = undoPlayMove(ended);
+    expect(undone.state.status).not.toBe("ended");
+    const redone = redoPlayMove(undone);
+
+    expect(redone.state).toEqual(ended.state);
+    expect(redone.events).toEqual(ended.events);
+    expect(redone.moves).toEqual(ended.moves);
   });
 });

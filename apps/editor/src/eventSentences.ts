@@ -10,6 +10,7 @@ import {
   componentName,
   moveTypeWords,
   seatName,
+  shownName,
   zoneName,
 } from "./playMoves.js";
 
@@ -62,7 +63,7 @@ function componentNameFor(
 ): string | undefined {
   if (options.visible !== undefined &&
     !options.visible.components.some((component) => component.id === id)) return undefined;
-  return componentName(state, id);
+  return options.visible === undefined ? componentName(state, id) : shownName(state, id);
 }
 
 function seatLabel(state: GameState, id: SeatId): string {

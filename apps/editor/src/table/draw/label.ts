@@ -96,7 +96,7 @@ function drawPin(
   const icon = item.icon !== null && isSymbol(item.icon) ? item.icon : null;
   const hasIcon = item.icon !== null;
   const iconWidth = hasIcon ? 18 : 0;
-  const gap = hasIcon ? 8 : 0;
+  const gap = hasIcon ? 4 : 0;
   const startX = item.box.x + 8 + iconWidth + gap;
   const available = Math.max(0, item.box.x + item.box.width - 8 - startX);
   setFont(context, 13, "regular");

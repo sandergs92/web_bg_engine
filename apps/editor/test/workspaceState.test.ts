@@ -1,21 +1,37 @@
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import type { ReactNode } from "react";
+import { renderWithTheme } from "./render.js";
+
+function renderToStaticMarkup(children: ReactNode): string {
+  return renderWithTheme(children);
+}
+import { viewFor } from "@web-bg/engine";
 import { describe, expect, it } from "vitest";
 
 import EditorWorkspace from "../src/EditorWorkspace.js";
+import { applyPlayMove, undoPlayMove } from "../src/playSession.js";
 import { createDefaultProject } from "../src/project.js";
 import { samples } from "../src/samples/index.js";
 import {
+  canRedo,
+  canUndo,
   cancelSample,
   changeLayout,
   changeProject,
   changeSeatCount,
   confirmSample,
   createWorkspaceState,
+  exportProject,
+  importProject,
   newGame,
+  openProject,
   parseDealNumber,
+  redoDesign,
+  renameProject,
   requestSample,
   resetWorkspace,
+  restartDeal,
+  sampleSeatCount,
   setSession,
   undoDesign,
 } from "../src/workspaceState.js";
@@ -123,11 +139,15 @@ describe("workspace state transitions", () => {
     let state = createWorkspaceState("regicide");
     const oldSession = state.session;
     const oldCanvas = state.canvasState;
+    const oldSeed = state.seed;
+    const oldHistory = state.history;
     state = changeSeatCount(state, 3);
     expect(state.seats).toHaveLength(3);
     expect(state.session).not.toBe(oldSession);
     expect(state.session?.seats).toHaveLength(3);
     expect(state.canvasState).not.toBe(oldCanvas);
+    expect(state.seed).toBe(oldSeed);
+    expect(state.history).toBe(oldHistory);
     expect(state.edited).toBe(false);
 
     const refused = changeSeatCount(state, 9);
@@ -140,12 +160,14 @@ describe("workspace state transitions", () => {
     const session = state.session!;
     const withMove = {
       ...session,
-      moves: [{
-        id: "move-1",
-        type: "component.move" as const,
-        actor: "s1",
-        payload: { componentId: "token", toZoneId: "pool", position: null, cell: null },
-      }],
+      moves: [
+        {
+          id: "move-1",
+          type: "component.move" as const,
+          actor: "s1",
+          payload: { componentId: "token", toZoneId: "pool", position: null, cell: null },
+        },
+      ],
     };
     const withSession = setSession(state, withMove);
     expect(withSession.session).toBe(withMove);
@@ -239,12 +261,146 @@ describe("workspace state transitions", () => {
     expect(requestSample(loaded, "regicide").loadVersion).toBe(loaded.loadVersion + 1);
   });
 
-  it("renders Project and Seats selectors for an initially loaded sample", () => {
-    const html = renderToStaticMarkup(createElement(EditorWorkspace, {
-      initialSampleId: "tic-tac-toe",
-    }));
-    expect(html).toContain("Tic-tac-toe");
-    expect(html).toContain('id="project-selector"');
-    expect(html).toContain('id="seat-count-selector"');
+  it("renders the project menu and Play player selector for an initially loaded sample", () => {
+    const design = renderToStaticMarkup(
+      createElement(EditorWorkspace, {
+        initialSampleId: "tic-tac-toe",
+      }),
+    );
+    expect(design).toContain("Tic-tac-toe");
+    expect(design).toContain("Project: Tic-tac-toe");
+    expect(design).not.toContain('id="project-selector"');
+
+    const play = renderToStaticMarkup(
+      createElement(EditorWorkspace, {
+        initialSampleId: "regicide",
+        initialMode: "play",
+      }),
+    );
+    expect(play).toContain('aria-label="Players"');
+  });
+
+  it("undoes and redoes design edits and clears redo after a new edit", () => {
+    let state = createWorkspaceState();
+    const original = state.project;
+    expect(canUndo(state, "design")).toBe(false);
+    expect(canRedo(state, "design")).toBe(false);
+
+    state = changeProject(state, { ...state.project, name: "First edit" });
+    state = changeProject(state, { ...state.project, name: "Second edit" });
+    const second = state;
+    expect(canUndo(state, "design")).toBe(true);
+
+    const first = undoDesign(second);
+    expect(first.project.name).toBe("First edit");
+    expect(first.future).toHaveLength(1);
+    expect(canRedo(first, "design")).toBe(true);
+    const redone = redoDesign(first);
+    expect(redone.project.name).toBe("Second edit");
+    expect(redone.future).toEqual([]);
+    expect(redone.history).toHaveLength(2);
+
+    const backToStart = undoDesign(first);
+    expect(backToStart.project).toEqual(original);
+    expect(backToStart.edited).toBe(false);
+    expect(redoDesign(backToStart).project.name).toBe("First edit");
+
+    const branched = changeProject(first, { ...first.project, name: "Branch" });
+    expect(branched.future).toEqual([]);
+    expect(canRedo(branched, "design")).toBe(false);
+  });
+
+  it("renames as an ordinary edit and refuses an empty name", () => {
+    const state = createWorkspaceState();
+    const renamed = renameProject(state, "Café 東京");
+    expect(renamed.project.name).toBe("Café 東京");
+    expect(renamed.history).toHaveLength(1);
+    expect(renamed.edited).toBe(true);
+    expect(undoDesign(renamed).project).toEqual(state.project);
+
+    const refused = renameProject(renamed, "  ");
+    expect(refused.project).toBe(renamed.project);
+    expect(refused.history).toBe(renamed.history);
+    expect(refused.startError).toBe("Project name cannot be empty.");
+  });
+
+  it("exports and imports every sample and opens an imported baseline", () => {
+    for (const sample of samples) {
+      const project = sample.load();
+      const text = exportProject(project);
+      expect(text).toContain('\n  "id"');
+      const result = importProject(text);
+      expect(result).toEqual({ project });
+      if (!("project" in result)) throw new Error("Sample import failed.");
+
+      const opened = openProject(createWorkspaceState(), result.project);
+      expect(opened.loadError).toBeNull();
+      expect(opened.sampleId).toBeNull();
+      expect(opened.edited).toBe(false);
+      expect(opened.project).toEqual(project);
+      expect(opened.seats).toHaveLength(sampleSeatCount(project));
+      const edited = changeProject(opened, { ...opened.project, name: "Changed" });
+      expect(undoDesign(edited).edited).toBe(false);
+    }
+  });
+
+  it("reports damaged project files and projects that cannot start", () => {
+    const damaged = [
+      "not JSON",
+      "null",
+      "[]",
+      "{}",
+      JSON.stringify({ ...createDefaultProject(), componentDefinitions: [null] }),
+      JSON.stringify({ ...createDefaultProject(), layouts: [{}] }),
+    ];
+    for (const text of damaged) {
+      expect(importProject(text)).toEqual({ error: "This file is not a project." });
+    }
+
+    const invalid = createDefaultProject();
+    invalid.layouts = [];
+    const result = importProject(exportProject(invalid));
+    if (!("error" in result)) throw new Error("Invalid project was accepted.");
+    expect(result.error).toMatch(/^This project cannot start: /);
+  });
+
+  it("derives Play undo and redo availability from the session", () => {
+    let state = createWorkspaceState();
+    const session = state.session!;
+    const move = {
+      id: "move-1",
+      type: "component.move" as const,
+      actor: "s1",
+      payload: { componentId: "token", toZoneId: "pool", position: null, cell: null },
+    };
+    state = setSession(state, applyPlayMove(session, move));
+    expect(canUndo(state, "play")).toBe(true);
+    expect(canRedo(state, "play")).toBe(false);
+
+    state = setSession(state, undoPlayMove(state.session!));
+    expect(canUndo(state, "play")).toBe(false);
+    expect(canRedo(state, "play")).toBe(true);
+  });
+
+  it("restarts a deal without changing its seed or design history", () => {
+    let state = createWorkspaceState("regicide");
+    state = changeProject(state, { ...state.project, name: "Edited" });
+    const history = state.history;
+    const restarted = restartDeal(state);
+    expect(restarted.seed).toBe(state.seed);
+    expect(restarted.history).toBe(history);
+    expect(restarted.session?.state).toEqual(state.session?.state);
+    expect(restarted.edited).toBe(true);
+  });
+
+  it("keeps the running game when the project is renamed", () => {
+    const loaded = createWorkspaceState("tic-tac-toe");
+    const move = viewFor(loaded.session!.state, "s1").legalMoves![0]!;
+    const playing = setSession(loaded, applyPlayMove(loaded.session!, move));
+    const renamed = renameProject(playing, "My game");
+    expect(renamed.project.name).toBe("My game");
+    expect(renamed.session).toBe(playing.session);
+    expect(renamed.edited).toBe(true);
+    expect(undoDesign(renamed).project.name).toBe("Tic-tac-toe");
   });
 });

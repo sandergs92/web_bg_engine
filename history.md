@@ -658,3 +658,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### B6a, B6b, B6c — DONE
 
 - 372 editor and 21 browser tests. Choices (pieces, places, buttons), the interactive stage with camera, tooltip, focus proxies and movement. Reviewer BLOCK: a running movement survived a change of view, a place could play another piece's move while one was picked up, two different pieces for one cell were unreachable by keyboard, and pieces with different attributes counted as equal. The worker fixed them (`src/play/resolve.ts`); the re-review was OK. The orchestrator changed the index of very small cards after looking at them.
+
+### B3, B7, B8a — DONE
+
+- 669 engine, 393 editor and 23 browser tests. Workspace state with redo, import and export; the shell with project menu, dialogs and debug drawer; the Play screen. The orchestrator looked at all 28 screenshots and had eight points corrected (cut text, one-row action bar, compact seat chips, numbers instead of equal initials, nobody "to act" after the end, and others). Reviewer BLOCK: names of cards that show their back, raw event JSON without See everything, renaming restarted the game, some words and colours. The orchestrator fixed them; a second round found one more formatter. Decided: the view follows the seat to act after at most 700 ms.

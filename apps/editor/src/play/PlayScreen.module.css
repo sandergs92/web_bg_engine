@@ -1,0 +1,292 @@
+.playScreen {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.tableArea {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--table);
+}
+
+.rightPanel {
+  flex: 0 0 var(--play-right-panel-width);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-left: var(--e1);
+  background: var(--surface);
+}
+
+.tabs {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.tabsList {
+  flex: 0 0 auto;
+}
+
+.panel {
+  flex: 1;
+  min-height: 0;
+}
+
+.topDock {
+  position: absolute;
+  top: var(--s3);
+  right: var(--s3);
+  left: var(--s3);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.seatDock,
+.statusDock {
+  min-width: 0;
+}
+
+.seatDock {
+  flex: 0 1 auto;
+}
+
+.statusDock {
+  flex: 0 0 auto;
+}
+
+.topDockCentered .statusDock {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.statusBar {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--play-status-height);
+  padding: var(--s1) var(--s3);
+  border: var(--e1);
+  border-radius: var(--mantine-radius-md);
+  background: var(--surface);
+  box-shadow: var(--e2);
+}
+
+.statusText {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.statusMeta {
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.seatInitial {
+  display: inline-grid;
+  flex: 0 0 var(--play-seat-avatar-size);
+  width: var(--play-seat-avatar-size);
+  height: var(--play-seat-avatar-size);
+  place-items: center;
+  border-radius: var(--mantine-radius-xl);
+  color: var(--seat-text);
+  background: var(--seat-fill);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: var(--mantine-font-weight-semibold);
+}
+
+.seatStrip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.seatChip {
+  height: var(--shell-control-height);
+  min-height: var(--shell-control-height);
+  padding-inline: var(--s2);
+}
+
+.seatChip[data-active="true"] {
+  border-color: var(--seat-fill);
+  color: var(--seat-text);
+  background: var(--seat-fill);
+}
+
+.seatChip[data-active="true"] .seatValues,
+.seatChip[data-active="true"] .seatMarker {
+  color: var(--seat-text);
+}
+
+.seatChipContent {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  min-width: 0;
+}
+
+.seatName {
+  max-width: var(--play-seat-name-width);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seatValues {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.seatMarker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  white-space: nowrap;
+}
+
+.actionBar,
+.overflowBar,
+.offTableBar,
+.summaryBar {
+  position: absolute;
+  left: 50%;
+  z-index: 6;
+  width: calc(100% - var(--s6) - var(--s6));
+  max-width: var(--play-action-bar-max-width);
+  transform: translateX(-50%);
+  border: var(--e1);
+  border-radius: var(--mantine-radius-md);
+  background: var(--surface);
+  box-shadow: var(--e2);
+}
+
+.tableArea .actionBar,
+.tableArea .overflowBar,
+.tableArea .offTableBar,
+.tableArea .summaryBar {
+  display: flex;
+}
+
+.actionBar {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  height: var(--play-action-bar-height);
+  min-height: var(--play-action-bar-height);
+  padding: var(--s2) var(--s3);
+}
+
+.actionInstruction {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.actionButtons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: var(--s2);
+}
+
+.actionButton {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.refusal {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--danger);
+}
+
+.overflowBar,
+.offTableBar {
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  padding: var(--s2);
+}
+
+.offTableButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  height: auto;
+  min-height: var(--shell-control-height);
+  padding: var(--s1) var(--s2);
+  white-space: nowrap;
+}
+
+.offTableCanvas {
+  display: block;
+  width: var(--play-off-table-card-width);
+  height: var(--play-off-table-card-height);
+}
+
+.summaryBar {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: var(--play-action-bar-height);
+  padding: var(--s3);
+}
+
+.summaryHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.summaryDetails {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+  min-width: 0;
+}
+
+.summaryActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: var(--s2);
+}
+
+@media (max-width: 75rem) {
+  .rightPanel {
+    flex-basis: var(--play-right-panel-narrow-width);
+  }
+
+  .seatName {
+    max-width: var(--play-seat-name-narrow-width);
+  }
+
+  .actionInstruction {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

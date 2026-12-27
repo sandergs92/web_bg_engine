@@ -1,0 +1,13 @@
+.projectButton {
+  max-width: var(--shell-project-name-width);
+  min-width: 0;
+  color: var(--text);
+}
+
+.projectName {
+  display: block;
+  max-width: var(--shell-project-name-width);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
