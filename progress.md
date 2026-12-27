@@ -21,6 +21,5 @@ None.
 - For online play (step 7): `cause.moveId` in redacted events holds the index of the chosen option ("play:generated:3"), which shows where a card was in a hand.
 - A piece in a visible zone is known to every viewer in the engine's view, also when its state shows its back. The interface then calls it "Face-down card".
 - `npm install` reports three development-toolchain audit vulnerabilities; no automatic fix applied.
-- B8b/B8c and the follow-up log fixes are implemented but uncommitted and awaiting review. Browser tests rewrote tracked screenshots; those files were left unrestored under the no-revert rule.
 - Design mode is still the old screen inside the new shell, with raw forms and IDs. It is rebuilt after the user's reply.
 - Eight named values that only the interface needs are evaluated on every move; they cost Regicide about 13% of its speed. Values for display could be left out of bot playouts later.
