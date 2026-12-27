@@ -168,6 +168,7 @@ export function cssVariablesResolver(): ConvertCSSVariablesInput {
       "--play-off-table-height": tokens.play.offTableHeight,
       "--play-right-panel-width": tokens.play.rightPanelWidth,
       "--play-right-panel-narrow-width": tokens.play.rightPanelNarrowWidth,
+      "--play-right-panel-rail-width": tokens.play.rightPanelRailWidth,
       "--play-seat-name-width": tokens.play.seatNameWidth,
       "--play-seat-name-narrow-width": tokens.play.seatNameNarrowWidth,
       "--play-off-table-card-width": `${tokens.play.offTableCardWidth}px`,

@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Button, Paper, Text } from "@mantine/core";
 import { IconMinus, IconTrophy, IconX } from "@tabler/icons-react";
 import type { GameState, PlayerView, SeatResult } from "@web-bg/engine";
+import { outcomeText } from "./outcome.js";
 import styles from "./PlayScreen.module.css";
 
 export interface SummaryProps {
@@ -13,31 +14,8 @@ export interface SummaryProps {
   onRestartDeal(): void;
 }
 
-function namesSentence(names: readonly string[]): string {
-  if (names.length <= 1) return names[0] ?? "Player";
-  if (names.length === 2) return `${names[0]} and ${names[1]}`;
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-}
-
 function resultWord(result: SeatResult | undefined): string {
   return result ?? "draw";
-}
-
-function headline(state: GameState, view: PlayerView): string {
-  const results = state.seats.map((seat) => view.results?.[seat.id]);
-  if (state.project.scoring?.shared === true) {
-    if (results.every((result) => result === "win")) return "You won together";
-    if (results.every((result) => result === "loss")) return "You lost together";
-  }
-  const winners = state.seats
-    .filter((seat) => view.results?.[seat.id] === "win")
-    .map((seat) => seat.displayName);
-  if (winners.length === 1) return `${winners[0]} wins`;
-  if (winners.length > 1) return `${namesSentence(winners)} win`;
-  if (results.length > 0 && results.every((result) => result === "draw")) return "Draw";
-  const first = state.seats.find((seat) => view.ranks?.[seat.id] === 1);
-  if (first !== undefined) return `${first.displayName} wins`;
-  return "Game over";
 }
 
 export function Summary({
@@ -52,7 +30,7 @@ export function Summary({
   useEffect(() => {
     onHeightChange?.(ref.current?.offsetHeight ?? 0);
   });
-  const title = headline(state, view);
+  const title = outcomeText(state, view);
   const Icon =
     title.includes("lost") || title.includes("loss")
       ? IconX

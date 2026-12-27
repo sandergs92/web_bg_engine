@@ -1,4 +1,5 @@
 import { Button, Drawer, ScrollArea, Switch, Tabs, Text, Textarea } from "@mantine/core";
+import { viewFor } from "@web-bg/engine";
 import type { GameEvent, GameState, PlayerView } from "@web-bg/engine";
 import { nestEvents } from "../PlayMode.js";
 import { eventSentence } from "../eventSentences.js";
@@ -42,17 +43,21 @@ function flattenEvents(nodes: ReturnType<typeof nestEvents>, depth = 0): LogEntr
   ]);
 }
 
+function emptyView(state: GameState, visible: PlayerView | null): PlayerView {
+  if (visible !== null) return visible;
+  const seat = state.seats[0];
+  if (seat === undefined) throw new Error("A debug log requires a player seat.");
+  return { ...viewFor(state, seat.id), components: [], zones: [], derivedValues: {} };
+}
+
 function logSentence(
   event: GameEvent,
   state: GameState,
-  visible: PlayerView | null,
+  visible: PlayerView,
   seeEverything: boolean,
-  internalNames: boolean,
 ): string {
-  if (internalNames || (visible === null && !seeEverything)) return eventSentence(event);
-  return eventSentence(state, event, {
-    ...(visible === null ? {} : { visible }),
-  });
+  if (seeEverything) return eventSentence(event);
+  return eventSentence(state, event, { visible });
 }
 
 function withoutDealNumber(events: readonly GameEvent[], seeEverything: boolean): GameEvent[] {
@@ -80,7 +85,7 @@ export function DebugDrawer({
   controls,
 }: DebugDrawerProps) {
   const events = controls === null ? [] : withoutDealNumber(controls.events, seeEverything);
-  const entries = flattenEvents(nestEvents(events, showTimingWindows));
+  const entries = flattenEvents(nestEvents(events, showTimingWindows)).slice(-300);
   return (
     <Drawer
       opened={opened}
@@ -141,9 +146,8 @@ export function DebugDrawer({
                         {logSentence(
                           event,
                           controls.state,
-                          controls.visible,
+                          emptyView(controls.state, controls.visible),
                           seeEverything,
-                          controls.showInternalNames ?? false,
                         )}
                       </Text>
                       {seeEverything ? (

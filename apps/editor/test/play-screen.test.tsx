@@ -31,7 +31,7 @@ function renderPlay(session: PlaySession): string {
 }
 
 describe("Play screen", () => {
-  it("server-renders the table, bars, seat strip and placeholder tabs for both games", () => {
+  it("server-renders the table, bars, seat strip and available tabs for both games", () => {
     for (const [sampleId, expected] of [
       ["tic-tac-toe", "Place a mark"],
       ["regicide", "Choose a piece"],
@@ -41,7 +41,8 @@ describe("Play screen", () => {
       expect(html).toContain("Players");
       expect(html).toContain("Actions");
       expect(html).toContain("Log");
-      expect(html).toContain("Table");
+      if (sampleId === "regicide") expect(html).toContain("-tab-table");
+      else expect(html).not.toContain("-tab-table");
       expect(html).toContain("Rules");
       expect(html).toContain("Player 1&#x27;s turn");
       expect(html).not.toContain("Your turn");

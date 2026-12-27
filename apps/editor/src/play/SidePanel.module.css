@@ -1,0 +1,298 @@
+.rightPanel {
+  display: flex;
+  flex: 0 0 var(--play-right-panel-width);
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-left: var(--e1);
+  background: var(--surface);
+}
+
+.rightPanelCollapsed {
+  flex-basis: var(--play-right-panel-rail-width);
+}
+
+.tabs {
+  --tabs-panel-grow: 1;
+  display: flex;
+  flex: 1;
+  height: 100%;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.panelHeader {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--s1);
+  min-height: var(--shell-control-height);
+  padding: var(--s1) var(--s2);
+  border-bottom: var(--e1);
+}
+
+.railHeader {
+  justify-content: center;
+  width: 100%;
+  padding: var(--s1);
+  border-bottom: var(--e1);
+}
+
+.tabsList {
+  flex: 1;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.tab {
+  flex: 1;
+  min-width: 0;
+  padding-inline: var(--s2);
+}
+
+.tabContent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s1);
+  min-width: 0;
+}
+
+.panel {
+  flex: 1;
+  height: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.logWrap {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+}
+
+.logScroll {
+  height: 100%;
+  max-height: 100%;
+}
+
+.logList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s3);
+}
+
+.turn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  min-width: 0;
+}
+
+.moves,
+.move {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.moves {
+  gap: var(--s3);
+}
+
+.move {
+  gap: var(--s1);
+}
+
+/* Keep the newest line clear of a sticky heading; older entries keep it sticky. */
+.logList[data-at-newest="true"] .turnHeading {
+  position: static;
+}
+
+.turnHeading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--s1) var(--s2);
+  color: var(--text-2);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.storyLine {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.noAvatar {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.moveDetail {
+  display: block;
+  margin-left: calc(var(--play-seat-avatar-size) + var(--s2));
+  padding-left: var(--s2);
+  border-left: var(--focus-ring-width) solid var(--border);
+  color: var(--text-2);
+}
+
+.seatInitial {
+  display: inline-grid;
+  place-items: center;
+  width: var(--play-seat-avatar-size);
+  height: var(--play-seat-avatar-size);
+  border-radius: var(--mantine-radius-xl);
+  color: var(--text);
+  background: var(--surface-2);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: var(--mantine-font-weight-semibold);
+}
+
+.storyLine.moveStart .lineButton {
+  font-weight: var(--mantine-font-weight-semibold);
+}
+
+.storyLine .lineButton {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  color: inherit;
+  font-size: var(--mantine-font-size-sm);
+  line-height: var(--mantine-line-height-sm);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  margin-top: var(--s1);
+  padding: var(--s2) var(--s3);
+  color: var(--text-2);
+  background: var(--surface-2);
+  border-radius: var(--mantine-radius-sm);
+  font-size: var(--mantine-font-size-sm);
+  line-height: var(--mantine-line-height-sm);
+  overflow-wrap: anywhere;
+}
+
+.newest {
+  position: absolute;
+  right: var(--s3);
+  bottom: var(--s3);
+  z-index: 2;
+  box-shadow: var(--e2);
+}
+
+.tableTab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s3);
+}
+
+.tableValues {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.seatValuesTable {
+  width: 100%;
+}
+
+.valueRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.valueName {
+  min-width: 0;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.valueNumber {
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.scoreboard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  margin: 0;
+  padding-top: var(--s3);
+  border-top: var(--e1);
+}
+
+.scoreRow {
+  display: grid;
+  grid-template-columns: var(--s5) minmax(0, 1fr) auto;
+  gap: var(--s2);
+  align-items: baseline;
+  min-width: 0;
+}
+
+.scoreRank,
+.scoreNumber {
+  color: var(--text-2);
+  text-align: right;
+}
+
+.scoreName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rulesScroll {
+  height: 100%;
+  max-height: 100%;
+}
+
+.markdown {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s3);
+  overflow-wrap: anywhere;
+}
+
+.markdownHeading,
+.markdownParagraph {
+  margin: 0;
+}
+
+.markdownTable {
+  width: 100%;
+}
+
+.empty {
+  padding: var(--s3);
+  color: var(--text-2);
+}
+
+@media (max-width: 75rem) {
+  .rightPanel {
+    flex-basis: var(--play-right-panel-narrow-width);
+  }
+
+  .rightPanelCollapsed {
+    flex-basis: var(--play-right-panel-rail-width);
+  }
+
+  .tabContent {
+    gap: var(--s1);
+  }
+}

@@ -6,7 +6,7 @@
 - Step 2 editor and local Play: done (`44a82a3`), interface milestone (`77dc3ce`, `6fd63c1`, `44e3345`).
 - Step 3: runtime, both sample games and Play mode done (`plan.md`). The rule editors 3.11a-c are replaced by Part E.
 - Part A: whole Regicide games for 1 and 2 seats, engine speed (71 to about 9,200 steps/s for 2-seat Regicide), done.
-- Tests: 669 engine, 393 editor, 23 Playwright, all passing. Typecheck, lint and editor build pass.
+- Tests: 669 engine, 416 editor, 25 Playwright, all passing. Typecheck, lint and editor build pass.
 - Parts A to E of `plan.md` are under way; Part B is current.
 
 ## Blocked
@@ -21,4 +21,4 @@ None.
 - For online play (step 7): `cause.moveId` in redacted events holds the index of the chosen option ("play:generated:3"), which shows where a card was in a hand.
 - A piece in a visible zone is known to every viewer in the engine's view, also when its state shows its back. The interface then calls it "Face-down card".
 - `npm install` reports three development-toolchain audit vulnerabilities; no automatic fix applied.
-- B8b right panel is intentionally a placeholder until the next task; B8a screenshot review is complete.
+- B8b/B8c and the follow-up log fixes are implemented but uncommitted and awaiting review. Browser tests rewrote tracked screenshots; those files were left unrestored under the no-revert rule.

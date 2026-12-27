@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { Paper, Tabs } from "@mantine/core";
+import { Paper } from "@mantine/core";
 import type { Move } from "@web-bg/engine";
+import { playView } from "../playSession.js";
 import type { PlaySession } from "../playSession.js";
 import { moveLabel } from "../playMoves.js";
 import type { DebugMoveControls } from "../shell/DebugDrawer.js";
@@ -12,6 +13,7 @@ import { ActionBar } from "./ActionBar.js";
 import { OffTableCards } from "./OffTableCards.js";
 import type { OffTableChoice } from "./OffTableCards.js";
 import { SeatStrip } from "./SeatStrip.js";
+import { SidePanel } from "./SidePanel.js";
 import { StatusBar } from "./StatusBar.js";
 import { Summary } from "./Summary.js";
 import { TopDock } from "./TopDock.js";
@@ -48,6 +50,10 @@ export function PlayScreen({
     seeEverything,
     showInternalNames,
   });
+  const storyEvents = useMemo(
+    () => (seeEverything ? session.events : playView(session, play.viewer, false).events),
+    [play.viewer, seeEverything, session],
+  );
   const [trayHeight, setTrayHeight] = useState(0);
   const [topDockHeight, setTopDockHeight] = useState(0);
   const [summaryHeight, setSummaryHeight] = useState(numberValue(tokens.play.actionBarHeight));
@@ -188,24 +194,12 @@ export function PlayScreen({
           />
         )}
       </section>
-      <aside className={styles.rightPanel} aria-label="Play sidebar">
-        <Tabs defaultValue="log" className={styles.tabs}>
-          <Tabs.List className={styles.tabsList}>
-            <Tabs.Tab value="log">Log</Tabs.Tab>
-            <Tabs.Tab value="table">Table</Tabs.Tab>
-            <Tabs.Tab value="rules">Rules</Tabs.Tab>
-          </Tabs.List>
-          <Tabs.Panel value="log" className={styles.panel}>
-            {null}
-          </Tabs.Panel>
-          <Tabs.Panel value="table" className={styles.panel}>
-            {null}
-          </Tabs.Panel>
-          <Tabs.Panel value="rules" className={styles.panel}>
-            {null}
-          </Tabs.Panel>
-        </Tabs>
-      </aside>
+      <SidePanel
+        state={session.state}
+        events={storyEvents}
+        view={seeEverything ? null : play.playerView}
+        tableView={play.playerView}
+      />
       {renderDebugDrawer?.(play.debugControls)}
     </div>
   );

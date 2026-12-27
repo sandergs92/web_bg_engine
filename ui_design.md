@@ -234,10 +234,10 @@ From top to bottom, all inside the canvas area:
 **Right panel**, 320 px (280 px below 1200 px), collapsible to a rail. Tabs:
 
 - **Log**: a timeline that scrolls inside the panel and stays at the newest entry unless scrolled up.
-- **Table**: player-facing named values that are not pinned, and the scoreboard when `showScores` is true.
+- **Table**: player-facing named values that are not pinned, per-seat player values in a small table, and the scoreboard when `showScores` is true. Hide the tab when there is nothing to show.
 - **Rules**: the project's rulebook text.
 
-**Log.** Grouped by turn ("Turn 5 · Player 2"), newest at the bottom. One line per thing a player would say aloud, with the seat's initial in its colour: "Player 2 played the 4 of Spades.", "7 damage: Jack of Hearts, 12 of 20.", "6 cards went from the Discard pile to the Tavern deck.". Movements of one move between the same two zones are one line; passing through a helper zone is left out and only the net movement is told. Details open under a line on click. Windows, rule checks, queued effects, step changes and helper values appear only with the debug drawer's complete log. No entry numbers.
+**Log.** Grouped by turn ("Turn 5 · Player 2"), newest at the bottom. The first line of a move has the seat's initial in `--text`; its consequences are indented without an avatar in `--text-2`, beside a thin vertical rule. Turn headings stick while scrolling back and stay in flow at the newest position so they do not cover text. Examples: "Player 2 played the 4 of Spades.", "Damage 0 of 30 · Attack 15 · Immune to clubs", "Jack of Spades: Enemy → Tavern deck", "10 cards: Discard pile → Tavern deck". Zone names take no article; a player's own hand is "Player 2's hand". Movements of one move between the same two zones are one line; passing through a helper zone is left out and only the net movement is told. Details open under a line on click. Windows, rule checks, queued effects, step changes and helper values appear only with the debug drawer's complete log. No entry numbers.
 
 **End of a game.** The action bar grows into a summary: an icon and a headline ("Player 1 wins", "Draw", "You won together", "You lost together"), the reason, each seat's result when they differ, scores when they matter, and the buttons "New game" and "Restart this deal". The table stays visible, with highlights such as the winning line.
 

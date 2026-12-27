@@ -276,6 +276,20 @@
 }
 
 @media (max-width: 75rem) {
+  .topDock {
+    right: var(--s1);
+    left: var(--s1);
+    flex-wrap: nowrap;
+  }
+
+  .seatStrip {
+    flex-wrap: nowrap;
+  }
+
+  .seatDock {
+    min-width: 0;
+  }
+
   .rightPanel {
     flex-basis: var(--play-right-panel-narrow-width);
   }

@@ -62,6 +62,7 @@ export const tokens = {
     offTableHeight: "104px",
     rightPanelWidth: "320px",
     rightPanelNarrowWidth: "280px",
+    rightPanelRailWidth: "40px",
     seatNameWidth: "120px",
     seatNameNarrowWidth: "80px",
     trayMaxWidth: 960,

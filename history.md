@@ -662,3 +662,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### B3, B7, B8a — DONE
 
 - 669 engine, 393 editor and 23 browser tests. Workspace state with redo, import and export; the shell with project menu, dialogs and debug drawer; the Play screen. The orchestrator looked at all 28 screenshots and had eight points corrected (cut text, one-row action bar, compact seat chips, numbers instead of equal initials, nobody "to act" after the end, and others). Reviewer BLOCK: names of cards that show their back, raw event JSON without See everything, renaming restarted the game, some words and colours. The orchestrator fixed them; a second round found one more formatter. Decided: the view follows the seat to act after at most 700 ms.
+
+### B8b, B8c — DONE
+
+- 669 engine, 416 editor and 25 browser tests. Side panel with log, table values and rules; the log tells each turn step by step. The orchestrator corrected its layout and wrote player rules for both samples. Three review rounds: names through debug sentences and end reasons, order of flows through helper zones, values in old prompts, a dead switch, journeys through hidden piles, prompt answers told as plays. The worker fixed most; the orchestrator fixed the last ones and compared whole turns of the pinned game by reading them.

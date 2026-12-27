@@ -8,7 +8,7 @@
     "snapGrid": null
   },
   "rulebook": {
-    "markdown": "# Tic-tac-toe\n\nTwo players alternate placing their mark in an empty cell. Three marks in a row, column, or diagonal win. If the board fills without a line, the game is a draw.",
+    "markdown": "# Tic-tac-toe\n\nTwo players take turns. On your turn, place your mark on an empty square: Player 1 places X, Player 2 places O.\n\nThe first player with three marks in a row, across, down or diagonally, wins. When all nine squares are full and nobody has three in a row, the game is a draw.\n",
     "version": "1.0.0",
     "sources": [
       {

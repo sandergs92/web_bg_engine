@@ -1,0 +1,1196 @@
+import type {
+  CellAddress,
+  ComponentType,
+  GameEvent,
+  GameState,
+  JsonValue,
+  PlayerView,
+  SeatId,
+} from "@web-bg/engine";
+import { formatValue } from "../eventSentences.js";
+import { shownName, zoneName } from "../playMoves.js";
+import { outcomeText } from "./outcome.js";
+
+export interface StoryLine {
+  id: string;
+  seat: SeatId | null;
+  text: string;
+  kind: "move" | "result" | "end" | "setup";
+  details: string[];
+  firstEvent: number;
+}
+
+export interface StoryTurn {
+  turn: number;
+  seat: SeatId | null;
+  lines: StoryLine[];
+}
+
+interface Group {
+  /** Movements that answered a prompt: told as movements, never as the player's own play. */
+  answers?: ReadonlySet<number>;
+  actor: SeatId | null;
+  firstEvent: number;
+  events: GameEvent[];
+  actionName?: string | undefined;
+  moveType?: string | undefined;
+  answer: boolean;
+  nested?: boolean;
+  moveEvent?: number;
+  prompt?: GameEvent | undefined;
+}
+
+interface TurnSlice {
+  turn: number;
+  events: GameEvent[];
+  fallbackSeat: SeatId | null;
+}
+
+interface Movement {
+  /** A choice made in a prompt starts a new journey. */
+  chosen?: boolean;
+  event: GameEvent;
+  id: string | null;
+  from: string;
+  to: string;
+  cell: CellAddress | null;
+}
+
+interface NetPiece {
+  name: string | null;
+  type: ComponentType | "unknown";
+  firstEvent: number;
+}
+
+interface NetMovement {
+  from: string | null;
+  to: string | null;
+  cell: CellAddress | null;
+  pieces: NetPiece[];
+  firstEvent: number;
+}
+
+interface DirectMovement {
+  event: GameEvent;
+  id: string | null;
+}
+
+const ignoredEventTypes = new Set([
+  "window.opened",
+  "window.closed",
+  "effect.queued",
+  "effect.resolved",
+  "phase.requested",
+  "phase.exited",
+  "phase.entered",
+  "standingRule.checked",
+  "modifier.started",
+  "modifier.ended",
+  "score.changed",
+  "zone.shuffled",
+  "move.rejected",
+  "move.cancelled",
+  "move.replaced",
+]);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function textField(event: GameEvent, field: string): string | undefined {
+  const value = event.payload[field];
+  return typeof value === "string" ? value : undefined;
+}
+
+function cellField(event: GameEvent): CellAddress | null {
+  const value = event.payload.cell;
+  if (!isRecord(value)) return null;
+  if (typeof value.row !== "number" || typeof value.column !== "number") return null;
+  return { row: value.row, column: value.column };
+}
+
+function seatName(state: GameState, seat: SeatId | null): string {
+  if (seat === null) return "Player";
+  return state.seats.find((candidate) => candidate.id === seat)?.displayName ?? "Player";
+}
+
+function zoneInstance(state: GameState, id: string) {
+  return state.zones.find((candidate) => candidate.id === id);
+}
+
+function zoneDefinition(state: GameState, id: string) {
+  const instance = zoneInstance(state, id);
+  return state.project.zoneDefinitions.find((candidate) => candidate.id === instance?.definitionId);
+}
+
+function isHelperZone(state: GameState, id: string): boolean {
+  return zoneDefinition(state, id)?.shownInPlay === false;
+}
+
+function zoneLabel(state: GameState, id: string): string | undefined {
+  if (isHelperZone(state, id)) return undefined;
+  const definition = zoneDefinition(state, id);
+  const name = definition?.name ?? zoneName(state, id);
+  if (name === undefined || name.length === 0) return "a place";
+  const instance = zoneInstance(state, id);
+  if (instance?.seatId != null) {
+    const lowerName = name.charAt(0).toLowerCase() + name.slice(1);
+    return `${seatName(state, instance.seatId)}'s ${lowerName}`;
+  }
+  return name;
+}
+
+function zonePhrase(state: GameState, id: string): string | undefined {
+  return zoneLabel(state, id);
+}
+
+function componentDefinition(state: GameState, id: string) {
+  const instance = state.components.find((candidate) => candidate.id === id);
+  return state.project.componentDefinitions.find(
+    (candidate) => candidate.id === instance?.definitionId,
+  );
+}
+
+function componentType(state: GameState, id: string | null): ComponentType | "unknown" {
+  if (id !== null) return componentDefinition(state, id)?.type ?? "unknown";
+  const types = new Set(state.project.componentDefinitions.map((definition) => definition.type));
+  if (types.size === 1) return [...types][0]!;
+  return "unknown";
+}
+
+function componentName(state: GameState, id: string | null): string | null {
+  if (id === null) return null;
+  // The event stream has already been redacted for this viewer. A non-null
+  // component ID in one of its events is therefore safe to resolve with
+  // shownName, even if that piece has since moved into a hidden zone.
+  const name = shownName(state, id);
+  return name === undefined || name.length === 0 ? null : name;
+}
+
+const internalIdCache = new WeakMap<GameState, string[]>();
+
+function internalIds(state: GameState): string[] {
+  const cached = internalIdCache.get(state);
+  if (cached !== undefined) return cached;
+  const ids = new Set<string>();
+  for (const component of state.components) ids.add(component.id);
+  for (const definition of state.project.componentDefinitions) ids.add(definition.id);
+  for (const zone of state.zones) ids.add(zone.id);
+  for (const definition of state.project.zoneDefinitions) ids.add(definition.id);
+  for (const seat of state.seats) ids.add(seat.id);
+  for (const layout of state.project.layouts) ids.add(layout.id);
+  for (const action of state.project.coreActions) ids.add(action.id);
+  for (const effect of state.project.effectTemplates) ids.add(effect.id);
+  for (const phase of state.project.phases) ids.add(phase.id);
+  for (const derived of state.project.derivedValues) ids.add(derived.id);
+  for (const attribute of state.project.attributes) ids.add(attribute.id);
+  for (const attribute of state.project.seatAttributes ?? []) ids.add(attribute.id);
+  for (const rule of state.project.standingRules) ids.add(rule.id);
+  const result = [...ids].filter((id) => id.length > 0).sort((a, b) => b.length - a.length);
+  internalIdCache.set(state, result);
+  return result;
+}
+
+function safeText(state: GameState, text: string, view: PlayerView | null): string {
+  let result = text;
+  for (const id of internalIds(state)) {
+    if (!result.includes(id)) continue;
+    const component = state.components.find((candidate) => candidate.id === id);
+    const definition = state.project.componentDefinitions.find(
+      (candidate) => candidate.id === component?.definitionId || candidate.id === id,
+    );
+    const namedEntity =
+      component !== undefined ||
+      definition !== undefined ||
+      state.seats.some((seat) => seat.id === id) ||
+      state.zones.some((zone) => zone.id === id) ||
+      state.project.zoneDefinitions.some((zone) => zone.id === id);
+    if (/^[A-Za-z0-9_]+$/.test(id) && !namedEntity && text.trim() !== id) continue;
+    let replacement = "something";
+    if (component !== undefined || definition !== undefined) {
+      const type = definition?.type ?? "unknown";
+      const visible =
+        view === null ||
+        (component !== undefined
+          ? view.components.some((candidate) => candidate.id === component.id)
+          : view.components.some((candidate) => candidate.definitionId === definition?.id));
+      if (visible) {
+        replacement = component
+          ? (shownName(state, component.id) ?? componentName(state, component.id) ?? "a piece")
+          : (componentName(state, definition!.id) ?? "a piece");
+      } else {
+        replacement = type === "card" ? "a card" : "a piece";
+      }
+    } else if (state.seats.some((seat) => seat.id === id)) {
+      replacement = seatName(state, id);
+    } else if (state.zones.some((zone) => zone.id === id)) {
+      const visible = view === null || view.zones.some((zone) => zone.id === id);
+      replacement = visible ? (zoneLabel(state, id) ?? "a place") : "a place";
+    } else if (state.project.zoneDefinitions.some((definition) => definition.id === id)) {
+      const definition = state.project.zoneDefinitions.find((candidate) => candidate.id === id);
+      replacement = view === null ? (definition?.name ?? "a place") : "a place";
+    }
+    const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const pattern = new RegExp(`(?<![A-Za-z0-9_:-])${escaped}(?![A-Za-z0-9_:-])`, "g");
+    result = result.replace(pattern, replacement);
+  }
+  return result.replace(/\b[A-Za-z0-9_-]+(?:::[A-Za-z0-9_-]+|:[A-Za-z0-9_-]+)+\b/g, "something");
+}
+
+function scalarText(
+  state: GameState,
+  value: JsonValue,
+  view: PlayerView | null,
+  key = "",
+): string | undefined {
+  if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") {
+    return undefined;
+  }
+  const text = formatValue(state, value, view === null ? {} : { visible: view }, key);
+  if (text.length === 0 || text === "unknown") return undefined;
+  if (typeof value !== "string") return text;
+  const safe = safeText(state, text, view);
+  return safe.length > 0 ? safe : undefined;
+}
+
+function attributeDefinition(state: GameState, id: string | undefined) {
+  if (id === undefined) return undefined;
+  const attributes = [
+    ...state.project.attributes,
+    ...(state.project.seatAttributes ?? []),
+    ...state.attributes,
+    ...state.seats.flatMap((seat) => seat.attributes),
+  ];
+  return attributes.find(
+    (attribute) =>
+      attribute.id === id || ("definitionId" in attribute && attribute.definitionId === id),
+  );
+}
+
+function derivedDefinition(state: GameState, id: string | undefined) {
+  if (id === undefined) return undefined;
+  return state.project.derivedValues.find((definition) => definition.id === id);
+}
+
+function actionName(
+  state: GameState,
+  id: string | undefined,
+  view: PlayerView | null,
+): string | undefined {
+  if (id === undefined) return undefined;
+  const name = state.project.coreActions.find((action) => action.id === id)?.name;
+  if (name === undefined || name.length === 0 || safeText(state, name, view) !== name) {
+    return undefined;
+  }
+  return name;
+}
+
+function friendlyMoveType(type: string | undefined): string | undefined {
+  if (type === undefined) return undefined;
+  if (type === "turn.yield") return "Yield";
+  if (type === "attack.done") return "Attack";
+  if (type === "decision.decline") return "Skip";
+  if (type === "component.move") return "Move";
+  const last = type.split(".").at(-1) ?? type;
+  const words = last
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[-_]+/g, " ")
+    .trim()
+    .toLowerCase();
+  return words.length === 0 ? "Move" : words[0]!.toUpperCase() + words.slice(1);
+}
+
+function isActionStart(event: GameEvent): boolean {
+  return (
+    event.type === "move.applied" ||
+    event.type === "action.taken" ||
+    event.type === "decision.answered"
+  );
+}
+
+function splitTurns(events: readonly GameEvent[]): {
+  setup: GameEvent[];
+  turns: TurnSlice[];
+} {
+  const setup: GameEvent[] = [];
+  const turns: TurnSlice[] = [];
+  let current: GameEvent[] = [];
+  let turn = 1;
+  let fallbackSeat: SeatId | null = null;
+  let inGame = false;
+  let previous: TurnSlice | null = null;
+  for (const event of events) {
+    if (event.type === "phase.entered" && event.payload.kind === "turn" && !inGame) {
+      setup.push(...current);
+      current = [];
+      inGame = true;
+      continue;
+    }
+    if (event.type === "turn.changed") {
+      if (inGame) {
+        const slice: TurnSlice = { turn, events: current, fallbackSeat };
+        turns.push(slice);
+        previous = slice;
+      } else setup.push(...current);
+      const next = event.payload.turn;
+      turn = typeof next === "number" ? next : turn + 1;
+      current = [];
+      inGame = true;
+      fallbackSeat = null;
+      continue;
+    }
+    if (
+      event.type === "derived.changed" &&
+      event.cause.moveId !== null &&
+      previous !== null &&
+      !current.some(
+        (candidate) =>
+          candidate.type === "move.applied" && candidate.cause.moveId === event.cause.moveId,
+      ) &&
+      previous.events.some(
+        (candidate) =>
+          candidate.type === "move.applied" && candidate.cause.moveId === event.cause.moveId,
+      )
+    ) {
+      previous.events.push(event);
+      continue;
+    }
+    if (!inGame && isActionStart(event)) {
+      setup.push(...current);
+      current = [];
+      inGame = true;
+      turn = 1;
+    }
+    current.push(event);
+    if (event.actor !== null && fallbackSeat === null) fallbackSeat = event.actor;
+  }
+  if (inGame) turns.push({ turn, events: current, fallbackSeat });
+  else setup.push(...current);
+  const first = turns[0];
+  if (first !== undefined) {
+    const actionIndex = first.events.findIndex((event) => isActionStart(event));
+    const leading = actionIndex < 0 ? first.events : first.events.slice(0, actionIndex);
+    const initial = leading.filter((event) => !ignoredEventTypes.has(event.type));
+    const initialSequences = new Set(initial.map((event) => event.sequence));
+    setup.push(...initial);
+    first.events = first.events.filter((event) => !initialSequences.has(event.sequence));
+  }
+  return { setup, turns };
+}
+
+function promptMap(events: readonly GameEvent[]): Map<string, GameEvent> {
+  const result = new Map<string, GameEvent>();
+  for (const event of events) {
+    if (event.type !== "decision.prompted") continue;
+    const id = textField(event, "decisionId");
+    if (id !== undefined) result.set(id, event);
+  }
+  return result;
+}
+
+function isOuterMove(event: GameEvent): boolean {
+  return (
+    event.type === "move.applied" &&
+    event.cause.moveId !== null &&
+    event.cause.parentSequence === null
+  );
+}
+
+function groupsForTurn(
+  state: GameState,
+  slice: TurnSlice,
+  prompts: ReadonlyMap<string, GameEvent>,
+  view: PlayerView | null,
+): Group[] {
+  const groups: Group[] = [];
+  let outer: Group | null = null;
+  let answer: Group | null = null;
+  let loose: Group | null = null;
+  const ensureLoose = (): Group => {
+    if (loose === null) {
+      loose = {
+        actor: null,
+        firstEvent: slice.events[0]?.sequence ?? 0,
+        events: [],
+        answer: false,
+      };
+      groups.push(loose);
+    }
+    return loose;
+  };
+  for (const event of slice.events) {
+    if (event.type === "decision.prompted") {
+      answer = null;
+      continue;
+    }
+    if (isOuterMove(event)) {
+      outer = {
+        actor: event.actor,
+        firstEvent: event.sequence,
+        events: [event],
+        moveType: textField(event, "moveType"),
+        answer: false,
+      };
+      const rule = event.cause.rule;
+      if (rule?.kind === "coreAction") outer.actionName = actionName(state, rule.id, view);
+      answer = null;
+      loose = null;
+      groups.push(outer);
+      continue;
+    }
+    if (event.type === "action.taken") {
+      let current: Group | null = outer;
+      if (current === null || current.events[0]?.cause.moveId !== event.cause.moveId) {
+        current = {
+          actor: event.actor,
+          firstEvent: event.sequence,
+          events: [],
+          answer: false,
+        };
+        outer = current;
+        groups.push(current);
+      }
+      current.actionName = actionName(state, textField(event, "actionId"), view);
+      current.events.push(event);
+      answer = null;
+      continue;
+    }
+    if (event.type === "decision.answered") {
+      const decisionId = textField(event, "decisionId") ?? "";
+      const seat = textField(event, "seatId") ?? event.actor;
+      const newAnswer: Group = {
+        actor: seat,
+        firstEvent: event.sequence,
+        events: [event],
+        moveType: textField(event, "moveType"),
+        answer: true,
+        nested: outer !== null,
+        moveEvent: outer?.firstEvent ?? event.sequence,
+        prompt: prompts.get(decisionId),
+      };
+      answer = newAnswer;
+      groups.push(newAnswer);
+      continue;
+    }
+    if (ignoredEventTypes.has(event.type) || event.type === "turn.changed") continue;
+    if (event.type === "derived.changed" && outer !== null) {
+      answer = null;
+      outer.events.push(event);
+      continue;
+    }
+    const target = answer ?? outer ?? ensureLoose();
+    target.events.push(event);
+  }
+  return groups.filter((group) => group.events.length > 0);
+}
+
+function movementFromEvent(event: GameEvent): Movement | null {
+  if (event.type !== "component.moved") return null;
+  const from = textField(event, "fromZoneId");
+  const to = textField(event, "toZoneId");
+  if (from === undefined || to === undefined) return null;
+  const id = textField(event, "componentId") ?? null;
+  return { event, id, from, to, cell: cellField(event) };
+}
+
+function isAnswer(group: Group, event: GameEvent): boolean {
+  if (group.answers !== undefined) return group.answers.has(event.sequence);
+  return group.answer && firstMovement(group.events).includes(event.sequence);
+}
+
+function directMovements(group: Group): DirectMovement[] {
+  const result: DirectMovement[] = [];
+  const applied = new Set(
+    group.events
+      .filter((event) => event.type === "move.applied")
+      .map((event) => event.cause.moveId)
+      .filter((id): id is string => id !== null),
+  );
+  for (const event of group.events) {
+    if (event.type !== "component.moved" || isAnswer(group, event)) continue;
+    const direct =
+      event.cause.effectId == null &&
+      event.cause.moveId !== null &&
+      applied.has(event.cause.moveId);
+    if (direct) {
+      const movement = movementFromEvent(event);
+      if (movement !== null) result.push({ event, id: movement.id });
+    }
+  }
+  return result;
+}
+
+function compressPath(
+  state: GameState,
+  path: readonly string[],
+): {
+  from: string | null;
+  to: string | null;
+} | null {
+  if (path.length === 0) return null;
+  const shown = path.filter((zone) => !isHelperZone(state, zone));
+  if (shown.length === 0) return null;
+  if (shown.length === 1) {
+    const firstHelper = isHelperZone(state, path[0]!);
+    const lastHelper = isHelperZone(state, path[path.length - 1]!);
+    if (firstHelper && lastHelper) return null;
+    if (firstHelper) return { from: null, to: shown[0]! };
+    if (lastHelper) return { from: shown[0]!, to: null };
+    return null;
+  }
+  return { from: shown[0]!, to: shown[shown.length - 1]! };
+}
+
+function routeText(state: GameState, movement: NetMovement): string {
+  const from = movement.from === null ? undefined : zonePhrase(state, movement.from);
+  const to = movement.to === null ? undefined : zonePhrase(state, movement.to);
+  if (from !== undefined && to !== undefined) return ` from ${from} to ${to}`;
+  if (from !== undefined) return ` from ${from}`;
+  if (to !== undefined) return ` to ${to}`;
+  return "";
+}
+
+function arrowText(state: GameState, movement: NetMovement): string {
+  const from = movement.from === null ? "" : (zonePhrase(state, movement.from) ?? "a place");
+  const to = movement.to === null ? "" : (zonePhrase(state, movement.to) ?? "a place");
+  if (from.length === 0 && to.length === 0) return "→";
+  if (from.length === 0) return `→ ${to}`;
+  if (to.length === 0) return `${from} →`;
+  return `${from} → ${to}`;
+}
+
+function namesSentence(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? "a piece";
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+function typeWord(type: ComponentType | "unknown", count: number): string {
+  if (type === "card") return count === 1 ? "card" : "cards";
+  if (type === "token") return count === 1 ? "token" : "tokens";
+  if (type === "die") return count === 1 ? "die" : "dice";
+  return count === 1 ? "piece" : "pieces";
+}
+
+function movementSentence(state: GameState, movement: NetMovement): string {
+  const pieces = movement.pieces;
+  const count = pieces.length;
+  const named = pieces.every((piece) => piece.name !== null);
+  let subject: string;
+  if (count <= 3 && named) {
+    subject = namesSentence(pieces.map((piece) => piece.name!));
+  } else {
+    const types = new Set(pieces.map((piece) => piece.type));
+    const type = types.size === 1 ? pieces[0]!.type : "unknown";
+    subject = `${count} ${typeWord(type, count)}`;
+  }
+  return `${subject}: ${arrowText(state, movement)}`;
+}
+
+function groupMovements(movements: readonly NetMovement[]): NetMovement[] {
+  const groups = new Map<string, NetMovement>();
+  for (const movement of movements) {
+    const key = JSON.stringify([movement.from, movement.to]);
+    const existing = groups.get(key);
+    if (existing === undefined) {
+      groups.set(key, { ...movement, pieces: [...movement.pieces] });
+      continue;
+    }
+    existing.pieces.push(...movement.pieces);
+    existing.firstEvent = Math.min(existing.firstEvent, movement.firstEvent);
+    if (existing.cell === null) existing.cell = movement.cell;
+  }
+  return [...groups.values()];
+}
+
+interface FlowPiece {
+  id: string | null;
+  name: string | null;
+  type: ComponentType | "unknown";
+  origin: string | null;
+  zone: string;
+  cell: CellAddress | null;
+  firstEvent: number;
+  active: boolean;
+}
+
+function shownZoneHidden(state: GameState, view: PlayerView | null, zoneId: string): boolean {
+  if (isHelperZone(state, zoneId) || view === null) return false;
+  return !view.zones.some((zone) => zone.id === zoneId);
+}
+
+function netMovements(
+  state: GameState,
+  movements: readonly Movement[],
+  view: PlayerView | null,
+): NetMovement[] {
+  const completed: NetMovement[] = [];
+  const activeNamed = new Map<string, FlowPiece>();
+  const queues = new Map<string, FlowPiece[]>();
+  const pieces = new Set<FlowPiece>();
+
+  const removeFromQueues = (piece: FlowPiece): void => {
+    for (const [zone, queue] of queues) {
+      queues.set(
+        zone,
+        queue.filter((candidate) => candidate !== piece),
+      );
+    }
+  };
+
+  const makePiece = (id: string | null, from: string, sequence: number): FlowPiece => {
+    const piece: FlowPiece = {
+      id,
+      name: componentName(state, id),
+      type: componentType(state, id),
+      origin: isHelperZone(state, from) ? null : from,
+      zone: from,
+      cell: null,
+      firstEvent: sequence,
+      active: true,
+    };
+    pieces.add(piece);
+    return piece;
+  };
+
+  const finish = (piece: FlowPiece): void => {
+    if (!piece.active) return;
+    piece.active = false;
+    removeFromQueues(piece);
+    const from = piece.origin;
+    const to = isHelperZone(state, piece.zone) ? null : piece.zone;
+    if (to === null) return;
+    if (from === to && from !== null) return;
+    completed.push({
+      from,
+      to,
+      cell: piece.cell,
+      pieces: [
+        {
+          name: piece.name,
+          type: piece.type,
+          firstEvent: piece.firstEvent,
+        },
+      ],
+      firstEvent: piece.firstEvent,
+    });
+  };
+
+  const enqueue = (piece: FlowPiece, zone: string): void => {
+    removeFromQueues(piece);
+    const queue = queues.get(zone) ?? [];
+    queue.push(piece);
+    queues.set(zone, queue);
+  };
+
+  const take = (zone: string, piece: FlowPiece): FlowPiece | null => {
+    const queue = queues.get(zone) ?? [];
+    let index = -1;
+    if (piece.id !== null) {
+      index = queue.findIndex((candidate) => candidate.id === piece.id);
+    } else if (queue.length > 0) {
+      index = 0;
+    }
+    if (index < 0) return null;
+    return queue.splice(index, 1)[0] ?? null;
+  };
+
+  const process = (initial: FlowPiece, movement: Movement): void => {
+    const event = movement.event;
+    let piece = initial;
+    // A named piece knows where it came from; only nameless ones take from the queue.
+    const followed = piece.id !== null && piece.active && piece.firstEvent !== event.sequence;
+    if (piece.zone !== movement.from || !piece.active || movement.chosen === true) {
+      finish(piece);
+      const replacement = makePiece(piece.id, movement.from, event.sequence);
+      replacement.name = piece.name;
+      replacement.type = piece.type;
+      piece = replacement;
+      if (piece.id !== null) activeNamed.set(piece.id, piece);
+    }
+    if (followed && piece === initial) {
+      removeFromQueues(piece);
+    } else if (
+      isHelperZone(state, movement.from) ||
+      (piece.id === null && !shownZoneHidden(state, view, movement.from))
+    ) {
+      const taken = take(movement.from, piece);
+      if (taken !== null) {
+        piece.origin = taken.origin;
+        if (piece.id === null) {
+          piece.name = null;
+          if (piece.type === "unknown") piece.type = taken.type;
+        }
+        piece.firstEvent = Math.min(piece.firstEvent, taken.firstEvent);
+      } else if (isHelperZone(state, movement.from)) {
+        piece.origin = null;
+      }
+    }
+    piece.zone = movement.to;
+    piece.cell = movement.cell;
+    if (shownZoneHidden(state, view, movement.to)) {
+      removeFromQueues(piece);
+      finish(piece);
+      return;
+    }
+    enqueue(piece, movement.to);
+  };
+
+  const ordered = [...movements].sort((a, b) => a.event.sequence - b.event.sequence);
+  for (const movement of ordered) {
+    let piece = movement.id === null ? undefined : activeNamed.get(movement.id);
+    if (piece === undefined) {
+      piece = makePiece(movement.id, movement.from, movement.event.sequence);
+      if (movement.id !== null) activeNamed.set(movement.id, piece);
+    }
+    process(piece, movement);
+  }
+  for (const piece of pieces) finish(piece);
+  return groupMovements(completed).sort((a, b) => a.firstEvent - b.firstEvent);
+}
+
+function articleFor(name: string, type: ComponentType | "unknown"): string {
+  if (/^(a|an|the)\s/i.test(name)) return name;
+  return type === "card" ? `the ${name}` : name;
+}
+
+function moveEvent(group: Group): number {
+  return group.moveEvent ?? group.firstEvent;
+}
+
+/** A player's own move and where the piece went on from there, up to a pile that hides it. */
+function directChain(
+  state: GameState,
+  direct: DirectMovement,
+  movements: readonly Movement[],
+  view: PlayerView | null,
+): Movement[] {
+  const chain: Movement[] = [];
+  for (const movement of movements) {
+    const sequence = movement.event.sequence;
+    if (sequence < direct.event.sequence) continue;
+    if (direct.id === null ? sequence !== direct.event.sequence : movement.id !== direct.id) {
+      continue;
+    }
+    if (movement.chosen === true) break;
+    chain.push(movement);
+    if (direct.id === null || shownZoneHidden(state, view, movement.to)) break;
+  }
+  return chain;
+}
+
+function directLine(
+  state: GameState,
+  group: Group,
+  direct: DirectMovement,
+  chain: readonly Movement[],
+  start: boolean,
+): StoryLine | null {
+  const event = direct.event;
+  const id = direct.id;
+  const first = chain[0] ?? movementFromEvent(event);
+  const last = chain[chain.length - 1] ?? first;
+  if (first == null || last == null) return null;
+  const name = componentName(state, id) ?? "a piece";
+  const type = componentType(state, id);
+  const player = seatName(state, group.actor);
+  const originDefinition = zoneDefinition(state, first.from);
+  const targetDefinition = zoneDefinition(state, last.to);
+  let text: string;
+  if (originDefinition?.type === "hand") {
+    text = `${player} played ${articleFor(name, type)}.`;
+  } else if (targetDefinition?.type === "grid") {
+    const cell = cellField(event);
+    text =
+      cell === null
+        ? `${player} placed ${name} on ${zonePhrase(state, last.to) ?? "a place"}.`
+        : `${player} placed ${name} on row ${cell.row + 1}, column ${cell.column + 1}.`;
+  } else {
+    const path = [first.from, ...chain.map((movement) => movement.to)];
+    const endpoints = compressPath(state, path);
+    const route =
+      endpoints === null
+        ? ""
+        : routeText(state, {
+            from: endpoints.from,
+            to: endpoints.to,
+            cell: null,
+            pieces: [],
+            firstEvent: 0,
+          });
+    text =
+      route.length > 0
+        ? `${player} moved ${name}${route}.`
+        : `${player}: ${group.actionName ?? "Move"}.`;
+  }
+  return {
+    id:
+      start && !group.nested
+        ? `move-${moveEvent(group)}-start-${event.sequence}`
+        : `move-${moveEvent(group)}-detail-${event.sequence}`,
+    seat: group.actor,
+    text,
+    kind: "move",
+    details: group.actionName === undefined ? [] : [group.actionName],
+    firstEvent: group.firstEvent,
+  };
+}
+
+interface ValueItem {
+  text: string;
+  seat: SeatId | null;
+  firstEvent: number;
+}
+
+function attributeValues(state: GameState, group: Group, view: PlayerView | null): ValueItem[] {
+  const result: ValueItem[] = [];
+  for (const event of group.events) {
+    if (event.type !== "attribute.changed") continue;
+    const holder = event.payload.holder;
+    if (!isRecord(holder) || holder.kind !== "seat" || typeof holder.seatId !== "string") {
+      continue;
+    }
+    const id = textField(event, "attributeId") ?? textField(event, "definitionId");
+    const definition = attributeDefinition(state, id);
+    if (definition !== undefined && "audience" in definition && definition.audience === "helper") {
+      continue;
+    }
+    const value = event.payload.value;
+    if (value === undefined) continue;
+    const valueText = scalarText(state, value, view, id ?? "");
+    if (valueText === undefined) continue;
+    result.push({
+      text: `${definition?.name ?? "Value"} ${valueText}`,
+      seat: holder.seatId,
+      firstEvent: event.sequence,
+    });
+  }
+  return result;
+}
+
+function derivedBaseline(state: GameState, view: PlayerView | null): Map<string, JsonValue> {
+  const result = new Map<string, JsonValue>();
+  if (view === null) return result;
+  for (const [key, value] of Object.entries(view.derivedValues ?? {})) {
+    result.set(key, value);
+  }
+  return result;
+}
+
+function derivedKey(id: string, seat: string | null): string {
+  return `${id}::${seat ?? ""}`;
+}
+
+function derivedValues(
+  state: GameState,
+  group: Group,
+  allEvents: readonly GameEvent[],
+  view: PlayerView | null,
+): ValueItem[] {
+  const latest = new Map<string, GameEvent>();
+  for (const event of group.events) {
+    if (event.type !== "derived.changed") continue;
+    const id = textField(event, "derivedValueId");
+    if (id === undefined) continue;
+    const seat = textField(event, "seatId") ?? null;
+    latest.set(derivedKey(id, seat), event);
+  }
+  const baseline = derivedBaseline(state, view);
+  const result: ValueItem[] = [];
+  for (const event of latest.values()) {
+    const id = textField(event, "derivedValueId")!;
+    const definition = derivedDefinition(state, id);
+    if (definition === undefined || definition.audience === "helper") continue;
+    const value = event.payload.value;
+    if (value === undefined) continue;
+    const valueText = scalarText(state, value, view, id);
+    if (valueText === undefined) continue;
+    const seat = textField(event, "seatId") ?? null;
+    const outOf = definition.pins?.find((pin) => pin.outOf !== undefined)?.outOf;
+    let suffix = "";
+    if (outOf !== undefined) {
+      const key = derivedKey(outOf, seat);
+      let outOfValue = baseline.get(key);
+      for (const candidate of allEvents) {
+        if (candidate.sequence > event.sequence) break;
+        if (candidate.type !== "derived.changed") continue;
+        if (textField(candidate, "derivedValueId") !== outOf) continue;
+        if ((textField(candidate, "seatId") ?? null) !== seat) continue;
+        outOfValue = candidate.payload.value;
+      }
+      const outOfText =
+        outOfValue === undefined ? undefined : scalarText(state, outOfValue, view, outOf);
+      if (outOfText !== undefined) suffix = ` of ${outOfText}`;
+    }
+    result.push({
+      text: `${definition.name} ${valueText}${suffix}`,
+      seat,
+      firstEvent: event.sequence,
+    });
+  }
+  return result;
+}
+
+function valueLines(
+  state: GameState,
+  group: Group,
+  allEvents: readonly GameEvent[],
+  view: PlayerView | null,
+): StoryLine[] {
+  const values = [
+    ...attributeValues(state, group, view),
+    ...derivedValues(state, group, allEvents, view),
+  ].sort((a, b) => a.firstEvent - b.firstEvent);
+  if (values.length === 0) return [];
+  const seats = new Set(values.map((value) => value.seat));
+  return [
+    {
+      id: `move-${moveEvent(group)}-detail-values`,
+      seat: seats.size === 1 ? values[0]!.seat : group.actor,
+      text: values.map((value) => value.text).join(" · "),
+      kind: "result",
+      details: [],
+      firstEvent: values[0]!.firstEvent,
+    },
+  ];
+}
+
+function promptText(state: GameState, prompt: string, view: PlayerView | null): string {
+  const withoutValues = prompt
+    .replace(/[^.!?]*\{[^{}]+\}[^.!?]*[.!?]/g, "")
+    .replace(/\{[^{}]+\}/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return safeText(state, withoutValues.length > 0 ? withoutValues : "Choose an option", view);
+}
+
+function passLine(group: Group, state: GameState, view: PlayerView | null): StoryLine | null {
+  const answered = group.events.find(
+    (event) => event.type === "decision.answered" && event.payload.declined === true,
+  );
+  const prompt = group.prompt;
+  if (answered === undefined || prompt === undefined || prompt.payload.required !== false) {
+    return null;
+  }
+  const seat = textField(answered, "seatId") ?? group.actor;
+  const raw = textField(prompt, "prompt") ?? "Choose an option";
+  const text = promptText(state, raw, view).replace(/\s+$/, "");
+  const ending = /[.!?]$/.test(text) ? "" : ".";
+  return {
+    id: group.nested
+      ? `move-${moveEvent(group)}-detail-pass-${answered.sequence}`
+      : `move-${moveEvent(group)}-start-pass-${answered.sequence}`,
+    seat,
+    text: `${seatName(state, seat)} passed on: ${text}${ending}`,
+    kind: "result",
+    details: [],
+    firstEvent: answered.sequence,
+  };
+}
+
+function linesForGroup(
+  state: GameState,
+  group: Group,
+  allEvents: readonly GameEvent[],
+  view: PlayerView | null,
+): StoryLine[] {
+  const pass = passLine(group, state, view);
+  if (pass !== null) return [pass];
+  const movements = group.events.flatMap((event): Movement[] => {
+    const movement = movementFromEvent(event);
+    if (movement === null) return [];
+    return [isAnswer(group, event) ? { ...movement, chosen: true } : movement];
+  });
+  const direct = directMovements(group);
+  const told = new Set<number>();
+  const chains = direct.map((movement) => {
+    const free = movements.filter((candidate) => !told.has(candidate.event.sequence));
+    const chain = directChain(state, movement, free, view);
+    for (const step of chain) told.add(step.event.sequence);
+    return chain;
+  });
+  const remaining = movements.filter((movement) => !told.has(movement.event.sequence));
+  const lines: StoryLine[] = [];
+  for (const [index, movement] of direct.entries()) {
+    // A step that an earlier chain already told is not told again.
+    if (chains[index]?.length === 0) continue;
+    const line = directLine(
+      state,
+      group,
+      movement,
+      chains[index] ?? [],
+      index === 0 && !group.nested,
+    );
+    if (line !== null) lines.push(line);
+  }
+  if (direct.length === 0) {
+    const action = group.actionName ?? friendlyMoveType(group.moveType);
+    const hasComponentMovement = movements.length > 0;
+    if (
+      action !== undefined &&
+      (!hasComponentMovement ||
+        group.events.some(
+          (event) => event.type === "move.applied" && event.payload.moveType !== "component.move",
+        ))
+    ) {
+      lines.push({
+        id: group.nested
+          ? `move-${moveEvent(group)}-detail-action`
+          : `move-${moveEvent(group)}-start-action`,
+        seat: group.actor,
+        text: `${seatName(state, group.actor)}: ${action}.`,
+        kind: "move",
+        details: [],
+        firstEvent: group.firstEvent,
+      });
+    }
+  }
+  for (const movement of netMovements(state, remaining, view)) {
+    lines.push({
+      id: `move-${moveEvent(group)}-detail-movement-${lines.length}`,
+      seat: group.actor,
+      text: movementSentence(state, movement),
+      kind: "move",
+      details: [],
+      firstEvent: movement.firstEvent,
+    });
+  }
+  lines.push(...valueLines(state, group, allEvents, view));
+  if (
+    lines.length > 0 &&
+    group.actor !== null &&
+    !group.nested &&
+    !lines.some((line) => line.id.includes("-start"))
+  ) {
+    lines[0] = { ...lines[0]!, id: `move-${moveEvent(group)}-start-${lines[0]!.id}` };
+  }
+  return lines;
+}
+
+function turnSeat(slice: TurnSlice): SeatId | null {
+  for (const event of slice.events) {
+    if (
+      event.type === "move.applied" ||
+      event.type === "action.taken" ||
+      event.type === "decision.answered" ||
+      event.type === "component.moved"
+    ) {
+      if (event.actor !== null) return event.actor;
+    }
+  }
+  return slice.fallbackSeat;
+}
+
+function endLine(state: GameState, event: GameEvent, view: PlayerView | null): StoryLine {
+  const headline = outcomeText(state, view, event);
+  const shared = state.project.scoring?.shared === true;
+  const reason = safeText(state, textField(event, "reason") ?? view?.endReason ?? "", view);
+  const showReason = shared && reason.length > 0 && reason.toLowerCase() !== "game over";
+  const ending = /[.!?]$/.test(headline) ? "" : ".";
+  const text = showReason ? `${headline}: ${reason}${ending}` : `${headline}${ending}`;
+  return {
+    id: `line-${event.sequence}-end`,
+    seat: null,
+    text,
+    kind: "end",
+    details: [],
+    firstEvent: event.sequence,
+  };
+}
+
+function setupTurn(
+  state: GameState,
+  events: readonly GameEvent[],
+  allEvents: readonly GameEvent[],
+  view: PlayerView | null,
+): StoryTurn | null {
+  if (events.length === 0) return null;
+  const group: Group = {
+    actor: null,
+    firstEvent: events[0]!.sequence,
+    events: [...events],
+    answer: false,
+  };
+  const details = linesForGroup(state, group, allEvents, view)
+    .filter((line) => line.kind !== "end")
+    .map((line) => line.text);
+  const ended = events.filter((event) => event.type === "game.ended").at(-1);
+  if (ended !== undefined) details.push(endLine(state, ended, view).text);
+  return {
+    turn: 0,
+    seat: null,
+    lines: [
+      {
+        id: "setup",
+        seat: null,
+        text: "The game was set up.",
+        kind: "setup",
+        details,
+        firstEvent: events[0]!.sequence,
+      },
+    ],
+  };
+}
+
+/** The chosen option itself is the first movement after the answer; the rest are its effects. */
+function firstMovement(events: readonly GameEvent[]): number[] {
+  const first = events.find((event) => event.type === "component.moved");
+  return first === undefined ? [] : [first.sequence];
+}
+
+function mergeNestedAnswers(groups: readonly Group[]): Group[] {
+  const outers = new Map<number, Group>();
+  for (const group of groups) {
+    if (!group.nested) outers.set(moveEvent(group), group);
+  }
+  const merged = new Set<Group>();
+  for (const group of groups) {
+    if (!group.nested) continue;
+    const outer = outers.get(moveEvent(group));
+    if (outer === undefined || outer === group) continue;
+    outer.events = [
+      ...outer.events,
+      ...group.events.filter(
+        (event) => event.type !== "decision.answered" && event.type !== "decision.prompted",
+      ),
+    ].sort((a, b) => a.sequence - b.sequence);
+    outer.answers = new Set([...(outer.answers ?? []), ...firstMovement(group.events)]);
+    merged.add(group);
+  }
+  return groups.filter((group) => {
+    if (!merged.has(group)) return true;
+    if (group.moveType !== "component.move") return true;
+    return group.events.some(
+      (event) =>
+        event.type === "decision.answered" &&
+        event.payload.declined === true &&
+        group.prompt?.payload.required === false,
+    );
+  });
+}
+
+/** Turn redacted events into the sentences players would say aloud. */
+export function tellStory(
+  state: GameState,
+  events: readonly GameEvent[],
+  view: PlayerView | null,
+): StoryTurn[] {
+  const { setup, turns } = splitTurns(events);
+  const prompts = promptMap(events);
+  const result: StoryTurn[] = [];
+  const setupResult = setupTurn(state, setup, events, view);
+  if (setupResult !== null) result.push(setupResult);
+  for (const slice of turns) {
+    const groups = mergeNestedAnswers(groupsForTurn(state, slice, prompts, view));
+    const lines = groups.flatMap((group) => linesForGroup(state, group, events, view));
+    for (const event of slice.events) {
+      if (event.type === "game.ended") lines.push(endLine(state, event, view));
+    }
+    lines.sort((a, b) => a.firstEvent - b.firstEvent);
+    if (lines.length === 0) continue;
+    result.push({ turn: slice.turn, seat: turnSeat(slice), lines });
+  }
+  return result;
+}
+
+export default tellStory;
