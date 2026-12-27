@@ -185,7 +185,7 @@ describe("drawCard", () => {
     expect(fake.texts.some((entry) => entry.text.endsWith("…"))).toBe(true);
   });
 
-  it("uses only the largest small-card regions and keeps text at least 12px", () => {
+  it("shows the first text field and the first symbol on a small card, at least 12px", () => {
     const target = definition(face({ title: "T", fields: { rank: "R", suit: "heart" } }));
     const fake = fakeContext();
     const smallLayout = layout([
@@ -216,8 +216,7 @@ describe("drawCard", () => {
       box: { x: 0, y: 0, width: 40, height: 56 },
       palette,
     });
-    expect(fake.texts.map((entry) => entry.text)).toContain("T");
-    expect(fake.texts.map((entry) => entry.text)).not.toContain("R");
+    expect(fake.texts.map((entry) => entry.text)).toEqual(["R"]);
     expect(fake.calls.some((call) => call.name === "fill")).toBe(true);
     const fonts = fake.writes
       .filter((write) => write.name === "font")

@@ -42,6 +42,12 @@ export const tokens = {
     headline: { size: "22px", lineHeight: "28px", weight: "700" },
   },
   focus: { ring: "2px", offset: "2px" },
+  tableStage: {
+    previewHeight: 240,
+    zoomFontSize: "13px",
+    zoomWidth: "60px",
+    tooltipWidth: "260px",
+  },
   elevation: {
     light: { e0: "none", e1: "0 0 0 1px #D9DCE4", e2: "0 2px 8px #1B1E2724", e3: "0 8px 28px #1B1E2738" },
     dark: { e0: "none", e1: "0 0 0 1px #343945", e2: "0 2px 8px #00000080", e3: "0 8px 28px #000000A6" },

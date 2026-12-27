@@ -12,6 +12,7 @@ import { cardColors } from "../../theme/palette.js";
 import type { TablePalette } from "../../theme/palette.js";
 import { tokens } from "../../theme/tokens.js";
 import type { Box } from "../layout.js";
+import { getImage } from "./images.js";
 import { drawSymbol, isSymbol } from "./symbols.js";
 
 export interface DrawCardInput {
@@ -40,13 +41,6 @@ interface RegionValue {
   color: string;
 }
 
-interface ImageEntry {
-  image: HTMLImageElement;
-  loaded: boolean;
-  callbacks: Set<() => void>;
-}
-
-const imageEntries = new Map<string, ImageEntry>();
 const DEFAULT_SIZE: Record<CardRegionDefinition["kind"], number> = {
   title: 6,
   text: 3.6,
@@ -311,33 +305,6 @@ function symbolBox(
   return { x, y, width: size, height: size };
 }
 
-function loadImage(url: string, onLoad: () => void): HTMLImageElement | null {
-  if (typeof Image === "undefined" || url.length === 0) return null;
-  const existing = imageEntries.get(url);
-  if (existing !== undefined) {
-    if (existing.loaded) return existing.image;
-    existing.callbacks.add(onLoad);
-    return null;
-  }
-  const image = new Image();
-  const entry: ImageEntry = { image, loaded: false, callbacks: new Set([onLoad]) };
-  imageEntries.set(url, entry);
-  image.onload = () => {
-    entry.loaded = image.naturalWidth > 0;
-    const callbacks = [...entry.callbacks];
-    entry.callbacks.clear();
-    if (entry.loaded) for (const callback of callbacks) callback();
-  };
-  image.onerror = () => entry.callbacks.clear();
-  image.src = url;
-  if (image.complete && image.naturalWidth > 0) {
-    entry.loaded = true;
-    entry.callbacks.clear();
-    return image;
-  }
-  return null;
-}
-
 function drawPattern(
   context: CanvasRenderingContext2D,
   face: CardFace,
@@ -539,98 +506,60 @@ function drawRegion(
   context.restore();
 }
 
-function largestRegion(
+/** What identifies a card at a glance: its first text field, else its title, and its first symbol. */
+function cardIndex(
   layout: CardFaceLayoutDefinition,
-  kind: "title" | "field",
-): CardRegionDefinition | null {
-  let selected: CardRegionDefinition | null = null;
-  let largest = -1;
+  face: CardFace,
+  attributes: Readonly<Record<string, JsonValue>>,
+): { text: RegionValue | null; symbol: RegionValue | null } {
+  let text: RegionValue | null = null;
+  let symbol: RegionValue | null = null;
   for (const region of layout.regions) {
-    if (region.kind !== kind) continue;
-    const size = millimetres(region);
-    if (size > largest) {
-      selected = region;
-      largest = size;
-    }
+    if (region.kind !== "field") continue;
+    const value = resolveFieldValue(layout, face, attributes, region);
+    if (value.symbol !== null) symbol ??= value;
+    else if (value.text !== null && value.text.length > 0) text ??= value;
   }
-  return selected;
+  const title = layout.regions.find((region) => region.kind === "title");
+  if (text === null && title !== undefined && face.title.length > 0) {
+    text = {
+      text: face.title,
+      symbol: null,
+      color: colourFor(layout, face, attributes, title, undefined),
+    };
+  }
+  return { text, symbol };
 }
 
+const SMALL_TEXT_PX = 14;
+
+/** Below 48 px only the index is drawn: the text at the top left and the symbol under it. */
 function drawSmallCard(
   context: CanvasRenderingContext2D,
   input: DrawCardInput,
   face: CardFace,
   layout: CardFaceLayoutDefinition,
-  scale: number,
 ): void {
-  const title = largestRegion(layout, "title");
-  const field = largestRegion(layout, "field");
-  const padding = Math.max(0, Math.min(4, input.box.width * 0.06, input.box.height * 0.06));
-  const titleSize = title === null ? 0 : Math.max(12, millimetres(title) * scale);
-  const fieldSize = field === null ? 0 : Math.max(12, millimetres(field) * scale);
-  const fieldValue =
-    field === null ? null : resolveFieldValue(layout, face, input.attributes, field);
-  const symbol = fieldValue?.symbol ?? null;
-  const symbolSize = symbol === null ? 0 : fieldSize;
-  const gap = 2;
-  const bottom = input.box.y + input.box.height;
-  let fieldY = padding;
-  if (title !== null && titleSize * 1.2 <= input.box.height - padding) {
-    const titleColor = colourFor(layout, face, input.attributes, title, undefined);
-    const available = input.box.width - padding * 2 - (symbol === null ? 0 : symbolSize + gap);
-    const titleBox = {
-      x: input.box.x + padding,
-      y: input.box.y + padding,
-      width: Math.max(0, available),
-      height: titleSize * 1.2,
-    };
-    drawText(context, face.title, titleBox, textOptions(title, scale, titleColor, true, titleSize));
-    if (symbol !== null && fieldValue !== null) {
-      setFont(context, titleSize, title.style?.weight ?? "regular");
-      const measured = Math.min(context.measureText(face.title).width, titleBox.width);
-      const symbolX = titleBox.x + measured + gap;
-      const symbolY = input.box.y + padding + Math.max(0, (titleSize * 1.2 - symbolSize) / 2);
-      if (symbolX + symbolSize <= input.box.x + input.box.width && symbolY + symbolSize <= bottom) {
-        drawSymbol(
-          context,
-          symbol,
-          { x: symbolX, y: symbolY, width: symbolSize, height: symbolSize },
-          fieldValue.color,
-        );
-      }
-    }
-    if (symbol === null) fieldY = padding + titleSize * 1.2 + gap;
+  const { box } = input;
+  const { text, symbol } = cardIndex(layout, face, input.attributes);
+  const padding = Math.min(4, box.width * 0.08);
+  let y = box.y + padding;
+  if (text !== null && text.text !== null && box.height >= SMALL_TEXT_PX + 2 * padding) {
+    setFont(context, SMALL_TEXT_PX, "bold");
+    context.fillStyle = text.color;
+    context.textAlign = "left";
+    context.textBaseline = "top";
+    context.fillText(ellipsize(context, text.text, box.width - 2 * padding), box.x + padding, y);
+    y += SMALL_TEXT_PX + 2;
   }
-  if (field === null || fieldValue === null) return;
-  if (symbol !== null) {
-    if (title === null && fieldSize <= input.box.height - padding) {
-      drawSymbol(
-        context,
-        symbol,
-        {
-          x: input.box.x + padding,
-          y: input.box.y + padding,
-          width: fieldSize,
-          height: fieldSize,
-        },
-        fieldValue.color,
-      );
-    }
-    return;
-  }
-  if (fieldValue.text === null) return;
-  const fieldBox = {
-    x: input.box.x + padding,
-    y: input.box.y + fieldY,
-    width: input.box.width - padding * 2,
-    height: fieldSize * 1.2,
-  };
-  if (fieldBox.y + fieldBox.height > bottom || fieldBox.width <= 0) return;
-  drawText(
+  if (symbol === null || symbol.symbol === null) return;
+  const size = Math.min(SMALL_TEXT_PX, box.width - 2 * padding);
+  if (y + size > box.y + box.height) return;
+  drawSymbol(
     context,
-    fieldValue.text,
-    fieldBox,
-    textOptions(field, scale, fieldValue.color, true, fieldSize),
+    symbol.symbol,
+    { x: box.x + padding, y, width: size, height: size },
+    symbol.color,
   );
 }
 
@@ -649,9 +578,9 @@ export function drawCard(context: CanvasRenderingContext2D, input: DrawCardInput
   if (layout !== undefined) {
     const needsImage =
       face.image !== null && layout.regions.some((region) => region.kind === "image");
-    const image = needsImage ? loadImage(face.image ?? "", () => drawCard(context, input)) : null;
+    const image = needsImage ? getImage(face.image ?? "") : null;
     if (input.box.width < 48) {
-      drawSmallCard(context, input, face, layout, scale);
+      drawSmallCard(context, input, face, layout);
     } else {
       let iconIndex = 0;
       for (const region of layout.regions) {
@@ -673,14 +602,13 @@ export function drawHiddenCard(
   palette: TablePalette,
 ): void {
   if (box.width <= 0 || box.height <= 0) return;
-  const redraw = () => drawHiddenCard(context, back, box, palette);
   const radius = drawBody(context, back, box, box.width / 63.5);
   context.save();
   roundedRect(context, box, radius);
   context.clip();
   drawPattern(context, back, box, box.width / 63.5, palette);
   if (back.image !== null && back.image.length > 0) {
-    const image = loadImage(back.image, redraw);
+    const image = getImage(back.image);
     if (image !== null) context.drawImage(image, box.x, box.y, box.width, box.height);
   }
   context.restore();

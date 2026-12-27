@@ -195,7 +195,7 @@ function drawScene(context: CanvasRenderingContext2D, scene: Scene, state: GameS
 
 ### Pieces
 
-- **Cards:** rounded corners (3 mm), a thin edge, a soft shadow, and the designed face from the card layout. Below 48 px wide a card shows only its field regions of the largest size (its index). A back uses the back face's style. A stack shows up to three edges and its count.
+- **Cards:** rounded corners (3 mm), a thin edge, a soft shadow, and the designed face from the card layout. Below 48 px wide a card shows only its index: its first text field (else its title) and its first symbol. A back uses the back face's style. A stack shows up to three edges and its count.
 - **Tokens:** the shape in the token's colour with a darker edge. `cross` and `ring` are strokes, 18% of the size wide, with round ends. `cube` has a light top and a dark side.
 - **Dice:** a rounded square with pips for 1 to 6, else the face's text or icon.
 - **Boards:** the image, or a plain surface with the name when there is none.
@@ -209,6 +209,7 @@ function drawScene(context: CanvasRenderingContext2D, scene: Scene, state: GameS
 | Legal piece | 2 px `--legal` outline, and the piece is at full strength while other pieces of the hand are dimmed to 60% |
 | Selected | 3 px `--accent` outline, lifted 10 px |
 | Legal target | Zone or cell filled with `--legal` at 14%, 2 px outline, a small ring marker in the middle |
+| Quiet target | A place that answers without picking a piece up: only the ring marker, fill and outline under the pointer or with focus |
 | Target under the pointer | The fill rises to 28% |
 | Highlighted (`highlight`) | 4 px `--legal` outline and a line through the cells when they form a straight line |
 | Focus | 2 px `--accent` ring at 2 px offset |

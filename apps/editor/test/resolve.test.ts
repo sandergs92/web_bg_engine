@@ -1,0 +1,109 @@
+import type { CellAddress, EntityId, Move } from "@web-bg/engine";
+import { describe, expect, it } from "vitest";
+import type { Choices, ChoiceTarget } from "../src/play/choices.js";
+import { describeItem, moveForPiece, moveForPlace } from "../src/play/resolve.js";
+import type { ResolveNames } from "../src/play/resolve.js";
+import type { SceneItem } from "../src/table/types.js";
+
+const names: ResolveNames = {
+  piece: (id) => (id === "card" ? "Card" : id === "die" ? "Die" : id),
+  zone: (id) => (id === "board" ? "Board" : id === "reserve" ? "Reserve" : id),
+};
+
+function move(id: string): Move {
+  return { id, type: "custom.move", actor: "s1", payload: {} };
+}
+
+function target(zoneId: EntityId, cell: CellAddress | null, id: string): ChoiceTarget {
+  return { zoneId, cell, move: move(id) };
+}
+
+function choices(): Choices {
+  return {
+    pieceMoves: new Map([["card", move("play-card")]]),
+    sources: new Map(),
+    targetMoves: [],
+    buttons: [],
+    decline: null,
+  };
+}
+
+function zone(id: EntityId): SceneItem {
+  return {
+    kind: "zone",
+    id: `zone:${id}`,
+    zoneId: id,
+    polygon: [],
+    box: { x: 0, y: 0, width: 100, height: 100 },
+    tray: false,
+    hidden: false,
+    count: 0,
+  };
+}
+
+function cell(row: number, column: number): SceneItem {
+  return {
+    kind: "cell",
+    id: `cell:grid:${row}:${column}`,
+    zoneId: "board",
+    cell: { row, column },
+    box: { x: 0, y: 0, width: 20, height: 20 },
+  };
+}
+
+function piece(id: EntityId): SceneItem {
+  const box = { x: 0, y: 0, width: 20, height: 20 };
+  return {
+    kind: "piece",
+    id: `piece:${id}`,
+    box,
+    tray: false,
+    piece: {
+      key: id,
+      componentId: id,
+      zoneId: "hand",
+      box,
+      face: "front",
+      cell: null,
+      back: null,
+    },
+  };
+}
+
+describe("play resolve", () => {
+  it("describes direct pieces and pieces that must be picked up", () => {
+    const current = choices();
+    current.sources = new Map([["die", [target("board", null, "move-die")]]]);
+    expect(describeItem(piece("card"), current, null, names)).toBe("Play Card");
+    expect(describeItem(piece("die"), current, null, names)).toBe("Pick up Die");
+    expect(moveForPiece(current, "card")?.id).toBe("play-card");
+    expect(moveForPiece(current, "die")).toBeNull();
+  });
+
+  it("describes only the selected source targets and never falls through", () => {
+    const current = choices();
+    const first = target("board", { row: 0, column: 0 }, "place-first");
+    const second = target("reserve", null, "move-second");
+    const other = target("board", { row: 0, column: 1 }, "other-target");
+    current.sources = new Map([["card", [first, second]]]);
+    current.targetMoves = [other];
+    expect(describeItem(cell(0, 0), current, "card", names)).toBe(
+      "Place Card on Board, row 1, column 1",
+    );
+    expect(describeItem(zone("reserve"), current, "card", names)).toBe("Move Card to Reserve");
+    expect(describeItem(cell(0, 1), current, "card", names)).toBeNull();
+    expect(moveForPlace(current, "card", "board", { row: 0, column: 0 })?.id).toBe("place-first");
+    expect(moveForPlace(current, "card", "board", { row: 0, column: 1 })).toBeNull();
+    expect(moveForPlace(current, "die", "board", { row: 0, column: 1 })).toBeNull();
+  });
+
+  it("describes direct targets when nothing is selected", () => {
+    const current = choices();
+    current.targetMoves = [target("board", { row: 1, column: 2 }, "direct-cell")];
+    current.targetMoves = [...current.targetMoves, target("reserve", null, "direct-zone")];
+    expect(describeItem(cell(1, 2), current, null, names)).toBe("Row 2, column 3");
+    expect(describeItem(zone("reserve"), current, null, names)).toBe("Reserve");
+    expect(moveForPlace(current, null, "board", { row: 1, column: 2 })?.id).toBe("direct-cell");
+    expect(moveForPlace(current, null, "reserve", null)?.id).toBe("direct-zone");
+  });
+});

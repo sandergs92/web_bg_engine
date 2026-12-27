@@ -18,6 +18,9 @@ export interface SceneZoneItem {
   polygon: Point[];
   box: Box;
   tray: boolean;
+  hidden: boolean;
+  count: number;
+  pinText?: string;
 }
 export interface SceneCellItem {
   kind: "cell";
@@ -32,6 +35,7 @@ export interface ScenePieceItem {
   piece: PieceLayout;
   box: Box;
   tray: boolean;
+  opacity?: number;
 }
 export interface SceneLabelItem {
   kind: "label";

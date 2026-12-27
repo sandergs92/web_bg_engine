@@ -324,6 +324,8 @@ describe("table scene", () => {
       ],
       box: rectangle(0, 0, 200, 200),
       tray: false,
+      hidden: false,
+      count: 2,
     };
     const cell: SceneItem = {
       kind: "cell",

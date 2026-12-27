@@ -4,6 +4,7 @@ import type {
   EntityId,
   GameState,
   JsonValue,
+  Point,
 } from "@web-bg/engine";
 import type { TablePalette } from "../../theme/palette.js";
 import type { Box } from "../layout.js";
@@ -22,6 +23,10 @@ export interface Interaction {
   focused: string | null;
   legalPieces: ReadonlySet<EntityId>;
   legalTargets: readonly { zoneId: EntityId; cell: CellAddress | null }[];
+  quietTargets?: boolean;
+}
+export interface StageInteraction extends Interaction {
+  drag?: { id: string; point: Point };
 }
 
 function sameCell(first: CellAddress | null, second: CellAddress | null): boolean {
@@ -165,7 +170,9 @@ function drawPiece(
   state: GameState,
   interaction: Interaction,
   palette: TablePalette,
+  opacity = 1,
 ): void {
+  if (item.box.width <= 0 || item.box.height <= 0 || item.opacity === 0) return;
   const componentId = item.piece.componentId;
   const hidden = componentId === null || item.piece.back !== null;
   const legal = !hidden && componentId !== null && interaction.legalPieces.has(componentId);
@@ -186,7 +193,7 @@ function drawPiece(
     context.restore();
   }
   context.save();
-  context.globalAlpha = dim ? 0.6 : 1;
+  context.globalAlpha = (dim ? 0.6 : 1) * opacity * (item.opacity ?? 1);
   if (lift > 0) context.translate(0, -lift);
   if (hidden) {
     if (item.piece.back !== null) {
@@ -209,6 +216,23 @@ function drawPiece(
   if (pieceMatches(interaction.focused, item)) {
     drawFocus(context, liftedBox, palette);
   }
+}
+
+/** Draw an animated piece without selection, hover, or focus decorations. */
+export function drawMovingPiece(
+  context: CanvasRenderingContext2D,
+  item: ScenePieceItem,
+  state: GameState,
+  palette: TablePalette,
+): void {
+  const interaction: Interaction = {
+    selected: null,
+    hovered: null,
+    focused: null,
+    legalPieces: new Set(),
+    legalTargets: [],
+  };
+  drawPiece(context, item, state, interaction, palette);
 }
 
 function drawFocus(context: CanvasRenderingContext2D, box: Box, palette: TablePalette): void {
@@ -244,19 +268,25 @@ function drawTarget(
   context: CanvasRenderingContext2D,
   item: SceneItem,
   hovered: boolean,
+  focused: boolean,
+  quiet: boolean,
   palette: TablePalette,
 ): void {
   if (item.kind !== "zone" && item.kind !== "cell") return;
   context.save();
-  context.globalAlpha = hovered ? 0.28 : 0.14;
-  context.fillStyle = palette.legal;
-  targetPath(context, item);
-  context.fill();
-  context.globalAlpha = 1;
+  if (!quiet || hovered || focused) {
+    context.globalAlpha = hovered ? 0.28 : 0.14;
+    context.fillStyle = palette.legal;
+    targetPath(context, item);
+    context.fill();
+    context.globalAlpha = 1;
+    context.strokeStyle = palette.legal;
+    context.lineWidth = 2;
+    targetPath(context, item);
+    context.stroke();
+  }
   context.strokeStyle = palette.legal;
   context.lineWidth = 2;
-  targetPath(context, item);
-  context.stroke();
   const centerX = item.box.x + item.box.width / 2;
   const centerY = item.box.y + item.box.height / 2;
   context.beginPath();
@@ -306,9 +336,22 @@ function canvasSize(
 ): { width: number; height: number } {
   const canvas: unknown = context.canvas;
   if (typeof canvas === "object" && canvas !== null) {
-    const record = canvas as { width?: unknown; height?: unknown };
-    if (typeof record.width === "number" && typeof record.height === "number") {
-      return { width: record.width, height: record.height };
+    const record = canvas as {
+      width?: unknown;
+      height?: unknown;
+      clientWidth?: unknown;
+      clientHeight?: unknown;
+    };
+    const width =
+      typeof record.clientWidth === "number" && record.clientWidth > 0
+        ? record.clientWidth
+        : record.width;
+    const height =
+      typeof record.clientHeight === "number" && record.clientHeight > 0
+        ? record.clientHeight
+        : record.height;
+    if (typeof width === "number" && typeof height === "number") {
+      return { width, height };
     }
   }
   let width = 0;
@@ -326,7 +369,7 @@ export function drawScene(
   context: CanvasRenderingContext2D,
   scene: Scene,
   state: GameState,
-  interaction: Interaction,
+  interaction: StageInteraction,
   palette: TablePalette,
 ): void {
   const size = canvasSize(context, scene);
@@ -336,6 +379,10 @@ export function drawScene(
   context.restore();
   // The tiles of a declared grid are its surface; a frame around them would double the lines.
   const tiled = new Set(scene.items.flatMap((item) => (item.kind === "cell" ? [item.zoneId] : [])));
+  const quietTargets =
+    interaction.quietTargets === true &&
+    interaction.selected === null &&
+    interaction.drag === undefined;
   for (const item of drawingOrder(scene.items, interaction)) {
     if (item.kind === "zone") {
       if (!tiled.has(item.zoneId)) {
@@ -347,21 +394,58 @@ export function drawScene(
         });
       }
       if (isLegalTarget(interaction, item)) {
-        drawTarget(context, item, targetMatches(interaction.hovered, item), palette);
+        drawTarget(
+          context,
+          item,
+          targetMatches(interaction.hovered, item),
+          targetMatches(interaction.focused, item),
+          quietTargets,
+          palette,
+        );
       }
       if (targetMatches(interaction.focused, item)) drawFocus(context, item.box, palette);
     } else if (item.kind === "cell") {
       drawCell(context, { box: item.box, palette });
       if (isLegalTarget(interaction, item)) {
-        drawTarget(context, item, targetMatches(interaction.hovered, item), palette);
+        drawTarget(
+          context,
+          item,
+          targetMatches(interaction.hovered, item),
+          targetMatches(interaction.focused, item),
+          quietTargets,
+          palette,
+        );
       }
       if (targetMatches(interaction.focused, item)) drawFocus(context, item.box, palette);
     } else if (item.kind === "piece") {
-      drawPiece(context, item, state, interaction, palette);
+      if (interaction.drag?.id !== item.id) {
+        drawPiece(context, item, state, interaction, palette);
+      }
     } else if (item.kind === "mark") {
       drawMark(context, item, palette);
     } else {
       drawLabel(context, { item, palette });
+    }
+  }
+  const drag = interaction.drag;
+  if (drag !== undefined) {
+    const original = scene.items.find(
+      (item): item is ScenePieceItem => item.kind === "piece" && item.id === drag.id,
+    );
+    if (original !== undefined) {
+      const box = {
+        ...original.box,
+        x: drag.point.x - original.box.width / 2,
+        y: drag.point.y - original.box.height / 2,
+      };
+      const ghostInteraction: StageInteraction = {
+        selected: null,
+        hovered: null,
+        focused: null,
+        legalPieces: new Set(),
+        legalTargets: [],
+      };
+      drawPiece(context, { ...original, box }, state, ghostInteraction, palette, 0.85);
     }
   }
 }

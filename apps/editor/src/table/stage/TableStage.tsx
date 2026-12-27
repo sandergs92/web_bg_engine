@@ -1,0 +1,248 @@
+import { useCallback, useMemo, useRef } from "react";
+import { useComputedColorScheme } from "@mantine/core";
+import { useReducedMotion } from "@mantine/hooks";
+import type {
+  CellAddress,
+  EntityId,
+  GameState,
+  JsonValue,
+  PlayerView,
+  SeatId,
+} from "@web-bg/engine";
+import { tablePalette } from "../../theme/palette.js";
+import type { Insets } from "../camera.js";
+import type { Scene, SceneItem } from "../scene.js";
+import { drawMovingPiece, drawScene } from "../draw/index.js";
+import type { Interaction, StageInteraction } from "../draw/index.js";
+import { StageProxies } from "./StageProxies.js";
+import { StageTooltip } from "./StageTooltip.js";
+import { ZoomControls } from "./ZoomControls.js";
+import type { StageNames } from "./tooltipText.js";
+import { useCamera } from "./useCamera.js";
+import { useStageDrawing } from "./useStageDrawing.js";
+import { useStageKeyboard } from "./useStageKeyboard.js";
+import { useTableMotion } from "./useTableMotion.js";
+import { useStagePointer } from "./useStagePointer.js";
+import { useStagePublisher } from "./useStagePublisher.js";
+import { useStageSize } from "./useStageSize.js";
+import { useStageTooltip } from "./useStageTooltip.js";
+import { stageMetrics } from "./stageMetrics.js";
+import { useTableScene } from "./useTableScene.js";
+import styles from "./TableStage.module.css";
+import { itemIsVisible, targetAt } from "./utils.js";
+
+export interface TableStageProps {
+  state: GameState;
+  view: PlayerView | null;
+  viewer: SeatId | null;
+  play: boolean;
+  values: Record<string, JsonValue>;
+  insets: Insets;
+  interaction: Omit<Interaction, "hovered" | "focused">;
+  names: StageNames;
+  describe?(item: SceneItem): string | null;
+  onPiece?(id: EntityId): void;
+  onPlace?(zoneId: EntityId, cell: CellAddress | null): void;
+  onDrop?(id: EntityId, zoneId: EntityId, cell: CellAddress | null): void;
+  onClear?(): void;
+  targetsFor?(id: EntityId): readonly { zoneId: EntityId; cell: CellAddress | null }[] | undefined;
+}
+
+/** The interactive, redacted table scene and its keyboard and pointer controls. */
+export function TableStage({
+  state,
+  view,
+  viewer,
+  play,
+  values,
+  insets,
+  interaction,
+  names,
+  describe,
+  onPiece,
+  onPlace,
+  onDrop,
+  onClear,
+  targetsFor,
+}: TableStageProps) {
+  const scheme = useComputedColorScheme("light");
+  const reducedMotion = useReducedMotion() === true;
+  const palette = useMemo(() => tablePalette(scheme), [scheme]);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const proxyRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const sceneRef = useRef<Scene | null>(null);
+  const { containerRef, size, sizeRef, insetsRef } = useStageSize(insets);
+  const { camera, setCamera, zoomCentre, panByPoints, handleCameraKey } = useCamera({
+    canvasRef,
+    sceneRef,
+    sizeRef,
+    insetsRef,
+  });
+  const { layout, hiddenZones, scene, proxies, itemIsUsable } = useTableScene({
+    state,
+    view,
+    viewer,
+    play,
+    values,
+    insets,
+    size,
+    camera,
+    canvasRef,
+    sceneRef,
+    describe,
+  });
+
+  const motion = useTableMotion({ scene, state, viewer, play, viewGiven: !!view, reducedMotion });
+  const activate = useCallback(
+    (item: SceneItem | null): void => {
+      if (item === null) {
+        onClear?.();
+        return;
+      }
+      if (!itemIsVisible(item)) return;
+      if ("zoneId" in item && hiddenZones.has(item.zoneId) && !itemIsUsable(item)) return;
+      if (item.kind === "piece" && item.piece.componentId !== null) {
+        onPiece?.(item.piece.componentId);
+      } else if (item.kind === "cell") {
+        onPlace?.(item.zoneId, item.cell);
+      } else if (item.kind === "zone") {
+        onPlace?.(item.zoneId, null);
+      }
+    },
+    [hiddenZones, itemIsUsable, onClear, onPiece, onPlace],
+  );
+  const activateScene = useStagePublisher(sceneRef, motion.drawnSceneRef);
+  const pointer = useStagePointer({
+    scene,
+    sceneRef,
+    itemIsUsable,
+    activate,
+    activateScene,
+    panByPoints,
+    onClear,
+    onDrop,
+    targetsFor,
+    onDragEnd: motion.dragEnded,
+  });
+  const { drag, hovered } = pointer;
+  const keyboard = useStageKeyboard({
+    proxies,
+    proxyRefs,
+    handleCameraKey,
+    activateScene,
+    onEscape: () => {
+      pointer.cancelDrag();
+      onClear?.();
+    },
+  });
+  const { focused, activeRovingId } = keyboard;
+  const dragTargets =
+    drag === null
+      ? interaction.legalTargets
+      : (targetsFor?.(drag.item.piece.componentId ?? "") ?? []);
+  const dragTarget = drag === null ? null : targetAt(scene, drag.point, dragTargets);
+  const drawInteraction = useMemo<StageInteraction>(
+    () => ({
+      ...interaction,
+      hovered: drag === null ? hovered : (dragTarget?.item.id ?? null),
+      focused,
+      legalTargets: drag === null ? interaction.legalTargets : dragTargets,
+      quietTargets: drag === null && (interaction.quietTargets ?? interaction.selected === null),
+      ...(drag === null ? {} : { drag: { id: drag.item.id, point: drag.point } }),
+    }),
+    [interaction, drag, dragTarget, hovered, focused, dragTargets],
+  );
+  const render = useCallback(
+    (context: CanvasRenderingContext2D, time: number): void => {
+      const displayed = motion.sceneAtNow(time);
+      drawScene(context, displayed.scene, state, drawInteraction, palette);
+      for (const piece of displayed.moving) {
+        drawMovingPiece(context, piece.item, state, palette);
+      }
+    },
+    [state, drawInteraction, palette, motion.sceneAtNow],
+  );
+  const { imageRevision } = useStageDrawing({
+    canvasRef,
+    size,
+    render,
+    shouldAnimate: motion.shouldAnimate,
+    revision: motion.revision,
+  });
+
+  const {
+    item: tooltipItem,
+    text: tooltipText,
+    box: tooltipBox,
+    lift: tooltipLift,
+  } = useStageTooltip({
+    state,
+    layout,
+    scene,
+    hiddenZones,
+    names,
+    hovered,
+    focused,
+    selected: interaction.selected,
+  });
+  const { percentage, controlsBottom } = stageMetrics(scene, insets, size);
+  const hoveredUsable = proxies.some((entry) => entry.item.id === hovered);
+  return (
+    <div
+      ref={containerRef}
+      className={styles.stage}
+      onKeyDown={keyboard.handleKeyDown}
+      onBlur={(event) => {
+        if (
+          !(event.relatedTarget instanceof Node) ||
+          !event.currentTarget.contains(event.relatedTarget)
+        ) {
+          keyboard.clearFocus();
+        }
+      }}
+    >
+      <canvas
+        ref={canvasRef}
+        className={styles.canvas}
+        role="img"
+        aria-label="Game table"
+        tabIndex={proxies.length === 0 ? 0 : -1}
+        style={{ cursor: drag !== null ? "grabbing" : hoveredUsable ? "pointer" : "default" }}
+        onFocus={activateScene}
+        onPointerDown={pointer.handlePointerDown}
+        onPointerMove={pointer.handlePointerMove}
+        onPointerUp={pointer.handlePointerUp}
+        onPointerCancel={pointer.handlePointerCancel}
+        onPointerLeave={pointer.handlePointerLeave}
+      />
+      <StageProxies
+        proxies={proxies}
+        proxyRefs={proxyRefs}
+        activeRovingId={activeRovingId}
+        onFocus={keyboard.proxyFocus}
+        onActivate={activate}
+      />
+      <ZoomControls
+        percentage={percentage}
+        bottom={controlsBottom}
+        onZoomOut={() => zoomCentre(1 / 1.2)}
+        onReset={() => setCamera(null)}
+        onZoomIn={() => zoomCentre(1.2)}
+      />
+      {tooltipItem !== undefined && tooltipText !== null && tooltipBox !== null ? (
+        <StageTooltip
+          state={state}
+          item={tooltipItem}
+          text={tooltipText}
+          box={tooltipBox}
+          stageSize={size}
+          palette={palette}
+          revision={imageRevision}
+          lift={tooltipLift}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+export default TableStage;

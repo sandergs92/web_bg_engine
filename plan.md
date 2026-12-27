@@ -16,9 +16,7 @@ Read `ui_design.md` before every task here. Presentation data: `rule_contract.md
 - B1, B2 presentation data; Mantine, theme, tokens, palette: `c47d4bb`
 - B4 table layout, camera, scene: done
 - B5, B9 drawing of all pieces and zones; presentation data of both samples: done
-- B6a choices: which options are pieces, zones or cells, and which are buttons
-- B6b TableStage: pointer, wheel, keyboard, tooltip, focus proxies, zoom controls
-- B6c movement between scenes, drag preview, reduced motion
+- B6 choices, stage, movement: done
 - B3 workspace: redo in Design and Play, import and export, project names
 - B7a shell: top bar, project menu, dialogs, theme switch
 - B7b debug drawer

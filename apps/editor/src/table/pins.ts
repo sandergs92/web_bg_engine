@@ -1,6 +1,7 @@
 import type {
   DerivedPin,
   DerivedValueDefinition,
+  EntityId,
   GameState,
   JsonValue,
   SeatId,
@@ -10,6 +11,8 @@ import type { ScenePinItem, ScreenPiece, ScreenZone } from "./types.js";
 
 const PIN_HEIGHT = 26;
 const PIN_GAP = 4;
+const COMPACT_PIN_GAP = 2;
+const BELOW_GAP = 8;
 const PIN_PADDING = 16;
 const ICON_WIDTH = 18;
 const LABEL_VALUE_GAP = 6;
@@ -171,12 +174,211 @@ function width(
   return Math.max(PIN_HEIGHT, Math.ceil(needed));
 }
 
-/** Place zone columns to the right, or below when the right edge would overflow. */
-export function placePins(
+export interface PinObstacle {
+  box: Box;
+  /** Null marks an annotation; a zone ID marks another zone surface. */
+  zoneId: EntityId | null;
+}
+
+export interface PinPlacement {
+  items: ScenePinItem[];
+  omitted: ReadonlyMap<string, readonly PinDraft[]>;
+}
+
+interface GroupResult {
+  boxes: Map<PinDraft, Box>;
+  added: Box[];
+  omitted: PinDraft[];
+}
+
+function intersects(first: Box, second: Box): boolean {
+  return (
+    first.x < second.x + second.width &&
+    second.x < first.x + first.width &&
+    first.y < second.y + second.height &&
+    second.y < first.y + first.height
+  );
+}
+
+function ownZone(draft: PinDraft): EntityId | null {
+  return draft.zone?.layout.zoneId ?? draft.piece?.layout.zoneId ?? null;
+}
+
+function collides(
+  draft: PinDraft,
+  box: Box,
+  obstacles: readonly PinObstacle[],
+  placed: readonly Box[],
+): boolean {
+  if (placed.some((other) => intersects(box, other))) return true;
+  const own = ownZone(draft);
+  return obstacles.some((obstacle) => {
+    if (!intersects(box, obstacle.box)) return false;
+    return obstacle.zoneId === null || obstacle.zoneId !== own;
+  });
+}
+
+function inside(zone: ScreenZone, box: Box): boolean {
+  return (
+    box.x >= zone.box.x &&
+    box.y >= zone.box.y &&
+    box.x + box.width <= zone.box.x + zone.box.width &&
+    box.y + box.height <= zone.box.y + zone.box.height
+  );
+}
+
+function pinItem(draft: PinDraft, box: Box): ScenePinItem {
+  return {
+    kind: "pin",
+    id: draft.id,
+    valueId: draft.valueId,
+    label: draft.label,
+    text: draft.text,
+    icon: draft.icon,
+    part: draft.part,
+    box,
+  };
+}
+
+function insidePass(
+  zone: ScreenZone,
+  group: readonly PinDraft[],
+  measure: (text: string, size: number, bold: boolean) => number,
+  obstacles: readonly PinObstacle[],
+  inherited: readonly Box[],
+  gap: number,
+): GroupResult {
+  const last = zone.pieces[zone.pieces.length - 1];
+  const startX = last === undefined ? zone.box.x + 8 : last.box.x + last.box.width + 8;
+  const startY = last?.box.y ?? zone.box.y + 8;
+  const step = PIN_HEIGHT + gap;
+  const boxes = new Map<PinDraft, Box>();
+  const added: Box[] = [];
+  const placed = [...inherited];
+  const omitted: PinDraft[] = [];
+  let firstRows = 0;
+  let secondRows = 0;
+  let firstRight = startX;
+  let secondColumnX: number | null = null;
+  const place = (draft: PinDraft, box: Box): boolean => {
+    if (!inside(zone, box) || collides(draft, box, obstacles, placed)) return false;
+    boxes.set(draft, box);
+    added.push(box);
+    placed.push(box);
+    return true;
+  };
+  for (const draft of group) {
+    const draftWidth = width(draft, measure);
+    const first = {
+      x: startX,
+      y: startY + firstRows * step,
+      width: draftWidth,
+      height: PIN_HEIGHT,
+    };
+    if (place(draft, first)) {
+      firstRows += 1;
+      firstRight = Math.max(firstRight, first.x + first.width);
+      continue;
+    }
+    const secondX: number =
+      secondColumnX ?? (firstRows > 0 ? firstRight + gap : startX + draftWidth + gap);
+    const second = {
+      x: secondX,
+      y: startY + secondRows * step,
+      width: draftWidth,
+      height: PIN_HEIGHT,
+    };
+    if (place(draft, second)) {
+      secondColumnX = secondX;
+      secondRows += 1;
+      continue;
+    }
+    omitted.push(draft);
+  }
+  return { boxes, added, omitted };
+}
+
+function placeZoneGroup(
+  zone: ScreenZone,
+  group: readonly PinDraft[],
+  measure: (text: string, size: number, bold: boolean) => number,
+  obstacles: readonly PinObstacle[],
+  inherited: readonly Box[],
+): GroupResult {
+  const regular = insidePass(zone, group, measure, obstacles, inherited, PIN_GAP);
+  if (regular.omitted.length === 0) return regular;
+  const compact = insidePass(zone, group, measure, obstacles, inherited, COMPACT_PIN_GAP);
+  if (compact.omitted.length === 0) return compact;
+  const boxes = new Map(compact.boxes);
+  const added = [...compact.added];
+  const omitted: PinDraft[] = [];
+  let belowRows = 0;
+  for (const draft of compact.omitted) {
+    const box = {
+      x: zone.box.x,
+      y: zone.box.y + zone.box.height + BELOW_GAP + belowRows * (PIN_HEIGHT + COMPACT_PIN_GAP),
+      width: width(draft, measure),
+      height: PIN_HEIGHT,
+    };
+    if (collides(draft, box, obstacles, [...inherited, ...added])) {
+      omitted.push(draft);
+      continue;
+    }
+    boxes.set(draft, box);
+    added.push(box);
+    belowRows += 1;
+  }
+  return { boxes, added, omitted };
+}
+
+function piecePass(
+  piece: ScreenPiece,
+  group: readonly PinDraft[],
+  measure: (text: string, size: number, bold: boolean) => number,
+  obstacles: readonly PinObstacle[],
+  inherited: readonly Box[],
+  gap: number,
+): GroupResult {
+  const boxes = new Map<PinDraft, Box>();
+  const added: Box[] = [];
+  const placed = [...inherited];
+  const omitted: PinDraft[] = [];
+  let y = piece.box.y + piece.box.height + gap;
+  for (const draft of group) {
+    const box = { x: piece.box.x, y, width: width(draft, measure), height: PIN_HEIGHT };
+    if (collides(draft, box, obstacles, placed)) {
+      omitted.push(draft);
+    } else {
+      boxes.set(draft, box);
+      added.push(box);
+      placed.push(box);
+    }
+    y += PIN_HEIGHT + gap;
+  }
+  return { boxes, added, omitted };
+}
+
+function placePieceGroup(
+  piece: ScreenPiece,
+  group: readonly PinDraft[],
+  measure: (text: string, size: number, bold: boolean) => number,
+  obstacles: readonly PinObstacle[],
+  inherited: readonly Box[],
+): GroupResult {
+  const regular = piecePass(piece, group, measure, obstacles, inherited, PIN_GAP);
+  if (regular.omitted.length === 0) return regular;
+  return piecePass(piece, group, measure, obstacles, inherited, COMPACT_PIN_GAP);
+}
+
+/** Place pins without covering annotations or other zones; retain omissions for tooltips. */
+export function placePinsDetailed(
   drafts: readonly PinDraft[],
   measure: (text: string, size: number, bold: boolean) => number,
-): ScenePinItem[] {
+  obstacles: readonly PinObstacle[] = [],
+): PinPlacement {
   const boxes = new Map<PinDraft, Box>();
+  const placed: Box[] = [];
+  const omitted = new Map<string, PinDraft[]>();
   const zoneGroups = new Map<string, { zone: ScreenZone; drafts: PinDraft[] }>();
   const pieceGroups = new Map<string, { piece: ScreenPiece; drafts: PinDraft[] }>();
   for (const draft of drafts) {
@@ -192,39 +394,34 @@ export function placePins(
       pieceGroups.set(key, group);
     }
   }
-  for (const { zone, drafts: group } of zoneGroups.values()) {
-    const last = zone.pieces[zone.pieces.length - 1];
-    const startX = last === undefined ? zone.box.x + 8 : last.box.x + last.box.width + 8;
-    const startY = last?.box.y ?? zone.box.y + 8;
-    const columnWidth = Math.max(...group.map((draft) => width(draft, measure)));
-    const below = startX + columnWidth > zone.box.x + zone.box.width;
-    const x = below ? zone.box.x : startX;
-    let y = below ? zone.box.y + zone.box.height + 8 : startY;
-    for (const draft of group) {
-      boxes.set(draft, { x, y, width: width(draft, measure), height: PIN_HEIGHT });
-      y += PIN_HEIGHT + PIN_GAP;
+  const collect = (result: GroupResult): void => {
+    for (const [draft, box] of result.boxes) boxes.set(draft, box);
+    placed.push(...result.added);
+    for (const draft of result.omitted) {
+      const zoneId = ownZone(draft);
+      if (zoneId === null) continue;
+      const group = omitted.get(zoneId) ?? [];
+      group.push(draft);
+      omitted.set(zoneId, group);
     }
+  };
+  for (const { zone, drafts: group } of zoneGroups.values()) {
+    collect(placeZoneGroup(zone, group, measure, obstacles, placed));
   }
   for (const { piece, drafts: group } of pieceGroups.values()) {
-    let y = piece.box.y + piece.box.height + PIN_GAP;
-    for (const draft of group) {
-      boxes.set(draft, {
-        x: piece.box.x,
-        y,
-        width: width(draft, measure),
-        height: PIN_HEIGHT,
-      });
-      y += PIN_HEIGHT + PIN_GAP;
-    }
+    collect(placePieceGroup(piece, group, measure, obstacles, placed));
   }
-  return drafts.map((draft) => ({
-    kind: "pin",
-    id: draft.id,
-    valueId: draft.valueId,
-    label: draft.label,
-    text: draft.text,
-    icon: draft.icon,
-    part: draft.part,
-    box: boxes.get(draft) ?? { x: 0, y: 0, width: 0, height: 0 },
-  }));
+  const items = drafts.flatMap((draft) => {
+    const box = boxes.get(draft);
+    return box === undefined ? [] : [pinItem(draft, box)];
+  });
+  return { items, omitted };
+}
+
+export function placePins(
+  drafts: readonly PinDraft[],
+  measure: (text: string, size: number, bold: boolean) => number,
+  obstacles: readonly PinObstacle[] = [],
+): ScenePinItem[] {
+  return placePinsDetailed(drafts, measure, obstacles).items;
 }

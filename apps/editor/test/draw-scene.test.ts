@@ -323,6 +323,54 @@ describe("table drawing", () => {
       fake.writes.some((write) => write.name === "strokeStyle" && write.value === palette.accent),
     ).toBe(true);
     expect(fake.writes.some((write) => write.name === "lineWidth" && write.value === 4)).toBe(true);
+    const quiet = draw(
+      scene,
+      state,
+      interaction({
+        quietTargets: true,
+        legalTargets: [{ zoneId: "grid", cell: { row: 0, column: 0 } }],
+      }),
+    );
+    expect(quiet.writes.some((write) => write.name === "globalAlpha" && write.value === 0.14)).toBe(
+      false,
+    );
+    expect(quiet.calls.some((call) => call.name === "arc")).toBe(true);
+    const quietHover = draw(
+      scene,
+      state,
+      interaction({
+        quietTargets: true,
+        hovered: cell.id,
+        legalTargets: [{ zoneId: "grid", cell: { row: 0, column: 0 } }],
+      }),
+    );
+    expect(
+      quietHover.writes.some((write) => write.name === "globalAlpha" && write.value === 0.28),
+    ).toBe(true);
+    const quietFocus = draw(
+      scene,
+      state,
+      interaction({
+        quietTargets: true,
+        focused: cell.id,
+        legalTargets: [{ zoneId: "grid", cell: { row: 0, column: 0 } }],
+      }),
+    );
+    expect(
+      quietFocus.writes.some((write) => write.name === "globalAlpha" && write.value === 0.14),
+    ).toBe(true);
+    const selected = draw(
+      scene,
+      state,
+      interaction({
+        selected: "piece",
+        quietTargets: true,
+        legalTargets: [{ zoneId: "grid", cell: { row: 0, column: 0 } }],
+      }),
+    );
+    expect(
+      selected.writes.some((write) => write.name === "globalAlpha" && write.value === 0.14),
+    ).toBe(true);
     expect(scene.items.filter((item) => item.kind === "cell")).toHaveLength(9);
   });
 

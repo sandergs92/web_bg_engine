@@ -5,7 +5,8 @@ import { inside } from "./geometry.js";
 import type { Box, ZoneLayout } from "./layout.js";
 import { makeAnnotations, resolveAnnotations } from "./labels.js";
 import { makeMarks } from "./marks.js";
-import { makePins, placePins } from "./pins.js";
+import { makePins, placePinsDetailed } from "./pins.js";
+import type { PinObstacle } from "./pins.js";
 import { makeTray } from "./tray.js";
 import type { BuildSceneInput, Scene, SceneItem, ScreenZone } from "./types.js";
 
@@ -42,6 +43,8 @@ function zoneItems(zone: ScreenZone): SceneItem[] {
       polygon: zone.polygon,
       box: zone.box,
       tray: zone.tray,
+      hidden: zone.layout.hidden,
+      count: zone.layout.count,
     },
   ];
   for (const cell of zone.cells) {
@@ -105,7 +108,16 @@ export function buildScene(input: BuildSceneInput): Scene {
   items.push(
     ...annotations.filter((item) => !trayZoneIds.has(item.zoneId) && item.kind === "count"),
   );
-  items.push(...placePins(makePins(input.state, zones, input.values), input.measure));
+  const pinObstacles: PinObstacle[] = [
+    ...annotations.map((item) => ({ box: item.box, zoneId: null })),
+    ...zones.map((zone) => ({ box: zone.box, zoneId: zone.layout.zoneId })),
+  ];
+  const pinPlacement = placePinsDetailed(
+    makePins(input.state, zones, input.values),
+    input.measure,
+    pinObstacles,
+  );
+  items.push(...pinPlacement.items);
   for (const zone of trayResult.zones) {
     items.push(...zoneItems(zone));
     items.push(
@@ -115,7 +127,20 @@ export function buildScene(input: BuildSceneInput): Scene {
       ...annotations.filter((item) => item.zoneId === zone.layout.zoneId && item.kind === "count"),
     );
   }
-  return { items, camera, fit, tray: trayResult.tray };
+  const omittedText = new Map<string, string>();
+  for (const [zoneId, drafts] of pinPlacement.omitted) {
+    omittedText.set(
+      zoneId,
+      drafts
+        .map((draft) => (draft.label.length > 0 ? `${draft.label}: ${draft.text}` : draft.text))
+        .join(", "),
+    );
+  }
+  const withPinText = items.map((item) => {
+    const pinText = item.kind === "zone" ? omittedText.get(item.zoneId) : undefined;
+    return pinText === undefined ? item : { ...item, pinText };
+  });
+  return { items: withPinText, camera, fit, tray: trayResult.tray };
 }
 
 /** Hit pieces first, then cells, then zone polygons; annotations are not interactive. */

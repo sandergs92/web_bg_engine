@@ -654,3 +654,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### B5a, B5b, B9a, B9 — DONE
 
 - 669 engine and 337 editor tests. Cards, tokens, dice, boards, zones, labels, pins and marks are drawn; both samples carry presentation data; four small additions (`whenNotEmpty`, grid highlights, `reference`, named values in prompt texts). The orchestrator looked at the drawn tables in both themes and corrected the X, a cut pin label, distances and double lines. Reviewer BLOCK: helper values in prompts (decided: intended, like pins), 11 px text on small cards (now 12) and pin icons that are not symbols (now drawn as text).
+
+### B6a, B6b, B6c — DONE
+
+- 372 editor and 21 browser tests. Choices (pieces, places, buttons), the interactive stage with camera, tooltip, focus proxies and movement. Reviewer BLOCK: a running movement survived a change of view, a place could play another piece's move while one was picked up, two different pieces for one cell were unreachable by keyboard, and pieces with different attributes counted as equal. The worker fixed them (`src/play/resolve.ts`); the re-review was OK. The orchestrator changed the index of very small cards after looking at them.
