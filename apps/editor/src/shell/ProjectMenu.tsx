@@ -8,6 +8,7 @@ import {
   IconUpload,
 } from "@tabler/icons-react";
 import { samples } from "../samples/index.js";
+import type { AutosaveStatus } from "./useAutosave.js";
 import styles from "./ProjectMenu.module.css";
 
 export interface ProjectMenuProps {
@@ -18,6 +19,7 @@ export interface ProjectMenuProps {
   onImport: (file: File) => void;
   onExport: () => void;
   onRename: () => void;
+  saveStatus?: AutosaveStatus;
 }
 
 export function ProjectMenu({
@@ -28,6 +30,7 @@ export function ProjectMenu({
   onImport,
   onExport,
   onRename,
+  saveStatus = "saved",
 }: ProjectMenuProps) {
   return (
     <Menu position="bottom-start" shadow="lg" withinPortal>
@@ -76,6 +79,13 @@ export function ProjectMenu({
         <Menu.Item leftSection={<IconPencil size={16} />} onClick={onRename}>
           Rename…
         </Menu.Item>
+        <Menu.Divider />
+        {saveStatus === "saved" && <Menu.Label>Saved in this browser</Menu.Label>}
+        {saveStatus === "failed" && (
+          <Menu.Label>
+            Saving failed. Export your project to keep a copy.
+          </Menu.Label>
+        )}
       </Menu.Dropdown>
     </Menu>
   );

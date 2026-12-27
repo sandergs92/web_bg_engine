@@ -23,9 +23,9 @@ Read `ui_design.md` before every task here. Presentation data: `rule_contract.md
 
 The user accepted Play and its decisions (28 December) and gave the requirements for Design mode, now in `ui_design.md` section 6. No extra stop after Design mode.
 
-Design mode:
+Design mode (task texts in `docs/tasks/`):
 
-- B11 edits: one edit function with undo steps that join while typing, plain error messages; autosave in the browser
+- B11 done: `src/design/edit.ts`, `src/design/edits/`, `src/autosave.ts`
 - B12 defaults of ui_design.md: automatic card faces, backs, tokens; Inter bundled; free play with piles
 - B13 frame: surfaces, one selection, the tree
 - B14 inspector: project, zones, pieces, table layouts, all fields of Part B

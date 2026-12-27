@@ -46,7 +46,7 @@ function validateShape(zone: ZoneDefinition): void {
   throw new RangeError(`Zone "${zone.id}" has an unknown shape kind.`);
 }
 
-function validateDefinition(zone: ZoneDefinition): void {
+export function validateDefinition(zone: ZoneDefinition): void {
   if (zone === null || typeof zone !== "object") {
     throw new Error("Zone definition must be an object.");
   }

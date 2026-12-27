@@ -13,6 +13,12 @@ import {
 } from "@mantine/core";
 import { useHotkeys } from "@mantine/hooks";
 import type { Project } from "@web-bg/engine";
+import {
+  loadWorkspace,
+  preserveBrokenWorkspace,
+  restoreWorkspace,
+  SAVED_PROJECT_NOTICE,
+} from "../autosave.js";
 import OldDesign from "../design/OldDesign.js";
 import type { PanelSelection } from "../design/OldDesign.js";
 import PlayScreen from "../play/PlayScreen.js";
@@ -45,6 +51,7 @@ import {
 import type { WorkspaceMode, WorkspaceState } from "../workspaceState.js";
 import { DebugDrawer } from "./DebugDrawer.js";
 import { TopBar } from "./TopBar.js";
+import { useAutosave } from "./useAutosave.js";
 import styles from "./Workspace.module.css";
 
 export type EditorMode = WorkspaceMode;
@@ -83,6 +90,7 @@ export default function Workspace({
   const [workspace, setWorkspace] = useState<WorkspaceState>(() =>
     createWorkspaceState(initialSampleId),
   );
+  const [ready, setReady] = useState(() => typeof window === "undefined");
   const computedColorScheme = useComputedColorScheme("light");
   const [mode, setMode] = useState<EditorMode>(initialMode);
   const [debugOpen, setDebugOpen] = useState(false);
@@ -98,6 +106,44 @@ export default function Workspace({
   const [renameError, setRenameError] = useState<string | null>(null);
   const [dealOpen, setDealOpen] = useState(false);
   const [dealText, setDealText] = useState("");
+  const autosaveStatus = useAutosave(ready ? workspace : null, mode);
+
+  useEffect(() => {
+    let active = true;
+    const fallback = (): void => {
+      if (!active) return;
+      setWorkspace((current) => ({
+        ...current,
+        loadError: SAVED_PROJECT_NOTICE,
+      }));
+      setReady(true);
+    };
+    const openSaved = async (): Promise<void> => {
+      try {
+        const saved = await loadWorkspace();
+        if (!active) return;
+        if (saved === null) {
+          setReady(true);
+          return;
+        }
+        try {
+          const restored = restoreWorkspace(saved);
+          setWorkspace(restored);
+          setMode(saved.mode);
+          setReady(true);
+        } catch {
+          await preserveBrokenWorkspace(saved);
+          fallback();
+        }
+      } catch {
+        fallback();
+      }
+    };
+    void openSaved();
+    return () => {
+      active = false;
+    };
+  }, [initialSampleId]);
 
   const {
     project,
@@ -254,6 +300,8 @@ export default function Workspace({
     />
   );
 
+  if (!ready) return <div className={styles.workspace} aria-label="Loading workspace" />;
+
   return (
     <div className={`editor-shell ${styles.workspace}`}>
       <TopBar
@@ -285,6 +333,7 @@ export default function Workspace({
         onImport={(file) => void importFile(file)}
         onExport={() => downloadProject(project)}
         onRename={openRename}
+        saveStatus={autosaveStatus}
       />
       <main className={styles.main} id="design">
         {mainError !== null && (

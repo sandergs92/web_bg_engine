@@ -1,0 +1,452 @@
+import { assertValidAttributeValue } from "@web-bg/engine";
+import type {
+  Audience,
+  Attribute,
+  AttributeDefinition,
+  AttributeType,
+  ComponentDefinition,
+  ComponentType,
+  EntityId,
+  JsonValue,
+  Project,
+} from "@web-bg/engine";
+
+import { EditError } from "../edit.js";
+import { deleteZone } from "./zones.js";
+import {
+  defaultAttributeValue,
+  newId,
+  positiveNumber,
+  replaceById,
+  requireOne,
+  wholeNumber,
+} from "./common.js";
+
+function columnAttributes(project: Project, kind: ComponentType): AttributeDefinition[] {
+  const columns = new Map<string, AttributeDefinition>();
+  for (const piece of project.componentDefinitions) {
+    if (piece.type !== kind) continue;
+    for (const attribute of piece.attributes) {
+      if (!columns.has(attribute.id)) columns.set(attribute.id, structuredClone(attribute));
+    }
+  }
+  return [...columns.values()];
+}
+
+const sizes: Record<ComponentType, { width: number; height: number }> = {
+  board: { width: 300, height: 200 },
+  card: { width: 63.5, height: 88 },
+  token: { width: 20, height: 20 },
+  die: { width: 20, height: 20 },
+};
+
+function pieceNamed(project: Project, pieceId: EntityId): ComponentDefinition {
+  return requireOne(project.componentDefinitions, pieceId, "piece");
+}
+
+function validatePiece(piece: ComponentDefinition): void {
+  if (piece.name !== undefined && piece.name.trim().length === 0) {
+    throw new EditError("The piece name cannot be empty.");
+  }
+  positiveNumber(piece.size.width, "The piece width must be greater than zero.");
+  positiveNumber(piece.size.height, "The piece height must be greater than zero.");
+  if (piece.quantity !== null) {
+    wholeNumber(piece.quantity, "The supply must be a whole number or unlimited.");
+  }
+  if (piece.appearance !== undefined && piece.appearance.kind !== piece.type) {
+    throw new EditError("The piece kind and its appearance do not match.");
+  }
+}
+
+/** Add a piece definition; starting copies are edited in each layout. */
+export function addPiece(project: Project, type: ComponentType, name: string): Project {
+  if (name.trim().length === 0) throw new EditError("The piece name cannot be empty.");
+  const definition: ComponentDefinition = {
+    id: newId(project, name),
+    type,
+    name,
+    size: { ...sizes[type] },
+    quantity: null,
+    states: [],
+    attributes: columnAttributes(project, type),
+    icons: [],
+    traits: [],
+    keywords: [],
+    clauses: [],
+  };
+  return {
+    ...project,
+    componentDefinitions: [...project.componentDefinitions, definition],
+  };
+}
+
+export function updatePiece(
+  project: Project,
+  pieceId: EntityId,
+  patch: Partial<ComponentDefinition>,
+): Project {
+  const current = pieceNamed(project, pieceId);
+  if (patch.id !== undefined && patch.id !== pieceId) {
+    throw new EditError("A piece cannot change its internal identity.");
+  }
+  const updated: ComponentDefinition = { ...current, ...patch, id: current.id };
+  validatePiece(updated);
+  return {
+    ...project,
+    componentDefinitions: replaceById(project.componentDefinitions, pieceId, updated),
+  };
+}
+
+export function duplicatePiece(project: Project, pieceId: EntityId): Project {
+  const current = pieceNamed(project, pieceId);
+  const baseName = current.name ?? "Piece";
+  const duplicate: ComponentDefinition = {
+    ...structuredClone(current),
+    id: newId(project, `${baseName} copy`),
+    name: `${baseName} copy`,
+  };
+  return {
+    ...project,
+    componentDefinitions: [...project.componentDefinitions, duplicate],
+  };
+}
+
+/** Delete a piece, its hosted zones, and all of its starting copies. */
+export function deletePiece(project: Project, pieceId: EntityId): Project {
+  pieceNamed(project, pieceId);
+  const instanceIds = new Set(
+    project.layouts.flatMap((layout) =>
+      layout.components
+        .filter((component) => component.definitionId === pieceId)
+        .map((component) => component.id),
+    ),
+  );
+  const hostedZoneIds = project.zoneDefinitions
+    .filter(
+      (zone) =>
+        zone.host.kind !== "table" &&
+        (zone.host.componentId === pieceId || instanceIds.has(zone.host.componentId)),
+    )
+    .map((zone) => zone.id);
+  let next = project;
+  for (const zoneId of hostedZoneIds) next = deleteZone(next, zoneId);
+  return {
+    ...next,
+    componentDefinitions: next.componentDefinitions.filter((piece) => piece.id !== pieceId),
+    layouts: next.layouts.map((layout) => {
+      const removed = new Set(
+        layout.components
+          .filter((component) => component.definitionId === pieceId)
+          .map((component) => component.id),
+      );
+      return {
+        ...layout,
+        components: layout.components.filter((component) => !removed.has(component.id)),
+        zones: layout.zones.map((zone) => ({
+          ...zone,
+          componentIds: zone.componentIds.filter((id) => !removed.has(id)),
+        })),
+      };
+    }),
+  };
+}
+
+function columnPieces(
+  project: Project,
+  kind: ComponentType,
+  attributeId: EntityId,
+): ComponentDefinition[] {
+  const pieces = project.componentDefinitions.filter(
+    (piece) =>
+      piece.type === kind && piece.attributes.some((attribute) => attribute.id === attributeId),
+  );
+  if (pieces.length === 0) throw new EditError("Choose an attribute column that exists.");
+  return pieces;
+}
+
+function attributeNamed(piece: ComponentDefinition, attributeId: EntityId): AttributeDefinition {
+  return requireOne(piece.attributes, attributeId, "attribute");
+}
+
+function updateColumnInstances(
+  project: Project,
+  pieceIds: ReadonlySet<string>,
+  attributeId: string,
+  update: (attribute: Attribute) => Attribute,
+): Project["layouts"] {
+  return project.layouts.map((layout) => ({
+    ...layout,
+    components: layout.components.map((component) => {
+      if (!pieceIds.has(component.definitionId)) return component;
+      return {
+        ...component,
+        attributes: component.attributes.map((attribute) =>
+          attribute.definitionId === attributeId ? update(attribute) : attribute,
+        ),
+      };
+    }),
+  }));
+}
+
+/** Add the same attribute ID to every piece of one sheet kind. */
+export function addAttribute(
+  project: Project,
+  kind: ComponentType,
+  name: string,
+  type: AttributeType,
+): Project {
+  if (name.trim().length === 0) throw new EditError("The attribute name cannot be empty.");
+  const pieces = project.componentDefinitions.filter((piece) => piece.type === kind);
+  if (pieces.length === 0) throw new EditError("There are no pieces of that kind.");
+  const id = newId(project, name);
+  const attribute: AttributeDefinition = {
+    id,
+    name,
+    type,
+    defaultValue: defaultAttributeValue(type),
+  };
+  return {
+    ...project,
+    componentDefinitions: project.componentDefinitions.map((piece) =>
+      piece.type === kind ? { ...piece, attributes: [...piece.attributes, attribute] } : piece,
+    ),
+  };
+}
+
+export function renameAttribute(
+  project: Project,
+  kind: ComponentType,
+  attributeId: EntityId,
+  name: string,
+): Project {
+  if (name.trim().length === 0) throw new EditError("The attribute name cannot be empty.");
+  const pieces = columnPieces(project, kind, attributeId);
+  const ids = new Set(pieces.map((piece) => piece.id));
+  const next = {
+    ...project,
+    componentDefinitions: project.componentDefinitions.map((piece) => {
+      if (!ids.has(piece.id)) return piece;
+      return {
+        ...piece,
+        attributes: piece.attributes.map((attribute) =>
+          attribute.id === attributeId ? { ...attribute, name } : attribute,
+        ),
+      };
+    }),
+  };
+  return {
+    ...next,
+    layouts: updateColumnInstances(next, ids, attributeId, (attribute) => ({
+      ...attribute,
+      name,
+    })),
+  };
+}
+
+function checkCardValues(project: Project, attributeId: string, type: AttributeType): void {
+  for (const piece of project.componentDefinitions) {
+    if (piece.appearance?.kind !== "card") continue;
+    for (const face of [piece.appearance.front, piece.appearance.back]) {
+      if (!Object.hasOwn(face.fields, attributeId)) continue;
+      try {
+        assertValidAttributeValue(face.fields[attributeId], type, "Card face value");
+      } catch {
+        throw new EditError("That card face has a value the cards do not have.");
+      }
+    }
+  }
+}
+
+export function setAttributeType(
+  project: Project,
+  kind: ComponentType,
+  attributeId: EntityId,
+  type: AttributeType,
+): Project {
+  const pieces = columnPieces(project, kind, attributeId);
+  if (kind === "card") checkCardValues(project, attributeId, type);
+  const ids = new Set(pieces.map((piece) => piece.id));
+  const value = defaultAttributeValue(type);
+  const next = {
+    ...project,
+    componentDefinitions: project.componentDefinitions.map((piece) => {
+      if (!ids.has(piece.id)) return piece;
+      return {
+        ...piece,
+        attributes: piece.attributes.map((attribute) =>
+          attribute.id === attributeId ? { ...attribute, type, defaultValue: value } : attribute,
+        ),
+      };
+    }),
+  };
+  return {
+    ...next,
+    layouts: updateColumnInstances(next, ids, attributeId, (attribute) => ({
+      ...attribute,
+      type,
+      value,
+    })),
+  };
+}
+
+export function setAttributeAudience(
+  project: Project,
+  kind: ComponentType,
+  attributeId: EntityId,
+  audience: Audience | null,
+): Project {
+  const pieces = columnPieces(project, kind, attributeId);
+  const ids = new Set(pieces.map((piece) => piece.id));
+  return {
+    ...project,
+    componentDefinitions: project.componentDefinitions.map((piece) => {
+      if (!ids.has(piece.id)) return piece;
+      return {
+        ...piece,
+        attributes: piece.attributes.map((attribute) => {
+          if (attribute.id !== attributeId) return attribute;
+          const updated = { ...attribute };
+          if (audience === null) delete updated.audience;
+          else updated.audience = audience;
+          return updated;
+        }),
+      };
+    }),
+  };
+}
+
+/** Move a column one place left/right. */
+export function moveAttribute(
+  project: Project,
+  kind: ComponentType,
+  attributeId: EntityId,
+  direction: -1 | 1 | "left" | "right",
+): Project {
+  const pieces = columnPieces(project, kind, attributeId);
+  const ids = new Set(pieces.map((piece) => piece.id));
+  return {
+    ...project,
+    componentDefinitions: project.componentDefinitions.map((piece) => {
+      if (!ids.has(piece.id)) return piece;
+      const index = piece.attributes.findIndex((attribute) => attribute.id === attributeId);
+      const delta = direction === "left" ? -1 : direction === "right" ? 1 : direction;
+      const target = index + delta;
+      if (target < 0 || target >= piece.attributes.length) return piece;
+      const attributes = [...piece.attributes];
+      const [attribute] = attributes.splice(index, 1);
+      attributes.splice(target, 0, attribute!);
+      return { ...piece, attributes };
+    }),
+  };
+}
+
+function removeCardAttribute(project: Project, attributeId: string): Project {
+  const cardLayouts = (project.cardLayouts ?? []).map((layout) => {
+    const updated = {
+      ...layout,
+      regions: layout.regions
+        .filter((region) => region.kind !== "field" || region.fieldAttributeId !== attributeId)
+        .map((region) => {
+          if (region.style?.colorBy !== attributeId) return region;
+          const style = { ...region.style };
+          delete style.colorBy;
+          return { ...region, style };
+        }),
+    };
+    if (layout.valueStyles === undefined) return updated;
+    return {
+      ...updated,
+      valueStyles: Object.fromEntries(
+        Object.entries(layout.valueStyles).filter(([id]) => id !== attributeId),
+      ),
+    };
+  });
+  return {
+    ...project,
+    cardLayouts,
+    componentDefinitions: project.componentDefinitions.map((piece) => {
+      const appearance = piece.appearance;
+      if (appearance?.kind !== "card") return piece;
+      const removeField = (face: typeof appearance.front) => {
+        const fields = { ...face.fields };
+        delete fields[attributeId];
+        return { ...face, fields };
+      };
+      return {
+        ...piece,
+        appearance: {
+          ...appearance,
+          front: removeField(appearance.front),
+          back: removeField(appearance.back),
+        },
+      };
+    }),
+  };
+}
+
+export function deleteAttribute(
+  project: Project,
+  kind: ComponentType,
+  attributeId: EntityId,
+): Project {
+  const pieces = columnPieces(project, kind, attributeId);
+  const ids = new Set(pieces.map((piece) => piece.id));
+  const withoutColumn: Project = {
+    ...project,
+    componentDefinitions: project.componentDefinitions.map((piece) =>
+      ids.has(piece.id)
+        ? {
+            ...piece,
+            attributes: piece.attributes.filter((attribute) => attribute.id !== attributeId),
+          }
+        : piece,
+    ),
+    layouts: project.layouts.map((layout) => ({
+      ...layout,
+      components: layout.components.map((component) =>
+        ids.has(component.definitionId)
+          ? {
+              ...component,
+              attributes: component.attributes.filter(
+                (attribute) => attribute.definitionId !== attributeId,
+              ),
+            }
+          : component,
+      ),
+    })),
+  };
+  const cardsStillHaveColumn = withoutColumn.componentDefinitions.some(
+    (piece) =>
+      piece.type === "card" && piece.attributes.some((attribute) => attribute.id === attributeId),
+  );
+  return cardsStillHaveColumn ? withoutColumn : removeCardAttribute(withoutColumn, attributeId);
+}
+
+/** Set one piece definition's default value, leaving per-copy overrides intact. */
+export function setAttributeValue(
+  project: Project,
+  pieceId: EntityId,
+  attributeId: EntityId,
+  value: JsonValue,
+): Project {
+  const piece = pieceNamed(project, pieceId);
+  const attribute = attributeNamed(piece, attributeId);
+  try {
+    assertValidAttributeValue(value, attribute.type, "Attribute value");
+  } catch {
+    throw new EditError("That value is not valid for this attribute.");
+  }
+  return {
+    ...project,
+    componentDefinitions: project.componentDefinitions.map((candidate) =>
+      candidate.id === pieceId
+        ? {
+            ...candidate,
+            attributes: candidate.attributes.map((item) =>
+              item.id === attributeId ? { ...item, defaultValue: value } : item,
+            ),
+          }
+        : candidate,
+    ),
+  };
+}

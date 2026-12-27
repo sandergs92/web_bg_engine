@@ -87,6 +87,7 @@ export function TopBar({
   onImport,
   onExport,
   onRename,
+  saveStatus = "saved",
 }: TopBarProps) {
   const { colorScheme, setColorScheme } = useMantineColorScheme();
   return (
@@ -103,6 +104,7 @@ export function TopBar({
           onImport={onImport}
           onExport={onExport}
           onRename={onRename}
+          saveStatus={saveStatus}
         />
         {seeEverything && (
           <Badge

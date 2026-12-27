@@ -674,3 +674,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### Tests removed in B10, checked on the user's question
 
 - Of 55 removed editor tests, those of `PlayMode.test.tsx` and most of `gamePanel.test.tsx` belonged to removed code. 13 of `EditorWorkspace.test.tsx` covered functions that had only moved to `OldDesign.tsx`; they are back in `test/oldDesign.test.ts`. One more only searched the source text and stays out. 386 editor tests.
+
+### B11, edits and autosave
+
+- Review 1: BLOCK with six findings. Five fixed: renaming restarted the game, joined edits survived opening a project, undo kept the wrong number of players, damaged or refused saved games, card faces naming missing attributes. Not a fault: two pieces in one cell, because a cell may hold a stack.
+- The orchestrator read the fixes and ran all checks: 669 engine, 425 editor, 36 browser tests. One edit takes about 6 ms on Regicide.

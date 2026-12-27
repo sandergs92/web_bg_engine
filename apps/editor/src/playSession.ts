@@ -61,6 +61,16 @@ export function createPlaySession(
   };
 }
 
+/** Replace presentation data without replaying or resetting the running game. */
+export function replaceProjectInSession(session: PlaySession, project: Project): PlaySession {
+  return {
+    ...session,
+    project,
+    state: { ...session.state, project },
+    states: session.states.map((state) => ({ ...state, project })),
+  };
+}
+
 export function applyPlayMove(session: PlaySession, move: Move): PlaySession {
   const recordedMove = cloneJson(move);
   const result = apply(session.state, recordedMove);

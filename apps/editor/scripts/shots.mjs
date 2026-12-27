@@ -122,36 +122,44 @@ async function run() {
     const page = await context.newPage();
     const names = await sampleNames(page, base);
     if (names.length === 0) throw new Error("The project menu has no samples.");
+    await context.close();
     for (const name of names) {
       const sample = slug(name);
       for (const width of [1440, 1024]) {
         const height = width === 1440 ? 900 : 768;
         for (const scheme of ["light", "dark"]) {
-          await page.setViewportSize({ width, height });
-          await openSample(page, base, name);
-          await setScheme(page, scheme);
-          await setMode(page, "play");
-          await capture(page, outputDirectory, "play-start", sample, width, scheme);
-          await setMode(page, "design");
-          await capture(page, outputDirectory, "design", sample, width, scheme);
-          await setMode(page, "play");
-          let promptCaptured = false;
-          const result = await autoplay(page, {
-            maxMoves: 120,
-            seed: 42,
-            onPrompt: async (current) => {
-              if (promptCaptured) return;
-              promptCaptured = true;
-              await capture(current, outputDirectory, "play-prompt", sample, width, scheme);
-            },
+          const context = await browser.newContext({
+            viewport: { width, height },
+            reducedMotion: "reduce",
           });
-          if (result.ended) {
-            await capture(page, outputDirectory, "play-end", sample, width, scheme);
+          const page = await context.newPage();
+          try {
+            await openSample(page, base, name);
+            await setScheme(page, scheme);
+            await setMode(page, "play");
+            await capture(page, outputDirectory, "play-start", sample, width, scheme);
+            await setMode(page, "design");
+            await capture(page, outputDirectory, "design", sample, width, scheme);
+            await setMode(page, "play");
+            let promptCaptured = false;
+            const result = await autoplay(page, {
+              maxMoves: 120,
+              seed: 42,
+              onPrompt: async (current) => {
+                if (promptCaptured) return;
+                promptCaptured = true;
+                await capture(current, outputDirectory, "play-prompt", sample, width, scheme);
+              },
+            });
+            if (result.ended) {
+              await capture(page, outputDirectory, "play-end", sample, width, scheme);
+            }
+          } finally {
+            await context.close();
           }
         }
       }
     }
-    await context.close();
   } finally {
     if (browser !== undefined) await browser.close();
     await stopServer(child);

@@ -19,6 +19,11 @@ export interface EditorSnapshot {
   layoutId: string;
 }
 
+export interface EditGroup {
+  key: string;
+  at: number;
+}
+
 export interface WorkspaceState {
   project: Project;
   layoutId: string;
@@ -40,6 +45,8 @@ export interface WorkspaceState {
   resetVersion: number;
   /** Rises only when a project is loaded, so that selections survive undo and reset. */
   loadVersion: number;
+  /** The last keyed edit, used to join consecutive typing steps. */
+  lastEdit: EditGroup | null;
 }
 
 export interface LoadedProject {
@@ -103,6 +110,7 @@ function fromLoaded(
     seed: defaultSeed,
     resetVersion: 0,
     loadVersion: 0,
+    lastEdit: null,
   };
 }
 
@@ -127,6 +135,11 @@ export function snapshotEditor(project: Project, layoutId: string): EditorSnapsh
   return structuredClone({ project, layoutId });
 }
 
+/** Keep immutable project structure in history without cloning it per keystroke. */
+export function snapshotEditorReference(project: Project, layoutId: string): EditorSnapshot {
+  return { project, layoutId };
+}
+
 export function undoEditorSnapshot(
   history: readonly EditorSnapshot[],
 ): { snapshot: EditorSnapshot; history: EditorSnapshot[] } | null {
@@ -135,7 +148,7 @@ export function undoEditorSnapshot(
   return { snapshot: structuredClone(snapshot), history: structuredClone(history.slice(0, -1)) };
 }
 
-function sameJson(left: unknown, right: unknown): boolean {
+export function sameJson(left: unknown, right: unknown): boolean {
   if (Object.is(left, right)) return true;
   if (typeof left !== "object" || left === null || typeof right !== "object" || right === null) {
     return false;
@@ -153,7 +166,7 @@ function sameJson(left: unknown, right: unknown): boolean {
   );
 }
 
-function editedFor(
+export function editedFor(
   state: WorkspaceState,
   project: Project,
   layoutId: string,
@@ -162,7 +175,23 @@ function editedFor(
     !sameJson(project, state.baseline.project);
 }
 
-function startTransition(
+/** Choose the seat count that fits the project being restored or edited. */
+export function seatsForEdit(state: WorkspaceState, project: Project): Seat[] {
+  const range = project.seatRange;
+  if (range === undefined) return state.seats;
+  if (
+    !Number.isSafeInteger(range.minimum) ||
+    !Number.isSafeInteger(range.maximum) ||
+    range.minimum < 1 ||
+    range.maximum < range.minimum
+  ) {
+    throw new RangeError("The player range is outside the allowed numbers.");
+  }
+  const count = Math.min(range.maximum, Math.max(range.minimum, state.seats.length));
+  return count === state.seats.length ? state.seats : createDefaultSeats(count);
+}
+
+export function startTransition(
   state: WorkspaceState,
   project: Project,
   layoutId: string,
@@ -177,6 +206,7 @@ function startTransition(
     layoutId,
     seats,
     resetVersion: state.resetVersion + (bumpReset ? 1 : 0),
+    lastEdit: "lastEdit" in changes ? (changes.lastEdit ?? null) : null,
   };
   try {
     const { state: canvasState } = initializeGame(project, layoutId, seats, next.seed);
@@ -208,6 +238,7 @@ function loadSample(state: WorkspaceState, id: string): WorkspaceState {
       seed: defaultSeed,
       resetVersion: state.resetVersion + 1,
       loadVersion: state.loadVersion + 1,
+      lastEdit: null,
     };
   } catch (cause) {
     return { ...state, loadError: `Could not load project: ${errorMessage(cause)}` };
@@ -298,11 +329,12 @@ export function changeSeatCount(state: WorkspaceState, count: number): Workspace
 export function undoDesign(state: WorkspaceState): WorkspaceState {
   const undone = undoEditorSnapshot(state.history);
   if (undone === null) return state;
+  const seats = seatsForEdit(state, undone.snapshot.project);
   return startTransition(
     state,
     undone.snapshot.project,
     undone.snapshot.layoutId,
-    state.seats,
+    seats,
     {
       history: undone.history,
       future: [...state.future, snapshotEditor(state.project, state.layoutId)],
@@ -316,11 +348,12 @@ export function undoDesign(state: WorkspaceState): WorkspaceState {
 export function redoDesign(state: WorkspaceState): WorkspaceState {
   const snapshot = state.future[state.future.length - 1];
   if (snapshot === undefined) return state;
+  const seats = seatsForEdit(state, snapshot.project);
   return startTransition(
     state,
     snapshot.project,
     snapshot.layoutId,
-    state.seats,
+    seats,
     {
       history: [...state.history, snapshotEditor(state.project, state.layoutId)],
       future: state.future.slice(0, -1),
@@ -397,7 +430,7 @@ const projectArrays = [
   "vocabulary",
 ] as const;
 
-function isProjectShape(value: unknown): value is Project {
+export function isProjectShape(value: unknown): value is Project {
   if (!isRecord(value)) return false;
   if (
     typeof value.id !== "string" || typeof value.name !== "string" ||
@@ -478,6 +511,7 @@ export function openProject(state: WorkspaceState, project: Project): WorkspaceS
       seed: defaultSeed,
       resetVersion: state.resetVersion + 1,
       loadVersion: state.loadVersion + 1,
+      lastEdit: null,
     };
   } catch (cause) {
     return { ...state, loadError: `Could not open project: ${errorMessage(cause)}` };
@@ -497,6 +531,7 @@ export function renameProject(state: WorkspaceState, name: string): WorkspaceSta
     future: [],
     edited: editedFor(state, project, state.layoutId),
     startError: null,
+    lastEdit: null,
   };
 }
 
