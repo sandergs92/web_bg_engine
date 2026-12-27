@@ -6,6 +6,7 @@ import type { ScreenPiece, ScreenZone } from "./types.js";
 const SIDE_MARGIN = 16;
 const CARD_GAP = 8;
 const CARD_TOP = 28;
+const CARD_BOTTOM = 10;
 const CARD_SIDE_PADDING = 8;
 
 function rectangle(box: Box): { x: number; y: number }[] {
@@ -29,7 +30,7 @@ function scaleCards(cards: Box[], factor: number, tray: Box): Box[] {
     const height = card.height * factor;
     return {
       x: 0,
-      y: tray.y + tray.height - height,
+      y: tray.y + tray.height - CARD_BOTTOM - height,
       width: card.width * factor,
       height,
     };
@@ -42,7 +43,7 @@ function placeCards(cards: Box[], area: Box, tray: Box): Box[] {
     return cards.map((card) => ({
       ...card,
       x: area.x,
-      y: tray.y + tray.height - card.height,
+      y: tray.y + tray.height - CARD_BOTTOM - card.height,
       width: area.width <= 0 ? 0 : card.width,
     }));
   }
@@ -51,7 +52,8 @@ function placeCards(cards: Box[], area: Box, tray: Box): Box[] {
   if (naturalTotal <= area.width) {
     let x = area.x + (area.width - naturalTotal) / 2;
     return cards.map((card) => {
-      const placed = { ...card, x, y: tray.y + Math.min(CARD_TOP, tray.height) };
+      const top = Math.min(CARD_TOP, Math.max(0, tray.height - CARD_BOTTOM));
+      const placed = { ...card, x, y: tray.y + top };
       x += card.width + CARD_GAP;
       return placed;
     });
@@ -73,7 +75,7 @@ function placeCards(cards: Box[], area: Box, tray: Box): Box[] {
   return placed.map((card, index) => ({
     ...card,
     x: start + index * step,
-    y: tray.y + tray.height - card.height,
+    y: tray.y + tray.height - CARD_BOTTOM - card.height,
   }));
 }
 
@@ -92,7 +94,7 @@ export function makeTray(
     height,
   };
   const segmentWidth = tray.width / zones.length;
-  const cardHeight = Math.max(0, tray.height - CARD_TOP);
+  const cardHeight = Math.max(0, tray.height - CARD_TOP - CARD_BOTTOM);
   const result: ScreenZone[] = zones.map((zone, index) => {
     const box: Box = {
       x: tray.x + index * segmentWidth,

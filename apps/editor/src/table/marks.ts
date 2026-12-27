@@ -72,6 +72,7 @@ function boxesForList(
   zones: readonly ScreenZone[],
   entry: DerivedEntry,
   list: readonly JsonValue[],
+  defaultZoneId: string | null,
 ): Box[] {
   const result: Box[] = [];
   for (const reference of list) {
@@ -85,12 +86,19 @@ function boxesForList(
     }
     if (typeof reference !== "object" || reference === null || Array.isArray(reference)) continue;
     const record = reference as Record<string, JsonValue>;
-    if (typeof record.zoneId !== "string") continue;
-    const rawCell = record.cell;
-    if (rawCell === undefined) continue;
-    const cell = cellOf(rawCell);
-    if (cell === null) continue;
-    result.push(...cellBoxes(entry, zones, record.zoneId, cell, state));
+    if (typeof record.zoneId === "string" && record.cell !== undefined) {
+      const cell = cellOf(record.cell);
+      if (cell !== null) {
+        result.push(...cellBoxes(entry, zones, record.zoneId, cell, state));
+      }
+      continue;
+    }
+    if (defaultZoneId !== null && record.zoneId === undefined && record.cell === undefined) {
+      const cell = cellOf(record);
+      if (cell !== null) {
+        result.push(...cellBoxes(entry, zones, defaultZoneId, cell, state));
+      }
+    }
   }
   return result;
 }
@@ -103,11 +111,14 @@ export function makeMarks(
 ): SceneMarkItem[] {
   const result: SceneMarkItem[] = [];
   for (const entry of derivedEntries(state, values)) {
-    if (entry.definition.highlight !== true) continue;
+    const highlight = entry.definition.highlight;
+    const defaultZoneId =
+      typeof highlight === "object" && highlight !== null ? highlight.zoneId : null;
+    if (highlight !== true && defaultZoneId === null) continue;
     const valueLists = lists(entry.value);
     if (valueLists === null) continue;
     for (const [listIndex, list] of valueLists.entries()) {
-      const boxes = boxesForList(state, zones, entry, list);
+      const boxes = boxesForList(state, zones, entry, list, defaultZoneId);
       if (boxes.length === 0) continue;
       result.push({
         kind: "mark",

@@ -256,7 +256,11 @@ describe("table scene", () => {
       ...literalDefinition("components", [], []),
       highlight: true,
     };
-    state.project.derivedValues.push(winning, components);
+    const plainCells: DerivedValueDefinition = {
+      ...literalDefinition("plainCells", [], []),
+      highlight: { zoneId: "grid" },
+    };
+    state.project.derivedValues.push(winning, components, plainCells);
     const values: Record<string, JsonValue> = {
       winning: [
         [
@@ -271,13 +275,21 @@ describe("table scene", () => {
         ],
       ],
       components: ["die", "unknown"],
+      plainCells: [
+        [{ row: 0, column: 0 }, { row: 0, column: 1 }, { row: 0, column: 2 }],
+        [{ row: 1, column: 0 }, { row: 2, column: 2 }],
+      ],
     };
     const scene = sceneFor(state, null, largeSize, values);
     const marks = ofKind(scene, "mark");
-    expect(marks).toHaveLength(3);
+    expect(marks).toHaveLength(5);
     expect(marks[0]?.line).not.toBeNull();
     expect(marks[1]?.line).toBeNull();
     expect(marks[2]?.boxes).toHaveLength(1);
+    expect(marks[3]?.boxes).toHaveLength(3);
+    expect(marks[3]?.line).not.toBeNull();
+    expect(marks[4]?.boxes).toHaveLength(2);
+    expect(marks[4]?.line).toBeNull();
   });
 
   it("hit tests tray pieces, later pieces, cells, polygons, and ignores labels", () => {

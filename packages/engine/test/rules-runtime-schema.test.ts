@@ -116,6 +116,34 @@ describe("rule runtime schema additions", () => {
     expect(copy(project)).toEqual(project);
   });
 
+  it("validates named values in prompt text without changing it", () => {
+    const withPrompt = (prompt: string, perSeat = false): Project => edit((project) => {
+      project.derivedValues.push({
+        id: "damage",
+        name: "Damage",
+        formula: l(7),
+        sourceId: "source",
+        perSeat,
+      });
+      project.effectTemplates[1]!.compiled = node({
+        kind: "prompt",
+        seatId: l("s1"),
+        prompt,
+        required: false,
+        options: [],
+      });
+    });
+    const valid = withPrompt("Choose {damage} or {damage}");
+    expect(() => validateRuleDefinitions(valid, seats)).not.toThrow();
+    expect(valid.effectTemplates[1]!.compiled).toMatchObject({
+      prompt: "Choose {damage} or {damage}",
+    });
+    expect(() => validateRuleDefinitions(withPrompt("Choose {missing}"), seats))
+      .toThrow(/unknown derived value "missing"/);
+    expect(() => validateRuleDefinitions(withPrompt("Choose {damage}", true), seats))
+      .toThrow(/must not be per seat/);
+  });
+
   const rejections: Array<[string, (project: Project) => void]> = [
     ["unknown template reference", (p) => { p.effectTemplates[0]!.compiled = node({ kind: "template", effectTemplateId: "missing" }); }],
     ["invalid template parameter", (p) => { p.effectTemplates[0]!.compiled = node({ kind: "template", effectTemplateId: "leaf", parameters: { bad: { kind: "bogus" } } }); }],

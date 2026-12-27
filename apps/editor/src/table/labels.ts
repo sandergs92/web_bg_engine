@@ -14,6 +14,7 @@ const STRIP_HEIGHT = 18;
 const MIN_NAME_WIDTH = 24;
 const COUNT_PADDING = 16;
 const NAME_GAP = 8;
+const TRAY_INSET = 12;
 
 function intersects(a: Box, b: Box): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -53,8 +54,13 @@ export function makeAnnotations(
     const withCount = showCount(zone);
     const countText = String(zone.layout.count);
     const countWidth = withCount ? Math.max(24, measure(countText, 13, false) + COUNT_PADDING) : 0;
-    const nameWidth = Math.max(0, zone.box.width - (withCount ? countWidth + NAME_GAP : 0));
-    const y = zone.tray ? zone.box.y : zone.box.y - STRIP_HEIGHT;
+    const inset = zone.tray ? TRAY_INSET : 0;
+    const nameWidth = Math.max(
+      0,
+      zone.box.width - 2 * inset - (withCount ? countWidth + NAME_GAP : 0),
+    );
+    // The names of table zones keep a little distance from the zone below them.
+    const y = zone.tray ? zone.box.y + 6 : zone.box.y - STRIP_HEIGHT - 2;
     const hosted = zone.layout.definition.host.kind !== "table";
     if (!hosted || zone.box.width >= 60) {
       if (nameWidth >= MIN_NAME_WIDTH) {
@@ -64,7 +70,7 @@ export function makeAnnotations(
           zoneId: id,
           text: ellipsis(full, nameWidth, (text) => measure(text, 13, false)),
           full,
-          box: { x: zone.box.x, y, width: nameWidth, height: STRIP_HEIGHT },
+          box: { x: zone.box.x + inset, y, width: nameWidth, height: STRIP_HEIGHT },
         };
         result.push({
           item,
@@ -82,7 +88,7 @@ export function makeAnnotations(
         zoneId: id,
         text: countText,
         box: {
-          x: zone.box.x + zone.box.width - countWidth,
+          x: zone.box.x + zone.box.width - inset - countWidth,
           y,
           width: countWidth,
           height: STRIP_HEIGHT,

@@ -15,8 +15,7 @@ Read `ui_design.md` before every task here. Presentation data: `rule_contract.md
 
 - B1, B2 presentation data; Mantine, theme, tokens, palette: `c47d4bb`
 - B4 table layout, camera, scene: done
-- B5a drawing: cards (faces, backs, symbols)
-- B5b drawing: tokens, dice, boards, zones, labels
+- B5, B9 drawing of all pieces and zones; presentation data of both samples: done
 - B6a choices: which options are pieces, zones or cells, and which are buttons
 - B6b TableStage: pointer, wheel, keyboard, tooltip, focus proxies, zoom controls
 - B6c movement between scenes, drag preview, reduced motion
@@ -26,7 +25,6 @@ Read `ui_design.md` before every task here. Presentation data: `rule_contract.md
 - B8a Play: status bar, seat strip, action bar, summary
 - B8b Play: right panel with log, table values and rules
 - B8c log sentences: grouped by turn, net movements, no helpers
-- B9 presentation data of Regicide and tic-tac-toe
 - B10 browser tests on the new interface, `no-ids.spec.ts`, `npm run shots`
 - **Stop for the user:** before and after screenshots in `docs/ui/`
 - B11 and later: Design mode (tree, inspector, canvas editing, templates), planned after the user's reply

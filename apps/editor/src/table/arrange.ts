@@ -17,7 +17,7 @@ export interface Placed {
 }
 type Prepared = { member: Member; size: Size; scale: number };
 
-const PADDING = 2;
+const PADDING = 4;
 const GAP = 3;
 
 /** Place the members of one zone inside its box. */

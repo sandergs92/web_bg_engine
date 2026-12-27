@@ -98,3 +98,5 @@ npm run dev --workspace @web-bg/server
 - **Mantine 9 with Tabler icons.** Mature, accessible, MIT licensed, supports React 19, and brings menus, dialogs, drawers, segmented controls and themes in one package.
 - **Presentation is project data.** Names, helper values, pins, highlights, card styles and token shapes are optional fields that the engine only validates, so every game is shown well without code that knows it.
 - **The hand is drawn in a tray at the bottom of the canvas,** not at its rectangle on the table. It stays readable at any zoom, and cards can be dragged from it.
+- **Rule numbers moved from names to `reference`.** Names such as "5.1 Play a card" are read by players. The number is kept on the record, and Part E's "why" trace can use it.
+- **`shownInPlay: "whenNotEmpty"`.** The solo Jester box would otherwise be an empty frame in every other game.

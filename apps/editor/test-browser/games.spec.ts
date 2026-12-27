@@ -214,8 +214,8 @@ test("plays a tic-tac-toe win, reads the result and resets", async ({ page }) =>
   await expect(page.locator(".game-result")).toContainText("Player 1: win; Player 2: loss");
   // The summaries only: the raw event JSON inside each entry has these words as well.
   const sentences = gameLog(page).locator("summary");
-  await expect(sentences.filter({ hasText: /Player 1 moved mark-x from Player 1's Supply to Board/ })).toHaveCount(3);
-  await expect(sentences.filter({ hasText: /Player 2 moved mark-o from Player 2's Supply to Board/ })).toHaveCount(2);
+  await expect(sentences.filter({ hasText: /Player 1 moved X from Player 1's Supply to Board/ })).toHaveCount(3);
+  await expect(sentences.filter({ hasText: /Player 2 moved O from Player 2's Supply to Board/ })).toHaveCount(2);
   await page.screenshot({ path: ticTacToeScreenshot, fullPage: true });
   await expectNoDocumentScrolling(page);
 
@@ -258,7 +258,7 @@ test("plays four Regicide turns with prompts, damage, a yield and hidden hands",
 
     if (state.turn === 4 && !hasYielded && moves.some((move) => move.type === "turn.yield")) {
       candidates = moves.filter((move) => move.type === "turn.yield");
-    } else if (state.pendingDecision?.prompt === "Choose a card to join, or finish the attack") {
+    } else if (state.pendingDecision?.prompt === "Add a card to the attack, or attack now.") {
       const joins = moves.filter((move) => move.type === "component.move");
       const sameRank = joins.filter((move) => attackBefore.some((componentId) =>
         cardRank(state, componentId) === cardRank(state, componentIdOf(move))));
@@ -281,8 +281,8 @@ test("plays four Regicide turns with prompts, damage, a yield and hidden hands",
     if (move === undefined) throw new Error(`No Regicide move on turn ${state.turn}.`);
     turnsWithMoves.add(state.turn);
     if (move.type === "turn.yield") yielded = true;
-    if (state.pendingDecision?.prompt === "Discard one card to cover the damage") damagePayments += 1;
-    if (state.pendingDecision?.prompt === "Choose a card to join, or finish the attack" &&
+    if (state.pendingDecision?.prompt === "Discard a card. {damageLeft} damage left to cover.") damagePayments += 1;
+    if (state.pendingDecision?.prompt === "Add a card to the attack, or attack now." &&
       move.type === "component.move" && attackBefore.some((componentId) =>
         cardRank(state, componentId) === cardRank(state, componentIdOf(move)))) {
       comboExtended = true;

@@ -64,6 +64,9 @@ function zoneIsShown(
   play: boolean,
 ): boolean {
   if (play && definition.shownInPlay === false) return false;
+  if (play && definition.shownInPlay === "whenNotEmpty" && zone.componentIds.length === 0) {
+    return false;
+  }
   if (zone.seatId === null) return true;
   if (viewer === null) return zone.seatId === firstSeat;
   if (zone.seatId === viewer) return true;

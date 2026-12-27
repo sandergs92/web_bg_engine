@@ -29,7 +29,7 @@ Type: Inter if installed, else the system UI font. No web font is downloaded.
 | `title` | 16 / 24 / 600 | Panel titles, prompt text |
 | `headline` | 22 / 28 / 700 | Result of a game, empty states |
 
-Nothing in the interface is smaller than 12 px.
+Nothing in the interface is smaller than 12 px. What is printed on a card is part of the piece and scales with it; the preview in the tooltip makes it readable.
 
 | Colour | Light | Dark | Use |
 | --- | --- | --- | --- |
@@ -72,11 +72,11 @@ These are project data and general. No component checks which game is running. A
 | Field | Meaning | Default |
 | --- | --- | --- |
 | `ComponentDefinition.name` | What people call the piece | The card's title, else its type ("Token") |
-| `ZoneDefinition.shownInPlay` | `false`: a helper zone, not drawn in Play and not named in the log | `true` |
+| `ZoneDefinition.shownInPlay` | `false`: a helper zone, not drawn in Play and not named in the log. `"whenNotEmpty"`: drawn only while something is in it | `true` |
 | `DerivedValueDefinition.audience` | `"players"` or `"helper"`; helpers are hidden outside debug | `"players"` |
 | `AttributeDefinition.audience` | The same for attributes; changes of helpers are not logged | `"players"` |
 | `DerivedValueDefinition.pins` | Where the value is drawn on the table; see below | none |
-| `DerivedValueDefinition.highlight` | `true`: the value lists pieces or cells to mark on the table, such as a winning line | `false` |
+| `DerivedValueDefinition.highlight` | `true`: the value lists pieces or cells to mark on the table, such as a winning line. `{zoneId}` gives the grid that plain cells belong to | `false` |
 | `Scoring.showScores` | Whether scores matter to players | `false` |
 | `Scoring.shared` | `true`: all seats share the result, so it is told once | `false` |
 | Token `shape` | Adds `cross`, `ring`, `disc`, `square`, `cube`, `cylinder` and `crown` to pawn, meeple and custom | |
@@ -87,7 +87,7 @@ These are project data and general. No component checks which game is running. A
 
 - A **pin** is `{target, label, icon?, outOf?}`. `target` is `{kind:"zone",zoneId}` or `{kind:"component",componentDefinitionId}`. `outOf` names a second derived value, so that a pin can read "12 / 20" with a bar. A per-seat value pins to the matching copy of a per-seat zone.
 - **Symbols** are a fixed set drawn as vector paths: heart, diamond, club, spade, star, crown, shield, sword, skull, coin, drop, flame, leaf, bolt. Any other string is drawn as text.
-- `"helper"` keeps a value out of lists and the log. A pin or highlight is placed on purpose, so it shows a helper value as well.
+- `"helper"` keeps a value out of lists and the log. A pin, a highlight and a value named in a prompt's text are put there on purpose, so they show a helper value as well.
 - The size and back of a hidden piece are public, as on a real table. Its name, front, state and grid cell are not, and zones lying on it are left out.
 - A pin, highlight or value follows the visibility of `viewFor`: when the viewer may not know the value, it is not drawn.
 

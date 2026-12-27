@@ -67,7 +67,11 @@ function makeProject(): Project {
       }],
       valueStyles: { rank: { "1": { text: "One", symbol: "heart", color: "#abcdef" } } },
     }],
-    zoneDefinitions: [zone("shared"), zone("seats", true)],
+    zoneDefinitions: [
+      { ...zone("shared"), shownInPlay: "whenNotEmpty" },
+      zone("seats", true),
+      { ...zone("grid"), type: "grid", grid: { rows: 1, columns: 1 } },
+    ],
     layouts: [{
       id: "layout", name: "Layout",
       zones: [
@@ -83,11 +87,11 @@ function makeProject(): Project {
     attributes: [], derivedValues: [
       {
         id: "base", name: "Base", formula: { kind: "literal", value: 1 }, sourceId: "source",
-        perSeat: true, audience: "helper", highlight: true,
+        perSeat: true, audience: "helper", highlight: { zoneId: "grid" },
       },
       {
         id: "total", name: "Total", formula: { kind: "literal", value: 2 }, sourceId: "source",
-        perSeat: true,
+        perSeat: true, highlight: true,
         pins: [{ target: { kind: "zone", zoneId: "seats" }, label: "Total", icon: "star", outOf: "base" }],
       },
     ],
@@ -128,6 +132,33 @@ describe("presentation data", () => {
     expect(result.state.project.derivedValues[1]?.pins?.[0]?.label).toBe("Total");
   });
 
+  it("validates non-empty references on every authored rule kind", () => {
+    const project = sample("regicide");
+    project.standingRules.push({
+      id: "standing",
+      name: "Standing",
+      condition: { kind: "literal", value: true },
+      effectTemplateId: project.effectTemplates[0]!.id,
+      sourceId: project.rulebook.sources[0]!.id,
+      reference: "5.1",
+    });
+    const groups = [
+      project.coreActions,
+      project.standingRules,
+      project.phases,
+      project.derivedValues,
+      project.effectTemplates,
+    ];
+    for (const rules of groups) {
+      const rule = rules[0];
+      if (rule === undefined) throw new Error("Missing rule fixture");
+      rule.reference = "";
+      expect(() => validatePresentation(project)).toThrow(/reference/);
+      rule.reference = "5.1";
+    }
+    expect(() => validatePresentation(project)).not.toThrow();
+  });
+
   it("allows a value style key supplied only by a face field", () => {
     const project = makeProject();
     project.componentDefinitions[0]!.attributes = [];
@@ -148,10 +179,21 @@ describe("presentation data", () => {
 
   const invalidCases: Array<[string, (project: Project) => void, RegExp]> = [
     ["empty component name", (p) => { p.componentDefinitions[0]!.name = ""; }, /Component "card" name/],
-    ["non-boolean zone visibility", (p) => { Reflect.set(p.zoneDefinitions[0]!, "shownInPlay", "yes"); }, /Zone "shared" shownInPlay/],
+    ["invalid zone visibility", (p) => {
+      Reflect.set(p.zoneDefinitions[0]!, "shownInPlay", "yes");
+    }, /Zone "shared" shownInPlay/],
     ["invalid attribute audience", (p) => { Reflect.set(p.componentDefinitions[0]!.attributes[0]!, "audience", "everyone"); }, /Attribute "rank" audience/],
     ["invalid derived audience", (p) => { Reflect.set(p.derivedValues[0]!, "audience", "everyone"); }, /Derived value "base" audience/],
     ["non-boolean highlight", (p) => { Reflect.set(p.derivedValues[0]!, "highlight", 1); }, /Derived value "base" highlight/],
+    ["unknown highlight zone", (p) => {
+      p.derivedValues[0]!.highlight = { zoneId: "missing" };
+    }, /unknown zone "missing"/],
+    ["non-grid highlight zone", (p) => {
+      p.derivedValues[0]!.highlight = { zoneId: "shared" };
+    }, /grid zone/],
+    ["empty highlight zone", (p) => {
+      p.derivedValues[0]!.highlight = { zoneId: "" };
+    }, /highlight zoneId/],
     ["non-boolean showScores", (p) => { Reflect.set(p.scoring!, "showScores", 1); }, /Scoring "source" showScores/],
     ["non-boolean shared", (p) => { Reflect.set(p.scoring!, "shared", 1); }, /Scoring "source" shared/],
     ["invalid state side", (p) => { Reflect.set(p.componentDefinitions[0]!.states[0]!, "side", "side"); }, /state "back" side/],

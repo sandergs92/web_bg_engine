@@ -306,7 +306,7 @@ export interface ZoneDefinition {
   /** A seat ID, or null for no owner. */
   owner: SeatId | null;
   adjacency: ZoneAdjacency[];
-  shownInPlay?: boolean;
+  shownInPlay?: boolean | "whenNotEmpty";
 }
 
 export interface ZoneInstance {
@@ -360,10 +360,11 @@ export interface DerivedValueDefinition {
   name: string;
   formula: Expression;
   sourceId: EntityId;
+  reference?: string;
   perSeat?: boolean;
   audience?: Audience;
   pins?: DerivedPin[];
-  highlight?: boolean;
+  highlight?: boolean | { zoneId: EntityId };
 }
 
 export interface CoreActionDefinition {
@@ -374,6 +375,7 @@ export interface CoreActionDefinition {
   effectTemplateId?: EntityId | null;
   costEffect?: EffectNode;
   sourceId: EntityId;
+  reference?: string;
   moves: CoreActionMove[];
   generatedMoves?: GeneratedMoves;
   budgetExempt: boolean;
@@ -433,6 +435,7 @@ export interface StandingRuleDefinition {
   condition: Expression;
   effectTemplateId: EntityId;
   sourceId: EntityId;
+  reference?: string;
 }
 
 export interface PhaseDefinition {
@@ -444,6 +447,7 @@ export interface PhaseDefinition {
   legalMoveIds: EntityId[];
   endCondition: Expression | null;
   sourceId: EntityId;
+  reference?: string;
   kind: "setup" | "round" | "phase" | "turn" | "step" | "end";
   nextPhaseId: EntityId | null;
   actionBudget?: number;
@@ -472,6 +476,7 @@ export interface EffectTemplateDefinition {
   workspace: JsonObject;
   compiled: EffectNode;
   sourceId: EntityId;
+  reference?: string;
   trigger?: TriggerDefinition;
 }
 

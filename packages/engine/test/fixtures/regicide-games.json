@@ -306,7 +306,7 @@
       {
         "id": "prompt:0",
         "type": "attack.done",
-        "label": "Attack with these cards",
+        "label": "Attack",
         "actor": "s2",
         "payload": {
           "done": true
@@ -1017,7 +1017,7 @@
       {
         "id": "prompt:0",
         "type": "attack.done",
-        "label": "Attack with these cards",
+        "label": "Attack",
         "actor": "s1",
         "payload": {
           "done": true
@@ -1081,7 +1081,7 @@
       {
         "id": "prompt:0",
         "type": "attack.done",
-        "label": "Attack with these cards",
+        "label": "Attack",
         "actor": "s1",
         "payload": {
           "done": true
@@ -1145,7 +1145,7 @@
       {
         "id": "prompt:0",
         "type": "attack.done",
-        "label": "Attack with these cards",
+        "label": "Attack",
         "actor": "s1",
         "payload": {
           "done": true
@@ -1172,7 +1172,7 @@
       {
         "id": "prompt:0",
         "type": "attack.done",
-        "label": "Attack with these cards",
+        "label": "Attack",
         "actor": "s1",
         "payload": {
           "done": true
@@ -1224,7 +1224,7 @@
       {
         "id": "prompt:0",
         "type": "attack.done",
-        "label": "Attack with these cards",
+        "label": "Attack",
         "actor": "s1",
         "payload": {
           "done": true
@@ -1337,7 +1337,7 @@
       {
         "id": "prompt:0",
         "type": "attack.done",
-        "label": "Attack with these cards",
+        "label": "Attack",
         "actor": "s1",
         "payload": {
           "done": true
@@ -1642,7 +1642,7 @@
       {
         "id": "prompt:0",
         "type": "attack.done",
-        "label": "Attack with these cards",
+        "label": "Attack",
         "actor": "s1",
         "payload": {
           "done": true

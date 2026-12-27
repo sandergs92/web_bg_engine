@@ -200,6 +200,20 @@ function validatePins(project: Project, derived: DerivedValueDefinition): void {
   }
 }
 
+function validateHighlight(project: Project, derived: DerivedValueDefinition): void {
+  const highlight: unknown = derived.highlight;
+  if (highlight === undefined || typeof highlight === "boolean") return;
+  const label = `Derived value "${derived.id}" highlight`;
+  const target = object(highlight);
+  if (target === null) fail(label, "must be a boolean or an object with zoneId.");
+  nonEmpty(target.zoneId, `${label} zoneId`);
+  const zone = project.zoneDefinitions.find((candidate) => candidate.id === target.zoneId);
+  if (zone === undefined) {
+    fail(label, `references unknown zone "${String(target.zoneId)}".`);
+  }
+  if (zone.type !== "grid") fail(label, `must reference grid zone "${zone.id}".`);
+}
+
 function validateToken(definition: ComponentDefinition): void {
   const appearance = definition.appearance;
   if (appearance?.kind !== "token") return;
@@ -236,11 +250,25 @@ export function validatePresentation(project: Project): void {
   }
   for (const attribute of project.attributes) audience(attribute.audience, `Attribute "${attribute.id}" audience`);
   for (const attribute of project.seatAttributes ?? []) audience(attribute.audience, `Attribute "${attribute.id}" audience`);
-  for (const zone of project.zoneDefinitions) boolean(zone.shownInPlay, `Zone "${zone.id}" shownInPlay`);
+  for (const zone of project.zoneDefinitions) {
+    const shown: unknown = zone.shownInPlay;
+    if (shown !== undefined && shown !== true && shown !== false && shown !== "whenNotEmpty") {
+      fail(`Zone "${zone.id}" shownInPlay`, 'must be a boolean or "whenNotEmpty".');
+    }
+  }
   for (const derived of project.derivedValues) {
     audience(derived.audience, `Derived value "${derived.id}" audience`);
-    boolean(derived.highlight, `Derived value "${derived.id}" highlight`);
+    validateHighlight(project, derived);
     validatePins(project, derived);
+  }
+  for (const rule of [
+    ...project.coreActions,
+    ...project.standingRules,
+    ...project.phases,
+    ...project.derivedValues,
+    ...project.effectTemplates,
+  ]) {
+    if (rule.reference !== undefined) nonEmpty(rule.reference, `Rule "${rule.id}" reference`);
   }
   if (project.scoring !== undefined) {
     boolean(project.scoring.showScores, `Scoring "${project.scoring.sourceId}" showScores`);

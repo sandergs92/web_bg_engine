@@ -10,9 +10,9 @@ import type { ScenePinItem, ScreenPiece, ScreenZone } from "./types.js";
 
 const PIN_HEIGHT = 26;
 const PIN_GAP = 4;
-const PIN_MAX_WIDTH = 180;
 const PIN_PADDING = 16;
 const ICON_WIDTH = 18;
+const LABEL_VALUE_GAP = 6;
 
 export interface DerivedEntry {
   definition: DerivedValueDefinition;
@@ -165,9 +165,10 @@ function width(
   measure: (text: string, size: number, bold: boolean) => number,
 ): number {
   const icon = draft.icon === null ? 0 : ICON_WIDTH;
+  const label = draft.label.length === 0 ? 0 : measure(draft.label, 13, false) + LABEL_VALUE_GAP;
   const needed =
-    measure(draft.text, 13, false) + icon + PIN_PADDING + (draft.icon === null ? 0 : 8);
-  return Math.min(PIN_MAX_WIDTH, Math.max(PIN_HEIGHT, needed));
+    measure(draft.text, 13, true) + label + icon + PIN_PADDING + (draft.icon === null ? 0 : 8);
+  return Math.max(PIN_HEIGHT, Math.ceil(needed));
 }
 
 /** Place zone columns to the right, or below when the right edge would overflow. */
@@ -193,8 +194,8 @@ export function placePins(
   }
   for (const { zone, drafts: group } of zoneGroups.values()) {
     const last = zone.pieces[zone.pieces.length - 1];
-    const startX = last === undefined ? zone.box.x : last.box.x + last.box.width + 8;
-    const startY = last?.box.y ?? zone.box.y;
+    const startX = last === undefined ? zone.box.x + 8 : last.box.x + last.box.width + 8;
+    const startY = last?.box.y ?? zone.box.y + 8;
     const columnWidth = Math.max(...group.map((draft) => width(draft, measure)));
     const below = startX + columnWidth > zone.box.x + zone.box.width;
     const x = below ? zone.box.x : startX;

@@ -1,0 +1,380 @@
+import type {
+  CellAddress,
+  ComponentDefinition,
+  EntityId,
+  GameState,
+  JsonValue,
+} from "@web-bg/engine";
+import type { TablePalette } from "../../theme/palette.js";
+import type { Box } from "../layout.js";
+import type { Scene, SceneItem, ScenePieceItem } from "../types.js";
+import { drawBoard } from "./board.js";
+import { drawCard, drawHiddenCard } from "./card.js";
+import { drawDie } from "./die.js";
+import { drawLabel } from "./label.js";
+import { roundedPolygon, roundedRect, setFont } from "./primitives.js";
+import { drawToken } from "./token.js";
+import { drawCell, drawZone } from "./zone.js";
+
+export interface Interaction {
+  selected: string | null;
+  hovered: string | null;
+  focused: string | null;
+  legalPieces: ReadonlySet<EntityId>;
+  legalTargets: readonly { zoneId: EntityId; cell: CellAddress | null }[];
+}
+
+function sameCell(first: CellAddress | null, second: CellAddress | null): boolean {
+  if (first === null || second === null) return first === second;
+  return first.row === second.row && first.column === second.column;
+}
+
+function pieceMatches(value: string | null, item: ScenePieceItem): boolean {
+  if (value === null) return false;
+  return (
+    value === item.id ||
+    value === item.piece.key ||
+    (item.piece.componentId !== null && value === item.piece.componentId)
+  );
+}
+
+function targetMatches(value: string | null, item: SceneItem): boolean {
+  if (value === null || (item.kind !== "zone" && item.kind !== "cell")) return false;
+  if (value === item.id) return true;
+  if (item.kind === "zone") return value === item.zoneId;
+  return value === `${item.zoneId}:${item.cell.row}:${item.cell.column}`;
+}
+
+function isLegalTarget(interaction: Interaction, item: SceneItem): boolean {
+  if (item.kind !== "zone" && item.kind !== "cell") return false;
+  const cell = item.kind === "cell" ? item.cell : null;
+  return interaction.legalTargets.some(
+    (target) => target.zoneId === item.zoneId && sameCell(target.cell, cell),
+  );
+}
+
+function activePiece(item: SceneItem, interaction: Interaction): boolean {
+  return (
+    item.kind === "piece" &&
+    (pieceMatches(interaction.selected, item) || pieceMatches(interaction.hovered, item))
+  );
+}
+
+/** Keep active pieces after their zone mates without moving annotations. */
+function drawingOrder(items: readonly SceneItem[], interaction: Interaction): SceneItem[] {
+  const result = [...items];
+  let start = 0;
+  while (start < result.length) {
+    if (result[start]?.kind !== "zone") {
+      start += 1;
+      continue;
+    }
+    let end = start + 1;
+    while (end < result.length && result[end]?.kind !== "zone") end += 1;
+    const group = result.slice(start, end);
+    const pieces = group.filter((item): item is ScenePieceItem => item.kind === "piece");
+    const active = pieces.filter((item) => activePiece(item, interaction));
+    const inactive = pieces.filter((item) => !activePiece(item, interaction));
+    const ordered = [...inactive, ...active];
+    let pieceIndex = 0;
+    for (let index = 0; index < group.length; index += 1) {
+      if (group[index]?.kind === "piece") {
+        const piece = ordered[pieceIndex];
+        if (piece !== undefined) group[index] = piece;
+        pieceIndex += 1;
+      }
+    }
+    result.splice(start, end - start, ...group);
+    start = end;
+  }
+  return result;
+}
+
+function plainBack(context: CanvasRenderingContext2D, box: Box, palette: TablePalette): void {
+  if (box.width <= 0 || box.height <= 0) return;
+  const radius = Math.min(6, box.width / 4, box.height / 4);
+  context.fillStyle = palette.border;
+  roundedRect(context, box, radius);
+  context.fill();
+  const inset = Math.min(3, box.width / 4, box.height / 4);
+  context.fillStyle = palette.surface2;
+  roundedRect(
+    context,
+    {
+      x: box.x + inset,
+      y: box.y + inset,
+      width: Math.max(0, box.width - inset * 2),
+      height: Math.max(0, box.height - inset * 2),
+    },
+    Math.max(0, radius - inset),
+  );
+  context.fill();
+}
+
+function attributesFor(
+  definition: ComponentDefinition,
+  component: GameState["components"][number],
+): Record<string, JsonValue> {
+  const result: Record<string, JsonValue> = {};
+  for (const attribute of definition.attributes) result[attribute.id] = attribute.defaultValue;
+  for (const attribute of component.attributes) result[attribute.id] = attribute.value;
+  return result;
+}
+
+function drawVisiblePiece(
+  context: CanvasRenderingContext2D,
+  item: ScenePieceItem,
+  state: GameState,
+  palette: TablePalette,
+): void {
+  const componentId = item.piece.componentId;
+  if (componentId === null) return;
+  const component = state.components.find((candidate) => candidate.id === componentId);
+  if (component === undefined) return;
+  const definition = state.project.componentDefinitions.find(
+    (candidate) => candidate.id === component.definitionId,
+  );
+  if (definition === undefined) return;
+  const appearance = definition.appearance;
+  if (appearance?.kind === "card") {
+    drawCard(context, {
+      definition,
+      attributes: attributesFor(definition, component),
+      cardLayouts: state.project.cardLayouts,
+      side: item.piece.face,
+      box: item.box,
+      palette,
+    });
+  } else if (appearance?.kind === "token") {
+    drawToken(context, { appearance, box: item.box, palette });
+  } else if (appearance?.kind === "die") {
+    drawDie(context, {
+      definition,
+      state: component.state,
+      box: item.box,
+      palette,
+    });
+  } else if (appearance?.kind === "board") {
+    drawBoard(context, { appearance, box: item.box, palette });
+  }
+}
+
+function drawPiece(
+  context: CanvasRenderingContext2D,
+  item: ScenePieceItem,
+  state: GameState,
+  interaction: Interaction,
+  palette: TablePalette,
+): void {
+  const componentId = item.piece.componentId;
+  const hidden = componentId === null || item.piece.back !== null;
+  const legal = !hidden && componentId !== null && interaction.legalPieces.has(componentId);
+  const selected = pieceMatches(interaction.selected, item);
+  const hovered = pieceMatches(interaction.hovered, item);
+  const lift = selected ? 10 : hovered ? 4 : 0;
+  const dim = item.tray && interaction.legalPieces.size > 0 && !legal;
+  const liftedBox = { ...item.box, y: item.box.y - lift };
+  if (lift > 0) {
+    context.save();
+    context.shadowColor = palette.border;
+    context.shadowBlur = 8;
+    context.shadowOffsetX = 0;
+    context.shadowOffsetY = 4;
+    context.fillStyle = palette.surface;
+    roundedRect(context, liftedBox, 6);
+    context.fill();
+    context.restore();
+  }
+  context.save();
+  context.globalAlpha = dim ? 0.6 : 1;
+  if (lift > 0) context.translate(0, -lift);
+  if (hidden) {
+    if (item.piece.back !== null) {
+      drawHiddenCard(context, item.piece.back, item.box, palette);
+    } else {
+      plainBack(context, item.box, palette);
+    }
+  } else {
+    drawVisiblePiece(context, item, state, palette);
+  }
+  context.restore();
+  if (selected || legal) {
+    context.save();
+    context.strokeStyle = selected ? palette.accent : palette.legal;
+    context.lineWidth = selected ? 3 : 2;
+    roundedRect(context, liftedBox, 6);
+    context.stroke();
+    context.restore();
+  }
+  if (pieceMatches(interaction.focused, item)) {
+    drawFocus(context, liftedBox, palette);
+  }
+}
+
+function drawFocus(context: CanvasRenderingContext2D, box: Box, palette: TablePalette): void {
+  context.save();
+  context.strokeStyle = palette.accent;
+  context.lineWidth = 2;
+  roundedRect(
+    context,
+    { x: box.x - 2, y: box.y - 2, width: box.width + 4, height: box.height + 4 },
+    8,
+  );
+  context.stroke();
+  context.restore();
+}
+
+function targetPath(context: CanvasRenderingContext2D, item: SceneItem): void {
+  if (item.kind === "zone") roundedPolygon(context, item.polygon, 10);
+  else if (item.kind === "cell") {
+    roundedRect(
+      context,
+      {
+        x: item.box.x + 1,
+        y: item.box.y + 1,
+        width: Math.max(0, item.box.width - 2),
+        height: Math.max(0, item.box.height - 2),
+      },
+      4,
+    );
+  }
+}
+
+function drawTarget(
+  context: CanvasRenderingContext2D,
+  item: SceneItem,
+  hovered: boolean,
+  palette: TablePalette,
+): void {
+  if (item.kind !== "zone" && item.kind !== "cell") return;
+  context.save();
+  context.globalAlpha = hovered ? 0.28 : 0.14;
+  context.fillStyle = palette.legal;
+  targetPath(context, item);
+  context.fill();
+  context.globalAlpha = 1;
+  context.strokeStyle = palette.legal;
+  context.lineWidth = 2;
+  targetPath(context, item);
+  context.stroke();
+  const centerX = item.box.x + item.box.width / 2;
+  const centerY = item.box.y + item.box.height / 2;
+  context.beginPath();
+  context.arc(centerX, centerY, 4, 0, Math.PI * 2);
+  context.stroke();
+  context.restore();
+}
+
+function drawMark(
+  context: CanvasRenderingContext2D,
+  item: Extract<SceneItem, { kind: "mark" }>,
+  palette: TablePalette,
+): void {
+  context.save();
+  context.strokeStyle = palette.legal;
+  context.lineWidth = 4;
+  context.lineCap = "round";
+  if (item.line !== null) {
+    context.beginPath();
+    context.moveTo(item.line[0].x, item.line[0].y);
+    context.lineTo(item.line[1].x, item.line[1].y);
+    context.lineWidth = 8;
+    context.globalAlpha = 0.6;
+    context.stroke();
+    context.lineWidth = 4;
+    context.globalAlpha = 1;
+  }
+  for (const box of item.boxes) {
+    roundedRect(
+      context,
+      {
+        x: box.x + 1,
+        y: box.y + 1,
+        width: Math.max(0, box.width - 2),
+        height: Math.max(0, box.height - 2),
+      },
+      4,
+    );
+    context.stroke();
+  }
+  context.restore();
+}
+
+function canvasSize(
+  context: CanvasRenderingContext2D,
+  scene: Scene,
+): { width: number; height: number } {
+  const canvas: unknown = context.canvas;
+  if (typeof canvas === "object" && canvas !== null) {
+    const record = canvas as { width?: unknown; height?: unknown };
+    if (typeof record.width === "number" && typeof record.height === "number") {
+      return { width: record.width, height: record.height };
+    }
+  }
+  let width = 0;
+  let height = 0;
+  for (const item of scene.items) {
+    if (!("box" in item)) continue;
+    width = Math.max(width, item.box.x + item.box.width);
+    height = Math.max(height, item.box.y + item.box.height);
+  }
+  return { width, height };
+}
+
+/** Draw a complete table scene in its authored order. */
+export function drawScene(
+  context: CanvasRenderingContext2D,
+  scene: Scene,
+  state: GameState,
+  interaction: Interaction,
+  palette: TablePalette,
+): void {
+  const size = canvasSize(context, scene);
+  context.save();
+  context.fillStyle = palette.table;
+  context.fillRect(0, 0, size.width, size.height);
+  context.restore();
+  // The tiles of a declared grid are its surface; a frame around them would double the lines.
+  const tiled = new Set(scene.items.flatMap((item) => (item.kind === "cell" ? [item.zoneId] : [])));
+  for (const item of drawingOrder(scene.items, interaction)) {
+    if (item.kind === "zone") {
+      if (!tiled.has(item.zoneId)) {
+        drawZone(context, {
+          polygon: item.polygon,
+          box: item.box,
+          tray: item.tray,
+          palette,
+        });
+      }
+      if (isLegalTarget(interaction, item)) {
+        drawTarget(context, item, targetMatches(interaction.hovered, item), palette);
+      }
+      if (targetMatches(interaction.focused, item)) drawFocus(context, item.box, palette);
+    } else if (item.kind === "cell") {
+      drawCell(context, { box: item.box, palette });
+      if (isLegalTarget(interaction, item)) {
+        drawTarget(context, item, targetMatches(interaction.hovered, item), palette);
+      }
+      if (targetMatches(interaction.focused, item)) drawFocus(context, item.box, palette);
+    } else if (item.kind === "piece") {
+      drawPiece(context, item, state, interaction, palette);
+    } else if (item.kind === "mark") {
+      drawMark(context, item, palette);
+    } else {
+      drawLabel(context, { item, palette });
+    }
+  }
+}
+
+/** Make the scene layout measurer use the same interface font as drawing. */
+export function measureWith(
+  context: CanvasRenderingContext2D,
+): (text: string, size: number, bold: boolean) => number {
+  return (text: string, size: number, bold: boolean): number => {
+    context.save();
+    setFont(context, size, bold ? "bold" : "regular");
+    const width = context.measureText(text).width;
+    context.restore();
+    return width;
+  };
+}

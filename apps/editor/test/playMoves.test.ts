@@ -1,6 +1,6 @@
 // @ts-expect-error The editor tsconfig does not include Node's ambient types.
 import { readFileSync } from "node:fs";
-import { apply, initializeGame } from "@web-bg/engine";
+import { apply, initializeGame, viewFor } from "@web-bg/engine";
 import type { GameState, Move, Project, Seat } from "@web-bg/engine";
 import { describe, expect, it } from "vitest";
 import { createDefaultProject, createDefaultSeats } from "../src/project.js";
@@ -12,6 +12,7 @@ import {
   moveForZone,
   moveLabel,
   offeredMoves,
+  promptText,
   seatToAct,
   targetCells,
   targetZones,
@@ -151,7 +152,7 @@ describe("Play move providers", () => {
     const attack = apply(pair, firstPlay).state;
     const attackMoves = offeredMoves(attack, "s1");
     const done = attackMoves.find((move) => move.type === "attack.done")!;
-    expect(moveLabel(attack, done)).toBe("Attack with these cards");
+    expect(moveLabel(attack, done)).toBe("Attack");
     const join = attackMoves.find((move) => move.payload.componentId === "spades-2")!;
     expect(moveLabel(attack, join)).toBe("Add 2 of Spades");
 
@@ -164,7 +165,7 @@ describe("Play move providers", () => {
     )!;
     const choosing = apply(jester, jesterPlay).state;
     expect(offeredMoves(choosing, "s1").map((move) => moveLabel(choosing, move))).toEqual([
-      "Player 1 takes the next turn", "Player 2 takes the next turn",
+      "Player 1", "Player 2",
     ]);
 
     const flipping = regicideScenario({
@@ -175,12 +176,38 @@ describe("Play move providers", () => {
     expect(moveLabel(flipping, flip)).toBe("Flip a Jester");
   });
 
+  it("fills prompt values from the viewer and uses a question mark when hidden", () => {
+    const state = structuredClone(sample("regicide", "regicide-layout"));
+    const sourceId = state.project.rulebook.sources[0]!.id;
+    state.project.derivedValues.push(
+      {
+        id: "damage",
+        name: "Damage",
+        formula: { kind: "literal", value: 7 },
+        sourceId,
+      },
+      {
+        id: "card",
+        name: "Card",
+        formula: { kind: "literal", value: "hearts-7" },
+        sourceId,
+      },
+    );
+    const view = viewFor(state, "s1");
+    view.derivedValues = { damage: 7, card: "hearts-7" };
+    expect(promptText(state, view, "{damage} damage: {card}"))
+      .toBe("7 damage: 7 of Hearts");
+    view.derivedValues = {};
+    expect(promptText(state, view, "{damage} damage: {card}"))
+      .toBe("? damage: ?");
+  });
+
   it("uses concise fallbacks and preserves unknown label fields", () => {
     const state = sample("regicide", "regicide-layout");
     const yieldMove = offeredMoves(state, "s1").find((move) => move.type === "turn.yield")!;
     const unlabeled = { ...yieldMove };
     delete unlabeled.label;
-    expect(moveLabel(state, unlabeled)).toBe("10.1 Yield");
+    expect(moveLabel(state, unlabeled)).toBe("Yield");
 
     const custom: Move = {
       id: "custom", type: "custom.do_thing", actor: "s1",

@@ -29,8 +29,8 @@
       },
       "appearance": {
         "kind": "token",
-        "shape": "pawn",
-        "color": "red",
+        "shape": "cross",
+        "color": "#4453C9",
         "customShape": null
       },
       "quantity": 5,
@@ -39,7 +39,8 @@
       "icons": [],
       "traits": [],
       "keywords": [],
-      "clauses": []
+      "clauses": [],
+      "name": "X"
     },
     {
       "id": "mark-o",
@@ -50,8 +51,8 @@
       },
       "appearance": {
         "kind": "token",
-        "shape": "pawn",
-        "color": "blue",
+        "shape": "ring",
+        "color": "#D9730D",
         "customShape": null
       },
       "quantity": 5,
@@ -60,7 +61,8 @@
       "icons": [],
       "traits": [],
       "keywords": [],
-      "clauses": []
+      "clauses": [],
+      "name": "O"
     }
   ],
   "zoneDefinitions": [
@@ -106,7 +108,8 @@
       "roleGranted": null,
       "visibility": "public",
       "owner": null,
-      "adjacency": []
+      "adjacency": [],
+      "shownInPlay": false
     }
   ],
   "layouts": [
@@ -380,7 +383,8 @@
           ]
         ]
       },
-      "sourceId": "ttt-rules"
+      "sourceId": "ttt-rules",
+      "audience": "helper"
     },
     {
       "id": "winningLines",
@@ -602,7 +606,11 @@
           ]
         }
       },
-      "sourceId": "ttt-rules"
+      "sourceId": "ttt-rules",
+      "audience": "helper",
+      "highlight": {
+        "zoneId": "board"
+      }
     },
     {
       "id": "winner",
@@ -665,7 +673,8 @@
           "value": null
         }
       },
-      "sourceId": "ttt-rules"
+      "sourceId": "ttt-rules",
+      "audience": "helper"
     },
     {
       "id": "boardFull",
@@ -689,7 +698,8 @@
           }
         ]
       },
-      "sourceId": "ttt-rules"
+      "sourceId": "ttt-rules",
+      "audience": "helper"
     }
   ],
   "coreActions": [

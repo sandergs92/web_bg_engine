@@ -314,10 +314,10 @@ The step 1 events (`game.initialized`, `component.moved`, `attribute.changed`, `
 Project data that decides how a game is shown. It never changes the rules, the events or a player's view; the engine only validates it. All fields are optional, and older projects without them stay valid. `ui_design.md` section 2 says what each one looks like.
 
 - `ComponentDefinition.name?`: a non-empty string.
-- `ZoneDefinition.shownInPlay?`: boolean, default true.
+- `ZoneDefinition.shownInPlay?`: true (default), false, or `"whenNotEmpty"`.
 - `AttributeDefinition.audience?` and `DerivedValueDefinition.audience?`: `"players"` (default) or `"helper"`.
 - `DerivedValueDefinition.pins?`: a list of `{target,label,icon?,outOf?}`. `target` is `{kind:"zone",zoneId}` with a zone definition ID, or `{kind:"component",componentDefinitionId}`. `label` is a non-empty string. `outOf` is the ID of another derived value with the same `perSeat`. A per-seat value may only be pinned to a per-seat zone.
-- `DerivedValueDefinition.highlight?`: boolean. The value must give an array of component IDs, of `{zoneId,cell}` records, or of lists of these; other values are not marked.
+- `DerivedValueDefinition.highlight?`: boolean, or `{zoneId}` of a grid zone definition; then `{row,column}` records mean cells of that zone. The value must give an array of component IDs, of `{zoneId,cell}` records, or of lists of these; other values are not marked.
 - `ScoringDefinition.showScores?` and `shared?`: booleans, default false.
 - `ComponentStateDefinition.side?`: `"front"` (default) or `"back"`: which side of a card shows in that state.
 - Token appearance `shape`: `pawn`, `meeple`, `custom`, `cross`, `ring`, `disc`, `square`, `cube`, `cylinder` or `crown`. Only `custom` has a `customShape`.
@@ -325,4 +325,6 @@ Project data that decides how a game is shown. It never changes the rules, the e
 - `CardRegionDefinition.style?`: `{size?,weight?,align?,valign?,rotate?,colorBy?}`. `size` is a positive number of millimetres, `weight` `regular` or `bold`, `align` `left`, `center` or `right`, `valign` `top`, `middle` or `bottom`, `rotate` 0 or 180, `colorBy` an attribute ID that some component definition or card face has; the same holds for the keys of `valueStyles`.
 - `CardFaceLayoutDefinition.valueStyles?`: `{[attributeId]: {[value]: {text?,symbol?,color?}}}`. `symbol` is one of the names in `ui_design.md`.
 - A region of kind `field` shows the face's `fields` entry of its attribute, else the component's own attribute.
+- `reference?` on core actions, standing rules, phases, derived values and effect templates: where the rule stands in its source, such as "5.1". Names stay free of such numbers.
+- `{valueId}` in a prompt's text stands for that derived value, which must not be per seat. Events keep the placeholder; the interface fills it in from the player's view.
 - A colour is `#rrggbb` or a CSS colour name.

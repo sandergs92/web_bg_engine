@@ -21,6 +21,7 @@ interface ExpressionCapture {
 }
 interface Context {
   zones: Set<string>; components: Set<string>; seats: Set<string>; derived: Set<string>;
+  derivedPerSeat: ReadonlyMap<string, boolean>;
   attributes: Set<string>; templates: Set<string>; actions: Set<string>; phases: Set<string>; modifiers: Set<string>;
   rules: Set<string>; sources: Set<string>; modifierRefs: unknown[];
   replacementTemplates: Set<string>; directMoveWhen: Set<string>;
@@ -235,6 +236,17 @@ function moveCell(value: unknown, context: Context, itemLevels: number): void {
     throw new Error("moveComponent cell must contain non-negative safe integers.");
   }
 }
+function validatePromptValues(value: string, context: Context): void {
+  for (const match of value.matchAll(/\{([^{}]+)\}/g)) {
+    const id = match[1]!;
+    if (!context.derived.has(id)) {
+      throw new Error(`Prompt references unknown derived value "${id}".`);
+    }
+    if (context.derivedPerSeat.get(id) === true) {
+      throw new Error(`Prompt derived value "${id}" must not be per seat.`);
+    }
+  }
+}
 function effect(
   value: unknown,
   context: Context,
@@ -291,6 +303,7 @@ function effect(
     case "prompt":
       idExpression(e.seatId, context.seats, context, itemLevels);
       if (typeof e.prompt !== "string" || typeof e.required !== "boolean") throw new Error("prompt requires prompt and required fields.");
+      validatePromptValues(e.prompt, context);
       for (const option of array(e.options, "prompt options")) move(option, context, itemLevels);
       if ("generatedOptions" in e) generated(e.generatedOptions, context, itemLevels);
       if ("then" in e) child(e.then); return;
@@ -406,7 +419,25 @@ export function validateRuleDefinitions(project: Project, seats: readonly Seat[]
   for (const definition of project.componentDefinitions) addAttributes(attributes, definition.attributes);
   for (const seat of seats) addAttributes(attributes, seat.attributes);
   for (const layout of project.layouts) for (const component of layout.components) addAttributes(attributes, component.attributes);
-  const context: Context = { zones, components, seats: seatIds, derived, attributes, templates, actions, phases, modifiers: new Set(), rules: new Set([...derived, ...actions, ...standing, ...phases, ...templates]), sources, modifierRefs: [], replacementTemplates: new Set(), directMoveWhen: new Set(), templateLinks: new Map(),
+  const context: Context = {
+    zones,
+    components,
+    seats: seatIds,
+    derived,
+    derivedPerSeat: new Map(
+      project.derivedValues.map((rule) => [rule.id, rule.perSeat === true] as const),
+    ),
+    attributes,
+    templates,
+    actions,
+    phases,
+    modifiers: new Set(),
+    rules: new Set([...derived, ...actions, ...standing, ...phases, ...templates]),
+    sources,
+    modifierRefs: [],
+    replacementTemplates: new Set(),
+    directMoveWhen: new Set(),
+    templateLinks: new Map(),
     linkValues: project.zoneDefinitions.flatMap((zone) => zone.adjacency.flatMap((link) =>
       link.kind === "derived" && link.derivedValueId !== null ? [link.derivedValueId] : [])),
   };

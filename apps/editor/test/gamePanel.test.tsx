@@ -85,9 +85,9 @@ describe("Game panel", () => {
   it("shows running Regicide phase and per-seat derived values with seat names", () => {
     const { session } = sample("regicide", "regicide-layout");
     const html = panel(session.state);
-    expect(html).toContain("Phase 5.1 Attack");
-    expect(html).toContain("Player 1 — 3.4 Maximum hand");
-    expect(html).toContain("Player 2 — 3.4 Maximum hand");
+    expect(html).toContain("Phase Play or yield");
+    expect(html).toContain("Player 1 — Maximum hand");
+    expect(html).toContain("Player 2 — Maximum hand");
   });
 
   it("shows an actual ended Regicide result and outcome", () => {
@@ -117,7 +117,8 @@ describe("Play information privacy", () => {
     const hiddenNames = session.state.components
       .filter((component) => !view.components.some((visible) => visible.id === component.id))
       .map((component) => componentName(session.state, component.id))
-      .filter((name): name is string => name !== undefined);
+      // Rules such as "Flip a Jester" say this word without telling where a Jester is.
+      .filter((name): name is string => name !== undefined && name !== "Jester");
     const redacted = playView(session, "s1", false);
     const html = panel(session.state) + renderToStaticMarkup(<EventItems
       nodes={nestEvents(redacted.events, false)}

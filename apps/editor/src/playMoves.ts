@@ -7,6 +7,7 @@ import type {
   PlayerView,
   SeatId,
 } from "@web-bg/engine";
+import { formatValue } from "./eventSentences.js";
 import { manualLegalMoves } from "./manualMoves.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -82,6 +83,15 @@ export function seatToAct(state: GameState, current: SeatId): SeatId {
   if (view.waitingFor !== undefined) return view.waitingFor;
   if (view.activeSeats.includes(current)) return current;
   return view.activeSeats[0] ?? current;
+}
+
+/** Fill prompt values from the redacted view, never from authoritative state. */
+export function promptText(state: GameState, view: PlayerView, prompt: string): string {
+  const values = view.derivedValues ?? {};
+  return prompt.replace(/\{([^{}]+)\}/g, (_placeholder, valueId: string) => {
+    if (!Object.hasOwn(values, valueId)) return "?";
+    return formatValue(state, values[valueId] ?? null, { visible: view });
+  });
 }
 
 export function componentMoves(
@@ -190,6 +200,7 @@ export function componentName(state: GameState, id: EntityId): string | undefine
     (candidate) => candidate.id === definitionId,
   );
   if (definition === undefined) return undefined;
+  if (definition.name !== undefined) return definition.name;
   if (definition.appearance?.kind === "card" && definition.appearance.front.title.length > 0) {
     return definition.appearance.front.title;
   }

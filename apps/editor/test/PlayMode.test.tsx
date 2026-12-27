@@ -475,6 +475,12 @@ describe("PlayMode", () => {
 
   it("server-renders a prompt heading and only legal options for the prompted seat", () => {
     const project = createDefaultProject();
+    project.derivedValues.push({
+      id: "target",
+      name: "Target",
+      formula: { kind: "literal", value: "pool" },
+      sourceId: project.rulebook.sources[0]!.id,
+    });
     const seats = createDefaultSeats();
     const initialSession = structuredClone(createPlaySession(project, "layout-default", seats, 42));
     const valid = { ...validMove, id: "prompt-valid" };
@@ -486,12 +492,13 @@ describe("PlayMode", () => {
     initialSession.state.pendingDecision = {
       id: "prompt", kind: "prompt", seatId: "s1", moveId: null,
       cause: { moveId: null, clauseId: null, effectId: null, parentSequence: null },
-      options: [valid, missing], prompt: "Choose a target",
+      options: [valid, missing], prompt: "Choose {target}",
     };
     const html = renderToStaticMarkup(
       <PlayMode project={project} layoutId="layout-default" seats={seats} initialSession={initialSession} />,
     );
-    expect(html).toContain("Choose a target");
+    expect(html).toContain("Choose pool");
+    expect(html).not.toContain("{target}");
     expect(html).toContain("token to pool");
     expect(html).not.toContain("prompt-valid");
     expect(html).not.toContain("prompt-missing");

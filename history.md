@@ -650,3 +650,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### B4a, B4b — DONE
 
 - 315 editor tests. Table layout in millimetres, camera, and the scene in pixels (`src/table/`). The first worker result was compacted to meet the line limit; the orchestrator reformatted and split it. Reviewer BLOCK: a hidden grid showed the cell of a back, zones on a hidden piece gave away its place, hosted polygons were not scaled, and state keys could collide. Fixed by the orchestrator with tests; the re-review was OK. Decided: size and back of a hidden piece are public, and a pin or highlight shows a helper value because it is placed on purpose.
+
+### B5a, B5b, B9a, B9 — DONE
+
+- 669 engine and 337 editor tests. Cards, tokens, dice, boards, zones, labels, pins and marks are drawn; both samples carry presentation data; four small additions (`whenNotEmpty`, grid highlights, `reference`, named values in prompt texts). The orchestrator looked at the drawn tables in both themes and corrected the X, a cut pin label, distances and double lines. Reviewer BLOCK: helper values in prompts (decided: intended, like pins), 11 px text on small cards (now 12) and pin icons that are not symbols (now drawn as text).

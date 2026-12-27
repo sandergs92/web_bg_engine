@@ -96,7 +96,7 @@ describe("table layout", () => {
     const last = required(rowZone.pieces[2], "last row piece").box;
     const firstRowPiece = required(rowZone.pieces[0], "first row piece").box;
     const secondRowPiece = required(rowZone.pieces[1], "second row piece").box;
-    expect(last.x + last.width).toBeCloseTo(rowZone.box.x + rowZone.box.width - 2);
+    expect(last.x + last.width).toBeCloseTo(rowZone.box.x + rowZone.box.width - 4);
     expect(secondRowPiece.x - (firstRowPiece.x + firstRowPiece.width)).toBeLessThan(0);
 
     const smallProject = createDefaultProject();
@@ -359,6 +359,26 @@ describe("table layout", () => {
       const current = required(narrowHand.pieces[index], "current tray piece").box;
       expect(current.x - (previous.x + previous.width)).toBeCloseTo(3);
     }
+  });
+
+  it("hides empty whenNotEmpty zones only during Play", () => {
+    const project = createDefaultProject();
+    definition(project, "pool").shownInPlay = "whenNotEmpty";
+    const empty = game(project);
+    clearZone(empty, "pool");
+    const view = viewFor(empty, "s1");
+    const play = layoutTable(empty, { viewer: "s1", view, play: true });
+    expect(play.zones.some((item) => item.zoneId === "pool")).toBe(false);
+    const design = layoutTable(empty, { viewer: null, view: null, play: false });
+    expect(design.zones.some((item) => item.zoneId === "pool")).toBe(true);
+
+    const filled = game(project);
+    const filledPlay = layoutTable(filled, {
+      viewer: "s1",
+      view: viewFor(filled, "s1"),
+      play: true,
+    });
+    expect(filledPlay.zones.some((item) => item.zoneId === "pool")).toBe(true);
   });
 
   it("places hosted zones relative to scaled hosts and reports host cycles", () => {

@@ -31,6 +31,7 @@ import {
   moveForZone,
   moveLabel,
   offeredMoves,
+  promptText,
   seatToAct,
   targetCells,
   targetZones,
@@ -409,7 +410,8 @@ export function MovePanel({ state, player, selectedComponentId, onMove }: {
   selectedComponentId?: EntityId | undefined;
   onMove: (move: Move) => void;
 }) {
-  const pending = viewFor(state, player).pendingDecision;
+  const view = viewFor(state, player);
+  const pending = view.pendingDecision;
   const actingSeat = seatToAct(state, player);
   const moves = offeredMoves(state, player);
   const choices = pending === null ? buttonMoves(moves) : moves;
@@ -430,7 +432,7 @@ export function MovePanel({ state, player, selectedComponentId, onMove }: {
         <p>{`Waiting for ${waitingFor?.displayName ?? actingSeat}`}</p>
       ) : (
         <div {...(pending === null ? {} : { "aria-label": "Prompt" })}>
-          {pending?.prompt != null && <h3>{pending.prompt}</h3>}
+          {pending?.prompt != null && <h3>{promptText(state, view, pending.prompt)}</h3>}
           {choices.map((move) => (
             <button key={move.id} type="button" onClick={() => onMove(move)}>
               {moveLabel(state, move)}

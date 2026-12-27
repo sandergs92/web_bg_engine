@@ -3,6 +3,14 @@ import type { Scheme } from "./tokens.js";
 
 export interface SeatPalette { fill: string; text: string }
 
+/** Card colours stay fixed when the table changes theme. */
+export const cardColors = {
+  background: "#FFFFFF",
+  text: "#1B1E27",
+  edge: "rgba(0,0,0,.25)",
+  shadow: "rgba(0,0,0,.18)",
+} as const;
+
 export interface TablePalette {
   bg: string; surface: string; surface2: string; border: string;
   text: string; text2: string; accent: string; onAccent: string;
