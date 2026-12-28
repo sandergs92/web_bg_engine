@@ -11,6 +11,7 @@
     "shots": "node scripts/shots.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
     "@mantine/core": "^9.9.2",
     "@mantine/hooks": "^9.9.2",
     "@tabler/icons-react": "^3.62.0",

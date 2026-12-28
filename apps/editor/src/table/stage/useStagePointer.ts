@@ -15,9 +15,19 @@ interface StagePointerOptions {
   panByPoints(dx: number, dy: number): void;
   onClear?: (() => void) | undefined;
   onDrop?: ((id: EntityId, zoneId: EntityId, cell: CellAddress | null) => void) | undefined;
+  onPileDrop?:
+    | ((
+        pileZoneId: EntityId,
+        zoneId: EntityId,
+        cell: CellAddress | null,
+      ) => void)
+    | undefined;
+  pileZones?: ReadonlySet<EntityId> | undefined;
   onDropError?: (() => void) | undefined;
   targetsFor?:
-    | ((id: EntityId) => readonly { zoneId: EntityId; cell: CellAddress | null }[] | undefined)
+    | ((item: ScenePieceItem) =>
+        | readonly { zoneId: EntityId; cell: CellAddress | null }[]
+        | undefined)
     | undefined;
   onDragEnd?:
     | ((
@@ -38,6 +48,8 @@ export function useStagePointer({
   panByPoints,
   onClear,
   onDrop,
+  onPileDrop,
+  pileZones,
   onDropError,
   targetsFor,
   onDragEnd,
@@ -49,15 +61,16 @@ export function useStagePointer({
 
   const canDrag = useCallback(
     (item: SceneItem | null): item is ScenePieceItem => {
-      if (item?.kind !== "piece" || item.piece.componentId === null) return false;
+      if (item?.kind !== "piece") return false;
+      const targets = targetsFor?.(item);
+      if (targets === undefined || targets.length === 0 || !itemIsUsable(item)) return false;
+      const componentId = item.piece.componentId;
+      if (componentId !== null) return onDrop !== undefined;
       return (
-        onDrop !== undefined &&
-        targetsFor !== undefined &&
-        itemIsUsable(item) &&
-        itemIsVisible(item)
+        onPileDrop !== undefined && pileZones?.has(item.piece.zoneId) === true
       );
     },
-    [itemIsUsable, onDrop, targetsFor],
+    [itemIsUsable, onDrop, onPileDrop, pileZones, targetsFor],
   );
 
   const clearPress = useCallback((canvas: HTMLCanvasElement, pointerId: number): void => {
@@ -101,7 +114,7 @@ export function useStagePointer({
     const press = pressRef.current;
     if (press === null || press.pointerId !== event.pointerId) {
       const item = hoverItem(scene, point);
-      setHovered(item !== null && itemIsVisible(item) ? item.id : null);
+      setHovered(item !== null && (itemIsVisible(item) || itemIsUsable(item)) ? item.id : null);
       return;
     }
     const distance = Math.hypot(point.x - press.start.x, point.y - press.start.y);
@@ -130,12 +143,18 @@ export function useStagePointer({
     const activeDrag = dragRef.current;
     if (press.mode === "drag" && activeDrag !== null && distance >= DRAG_THRESHOLD) {
       const current = sceneRef.current;
-      const targets = targetsFor?.(activeDrag.item.piece.componentId ?? "") ?? [];
+      const targets = targetsFor?.(activeDrag.item) ?? [];
       const target = current === null ? null : targetAt(current, point, targets);
       const componentId = activeDrag.item.piece.componentId;
+      const pileZoneId =
+        componentId === null && pileZones?.has(activeDrag.item.piece.zoneId) === true
+          ? activeDrag.item.piece.zoneId
+          : null;
       if (target !== null && componentId !== null) {
         onDrop?.(componentId, target.target.zoneId, target.target.cell);
-      } else if (componentId !== null) {
+      } else if (target !== null && pileZoneId !== null) {
+        onPileDrop?.(pileZoneId, target.target.zoneId, target.target.cell);
+      } else if (componentId !== null || pileZoneId !== null) {
         onDropError?.();
       }
       if (componentId !== null) onDragEnd?.(componentId, point, target?.target ?? null);

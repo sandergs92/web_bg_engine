@@ -12,6 +12,8 @@ import type {
 } from "@web-bg/engine";
 import { describe, expect, it } from "vitest";
 import { instruction, legalTargetsFor, readChoices } from "../src/play/choices.js";
+import { moveForPlace } from "../src/play/resolve.js";
+import { pileSelectionKey } from "../src/table/types.js";
 import type { Choices } from "../src/play/choices.js";
 import { declineMove, moveLabel, offeredMoves } from "../src/playMoves.js";
 import { createDefaultProject } from "../src/project.js";
@@ -83,6 +85,61 @@ function placeCards(state: GameState, placements: Record<string, readonly string
 
 function regicideScenario(placements: Record<string, readonly string[]>): GameState {
   return placeCards(sample("regicide"), placements);
+}
+
+function freePlayPileState(): GameState {
+  const project = createDefaultProject();
+  const card = project.componentDefinitions.find((candidate) => candidate.type === "card")!;
+  card.name = "Hidden card name";
+  const layout = project.layouts[0]!;
+  layout.components = layout.components.filter((component) => component.id !== "card");
+  layout.components.push(
+    {
+      id: "hidden-bottom",
+      definitionId: card.id,
+      zoneId: "stack",
+      position: 0,
+      cell: null,
+      state: null,
+      owner: null,
+      attributes: [],
+      childZoneIds: [],
+    },
+    {
+      id: "hidden-top",
+      definitionId: card.id,
+      zoneId: "stack",
+      position: 1,
+      cell: null,
+      state: null,
+      owner: null,
+      attributes: [],
+      childZoneIds: [],
+    },
+  );
+  layout.zones.find((zone) => zone.id === "hand")!.componentIds = [];
+  layout.zones.find((zone) => zone.id === "stack")!.componentIds = [
+    "hidden-bottom",
+    "hidden-top",
+  ];
+  const stack = project.zoneDefinitions.find((zone) => zone.id === "stack")!;
+  stack.visibility = "hidden-from-all";
+  stack.name = "Draw pile";
+  return initializeGame(project, layout.id, seats(), 42).state;
+}
+
+function redactedShown(state: GameState, seat: string) {
+  const layout = layoutTable(state, { viewer: seat, view: viewFor(state, seat), play: true });
+  return {
+    pieces: new Set(
+      layout.zones.flatMap((zone) =>
+        zone.pieces.flatMap((piece) =>
+          piece.componentId === null || zone.hidden ? [] : [piece.componentId],
+        ),
+      ),
+    ),
+    zones: new Set(layout.zones.filter((zone) => !zone.hidden).map((zone) => zone.zoneId)),
+  };
 }
 
 function literal(value: JsonValue): Expression {
@@ -166,6 +223,7 @@ function blankChoices(): Choices {
   return {
     pieceMoves: new Map(),
     sources: new Map(),
+    piles: new Map(),
     targetMoves: [],
     buttons: [],
     decline: null,
@@ -175,6 +233,26 @@ function blankChoices(): Choices {
 const dummy: Move = { id: "dummy", type: "custom.dummy", actor: "s1", payload: {} };
 
 describe("readChoices", () => {
+  it("offers hidden pile draws and shuffles without exposing the top piece", () => {
+    const state = freePlayPileState();
+    const choices = readChoices(state, "s1", redactedShown(state, "s1"));
+    const pile = choices.piles.get("stack");
+    expect(pile).toBeDefined();
+    const draw = pile?.find((target) => target.action === "draw");
+    expect(draw?.zoneId).toBe("hand::s1");
+    expect(draw?.move.payload.componentId).toBe("hidden-top");
+    expect(pile?.some((target) => target.action === "shuffle")).toBe(true);
+    expect(choices.pieceMoves.size).toBe(0);
+    expect(choices.targetMoves).toEqual([]);
+    expect(choices.buttons).toEqual([]);
+    const selected = pileSelectionKey("stack");
+    expect(legalTargetsFor(choices, selected).some((target) => target.action === "shuffle")).toBe(
+      false,
+    );
+    expect(moveForPlace(choices, selected, "hand::s1", null)).toBe(draw?.move);
+    expect(instruction(state, "s1", choices)).toBe("Move any piece.");
+  });
+
   it("lets tic-tac-toe cells answer without off-table buttons or sources", () => {
     const state = sample("tic-tac-toe");
     const choices = readChoices(state, "s1", layoutShown(state, "s1"));

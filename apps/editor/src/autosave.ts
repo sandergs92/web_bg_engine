@@ -1,8 +1,8 @@
 import { del, get, set } from "idb-keyval";
 import { initializeGame } from "@web-bg/engine";
-import type { GameEvent, Move } from "@web-bg/engine";
+import type { Move } from "@web-bg/engine";
 
-import { applyPlayMove, createPlaySession } from "./playSession.js";
+import { applyPlayMove, createPlaySession, lastMoveRefused } from "./playSession.js";
 import { createDefaultSeats } from "./project.js";
 import { isProjectShape } from "./workspaceState.js";
 import type { EditorSnapshot, WorkspaceMode, WorkspaceState } from "./workspaceState.js";
@@ -150,10 +150,6 @@ export async function clearWorkspace(store: WorkspaceStore = browserStore): Prom
   await store.delete(WORKSPACE_KEY);
 }
 
-function refused(events: readonly GameEvent[]): boolean {
-  return events.some((event) => event.type === "move.rejected" || event.type === "move.cancelled");
-}
-
 /** Recreate the running game, or keep a fresh game when continuation fails. */
 export function restoreWorkspace(saved: SavedWorkspace): WorkspaceState {
   const current = parseSaved(saved);
@@ -183,11 +179,9 @@ export function restoreWorkspace(saved: SavedWorkspace): WorkspaceState {
   let session = freshSession;
   try {
     for (const move of current.moves) {
-      const eventCount = session.events.length;
-      session = applyPlayMove(session, move);
-      if (refused(session.events.slice(eventCount))) {
-        throw new Error("A saved move was refused.");
-      }
+      const next = applyPlayMove(session, move);
+      if (lastMoveRefused(session, next)) throw new Error("A saved move was refused.");
+      session = next;
     }
   } catch {
     return { ...base, loadError: RUNNING_GAME_NOTICE };

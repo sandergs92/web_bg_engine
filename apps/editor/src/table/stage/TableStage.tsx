@@ -11,8 +11,7 @@ import type {
 } from "@web-bg/engine";
 import { tablePalette } from "../../theme/palette.js";
 import type { Insets } from "../camera.js";
-import type { Scene, SceneItem } from "../scene.js";
-import type { ScreenZone } from "../types.js";
+import type { Scene, SceneItem, ScenePieceItem, ScreenZone } from "../types.js";
 import { drawMovingPiece, drawScene } from "../draw/index.js";
 import type { Interaction, StageInteraction } from "../draw/index.js";
 import { StageProxies } from "./StageProxies.js";
@@ -28,6 +27,7 @@ import { useStagePublisher } from "./useStagePublisher.js";
 import { useStageSize } from "./useStageSize.js";
 import { useStageTooltip } from "./useStageTooltip.js";
 import { stageMetrics } from "./stageMetrics.js";
+import { useFontsReady } from "./useFontsReady.js";
 import { useTableScene } from "./useTableScene.js";
 import styles from "./TableStage.module.css";
 import { itemIsVisible, targetAt } from "./utils.js";
@@ -52,9 +52,16 @@ export interface TableStageProps {
   onPiece?(id: EntityId): void;
   onPlace?(zoneId: EntityId, cell: CellAddress | null): void;
   onDrop?(id: EntityId, zoneId: EntityId, cell: CellAddress | null): void;
+  onPile?(zoneId: EntityId): void;
+  onPileDrop?(pileZoneId: EntityId, zoneId: EntityId, cell: CellAddress | null): void;
+  pileZones?: ReadonlySet<EntityId>;
+  canShuffle?(zoneId: EntityId): boolean;
+  onShuffle?(zoneId: EntityId): void;
   onDropError?(): void;
   onClear?(): void;
-  targetsFor?(id: EntityId): readonly { zoneId: EntityId; cell: CellAddress | null }[] | undefined;
+  targetsFor?(
+    item: ScenePieceItem,
+  ): readonly { zoneId: EntityId; cell: CellAddress | null }[] | undefined;
 }
 
 /** The interactive, redacted table scene and its keyboard and pointer controls. */
@@ -76,12 +83,18 @@ export function TableStage({
   onPiece,
   onPlace,
   onDrop,
+  onPile,
+  onPileDrop,
+  pileZones,
+  canShuffle,
+  onShuffle,
   onDropError,
   onClear,
   targetsFor,
 }: TableStageProps) {
   const scheme = useComputedColorScheme("light");
   const reducedMotion = useReducedMotion() === true;
+  const fonts = useFontsReady();
   const palette = useMemo(() => tablePalette(scheme), [scheme]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const proxyRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -108,6 +121,8 @@ export function TableStage({
     canvasRef,
     sceneRef,
     describe,
+    fontsReady: fonts.ready,
+    pileZones,
   });
 
   const trayHeight = scene.tray?.height ?? 0;
@@ -121,17 +136,32 @@ export function TableStage({
         onClear?.();
         return;
       }
-      if (!itemIsVisible(item)) return;
+      const hiddenPile =
+        item.kind === "piece" &&
+        item.piece.componentId === null &&
+        item.piece.top === true &&
+        pileZones?.has(item.piece.zoneId) === true;
+      if (!itemIsVisible(item) && !hiddenPile) return;
       if ("zoneId" in item && hiddenZones.has(item.zoneId) && !itemIsUsable(item)) return;
       if (item.kind === "piece" && item.piece.componentId !== null) {
         onPiece?.(item.piece.componentId);
+      } else if (
+        item.kind === "piece" &&
+        item.piece.top === true &&
+        pileZones?.has(item.piece.zoneId) === true
+      ) {
+        onPile?.(item.piece.zoneId);
       } else if (item.kind === "cell") {
         onPlace?.(item.zoneId, item.cell);
       } else if (item.kind === "zone") {
-        onPlace?.(item.zoneId, null);
+        if (hiddenZones.has(item.zoneId) && pileZones?.has(item.zoneId) === true) {
+          onPile?.(item.zoneId);
+        } else {
+          onPlace?.(item.zoneId, null);
+        }
       }
     },
-    [hiddenZones, itemIsUsable, onClear, onPiece, onPlace],
+    [hiddenZones, itemIsUsable, onClear, onPiece, onPile, onPlace, pileZones],
   );
   const activateScene = useStagePublisher(sceneRef, motion.drawnSceneRef);
   const pointer = useStagePointer({
@@ -143,6 +173,8 @@ export function TableStage({
     panByPoints,
     onClear,
     onDrop,
+    onPileDrop,
+    pileZones,
     onDropError,
     targetsFor,
     onDragEnd: motion.dragEnded,
@@ -160,9 +192,7 @@ export function TableStage({
   });
   const { focused, activeRovingId } = keyboard;
   const dragTargets =
-    drag === null
-      ? interaction.legalTargets
-      : (targetsFor?.(drag.item.piece.componentId ?? "") ?? []);
+    drag === null ? interaction.legalTargets : (targetsFor?.(drag.item) ?? []);
   const dragTarget = drag === null ? null : targetAt(scene, drag.point, dragTargets);
   const drawInteraction = useMemo<StageInteraction>(
     () => ({
@@ -185,12 +215,31 @@ export function TableStage({
     },
     [state, drawInteraction, palette, motion.sceneAtNow],
   );
+  const shuffleZone = useCallback(
+    (item: SceneItem | null): EntityId | null => {
+      if (item?.kind === "piece" && item.piece.componentId === null) {
+        return item.piece.zoneId;
+      }
+      if (item?.kind === "zone" && hiddenZones.has(item.zoneId)) return item.zoneId;
+      return null;
+    },
+    [hiddenZones],
+  );
+  const shuffleItem = useCallback(
+    (item: SceneItem): void => {
+      const zoneId = shuffleZone(item);
+      if (zoneId !== null && pileZones?.has(zoneId) === true && canShuffle?.(zoneId) === true) {
+        onShuffle?.(zoneId);
+      }
+    },
+    [canShuffle, onShuffle, pileZones, shuffleZone],
+  );
   const { imageRevision } = useStageDrawing({
     canvasRef,
     size,
     render,
     shouldAnimate: motion.shouldAnimate,
-    revision: motion.revision,
+    revision: motion.revision + fonts.revision,
   });
 
   const {
@@ -207,9 +256,15 @@ export function TableStage({
     hovered,
     focused,
     selected: interaction.selected,
+    pileZones,
   });
   const { percentage, controlsBottom } = stageMetrics(scene, insets, size, aboveTrayInset);
   const hoveredUsable = proxies.some((entry) => entry.item.id === hovered);
+  const tooltipShuffleZone = tooltipItem === undefined ? null : shuffleZone(tooltipItem);
+  const tooltipCanShuffle =
+    tooltipShuffleZone !== null &&
+    pileZones?.has(tooltipShuffleZone) === true &&
+    canShuffle?.(tooltipShuffleZone) === true;
   return (
     <div
       ref={containerRef}
@@ -244,6 +299,7 @@ export function TableStage({
         activeRovingId={activeRovingId}
         onFocus={keyboard.proxyFocus}
         onActivate={activate}
+        onShuffle={shuffleItem}
       />
       <ZoomControls
         percentage={percentage}
@@ -262,6 +318,10 @@ export function TableStage({
           palette={palette}
           revision={imageRevision}
           lift={tooltipLift}
+          canShuffle={tooltipCanShuffle}
+          onShuffle={() => {
+            if (tooltipShuffleZone !== null) onShuffle?.(tooltipShuffleZone);
+          }}
         />
       ) : null}
     </div>

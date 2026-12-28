@@ -1,5 +1,6 @@
 import type { CellAddress, EntityId, Move } from "@web-bg/engine";
 import type { Choices } from "./choices.js";
+import { pileZoneFromSelection } from "../table/types.js";
 import type { SceneItem } from "../table/types.js";
 
 export interface ResolveNames {
@@ -18,8 +19,17 @@ function targetAt(
   zoneId: EntityId,
   cell: CellAddress | null,
 ) {
-  const targets = selected === null ? choices.targetMoves : (choices.sources.get(selected) ?? []);
-  return targets.find((target) => target.zoneId === zoneId && sameCell(target.cell, cell));
+  const pileZone = pileZoneFromSelection(selected);
+  const targets =
+    pileZone !== null
+      ? (choices.piles.get(pileZone) ?? [])
+      : selected === null
+        ? choices.targetMoves
+        : (choices.sources.get(selected) ?? []);
+  return targets.find(
+    (target) =>
+      target.action !== "shuffle" && target.zoneId === zoneId && sameCell(target.cell, cell),
+  );
 }
 
 /** The move for a one-click piece, if that piece does not need to be picked up. */
@@ -47,7 +57,16 @@ export function describeItem(
 ): string | null {
   if (item.kind === "piece") {
     const id = item.piece.componentId;
-    if (id === null) return null;
+    if (id === null) {
+      if (item.piece.top !== true) return null;
+      const pile = choices.piles.get(item.piece.zoneId);
+      if (pile === undefined) return null;
+      const zone = names.zone(item.piece.zoneId) || "Pile";
+      const canDraw = pile.some((target) => target.action === "draw");
+      const canMove = pile.some((target) => target.action !== "shuffle");
+      if (canDraw) return `Draw from ${zone}`;
+      return canMove ? `Pick up from ${zone}` : zone;
+    }
     const name = names.piece(id) || "Piece";
     const direct = choices.pieceMoves.get(id);
     if (direct !== undefined) return label?.(direct) ?? `Play ${name}`;
@@ -68,7 +87,8 @@ export function describeItem(
     return place.length === 0 || authored.includes(place) ? authored : `${authored}: ${place}`;
   }
   if (selected !== null) {
-    const piece = names.piece(selected) || "Piece";
+    const pileZone = pileZoneFromSelection(selected);
+    const piece = pileZone === null ? names.piece(selected) || "Piece" : "top piece";
     const zone = names.zone(item.zoneId) || "Zone";
     if (item.kind === "zone") return `Move ${piece} to ${zone}`;
     return `Place ${piece} on ${zone}, row ${item.cell.row + 1}, column ${item.cell.column + 1}`;

@@ -50,16 +50,16 @@ function OffTableCard({
     drawCard(context, {
       definition,
       attributes,
-      cardLayouts: state.project.cardLayouts,
+      project: state.project,
       side: "front",
       box: { x: 0, y: 0, width, height },
       palette,
     });
-  }, [component, definition, palette, state.project.cardLayouts]);
+  }, [component, definition, palette, state.project]);
   if (
     component === undefined ||
     definition === undefined ||
-    definition.appearance?.kind !== "card"
+    definition.type !== "card"
   ) {
     return null;
   }

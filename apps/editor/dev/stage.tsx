@@ -192,7 +192,11 @@ function StageDemo({ sampleId, suppliedProject }: { sampleId: string; suppliedPr
           onPlace={onPlace}
           onDrop={onDrop}
           onClear={() => setSelected(null)}
-          targetsFor={(id) => choices.sources.get(id) ?? []}
+          targetsFor={(item) =>
+            item.piece.componentId === null
+              ? []
+              : (choices.sources.get(item.piece.componentId) ?? [])
+          }
         />
       </div>
       <div className="stageActions">

@@ -3,6 +3,8 @@ import type { DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, Wh
 import { viewFor } from "@web-bg/engine";
 import type { CellAddress, EntityId, GameState, Point, SeatId, ZoneShape } from "@web-bg/engine";
 import { componentName } from "./playMoves.js";
+import { setFont } from "./table/draw/primitives.js";
+import { useFontsReady } from "./table/stage/useFontsReady.js";
 import { tablePalette } from "./theme/palette.js";
 import type { TablePalette } from "./theme/palette.js";
 import type { Scheme } from "./theme/tokens.js";
@@ -270,7 +272,7 @@ function drawWrappedText(
   const fontSize = labelFontSize(viewport);
   context.save();
   try {
-    context.font = `${fontSize}px system-ui, sans-serif`;
+    setFont(context, fontSize);
     context.fillStyle = color;
     context.beginPath();
     context.rect(frame.x, frame.y, frame.width, frame.height);
@@ -294,7 +296,7 @@ function drawCount(
   const fontSize = labelFontSize(viewport);
   context.save();
   try {
-    context.font = `${fontSize}px system-ui, sans-serif`;
+    setFont(context, fontSize);
     context.fillStyle = color;
     context.textAlign = "right";
     context.textBaseline = "top";
@@ -521,6 +523,7 @@ export default function TableCanvas({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fonts = useFontsReady();
   const dragRef = useRef<DragState | null>(null);
   const [measuredSize, setMeasuredSize] = useState<{ width: number; height: number } | null>(null);
   const [transform, setTransform] = useState<Transform>(() => transformFromViewport(viewport));
@@ -554,13 +557,28 @@ export default function TableCanvas({
   }), [measuredSize, transform, viewport.width, viewport.height]);
 
   useEffect(() => {
+    if (!fonts.ready) return;
     const context = canvasRef.current?.getContext("2d");
     if (context != null && currentViewport.width > 0 && currentViewport.height > 0)
       drawTable(
         context, state, currentViewport, dragGhost, selectedZoneId, zoneDraft, player, seeEverything,
         legalZoneIds, selectedComponentId, legalCells, scheme,
       );
-  }, [state, currentViewport, dragGhost, selectedZoneId, zoneDraft, player, seeEverything, legalZoneIds, selectedComponentId, legalCells, scheme]);
+  }, [
+    state,
+    currentViewport,
+    dragGhost,
+    selectedZoneId,
+    zoneDraft,
+    player,
+    seeEverything,
+    legalZoneIds,
+    selectedComponentId,
+    legalCells,
+    scheme,
+    fonts.ready,
+    fonts.revision,
+  ]);
 
   function handleWheel(event: ReactWheelEvent<HTMLCanvasElement>): void {
     event.preventDefault();

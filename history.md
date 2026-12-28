@@ -679,3 +679,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Review 1: BLOCK with six findings. Five fixed: renaming restarted the game, joined edits survived opening a project, undo kept the wrong number of players, damaged or refused saved games, card faces naming missing attributes. Not a fault: two pieces in one cell, because a cell may hold a stack.
 - The orchestrator read the fixes and ran all checks: 669 engine, 425 editor, 36 browser tests. One edit takes about 6 ms on Regicide.
+
+### B12, defaults and free play
+
+- Review 1: BLOCK. No hidden information leaked through the new piles, but the first picture could be another seat's, a piece ID could look like a pile, and an empty card face lost its value styles. Fixed by the orchestrator.
+- Follow-up of B11: a refused move was recorded, so a reload lost the game. The first fix also dropped "Take back" (caught by a browser test), the second a cancelled move followed by a settling rule (caught in review). Now a move counts as refused only when its refusal is the only event and no question was closed.

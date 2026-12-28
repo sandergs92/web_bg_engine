@@ -148,9 +148,12 @@ async function inspectPanels(page: Page, rule: AuditRule, place: string): Promis
     await audit(page, rule, `${place}, ${name} tab`);
   }
   await page.getByRole("tab", { name: "Log", exact: true }).click();
-  await page.getByRole("button", { name: "Whose view to show", exact: true }).click();
-  await audit(page, rule, `${place}, player view menu`);
-  await page.getByRole("menuitem", { name: "Follow whoever's turn it is", exact: true }).click();
+  const viewMenu = page.getByRole("button", { name: "Whose view to show", exact: true });
+  if ((await viewMenu.count()) > 0) {
+    await viewMenu.click();
+    await audit(page, rule, `${place}, player view menu`);
+    await page.getByRole("menuitem", { name: "Follow whoever's turn it is", exact: true }).click();
+  }
 }
 
 function exposedPoint(

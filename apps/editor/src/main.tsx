@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import { createRoot } from "react-dom/client";
 import { setImmutabilityGuard } from "@web-bg/engine";
+import "@fontsource-variable/inter";
 import App from "./App";
 import { ThemeProvider } from "./theme/ThemeProvider.js";
 import "./styles.css";

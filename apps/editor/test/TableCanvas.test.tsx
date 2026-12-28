@@ -7,6 +7,7 @@ import { createDefaultProject, createDefaultSeats } from "../src/project.js";
 import { cellFrame, componentFrame, hitTest, tableScale, zoneDepth, zoneFrame, zonePolygon } from "../src/tableGeometry.js";
 import { zoneResizeHandle } from "../src/zoneGeometry.js";
 import { tablePalette } from "../src/theme/palette.js";
+import { tokens } from "../src/theme/tokens.js";
 
 const light = tablePalette("light");
 
@@ -275,10 +276,10 @@ describe("table canvas drawing", () => {
 
     const small = mockContext();
     drawTable(small.context, state, { ...viewport, zoom: 0.25 });
-    expect(small.context.font).toBe("9px system-ui, sans-serif");
+    expect(small.context.font).toBe(`400 9px ${tokens.type.fontFamily}`);
     const large = mockContext();
     drawTable(large.context, state, { ...viewport, zoom: 2 });
-    expect(large.context.font).toBe("24px system-ui, sans-serif");
+    expect(large.context.font).toBe(`400 24px ${tokens.type.fontFamily}`);
   });
 
   it("draws a translucent ghost with its footprint and label without mutating inputs", () => {

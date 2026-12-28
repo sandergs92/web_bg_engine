@@ -18,7 +18,7 @@ function hiddenZoneText(state: GameState, zone: ZoneLayout, names: StageNames): 
       return (
         state.project.componentDefinitions.find(
           (candidate) => candidate.id === component?.definitionId,
-        )?.appearance?.kind === "card"
+        )?.type === "card"
       );
     });
   const noun = allCards
@@ -48,10 +48,23 @@ export function sceneTooltipText(
   item: SceneItem,
   names: StageNames,
   scene?: Scene,
+  pileZones?: ReadonlySet<EntityId>,
 ): string | null {
   if (item.kind === "piece") {
-    if (item.piece.componentId === null || item.piece.back !== null) return null;
-    return names.piece(item.piece.componentId) || "Piece";
+    if (item.piece.componentId !== null && item.piece.back === null) {
+      return names.piece(item.piece.componentId) || "Piece";
+    }
+    if (
+      item.piece.componentId === null &&
+      item.piece.top === true &&
+      pileZones?.has(item.piece.zoneId) === true
+    ) {
+      const zone = layout.zones.find((candidate) => candidate.zoneId === item.piece.zoneId);
+      return zone === undefined
+        ? null
+        : withPinText(hiddenZoneText(state, zone, names), item, scene);
+    }
+    return null;
   }
   if ("zoneId" in item && hiddenZones.has(item.zoneId)) {
     const zone = layout.zones.find((candidate) => candidate.zoneId === item.zoneId);

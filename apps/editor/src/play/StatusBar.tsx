@@ -1,5 +1,6 @@
 import { Text } from "@mantine/core";
 import { useComputedColorScheme } from "@mantine/core";
+import { usesRuleRuntime } from "@web-bg/engine";
 import type { GameState, SeatId } from "@web-bg/engine";
 import { seatAvatar, seatStyle } from "./seatStyle.js";
 import styles from "./PlayScreen.module.css";
@@ -19,6 +20,15 @@ export function StatusBar({ state, viewer, actor, follow }: StatusBarProps) {
       <div className={styles.statusBar} role="status" aria-live="polite">
         <Text size="sm" fw={600}>
           Game over
+        </Text>
+      </div>
+    );
+  }
+  if (state.pendingDecision === null && !usesRuleRuntime(state.project)) {
+    return (
+      <div className={styles.statusBar} role="status" aria-live="polite">
+        <Text size="sm" fw={600}>
+          Free play
         </Text>
       </div>
     );

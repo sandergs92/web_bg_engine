@@ -26,7 +26,7 @@ The user accepted Play and its decisions (28 December) and gave the requirements
 Design mode (task texts in `docs/tasks/`):
 
 - B11 done: `src/design/edit.ts`, `src/design/edits/`, `src/autosave.ts`
-- B12 defaults of ui_design.md: automatic card faces, backs, tokens; Inter bundled; free play with piles
+- B12 done: `src/table/draw/defaults.ts`, free play with piles, Inter bundled
 - B13 frame: surfaces, one selection, the tree
 - B14 inspector: project, zones, pieces, table layouts, all fields of Part B
 - B15 Table surface: select, move, resize handles, guides; draw zones and free shapes; place pieces

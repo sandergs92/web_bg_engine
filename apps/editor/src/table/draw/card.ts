@@ -5,6 +5,7 @@ import type {
   CardSide,
   ComponentDefinition,
   JsonValue,
+  Project,
   SymbolName,
   ValueStyle,
 } from "@web-bg/engine";
@@ -12,13 +13,22 @@ import { cardColors } from "../../theme/palette.js";
 import type { TablePalette } from "../../theme/palette.js";
 import { tokens } from "../../theme/tokens.js";
 import type { Box } from "../layout.js";
+import {
+  automaticRegionLabel,
+  cardDrawing,
+  defaultBackFace,
+  drawingAttributes,
+  regionStyle,
+  symbolColour,
+  symbolForValue,
+} from "./defaults.js";
 import { getImage } from "./images.js";
 import { drawSymbol, isSymbol } from "./symbols.js";
 
 export interface DrawCardInput {
   definition: ComponentDefinition;
   attributes: Readonly<Record<string, JsonValue>>;
-  cardLayouts: readonly CardFaceLayoutDefinition[] | undefined;
+  project: Project;
   side: CardSide;
   box: Box;
   palette: TablePalette;
@@ -41,16 +51,8 @@ interface RegionValue {
   color: string;
 }
 
-const DEFAULT_SIZE: Record<CardRegionDefinition["kind"], number> = {
-  title: 6,
-  text: 3.6,
-  icon: 6,
-  image: 6,
-  field: 6,
-};
-
 function millimetres(region: CardRegionDefinition): number {
-  return region.style?.size ?? DEFAULT_SIZE[region.kind];
+  return regionStyle(region).size;
 }
 
 function regionBox(card: Box, region: CardRegionDefinition, scale: number): Box {
@@ -135,6 +137,7 @@ function colourFor(
   attributes: Readonly<Record<string, JsonValue>>,
   region: CardRegionDefinition,
   ownStyle: ValueStyle | undefined,
+  fallback: string = cardColors.text,
 ): string {
   const colorBy = region.style?.colorBy;
   if (colorBy !== undefined) {
@@ -142,7 +145,7 @@ function colourFor(
     const style = value === undefined ? undefined : styleFor(layout, colorBy, value);
     if (style?.color !== undefined) return style.color;
   }
-  return ownStyle?.color ?? cardColors.text;
+  return ownStyle?.color ?? fallback;
 }
 
 function resolveFieldValue(
@@ -155,9 +158,12 @@ function resolveFieldValue(
   const value = attributeId === null ? undefined : effectiveValue(face, attributes, attributeId);
   const style =
     attributeId === null || value === undefined ? undefined : styleFor(layout, attributeId, value);
-  const symbol = style?.symbol ?? null;
+  const automaticSymbol =
+    style?.symbol === undefined && style?.text === undefined ? symbolForValue(value) : null;
+  const symbol = style?.symbol ?? automaticSymbol;
   const text = symbol === null ? (style?.text ?? plainValue(value)) : null;
-  return { text, symbol, color: colourFor(layout, face, attributes, region, style) };
+  const fallback = symbol === null ? cardColors.text : symbolColour(symbol);
+  return { text, symbol, color: colourFor(layout, face, attributes, region, style, fallback) };
 }
 
 function ellipsize(context: CanvasRenderingContext2D, text: string, width: number): string {
@@ -276,9 +282,9 @@ function textOptions(
   return {
     size: actualSize,
     minimumSize: size === undefined ? actualSize * 0.6 : actualSize,
-    weight: region.style?.weight ?? "regular",
-    align: region.style?.align ?? "left",
-    valign: region.style?.valign ?? "top",
+    weight: regionStyle(region).weight,
+    align: regionStyle(region).align,
+    valign: regionStyle(region).valign,
     color,
     allowTiny,
   };
@@ -422,7 +428,9 @@ function drawField(
       value.color,
     );
   } else if (value.text !== null) {
-    drawText(context, value.text, box, textOptions(region, scale, value.color, true));
+    const label = automaticRegionLabel(layout, region);
+    const text = label === null ? value.text : `${label} ${value.text}`;
+    drawText(context, text, box, textOptions(region, scale, value.color, true));
   }
 }
 
@@ -565,29 +573,28 @@ function drawSmallCard(
 
 /** Draw a card definition into a pixel rectangle. */
 export function drawCard(context: CanvasRenderingContext2D, input: DrawCardInput): void {
-  const appearance = input.definition.appearance;
-  if (appearance?.kind !== "card" || input.box.width <= 0 || input.box.height <= 0) return;
-  const face = input.side === "back" ? appearance.back : appearance.front;
-  const layout = input.cardLayouts?.find((candidate) => candidate.id === face.layoutId);
+  const attributes = drawingAttributes(input.definition, input.attributes);
+  const resolvedInput = { ...input, attributes };
+  const drawing = cardDrawing(input.definition, input.project, attributes, input.side);
+  if (drawing === null || input.box.width <= 0 || input.box.height <= 0) return;
+  const { face, layout } = drawing;
   const scale = input.box.width / Math.max(input.definition.size.width, 0.001);
   const radius = drawBody(context, face, input.box, scale);
   context.save();
   roundedRect(context, input.box, radius);
   context.clip();
   drawPattern(context, face, input.box, scale, input.palette);
-  if (layout !== undefined) {
-    const needsImage =
-      face.image !== null && layout.regions.some((region) => region.kind === "image");
-    const image = needsImage ? getImage(face.image ?? "") : null;
-    if (input.box.width < 48) {
-      drawSmallCard(context, input, face, layout);
-    } else {
-      let iconIndex = 0;
-      for (const region of layout.regions) {
-        if (region.kind === "icon" && input.showIcons === false) continue;
-        drawRegion(context, input, face, layout, region, scale, image, iconIndex);
-        if (region.kind === "icon") iconIndex += 1;
-      }
+  const needsImage =
+    face.image !== null && layout.regions.some((region) => region.kind === "image");
+  const image = needsImage ? getImage(face.image ?? "") : null;
+  if (input.box.width < 48) {
+    drawSmallCard(context, resolvedInput, face, layout);
+  } else {
+    let iconIndex = 0;
+    for (const region of layout.regions) {
+      if (region.kind === "icon" && input.showIcons === false) continue;
+      drawRegion(context, resolvedInput, face, layout, region, scale, image, iconIndex);
+      if (region.kind === "icon") iconIndex += 1;
     }
   }
   context.restore();
@@ -600,15 +607,17 @@ export function drawHiddenCard(
   back: CardFace,
   box: Box,
   palette: TablePalette,
+  project: Project,
 ): void {
   if (box.width <= 0 || box.height <= 0) return;
-  const radius = drawBody(context, back, box, box.width / 63.5);
+  const face = defaultBackFace(back, project);
+  const radius = drawBody(context, face, box, box.width / 63.5);
   context.save();
   roundedRect(context, box, radius);
   context.clip();
-  drawPattern(context, back, box, box.width / 63.5, palette);
-  if (back.image !== null && back.image.length > 0) {
-    const image = getImage(back.image);
+  drawPattern(context, face, box, box.width / 63.5, palette);
+  if (face.image !== null && face.image.length > 0) {
+    const image = getImage(face.image);
     if (image !== null) context.drawImage(image, box.x, box.y, box.width, box.height);
   }
   context.restore();

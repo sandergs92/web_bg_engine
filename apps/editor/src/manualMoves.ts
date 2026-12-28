@@ -59,16 +59,21 @@ export function firstEmptyGameCell(
   );
 }
 
-/** Generate finite manual moves from visible records and validate through public apply. */
+/** Generate finite manual moves and validate them through public apply. */
 export function manualLegalMoves(
   state: GameState,
   player: SeatId,
   componentId?: EntityId,
+  includeHiddenSource = false,
 ): Move[] {
   const view = viewFor(state, player);
-  const sources = view.components.filter(
-    (component) => componentId === undefined || component.id === componentId,
-  );
+  const sources =
+    includeHiddenSource && componentId !== undefined
+      ? state.components.filter((component) => component.id === componentId)
+      : view.components.filter(
+          (component) => componentId === undefined || component.id === componentId,
+        );
+  const targetMembers = includeHiddenSource ? state.components : view.components;
   const legal: Move[] = [];
 
   for (const source of sources) {
@@ -86,10 +91,10 @@ export function manualLegalMoves(
             cells.push({ row: cell.row, column: cell.column });
           }
         };
-        for (const member of view.components) {
+        for (const member of targetMembers) {
           if (member.zoneId === zone.id && member.cell !== null) addCell(member.cell);
         }
-        addCell(firstEmptyCellFromMembers(view.components, zone.id, source.id));
+        addCell(firstEmptyCellFromMembers(targetMembers, zone.id, source.id));
       }
 
       for (const [cellIndex, cell] of cells.entries()) {

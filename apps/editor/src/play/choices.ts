@@ -1,5 +1,7 @@
-import { viewFor } from "@web-bg/engine";
+import { apply, usesRuleRuntime, viewFor } from "@web-bg/engine";
 import type { CellAddress, EntityId, GameState, JsonObject, Move, SeatId } from "@web-bg/engine";
+import { manualLegalMoves } from "../manualMoves.js";
+import { pileZoneFromSelection } from "../table/types.js";
 import {
   declineMove,
   moveLabel,
@@ -13,6 +15,8 @@ export interface ChoiceTarget {
   zoneId: EntityId;
   cell: CellAddress | null;
   move: Move;
+  /** Pile actions are kept out of ordinary place highlighting and resolution. */
+  action?: "draw" | "shuffle";
 }
 
 export interface Choices {
@@ -20,6 +24,8 @@ export interface Choices {
   pieceMoves: ReadonlyMap<EntityId, Move>;
   /** Pieces to pick up first, each with where it may go. */
   sources: ReadonlyMap<EntityId, ChoiceTarget[]>;
+  /** Hidden piles, keyed by their public zone ID; values never name the top piece. */
+  piles: ReadonlyMap<EntityId, readonly ChoiceTarget[]>;
   /** Zones and cells that answer by themselves, without picking a piece up. */
   targetMoves: readonly ChoiceTarget[];
   /** Everything else, in the offered order. */
@@ -316,12 +322,98 @@ function aliases(
     .map((component) => component.id);
 }
 
+function handZonesFor(state: GameState, view: ReturnType<typeof viewFor>, seat: SeatId) {
+  return view.zones.filter((zone) => {
+    if (zone.seatId !== seat) return false;
+    return state.project.zoneDefinitions.some(
+      (definition) => definition.id === zone.definitionId && definition.type === "hand",
+    );
+  });
+}
+
+function shuffleTarget(state: GameState, zoneId: EntityId, seat: SeatId): ChoiceTarget | null {
+  const zone = state.zones.find((candidate) => candidate.id === zoneId);
+  const definition = state.project.zoneDefinitions.find(
+    (candidate) => candidate.id === zone?.definitionId,
+  );
+  if (zone === undefined || definition?.type !== "stack" || zone.componentIds.length < 2) {
+    return null;
+  }
+  const move: Move = {
+    id: `manual:shuffle:${zone.id}`,
+    type: "zone.shuffle",
+    actor: seat,
+    payload: { zoneId: zone.id },
+  };
+  const result = apply(state, move);
+  if (result.events[0]?.type !== "move.applied") return null;
+  return { zoneId: zone.id, cell: null, move, action: "shuffle" };
+}
+
+/** Free play uses authoritative top pieces only inside this private choice model. */
+function freePlayChoices(
+  state: GameState,
+  seat: SeatId,
+  shown: { pieces: ReadonlySet<EntityId>; zones: ReadonlySet<EntityId> },
+): Choices {
+  const view = viewFor(state, seat);
+  const sources = new Map<EntityId, ChoiceTarget[]>();
+  const moves = offeredMoves(state, seat);
+  for (const [index, move] of moves.entries()) {
+    const option = componentOption({ index, move });
+    if (
+      option === null ||
+      !shown.pieces.has(option.pieceId) ||
+      !shown.zones.has(option.zoneId)
+    ) {
+      continue;
+    }
+    const group = sources.get(option.pieceId) ?? [];
+    group.push({ zoneId: option.zoneId, cell: option.cell, move: option.move });
+    sources.set(option.pieceId, group);
+  }
+  const piles = new Map<EntityId, readonly ChoiceTarget[]>();
+  const hidden = new Set((view.hiddenZones ?? []).map((zone) => zone.zoneId));
+  const handZones = handZonesFor(state, view, seat);
+  for (const zone of state.zones) {
+    if (!hidden.has(zone.id) || shown.zones.has(zone.id)) continue;
+    const topId = zone.componentIds.at(-1);
+    if (topId === undefined) continue;
+    const targets: ChoiceTarget[] = [];
+    for (const [index, move] of manualLegalMoves(state, seat, topId, true).entries()) {
+      const option = componentOption({ index, move });
+      if (option === null) continue;
+      const draw = handZones.length === 1 && option.zoneId === handZones[0]!.id;
+      targets.push({
+        zoneId: option.zoneId,
+        cell: option.cell,
+        move: option.move,
+        ...(draw ? { action: "draw" as const } : {}),
+      });
+    }
+    const shuffle = shuffleTarget(state, zone.id, seat);
+    if (shuffle !== null) targets.push(shuffle);
+    if (targets.length > 0) piles.set(zone.id, targets);
+  }
+  return {
+    pieceMoves: new Map(),
+    sources,
+    piles,
+    targetMoves: [],
+    buttons: [],
+    decline: null,
+  };
+}
+
 /** Sort the seat's offered moves into direct piece, source, target and button choices. */
 export function readChoices(
   state: GameState,
   seat: SeatId,
   shown: { pieces: ReadonlySet<EntityId>; zones: ReadonlySet<EntityId> },
 ): Choices {
+  if (!usesRuleRuntime(state.project) && state.pendingDecision === null) {
+    return freePlayChoices(state, seat, shown);
+  }
   const view = viewFor(state, seat);
   const moves = offeredMoves(state, seat);
   const indexed = moves.map((move, index) => ({ index, move }));
@@ -454,6 +546,7 @@ export function readChoices(
   return {
     pieceMoves: new Map([...pieceMoves].map(([pieceId, candidate]) => [pieceId, candidate.move])),
     sources,
+    piles: new Map(),
     targetMoves: [...targetMoves.values()]
       .sort((left, right) => left.index - right.index)
       .map(({ target }) => target),
@@ -466,6 +559,9 @@ export function readChoices(
 export function instruction(state: GameState, seat: SeatId, choices: Choices): string {
   const view = viewFor(state, seat);
   if (view.status === "ended" || state.status === "ended") return "";
+  if (!usesRuleRuntime(state.project) && state.pendingDecision === null) {
+    return "Move any piece.";
+  }
   const actor = seatToAct(state, seat);
   if (actor !== seat) return `Waiting for ${seatName(state, actor) ?? actor}.`;
   const prompt = view.pendingDecision?.prompt;
@@ -488,6 +584,10 @@ export function legalTargetsFor(
   choices: Choices,
   selected: EntityId | null,
 ): readonly ChoiceTarget[] {
+  const pileZone = pileZoneFromSelection(selected);
+  if (pileZone !== null) {
+    return (choices.piles.get(pileZone) ?? []).filter((target) => target.action !== "shuffle");
+  }
   if (selected !== null) return choices.sources.get(selected) ?? [];
   return choices.targetMoves;
 }

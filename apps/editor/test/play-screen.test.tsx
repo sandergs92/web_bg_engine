@@ -4,7 +4,7 @@ import { viewFor } from "@web-bg/engine";
 import type { PlayerView } from "@web-bg/engine";
 import { createPlaySession } from "../src/playSession.js";
 import type { PlaySession } from "../src/playSession.js";
-import { createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "../src/project.js";
 import { samples } from "../src/samples/index.js";
 import { ActionBar } from "../src/play/ActionBar.js";
 import { PlayScreen } from "../src/play/PlayScreen.js";
@@ -58,6 +58,17 @@ describe("Play screen", () => {
     expect(html).not.toContain("tabler-icon-cards");
     const regicide = renderPlay(sessionFor("regicide"));
     expect(regicide).not.toContain("Maximum hand:");
+  });
+
+  it("uses free-play texts without a player, turn or to-act marker", () => {
+    const project = createDefaultProject();
+    const session = createPlaySession(project, project.layouts[0]!.id, createDefaultSeats(2), 42);
+    const html = renderPlay(session);
+    expect(html).toContain("Free play");
+    expect(html).toContain("Move any piece.");
+    expect(html).not.toContain("to act");
+    expect(html).not.toContain("Player 1&#x27;s turn");
+    expect(html).not.toContain("Turn 1");
   });
 
   it("shows only Game over in the ended status", () => {

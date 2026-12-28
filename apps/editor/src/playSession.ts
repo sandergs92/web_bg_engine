@@ -85,6 +85,20 @@ export function applyPlayMove(session: PlaySession, move: Move): PlaySession {
   };
 }
 
+/**
+ * The last move was refused and changed nothing. Nothing changes without an event, so any other
+ * event means that something happened, such as a rule that settles after a cancelled move. Taking
+ * back an unfinished move is refused by the engine as well, but it ends the open question.
+ */
+export function lastMoveRefused(before: PlaySession, after: PlaySession): boolean {
+  const events = after.events.slice(before.events.length);
+  const refused =
+    events.length > 0 &&
+    events.every((event) => event.type === "move.rejected" || event.type === "move.cancelled");
+  const open = before.state.pendingDecision?.id ?? null;
+  return refused && open === (after.state.pendingDecision?.id ?? null);
+}
+
 export function undoPlayMove(session: PlaySession): PlaySession {
   if (session.moves.length === 0) {
     if (session.undone.length > 0) return session;

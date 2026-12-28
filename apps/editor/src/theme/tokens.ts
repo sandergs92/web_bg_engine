@@ -38,7 +38,9 @@ export const tokens = {
   spacing: { s1: "4px", s2: "8px", s3: "12px", s4: "16px", s5: "24px", s6: "32px" },
   radii: { control: "6px", panel: "10px", pill: "999px" },
   type: {
-    fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    fontFamily:
+      '"Inter Variable", Inter, system-ui, -apple-system, ' +
+      'BlinkMacSystemFont, "Segoe UI", sans-serif',
     caption: { size: "12px", lineHeight: "16px", weight: "500" },
     body: { size: "14px", lineHeight: "20px", weight: "400" },
     strong: { size: "14px", lineHeight: "20px", weight: "600" },
@@ -128,6 +130,17 @@ export const tokens = {
   seats: {
     light: lightSeatFills.map((fill) => ({ fill, text: white })),
     dark: lightSeatFills.map((fill) => ({ fill: mix(fill, white, 0.3), text: darkText })),
+  },
+  card: {
+    backs: [
+      { background: "#EEF0FF", accent: "#4453C9" },
+      { background: "#E6F4F3", accent: "#0B7285" },
+      { background: "#FFF1E8", accent: "#B4540A" },
+      { background: "#F9EAF2", accent: "#A61E6B" },
+      { background: "#EDF5EA", accent: "#2B7A2B" },
+      { background: "#F0EBFA", accent: "#6F3CC3" },
+    ],
+    symbolRed: "#C2272D",
   },
   primaryScale: { light: colourScale(lightAccent), dark: colourScale(darkAccent) },
   dangerScale: { light: colourScale(lightDanger), dark: colourScale(darkDanger) },

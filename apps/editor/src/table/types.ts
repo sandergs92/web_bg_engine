@@ -99,6 +99,20 @@ export interface BuildSceneInput {
   keepClear?: { width: number; height: number };
   measure: (text: string, size: number, bold: boolean) => number;
 }
+// Starts with a character that no ID typed or made by the editor has, so no piece can be taken
+// for a pile.
+const PILE_SELECTION_PREFIX = "\u0000pile:";
+
+/** Internal selection key; it is never used as a player-visible name. */
+export function pileSelectionKey(zoneId: EntityId): string {
+  return `${PILE_SELECTION_PREFIX}${zoneId}`;
+}
+
+export function pileZoneFromSelection(value: string | null): EntityId | null {
+  if (value === null || !value.startsWith(PILE_SELECTION_PREFIX)) return null;
+  return value.slice(PILE_SELECTION_PREFIX.length);
+}
+
 export interface ScreenPiece {
   layout: PieceLayout;
   box: Box;

@@ -11,6 +11,7 @@ import type {
   ZoneDefinition,
   ZoneInstance,
 } from "@web-bg/engine";
+import { automaticBackFace } from "./draw/defaults.js";
 import { arrange } from "./arrange.js";
 import type { Member, Placed } from "./arrange.js";
 import { bounds, fit, polygonFor, required, sameRectangle } from "./geometry.js";
@@ -26,6 +27,8 @@ export interface PieceLayout {
   face: "front" | "back";
   cell: CellAddress | null;
   back: CardFace | null;
+  /** The last authoritative member is the top of a pile. */
+  top?: boolean;
 }
 export interface ZoneLayout {
   zoneId: EntityId;
@@ -80,10 +83,13 @@ function zoneIsShown(
 function hiddenBack(
   piece: Placed,
   definitions: ReadonlyMap<EntityId, ComponentDefinition>,
+  state: GameState,
 ): CardFace | null {
   if (piece.member.revealed) return null;
-  const appearance = definitions.get(piece.member.source.definitionId)?.appearance;
-  return appearance?.kind === "card" ? appearance.back : null;
+  const definition = definitions.get(piece.member.source.definitionId);
+  if (definition?.type !== "card") return null;
+  const appearance = definition.appearance;
+  return appearance?.kind === "card" ? appearance.back : automaticBackFace(state.project);
 }
 function contentBox(zones: readonly ComputedZone[], state: GameState): Box {
   const shown = zones.filter((zone) => !zone.tray);
@@ -282,7 +288,8 @@ export function layoutTable(
         box: piece.box,
         face: piece.member.face,
         cell: piece.member.revealed ? piece.member.cell : null,
-        back: hiddenBack(piece, componentDefinitions),
+        back: hiddenBack(piece, componentDefinitions, state),
+        top: piece.member.source.id === zone.zone.componentIds.at(-1),
       })),
       count: zone.zone.componentIds.length,
       hidden: zone.hidden,

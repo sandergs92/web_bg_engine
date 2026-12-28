@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from "react";
 import type { RefObject } from "react";
-import type { GameState, JsonValue, PlayerView, SeatId, Size } from "@web-bg/engine";
+import type { EntityId, GameState, JsonValue, PlayerView, SeatId, Size } from "@web-bg/engine";
 import type { Camera, Insets } from "../camera.js";
 import { layoutTable } from "../layout.js";
 import { buildScene } from "../scene.js";
@@ -28,6 +28,8 @@ interface TableSceneOptions {
   canvasRef: RefObject<HTMLCanvasElement | null>;
   sceneRef: RefObject<Scene | null>;
   describe?: ((item: SceneItem) => string | null) | undefined;
+  fontsReady?: boolean;
+  pileZones?: ReadonlySet<EntityId> | undefined;
 }
 
 /** Build the authoritative redacted scene and its final-scene focus proxies. */
@@ -46,6 +48,8 @@ export function useTableScene({
   canvasRef,
   sceneRef,
   describe,
+  fontsReady = true,
+  pileZones,
 }: TableSceneOptions) {
   const layout = useMemo(
     () => layoutTable(state, { viewer, view, play }),
@@ -63,9 +67,19 @@ export function useTableScene({
     },
     [canvasRef],
   );
+  const emptyScene = useMemo<Scene>(
+    () => ({
+      items: [],
+      camera: { scale: 1, x: 0, y: 0 },
+      fit: { scale: 1, x: 0, y: 0 },
+      tray: null,
+    }),
+    [],
+  );
   const scene = useMemo(
-    () =>
-      buildScene({
+    () => {
+      if (!fontsReady) return emptyScene;
+      return buildScene({
         state,
         layout,
         view,
@@ -79,8 +93,11 @@ export function useTableScene({
         keepClear: ZOOM_CONTROLS,
         camera,
         measure,
-      }),
+      });
+    },
     [
+      emptyScene,
+      fontsReady,
       state,
       layout,
       view,
@@ -100,18 +117,30 @@ export function useTableScene({
     if (describe === undefined) return [];
     const result: ProxyEntry[] = [];
     for (const item of scene.items) {
-      if (!("box" in item) || !itemIsVisible(item)) continue;
+      if (!("box" in item)) continue;
+      const hiddenPile =
+        item.kind === "piece" &&
+        item.piece.componentId === null &&
+        item.piece.top === true &&
+        pileZones?.has(item.piece.zoneId) === true;
+      if (!itemIsVisible(item) && !hiddenPile) continue;
       const description = describe(item);
       if (description !== null) result.push({ item, description, box: item.box });
     }
     return result;
-  }, [scene, describe]);
+  }, [scene, describe, pileZones]);
   const itemIsUsable = useCallback(
     (item: SceneItem): boolean => {
-      if (!itemIsVisible(item) || describe === undefined) return false;
+      if (describe === undefined) return false;
+      const hiddenPile =
+        item.kind === "piece" &&
+        item.piece.componentId === null &&
+        item.piece.top === true &&
+        pileZones?.has(item.piece.zoneId) === true;
+      if (!itemIsVisible(item) && !hiddenPile) return false;
       return describe(item) !== null;
     },
-    [describe],
+    [describe, pileZones],
   );
   return { layout, hiddenZones, scene, proxies, itemIsUsable };
 }

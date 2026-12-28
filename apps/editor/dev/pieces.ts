@@ -1,3 +1,4 @@
+import "@fontsource-variable/inter";
 import { initializeGame, TOKEN_SHAPES, viewFor } from "@web-bg/engine";
 import type {
   CardFaceLayoutDefinition,
@@ -9,12 +10,16 @@ import type {
 } from "@web-bg/engine";
 import { createDefaultProject, createDefaultSeats } from "../src/project.js";
 import { samples } from "../src/samples/index.js";
-import { drawCard } from "../src/table/draw/card.js";
+import { drawBoard } from "../src/table/draw/board.js";
+import { drawCard, drawHiddenCard } from "../src/table/draw/card.js";
+import { automaticBackFace, defaultTokenAppearance } from "../src/table/draw/defaults.js";
 import { drawDie } from "../src/table/draw/die.js";
 import { drawScene, measureWith } from "../src/table/draw/index.js";
 import type { Interaction } from "../src/table/draw/index.js";
+import { setFont } from "../src/table/draw/primitives.js";
 import { drawToken } from "../src/table/draw/token.js";
 import { layoutTable } from "../src/table/layout.js";
+import { loadInterfaceFonts } from "../src/table/stage/useFontsReady.js";
 import { buildScene } from "../src/table/scene.js";
 import { tablePalette } from "../src/theme/palette.js";
 import type { TablePalette } from "../src/theme/palette.js";
@@ -87,6 +92,7 @@ const backLayout: CardFaceLayoutDefinition = {
   regions: [],
 };
 const cardLayouts = [frontLayout, backLayout];
+const galleryProject = { ...createDefaultProject(), cardLayouts };
 
 function colour(suit: string): string {
   return suit === "heart" || suit === "diamond" ? RED : INK;
@@ -157,7 +163,7 @@ function paintCard(
   drawCard(context, {
     definition,
     attributes: {},
-    cardLayouts,
+    project: galleryProject,
     side,
     box,
     palette,
@@ -267,7 +273,6 @@ canvas.height = Math.round(height * ratio);
 const context = canvas.getContext("2d");
 if (context === null) throw new Error("Canvas 2D is unavailable.");
 context.scale(ratio, ratio);
-paintGallery(context, width, height);
 
 function must<T>(value: T | undefined, label: string): T {
   if (value === undefined) throw new Error(`Missing ${label}`);
@@ -425,6 +430,96 @@ function paintTicTacToe(context: CanvasRenderingContext2D, scheme: "light" | "da
   drawScene(context, scene, state, interaction, tablePalette(scheme));
 }
 
+function defaultProjectWithoutPresentation() {
+  const project = createDefaultProject();
+  project.name = "Defaults gallery";
+  project.cardLayouts = [];
+  for (const definition of project.componentDefinitions) {
+    if (definition.type === "card" || definition.type === "token" || definition.type === "board") {
+      delete definition.appearance;
+    }
+  }
+  const card = project.componentDefinitions.find((definition) => definition.type === "card")!;
+  card.name = "Number card";
+  card.attributes = [
+    { id: "rank", name: "Rank", type: "number", defaultValue: 7 },
+    { id: "suit", name: "Suit", type: "string", defaultValue: "hearts" },
+    { id: "note", name: "Note", type: "string", defaultValue: "Field notes" },
+  ];
+  const layout = project.layouts[0]!;
+  const original = layout.components.find((component) => component.id === "card")!;
+  layout.components.push(
+    { ...original, id: "gallery-back-bottom", zoneId: "stack", position: 0 },
+    { ...original, id: "gallery-back-top", zoneId: "stack", position: 1 },
+  );
+  layout.zones.find((zone) => zone.id === "stack")!.componentIds = [
+    "gallery-back-bottom",
+    "gallery-back-top",
+  ];
+  const stack = project.zoneDefinitions.find((zone) => zone.id === "stack")!;
+  stack.visibility = "hidden-from-all";
+  stack.name = "Draw pile";
+  return project;
+}
+
+function paintDefaults(selector: string, scheme: "light" | "dark"): void {
+  const { context } = prepareCanvas(selector, 1120, 500);
+  const project = defaultProjectWithoutPresentation();
+  const palette = tablePalette(scheme);
+  const card = project.componentDefinitions.find((definition) => definition.type === "card")!;
+  const token = project.componentDefinitions.find((definition) => definition.type === "token")!;
+  context.fillStyle = palette.bg;
+  context.fillRect(0, 0, 1120, 500);
+  setFont(context, 24, "bold");
+  context.fillStyle = palette.text;
+  context.textAlign = "left";
+  context.textBaseline = "top";
+  context.fillText(`${scheme} theme — automatic pieces`, 30, 24);
+  const cardBox = { x: 40, y: 82, width: 150, height: 208 };
+  drawCard(context, {
+    definition: card,
+    attributes: { rank: 7, suit: "hearts", note: "Field notes" },
+    project,
+    side: "front",
+    box: cardBox,
+    palette,
+  });
+  drawCard(context, {
+    definition: card,
+    attributes: { rank: 12, suit: "clubs", note: "Another card" },
+    project,
+    side: "front",
+    box: { ...cardBox, x: 210 },
+    palette,
+  });
+  drawHiddenCard(context, automaticBackFace(project), { ...cardBox, x: 380 }, palette, project);
+  const tokenAppearance = defaultTokenAppearance(
+    token,
+    project,
+    palette.seats.map((seat) => seat.fill),
+  )!;
+  drawToken(context, {
+    appearance: tokenAppearance,
+    box: { x: 585, y: 120, width: 110, height: 110 },
+    palette,
+  });
+  drawBoard(context, {
+    appearance: { kind: "board", image: "" },
+    box: { x: 760, y: 82, width: 320, height: 208 },
+    palette,
+  });
+  const labels = [
+    ["Automatic card", 40],
+    ["Automatic card", 210],
+    ["Lattice back", 380],
+    ["Default token", 585],
+    ["Plain board", 760],
+  ] as const;
+  setFont(context, 16, "medium");
+  context.fillStyle = palette.text2;
+  for (const [label, x] of labels) context.fillText(label, x, 320);
+}
+
 function paintRegicide(selector: string, scheme: "light" | "dark"): void {
   const { context } = prepareCanvas(selector, 1120, 780);
   const sample = must(
@@ -474,13 +569,21 @@ function paintRegicide(selector: string, scheme: "light" | "dark"): void {
   drawScene(context, scene, state, interaction, tablePalette(scheme));
 }
 
-const extras = prepareCanvas("#extras", 1120, 500);
-paintExtras(extras.context, "light");
-const darkExtras = prepareCanvas("#extras-dark", 1120, 500);
-paintExtras(darkExtras.context, "dark");
-const ticTacToe = prepareCanvas("#tic-tac-toe", 1120, 500);
-paintTicTacToe(ticTacToe.context, "light");
-const darkTicTacToe = prepareCanvas("#tic-tac-toe-dark", 1120, 500);
-paintTicTacToe(darkTicTacToe.context, "dark");
-paintRegicide("#regicide-light", "light");
-paintRegicide("#regicide-dark", "dark");
+async function paintAll(): Promise<void> {
+  await loadInterfaceFonts();
+  paintGallery(context!, width, height);
+  const extras = prepareCanvas("#extras", 1120, 500);
+  paintExtras(extras.context, "light");
+  const darkExtras = prepareCanvas("#extras-dark", 1120, 500);
+  paintExtras(darkExtras.context, "dark");
+  const ticTacToe = prepareCanvas("#tic-tac-toe", 1120, 500);
+  paintTicTacToe(ticTacToe.context, "light");
+  const darkTicTacToe = prepareCanvas("#tic-tac-toe-dark", 1120, 500);
+  paintTicTacToe(darkTicTacToe.context, "dark");
+  paintRegicide("#regicide-light", "light");
+  paintRegicide("#regicide-dark", "dark");
+  paintDefaults("#defaults-light", "light");
+  paintDefaults("#defaults-dark", "dark");
+}
+
+void paintAll();

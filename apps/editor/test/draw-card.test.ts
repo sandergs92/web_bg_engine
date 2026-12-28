@@ -7,6 +7,7 @@ import type {
   ComponentDefinition,
   SymbolName,
 } from "@web-bg/engine";
+import { createDefaultProject } from "../src/project.js";
 import { drawCard, cardName } from "../src/table/draw/card.js";
 import { drawSymbol, isSymbol } from "../src/table/draw/symbols.js";
 import { tablePalette } from "../src/theme/palette.js";
@@ -84,7 +85,7 @@ function draw(
   drawCard(fake.context, {
     definition: target,
     attributes,
-    cardLayouts: [cardLayout],
+    project: { ...createDefaultProject(), cardLayouts: [cardLayout] },
     side,
     box: cardBox,
     palette,
@@ -206,12 +207,15 @@ describe("drawCard", () => {
     drawCard(fake.context, {
       definition: target,
       attributes: {},
-      cardLayouts: [
-        {
-          ...smallLayout,
-          valueStyles: { suit: { heart: { symbol: "heart" } } },
-        },
-      ],
+      project: {
+        ...createDefaultProject(),
+        cardLayouts: [
+          {
+            ...smallLayout,
+            valueStyles: { suit: { heart: { symbol: "heart" } } },
+          },
+        ],
+      },
       side: "front",
       box: { x: 0, y: 0, width: 40, height: 56 },
       palette,

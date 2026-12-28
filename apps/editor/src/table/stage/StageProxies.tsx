@@ -9,6 +9,7 @@ interface StageProxiesProps {
   activeRovingId: string | null;
   onFocus(index: number): void;
   onActivate(item: SceneItem): void;
+  onShuffle?(item: SceneItem): void;
 }
 
 /** Transparent buttons over the final scene, never over the animated scene. */
@@ -18,6 +19,7 @@ export function StageProxies({
   activeRovingId,
   onFocus,
   onActivate,
+  onShuffle,
 }: StageProxiesProps) {
   return (
     <>
@@ -41,6 +43,12 @@ export function StageProxies({
           onFocus={() => onFocus(index)}
           onClick={() => onActivate(entry.item)}
           onKeyDown={(event) => {
+            if (event.key.toLowerCase() === "s" && onShuffle !== undefined) {
+              event.preventDefault();
+              event.stopPropagation();
+              onShuffle(entry.item);
+              return;
+            }
             if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();
               onActivate(entry.item);

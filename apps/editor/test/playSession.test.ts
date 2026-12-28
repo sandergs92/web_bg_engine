@@ -7,6 +7,7 @@ import { samples } from "../src/samples/index.js";
 import {
   applyPlayMove,
   createPlaySession,
+  lastMoveRefused,
   playView,
   redoPlayMove,
   replayPlaySession,
@@ -69,6 +70,22 @@ describe("local Play session controller", () => {
     session.project.name = "changed";
     session.seats[1]!.displayName = "changed";
     expect({ project, seats }).toEqual(inputs);
+  });
+
+  it("tells a refused move from one after which something happened", () => {
+    const project = createDefaultProject();
+    const layoutId = project.layouts[0]!.id;
+    const start = createPlaySession(project, layoutId, createDefaultSeats(2), 7);
+    const accepted = applyPlayMove(start, componentMove("good", "s1"));
+    const rejected = applyPlayMove(start, componentMove("bad", "s1", "missing"));
+    expect(lastMoveRefused(start, accepted)).toBe(false);
+    expect(lastMoveRefused(start, rejected)).toBe(true);
+    // A standing rule may still change something after a move was cancelled.
+    const settled = {
+      ...rejected,
+      events: [...rejected.events, accepted.events.at(-1)!],
+    };
+    expect(lastMoveRefused(start, settled)).toBe(false);
   });
 
   it("records accepted and rejected moves without mutating prior sessions", () => {

@@ -4,6 +4,7 @@ import type { Box } from "../layout.js";
 import type { Scene, SceneItem, ScenePieceItem } from "../types.js";
 import { hitTest } from "../scene.js";
 import { tokens } from "../../theme/tokens.js";
+import { pileZoneFromSelection } from "../types.js";
 
 export interface Press {
   pointerId: number;
@@ -115,6 +116,14 @@ export function fallbackMeasure(text: string, size: number, bold: boolean): numb
 
 export function pieceMatches(value: string | null, item: ScenePieceItem): boolean {
   if (value === null) return false;
+  const pileZone = pileZoneFromSelection(value);
+  if (pileZone !== null) {
+    return (
+      item.piece.componentId === null &&
+      item.piece.zoneId === pileZone &&
+      item.piece.top === true
+    );
+  }
   return (
     value === item.id ||
     value === item.piece.key ||

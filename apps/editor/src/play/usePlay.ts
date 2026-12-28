@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useReducedMotion } from "@mantine/hooks";
-import { viewFor } from "@web-bg/engine";
+import { usesRuleRuntime, viewFor } from "@web-bg/engine";
 import type { CellAddress, EntityId, GameState, Move, PlayerView, SeatId } from "@web-bg/engine";
-import { applyPlayMove } from "../playSession.js";
+import { applyPlayMove, lastMoveRefused } from "../playSession.js";
 import type { PlaySession } from "../playSession.js";
 import { playView } from "../playSession.js";
 import { shownName, moveLabel, seatToAct, zoneName } from "../playMoves.js";
 import { layoutTable } from "../table/layout.js";
+import { pileSelectionKey } from "../table/types.js";
 import type { Choices } from "./choices.js";
 import { instruction, legalTargetsFor, readChoices } from "./choices.js";
 import { describeItem, moveForPiece, moveForPlace } from "./resolve.js";
@@ -37,6 +38,8 @@ export interface PlayController {
   playerView: PlayerView;
   tableView: PlayerView | null;
   choices: Choices;
+  freePlay: boolean;
+  pileZones: ReadonlySet<EntityId>;
   instruction: string;
   interaction: {
     selected: EntityId | null;
@@ -50,6 +53,10 @@ export interface PlayController {
   onPiece(id: EntityId): void;
   onPlace(zoneId: EntityId, cell: CellAddress | null): void;
   onDrop(id: EntityId, zoneId: EntityId, cell: CellAddress | null): void;
+  onPile(zoneId: EntityId): void;
+  onPileDrop(pileZoneId: EntityId, zoneId: EntityId, cell: CellAddress | null): void;
+  canShuffle(zoneId: EntityId): boolean;
+  onShuffle(zoneId: EntityId): void;
   onClear(): void;
   onRefuse(): void;
   onMove(move: Move): void;
@@ -84,10 +91,6 @@ function shownFor(state: GameState, viewer: SeatId, seeEverything: boolean) {
   };
 }
 
-function refused(events: PlaySession["events"]): boolean {
-  return events.some((event) => event.type === "move.rejected" || event.type === "move.cancelled");
-}
-
 /** Session, redacted view, selection and refusal state shared by the Play widgets. */
 export function usePlay({
   session,
@@ -96,9 +99,19 @@ export function usePlay({
   showInternalNames = false,
 }: UsePlayOptions): PlayController {
   const fallback = firstSeat(session);
-  const actor = actorFor(session.state, fallback);
-  const [fixedSeat, setFixedSeat] = useState<SeatId>(actor);
-  const [followedSeat, setFollowedSeat] = useState<SeatId>(actor);
+  const freePlay =
+    session.state.pendingDecision === null && !usesRuleRuntime(session.state.project);
+  // The first picture is already the acting seat's, so no other seat's hand shows for a moment.
+  const [firstViewer] = useState<SeatId>(() =>
+    freePlay ? fallback : actorFor(session.state, fallback),
+  );
+  const [fixedSeat, setFixedSeat] = useState<SeatId>(firstViewer);
+  const [followedSeat, setFollowedSeat] = useState<SeatId>(firstViewer);
+  const actor = freePlay
+    ? session.seats.some((seat) => seat.id === fixedSeat)
+      ? fixedSeat
+      : fallback
+    : actorFor(session.state, fallback);
   const [follow, setFollow] = useState(true);
   const [selected, setSelected] = useState<EntityId | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -110,11 +123,11 @@ export function usePlay({
   const reducedMotion = useReducedMotion() === true;
 
   useEffect(() => {
-    if (!follow) return;
+    if (!follow || freePlay) return;
     const delay = reducedMotion ? 0 : FOLLOW_DELAY_MS;
     const timer = window.setTimeout(() => setFollowedSeat(actor), delay);
     return () => window.clearTimeout(timer);
-  }, [actor, follow, reducedMotion]);
+  }, [actor, follow, freePlay, reducedMotion]);
 
   useEffect(() => {
     if (refusal === null) return;
@@ -128,7 +141,7 @@ export function usePlay({
     setFollowedSeat(actor);
   }, [actor, fixedSeat, session.seats]);
 
-  const viewer = follow ? followedSeat : fixedSeat;
+  const viewer = freePlay ? fixedSeat : follow ? followedSeat : fixedSeat;
   const validViewer = session.seats.some((seat) => seat.id === viewer) ? viewer : actor;
   const playerView = useMemo(
     () => viewFor(session.state, validViewer),
@@ -143,6 +156,7 @@ export function usePlay({
     () => readChoices(session.state, validViewer, shown),
     [session.state, validViewer, shown],
   );
+  const pileZones = useMemo(() => new Set(choices.piles.keys()), [choices.piles]);
 
   const pendingForViewer = playerView.pendingDecision?.seatId === validViewer;
   const labelView = pendingForViewer || seeEverything ? undefined : playerView;
@@ -178,10 +192,16 @@ export function usePlay({
       }
       try {
         const next = applyPlayMove(session, move);
-        const events = next.events.slice(session.events.length);
+        if (lastMoveRefused(session, next)) {
+          // It changed nothing. Recorded, it would cost an undo step, and a reload that
+          // replays the game would stop at it.
+          setSelected(null);
+          setRefusal(REFUSAL_TEXT);
+          return;
+        }
         onSessionChange(next);
         setSelected(null);
-        setRefusal(refused(events) ? REFUSAL_TEXT : null);
+        setRefusal(null);
       } catch {
         setRefusal(REFUSAL_TEXT);
       }
@@ -212,6 +232,42 @@ export function usePlay({
     },
     [choices, play],
   );
+  const onPile = useCallback(
+    (zoneId: EntityId): void => {
+      const targets = choices.piles.get(zoneId) ?? [];
+      const draw = targets.find((target) => target.action === "draw");
+      if (draw !== undefined) {
+        play(draw.move);
+        return;
+      }
+      if (targets.some((target) => target.action !== "shuffle")) {
+        setSelected(pileSelectionKey(zoneId));
+      } else {
+        setSelected(null);
+      }
+    },
+    [choices.piles, play],
+  );
+  const onPileDrop = useCallback(
+    (pileZoneId: EntityId, zoneId: EntityId, cell: CellAddress | null): void => {
+      play(moveForPlace(choices, pileSelectionKey(pileZoneId), zoneId, cell) ?? undefined);
+    },
+    [choices, play],
+  );
+  const canShuffle = useCallback(
+    (zoneId: EntityId): boolean =>
+      choices.piles.get(zoneId)?.some((target) => target.action === "shuffle") ?? false,
+    [choices.piles],
+  );
+  const onShuffle = useCallback(
+    (zoneId: EntityId): void => {
+      const shuffle = choices.piles
+        .get(zoneId)
+        ?.find((target) => target.action === "shuffle");
+      if (shuffle !== undefined) play(shuffle.move);
+    },
+    [choices.piles, play],
+  );
   const onClear = useCallback(() => setSelected(null), []);
   const onRefuse = useCallback(() => setRefusal(REFUSAL_TEXT), []);
   const onViewSeat = useCallback((seatId: SeatId): void => {
@@ -232,10 +288,12 @@ export function usePlay({
   const interaction = useMemo(
     () => ({
       selected,
-      legalPieces: new Set([...choices.pieceMoves.keys(), ...choices.sources.keys()]),
+      legalPieces: freePlay
+        ? new Set<EntityId>()
+        : new Set([...choices.pieceMoves.keys(), ...choices.sources.keys()]),
       legalTargets: legalTargetsFor(choices, selected),
     }),
-    [choices, selected],
+    [choices, freePlay, selected],
   );
   const validationError = validatePlayMoveText(moveText);
   const debugEvents = seeEverything ? session.events : playView(session, validViewer, false).events;
@@ -268,6 +326,8 @@ export function usePlay({
     playerView,
     tableView,
     choices,
+    freePlay,
+    pileZones,
     instruction: instruction(session.state, validViewer, choices),
     interaction,
     names,
@@ -277,6 +337,10 @@ export function usePlay({
     onPiece,
     onPlace,
     onDrop,
+    onPile,
+    onPileDrop,
+    canShuffle,
+    onShuffle,
     onClear,
     onRefuse,
     onMove: play,

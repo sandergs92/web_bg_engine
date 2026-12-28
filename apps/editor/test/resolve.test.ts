@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Choices, ChoiceTarget } from "../src/play/choices.js";
 import { describeItem, moveForPiece, moveForPlace } from "../src/play/resolve.js";
 import type { ResolveNames } from "../src/play/resolve.js";
+import { pileSelectionKey, pileZoneFromSelection } from "../src/table/types.js";
 import type { SceneItem } from "../src/table/types.js";
 
 const names: ResolveNames = {
@@ -22,6 +23,7 @@ function choices(): Choices {
   return {
     pieceMoves: new Map([["card", move("play-card")]]),
     sources: new Map(),
+    piles: new Map(),
     targetMoves: [],
     buttons: [],
     decline: null,
@@ -110,6 +112,11 @@ describe("play resolve", () => {
     );
   });
 
+  it("never takes a piece for a pile, whatever its ID", () => {
+    expect(pileZoneFromSelection(pileSelectionKey("deck"))).toBe("deck");
+    expect(pileZoneFromSelection("pile:deck")).toBeNull();
+  });
+
   it("describes direct targets when nothing is selected", () => {
     const current = choices();
     current.targetMoves = [target("board", { row: 1, column: 2 }, "direct-cell")];
@@ -125,6 +132,7 @@ describe("play resolve", () => {
     const targets: Choices = {
       pieceMoves: new Map(),
       sources: new Map(),
+      piles: new Map(),
       targetMoves: [{ zoneId: "board", cell: { row: 1, column: 2 }, move }],
       buttons: [],
       decline: null,

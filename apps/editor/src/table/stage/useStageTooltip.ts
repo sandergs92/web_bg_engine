@@ -15,6 +15,7 @@ interface StageTooltipOptions {
   hovered: string | null;
   focused: string | null;
   selected: string | null;
+  pileZones?: ReadonlySet<EntityId> | undefined;
 }
 
 /** Delay the tooltip and keep its text and preview anchored to the final scene. */
@@ -27,6 +28,7 @@ export function useStageTooltip({
   hovered,
   focused,
   selected,
+  pileZones,
 }: StageTooltipOptions) {
   const [tooltipId, setTooltipId] = useState<string | null>(null);
   const activeTooltipId = hovered ?? focused;
@@ -36,11 +38,19 @@ export function useStageTooltip({
     const timer = window.setTimeout(() => setTooltipId(activeTooltipId), TOOLTIP_DELAY);
     return () => window.clearTimeout(timer);
   }, [activeTooltipId]);
-  const item = scene.items.find(
-    (candidate) => candidate.id === tooltipId && itemIsVisible(candidate),
-  );
+  const item = scene.items.find((candidate) => {
+    if (candidate.id !== tooltipId) return false;
+    const hiddenPile =
+      candidate.kind === "piece" &&
+      candidate.piece.componentId === null &&
+      candidate.piece.top === true &&
+      pileZones?.has(candidate.piece.zoneId) === true;
+    return itemIsVisible(candidate) || hiddenPile;
+  });
   const text =
-    item === undefined ? null : sceneTooltipText(state, layout, hiddenZones, item, names, scene);
+    item === undefined
+      ? null
+      : sceneTooltipText(state, layout, hiddenZones, item, names, scene, pileZones);
   const box: Box | null = item !== undefined && "box" in item ? item.box : null;
   const lift =
     item?.kind === "piece"

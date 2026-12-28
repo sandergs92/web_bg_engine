@@ -8,9 +8,11 @@ import type {
 } from "@web-bg/engine";
 import type { TablePalette } from "../../theme/palette.js";
 import type { Box } from "../layout.js";
+import { pileZoneFromSelection } from "../types.js";
 import type { Scene, SceneItem, ScenePieceItem } from "../types.js";
 import { drawBoard } from "./board.js";
 import { drawCard, drawHiddenCard } from "./card.js";
+import { defaultTokenAppearance } from "./defaults.js";
 import { drawDie } from "./die.js";
 import { drawLabel } from "./label.js";
 import { roundedPolygon, roundedRect, setFont } from "./primitives.js";
@@ -36,6 +38,14 @@ function sameCell(first: CellAddress | null, second: CellAddress | null): boolea
 
 function pieceMatches(value: string | null, item: ScenePieceItem): boolean {
   if (value === null) return false;
+  const pileZone = pileZoneFromSelection(value);
+  if (pileZone !== null) {
+    return (
+      item.piece.componentId === null &&
+      item.piece.zoneId === pileZone &&
+      item.piece.top === true
+    );
+  }
   return (
     value === item.id ||
     value === item.piece.key ||
@@ -141,17 +151,22 @@ function drawVisiblePiece(
   );
   if (definition === undefined) return;
   const appearance = definition.appearance;
-  if (appearance?.kind === "card") {
+  if (definition.type === "card") {
     drawCard(context, {
       definition,
       attributes: attributesFor(definition, component),
-      cardLayouts: state.project.cardLayouts,
+      project: state.project,
       side: item.piece.face,
       box: item.box,
       palette,
     });
-  } else if (appearance?.kind === "token") {
-    drawToken(context, { appearance, box: item.box, palette });
+  } else if (definition.type === "token") {
+    const appearance = defaultTokenAppearance(
+      definition,
+      state.project,
+      palette.seats.map((seat) => seat.fill),
+    );
+    if (appearance !== null) drawToken(context, { appearance, box: item.box, palette });
   } else if (appearance?.kind === "die") {
     drawDie(context, {
       definition,
@@ -159,8 +174,9 @@ function drawVisiblePiece(
       box: item.box,
       palette,
     });
-  } else if (appearance?.kind === "board") {
-    drawBoard(context, { appearance, box: item.box, palette });
+  } else if (definition.type === "board") {
+    const board = appearance?.kind === "board" ? appearance : { kind: "board" as const, image: "" };
+    drawBoard(context, { appearance: board, box: item.box, palette });
   }
 }
 
@@ -197,7 +213,7 @@ function drawPiece(
   if (lift > 0) context.translate(0, -lift);
   if (hidden) {
     if (item.piece.back !== null) {
-      drawHiddenCard(context, item.piece.back, item.box, palette);
+      drawHiddenCard(context, item.piece.back, item.box, palette, state.project);
     } else {
       plainBack(context, item.box, palette);
     }

@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import type { Move } from "@web-bg/engine";
 
 import type { SavedWorkspace } from "../src/autosave.js";
-import { loadEditor, openPlay, openSample } from "./helpers.js";
+import { loadEditor, openPlay, openSample, startDeal } from "./helpers.js";
 
 const mainKey = "web-bg-editor.workspace";
 const brokenKey = "web-bg-editor.workspace.broken";
@@ -92,6 +92,59 @@ test("restores the project, Play mode, moves, and Play undo after reload", async
   await expect(undo).toBeEnabled();
   await undo.click();
   await expect.poll(() => boardPieceCount(page)).toBe(1);
+});
+
+test("a refused move does not cost the running game after a reload", async ({ page }) => {
+  await loadEditor(page);
+  await openSample(page, "Tic-tac-toe");
+  await openPlay(page);
+  const first = page.getByRole("button", { name: "Place a mark: row 1, column 1", exact: true });
+  await first.focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => boardPieceCount(page)).toBe(1);
+
+  await page.getByRole("button", { name: "Debug", exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: "Debug", exact: true });
+  await drawer.getByRole("tab", { name: /move/i }).click();
+  await drawer.getByRole("button", { name: "Play this move", exact: true }).click();
+  await expect(page.getByText("That move is not possible now.")).toBeVisible();
+  await page.waitForTimeout(700);
+
+  await page.reload();
+  await expect(page.getByRole("complementary", { name: "Play sidebar" })).toBeVisible();
+  await expect.poll(() => boardPieceCount(page)).toBe(1);
+});
+
+test("a game in which a card was taken back continues after a reload", async ({ page }) => {
+  await loadEditor(page);
+  await openSample(page, "Regicide");
+  await openPlay(page);
+  await startDeal(page, 4);
+  const cards = page.locator('[data-table-proxy="true"]');
+  const actions = page.getByRole("region", { name: "Actions", exact: true });
+  const takeBack = actions.getByRole("button", { name: "Take back", exact: true });
+  const undo = page.getByRole("button", { name: "Undo", exact: true });
+  const count = await cards.count();
+  for (let index = 0; index < count; index += 1) {
+    await cards.nth(index).focus();
+    await page.keyboard.press("Enter");
+    const open = await takeBack.waitFor({ timeout: 400 }).then(
+      () => true,
+      () => false,
+    );
+    if (open) break;
+    await undo.click();
+    await expect(actions.getByRole("button", { name: "Yield", exact: true })).toBeVisible();
+  }
+  await takeBack.click();
+  await expect(actions.getByRole("button", { name: "Yield", exact: true })).toBeVisible();
+  await expect(page.getByText("That move is not possible now.")).toHaveCount(0);
+  await page.waitForTimeout(700);
+
+  await page.reload();
+  await expect(actions.getByRole("button", { name: "Yield", exact: true })).toBeVisible();
+  await expect(page.getByText("could not be continued")).toHaveCount(0);
+  await expect(undo).toBeEnabled();
 });
 
 test("keeps the project when the saved running game cannot continue", async ({ page }) => {

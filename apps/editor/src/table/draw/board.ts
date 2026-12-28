@@ -12,9 +12,15 @@ export interface DrawBoardInput {
 
 function surface(context: CanvasRenderingContext2D, box: Box, palette: TablePalette): void {
   const radius = Math.min(10, box.width / 4, box.height / 4);
+  context.save();
+  context.shadowColor = palette.border;
+  context.shadowBlur = 8;
+  context.shadowOffsetX = 0;
+  context.shadowOffsetY = 2;
   context.fillStyle = palette.surface;
   roundedRect(context, box, radius);
   context.fill();
+  context.restore();
   context.strokeStyle = palette.border;
   context.lineWidth = 1;
   roundedRect(context, box, radius);

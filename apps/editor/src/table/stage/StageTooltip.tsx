@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
-import { Paper } from "@mantine/core";
+import { Button, Paper } from "@mantine/core";
 import type { GameState, JsonValue, Size } from "@web-bg/engine";
 import type { TablePalette } from "../../theme/palette.js";
 import { drawCard } from "../draw/card.js";
@@ -22,7 +22,7 @@ function previewInput(
   const definition = state.project.componentDefinitions.find(
     (candidate) => candidate.id === component.definitionId,
   );
-  if (definition?.appearance?.kind !== "card") return null;
+  if (definition?.type !== "card") return null;
   const attributes: Record<string, JsonValue> = {};
   for (const attribute of definition.attributes) {
     attributes[attribute.id] = attribute.defaultValue;
@@ -31,7 +31,7 @@ function previewInput(
   return {
     definition,
     attributes,
-    cardLayouts: state.project.cardLayouts,
+    project: state.project,
     side: item.piece.face,
   };
 }
@@ -74,6 +74,8 @@ interface StageTooltipProps {
   palette: TablePalette;
   revision: number;
   lift: number;
+  canShuffle?: boolean;
+  onShuffle?(): void;
 }
 
 function clamp(value: number, minimum: number, maximum: number): number {
@@ -90,6 +92,8 @@ export function StageTooltip({
   palette,
   revision,
   lift,
+  canShuffle = false,
+  onShuffle,
 }: StageTooltipProps) {
   const preview = previewInput(state, item);
   const showPreview =
@@ -123,6 +127,14 @@ export function StageTooltip({
   return (
     <Paper className={styles.tooltip} role="tooltip" style={style}>
       <div className={styles.tooltipText}>{text}</div>
+      {canShuffle ? (
+        <div className={styles.tooltipActions}>
+          <Button size="xs" variant="subtle" onClick={onShuffle}>
+            Shuffle
+          </Button>
+          <span>Press S to shuffle</span>
+        </div>
+      ) : null}
       {previewVisible && preview !== null ? (
         <CardPreview input={preview} palette={palette} revision={revision} />
       ) : null}

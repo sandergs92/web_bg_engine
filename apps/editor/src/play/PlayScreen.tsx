@@ -131,9 +131,20 @@ export function PlayScreen({
           onPiece={play.onPiece}
           onPlace={play.onPlace}
           onDrop={play.onDrop}
+          onPile={play.onPile}
+          onPileDrop={play.onPileDrop}
+          pileZones={play.pileZones}
+          canShuffle={play.canShuffle}
+          onShuffle={play.onShuffle}
           onDropError={play.onRefuse}
           onClear={play.onClear}
-          targetsFor={(id) => play.choices.sources.get(id) ?? []}
+          targetsFor={(item) =>
+            item.piece.componentId !== null
+              ? (play.choices.sources.get(item.piece.componentId) ?? [])
+              : (play.choices.piles.get(item.piece.zoneId) ?? []).filter(
+                  (target) => target.action !== "shuffle",
+                )
+          }
         />
         <TopDock
           onHeightChange={onTopDockHeightChange}

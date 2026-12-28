@@ -1,6 +1,7 @@
 import { ActionIcon, Button, Menu, Tooltip } from "@mantine/core";
 import { useComputedColorScheme } from "@mantine/core";
 import { IconCheck, IconCards, IconChevronDown, IconEye } from "@tabler/icons-react";
+import { usesRuleRuntime } from "@web-bg/engine";
 import type { GameState, PlayerView, SeatId } from "@web-bg/engine";
 import { seatAvatar, seatStyle } from "./seatStyle.js";
 import { perSeatValues } from "./values.js";
@@ -41,11 +42,12 @@ export function SeatStrip({
   onFollowChange,
 }: SeatStripProps) {
   const scheme = useComputedColorScheme("light");
+  const freePlay = state.pendingDecision === null && !usesRuleRuntime(state.project);
   const hasHandZone = state.zones.some((zone) => isHand(state, zone.id));
   return (
     <div className={styles.seatStrip} aria-label="Players">
       {state.seats.map((seat, index) => {
-        const active = state.status !== "ended" && seat.id === actor;
+        const active = !freePlay && state.status !== "ended" && seat.id === actor;
         const viewed = seat.id === viewer;
         const values = perSeatValues(state, seat.id, view, showHelperValues);
         const valueText = values.map((value) => `${value.label}: ${value.text}`).join("; ");
@@ -84,21 +86,23 @@ export function SeatStrip({
           </Tooltip>
         );
       })}
-      <Menu position="bottom-start" withinPortal>
-        <Menu.Target>
-          <ActionIcon aria-label="Whose view to show" variant="subtle">
-            <IconChevronDown size={16} />
-          </ActionIcon>
-        </Menu.Target>
-        <Menu.Dropdown>
-          <Menu.Item
-            leftSection={follow ? <IconCheck size={16} /> : undefined}
-            onClick={() => onFollowChange(!follow)}
-          >
-            Follow whoever&apos;s turn it is
-          </Menu.Item>
-        </Menu.Dropdown>
-      </Menu>
+      {freePlay ? null : (
+        <Menu position="bottom-start" withinPortal>
+          <Menu.Target>
+            <ActionIcon aria-label="Whose view to show" variant="subtle">
+              <IconChevronDown size={16} />
+            </ActionIcon>
+          </Menu.Target>
+          <Menu.Dropdown>
+            <Menu.Item
+              leftSection={follow ? <IconCheck size={16} /> : undefined}
+              onClick={() => onFollowChange(!follow)}
+            >
+              Follow whoever&apos;s turn it is
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
+      )}
     </div>
   );
 }
