@@ -111,6 +111,7 @@ test("a new card can be given a face, paper and symbols", async ({ page }) => {
   await title.fill("Typed title");
   await title.blur();
   await expect(title).toHaveValue("Typed title");
+  await properties.getByText("Its own", { exact: true }).first().click();
   const second = properties.getByRole("textbox", { name: "Second colour", exact: true }).first();
   await second.fill("#FF0000");
   await second.blur();
@@ -118,9 +119,7 @@ test("a new card can be given a face, paper and symbols", async ({ page }) => {
   await expect(
     properties.getByRole("textbox", { name: "Background", exact: true }).first(),
   ).toHaveValue("#FFFFFF");
-  const add = properties.getByRole("combobox", { name: "Add a symbol", exact: true });
-  await add.click();
-  await page.getByRole("option", { name: "Heart", exact: true }).click();
+  await properties.getByRole("button", { name: "Heart", exact: true }).first().click();
   await expect(
     properties
       .getByText("Symbols", { exact: true })
@@ -135,9 +134,7 @@ test("a new card can be given a face, paper and symbols", async ({ page }) => {
   await backText.fill("Back text");
   await backText.blur();
   await expect(backText).toHaveValue("Back text");
-  const addBack = properties.getByRole("combobox", { name: "Add a back symbol", exact: true });
-  await addBack.click();
-  await page.getByRole("option", { name: "Heart", exact: true }).click();
+  await properties.getByRole("button", { name: "Heart", exact: true }).last().click();
   await expect(
     properties
       .getByText("Back symbols", { exact: true })
@@ -222,7 +219,8 @@ test("own symbols stay outside Advanced and their names remain inside", async ({
     properties
       .getByText("Symbols", { exact: true })
       .locator("..")
-      .getByText("Own symbol", { exact: true }),
+      .getByText("Own symbol", { exact: true })
+      .first(),
   ).toBeVisible();
   await expect(
     properties
@@ -230,10 +228,12 @@ test("own symbols stay outside Advanced and their names remain inside", async ({
       .locator("..")
       .getByText("icon-sword", { exact: true }),
   ).toHaveCount(0);
-  const add = properties.getByRole("combobox", { name: "Add a symbol", exact: true });
-  await add.click();
-  await expect(page.getByRole("option", { name: "Heart", exact: true })).toBeVisible();
-  await expect(page.getByRole("option", { name: "Own symbol", exact: true })).toBeVisible();
+  await expect(
+    properties.getByRole("button", { name: "Heart", exact: true }).first(),
+  ).toBeVisible();
+  await expect(
+    properties.getByRole("button", { name: "Own symbol", exact: true }).first(),
+  ).toBeVisible();
   await properties.getByRole("button", { name: "Advanced", exact: true }).click();
   await expect(properties.getByText("icon-sword", { exact: true })).toBeVisible();
 });
@@ -300,9 +300,7 @@ test("multiple cards add and remove symbols by name", async ({ page }) => {
   await expect(properties.getByText("on 1 of 2", { exact: true })).toHaveCount(0);
   await properties.getByRole("button", { name: "Remove own symbol", exact: true }).click();
   await expect(properties.getByText("Own symbol", { exact: true })).toHaveCount(0);
-  const add = properties.getByRole("combobox", { name: "Add a symbol", exact: true });
-  await add.click();
-  await page.getByRole("option", { name: "Heart", exact: true }).click();
+  await properties.getByRole("button", { name: "Heart", exact: true }).first().click();
   await expect(
     properties
       .getByText("Symbols", { exact: true })

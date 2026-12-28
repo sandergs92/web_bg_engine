@@ -191,6 +191,7 @@ export interface CardRegionStyle {
   align?: "left" | "center" | "right";
   valign?: "top" | "middle" | "bottom";
   rotate?: 0 | 180;
+  color?: string;
   colorBy?: EntityId;
 }
 

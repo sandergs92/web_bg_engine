@@ -132,7 +132,7 @@ function meeple(context: CanvasRenderingContext2D, box: Box): void {
   context.lineTo(x + unit * 0.18, y + unit * 0.18);
 }
 
-function customPoints(appearance: DrawTokenInput["appearance"], box: Box): Point[] {
+export function customPoints(appearance: DrawTokenInput["appearance"], box: Box): Point[] {
   const points = appearance.customShape ?? [];
   if (points.length < 3) {
     return [

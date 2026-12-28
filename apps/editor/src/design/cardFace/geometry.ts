@@ -46,12 +46,17 @@ function clamp(value: number, low: number, high: number): number {
   return Math.max(low, Math.min(high, value));
 }
 
-/** Keep every authored coordinate and size on the half-millimetre grid and inside the card. */
-export function fitRegion(region: CardRegionDefinition, card: Size): CardRegionDefinition {
-  const width = Math.min(card.width, Math.max(MIN_REGION_SIZE, roundHalf(region.width)));
-  const height = Math.min(card.height, Math.max(MIN_REGION_SIZE, roundHalf(region.height)));
-  const x = clamp(roundHalf(region.x), 0, Math.max(0, card.width - width));
-  const y = clamp(roundHalf(region.y), 0, Math.max(0, card.height - height));
+/** Clamp to the card, rounding to half millimetres only when requested. */
+export function fitRegion(
+  region: CardRegionDefinition,
+  card: Size,
+  round = true,
+): CardRegionDefinition {
+  const normalize = (value: number) => (round ? roundHalf(value) : value);
+  const width = Math.min(card.width, Math.max(MIN_REGION_SIZE, normalize(region.width)));
+  const height = Math.min(card.height, Math.max(MIN_REGION_SIZE, normalize(region.height)));
+  const x = clamp(normalize(region.x), 0, Math.max(0, card.width - width));
+  const y = clamp(normalize(region.y), 0, Math.max(0, card.height - height));
   return { ...region, x, y, width, height };
 }
 
@@ -62,16 +67,24 @@ function fitResizeAxis(
   rawSize: number,
   cardSize: number,
   movingStart: boolean,
+  round: boolean,
 ): { start: number; size: number } {
   const fixedStart = clamp(originalStart, 0, cardSize);
   const fixedEnd = clamp(originalStart + originalSize, 0, cardSize);
   if (movingStart) {
-    const start = clamp(roundHalf(rawStart), 0, Math.max(0, fixedEnd - MIN_REGION_SIZE));
-    const end = clamp(fixedEnd, start + MIN_REGION_SIZE, cardSize);
-    return { start, size: Math.max(0, end - start) };
+    const start = clamp(
+      round ? roundHalf(rawStart) : rawStart,
+      0,
+      Math.max(0, fixedEnd - MIN_REGION_SIZE),
+    );
+    return { start, size: Math.max(0, fixedEnd - start) };
   }
-  const start = clamp(roundHalf(fixedStart), 0, Math.max(0, cardSize - MIN_REGION_SIZE));
-  const end = clamp(roundHalf(rawStart + rawSize), start + MIN_REGION_SIZE, cardSize);
+  const start = clamp(fixedStart, 0, Math.max(0, cardSize - MIN_REGION_SIZE));
+  const end = clamp(
+    round ? roundHalf(rawStart + rawSize) : rawStart + rawSize,
+    start + MIN_REGION_SIZE,
+    cardSize,
+  );
   return { start, size: Math.max(0, end - start) };
 }
 
@@ -80,11 +93,28 @@ function fitResizedRegion(
   raw: Box,
   card: Size,
   handle: CanvasHandle,
+  round: boolean,
 ): CardRegionDefinition {
   const west = handle === "left" || handle === "top-left" || handle === "bottom-left";
   const north = handle === "top" || handle === "top-left" || handle === "top-right";
-  const horizontal = fitResizeAxis(region.x, region.width, raw.x, raw.width, card.width, west);
-  const vertical = fitResizeAxis(region.y, region.height, raw.y, raw.height, card.height, north);
+  const horizontal = fitResizeAxis(
+    region.x,
+    region.width,
+    raw.x,
+    raw.width,
+    card.width,
+    west,
+    round,
+  );
+  const vertical = fitResizeAxis(
+    region.y,
+    region.height,
+    raw.y,
+    raw.height,
+    card.height,
+    north,
+    round,
+  );
   return {
     ...region,
     x: horizontal.start,
@@ -122,7 +152,7 @@ export function moveRegion(
     shape = result.shape;
     guides = result.guides;
   }
-  const next = fitRegion({ ...region, ...bounds(shape) }, card);
+  const next = fitRegion({ ...region, ...bounds(shape) }, card, snapEnabled);
   return { region: next, guides: visibleGuides(next, guides) };
 }
 
@@ -155,7 +185,7 @@ export function resizeRegion(
   } else {
     shape = resizeShape(rectangle(region), handle, delta, MIN_REGION_SIZE);
   }
-  const next = fitResizedRegion(region, bounds(shape), card, handle);
+  const next = fitResizedRegion(region, bounds(shape), card, handle, snapEnabled);
   return { region: next, guides: visibleGuides(next, guides) };
 }
 
@@ -190,7 +220,7 @@ export function nextRegionAt(
 }
 
 export function regionSizeBadge(region: CardRegionDefinition): string {
-  const clean = (value: number) => String(Math.round(value * 2) / 2);
+  const clean = (value: number) => String(Math.round(value * 100) / 100);
   return `${clean(region.width)} × ${clean(region.height)} mm`;
 }
 

@@ -48,7 +48,7 @@ const cases: { name: string; selection: Selection; labels: string[] }[] = [
   {
     name: "token piece",
     selection: { kind: "pieces", ids: ["token"] },
-    labels: ["Name", "Look", "Shape", "Colour", "Free shape points", "Size", "Advanced"],
+    labels: ["Name", "Look", "Shape", "Colour", "Token free shape", "Size", "Advanced"],
   },
   {
     name: "die piece",
@@ -110,7 +110,8 @@ describe("Design inspectors", () => {
       const html = renderWithTheme(<Workspace initialSelection={item.selection} />);
       const visible = text(html);
       for (const label of item.labels) {
-        if (label === "Name") expect(html).toContain('aria-label="Name"');
+        if (label === "Name" || label === "Token free shape")
+          expect(html).toContain(`aria-label="${label}"`);
         else expect(visible).toContain(label);
       }
       expect(visible).not.toContain("project-default");
@@ -132,15 +133,16 @@ describe("Design inspectors", () => {
     expect(shared).toContain("No player");
   });
 
-  it("renders token and paper choices as picture canvases", () => {
+  it("renders token shapes and card symbol choices as picture canvases", () => {
     const token = renderWithTheme(
       <Workspace initialSelection={{ kind: "pieces", ids: ["token"] }} />,
     );
-    expect(token.match(/data-piece-picture=/g)).toHaveLength(10);
+    expect(token.match(/data-piece-picture=/g)).toHaveLength(11);
     const card = renderWithTheme(
       <Workspace initialSelection={{ kind: "pieces", ids: ["card"] }} />,
     );
-    expect(card.match(/data-piece-picture=/g)).toHaveLength(10);
+    expect(card.match(/data-symbol-picture=/g)).toHaveLength(28);
+    expect(card).not.toContain("Second colour");
   });
 
   it("shows Mixed for differing values of several pieces", () => {

@@ -27,6 +27,21 @@
   pointer-events: none;
 }
 
+.shapeOutline {
+  fill: transparent;
+  stroke: var(--accent);
+  stroke-width: var(--design-divider-width);
+  pointer-events: none;
+}
+
+.shapeOutlineInteractive {
+  fill: transparent;
+  stroke: var(--accent);
+  stroke-width: var(--design-divider-width);
+  pointer-events: all;
+  cursor: move;
+}
+
 .preview {
   fill: var(--accent);
   fill-opacity: 0.14;

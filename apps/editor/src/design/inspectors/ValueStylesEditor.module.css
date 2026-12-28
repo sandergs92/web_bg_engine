@@ -1,0 +1,58 @@
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 36px;
+  min-width: 0;
+  border-bottom: var(--line);
+}
+
+.value {
+  overflow-wrap: anywhere;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.appearanceButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 var(--s1);
+}
+
+.colourButton {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.popoverContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.symbolGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--s1);
+}
+
+.symbolButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s1);
+  border: var(--line);
+  border-radius: var(--radii-control);
+}
+
+.symbolButton[data-selected="true"] {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}

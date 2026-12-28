@@ -125,7 +125,12 @@ describe("drawCard", () => {
     const target = definition(face({ fields: { rank: "7", suit: "heart" } }));
     const fake = draw(
       target,
-      [region("suit", "field", { fieldAttributeId: "suit", style: { colorBy: "suit" } })],
+      [
+        region("suit", "field", {
+          fieldAttributeId: "suit",
+          style: { colorBy: "suit", color: "#123456" },
+        }),
+      ],
       {},
       "front",
       { suit: { heart: { symbol: "heart", color: "#C2272D" } } },
@@ -133,6 +138,23 @@ describe("drawCard", () => {
     expect(fake.texts).toHaveLength(0);
     expect(fake.calls.some((call) => call.name === "fill")).toBe(true);
     expect(fake.writes.some((write) => write.value === "#C2272D")).toBe(true);
+    expect(fake.writes.some((write) => write.value === "#123456")).toBe(false);
+  });
+
+  it("uses a fixed region colour, with value colours taking precedence", () => {
+    const fixed = draw(definition(), [region("title", "title", { style: { color: "#123456" } })]);
+    expect(fixed.writes.some((write) => write.value === "#123456")).toBe(true);
+
+    const target = definition(face({ fields: { rank: "7" } }));
+    const valued = draw(
+      target,
+      [region("rank", "field", { fieldAttributeId: "rank", style: { color: "#123456" } })],
+      {},
+      "front",
+      { rank: { 7: { color: "#654321" } } },
+    );
+    expect(valued.writes.some((write) => write.value === "#654321")).toBe(true);
+    expect(valued.writes.some((write) => write.value === "#123456")).toBe(false);
   });
 
   it("rotates a region around its centre", () => {

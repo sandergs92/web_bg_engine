@@ -709,3 +709,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - By the orchestrator: `--e1` is a shadow, so `border: var(--e1)` drew nothing in all of Design; new variable `--line`. Card pictures keep their proportions, rows are 40 px, the title printed on a card follows its name until it gets one of its own.
 - Review of B16: BLOCK with six findings, fixed by the worker with tests: a filled rectangle read as names, places of problems, selection from the tree, the tab stop, keyboard ways to menus and add buttons, value styles when a column changes its kind. 54 pasted cards take 72 ms.
+
+### B17, card faces
+
+- Review of a to c: BLOCK with five findings, fixed by the worker with tests: attributes that only a card face has, own paper erased by editing the common one, arrows showing another face, values and colours by different attributes, regions outside the smallest card.
+- From the screenshots: one row per value with a popover instead of 14 pictures each.

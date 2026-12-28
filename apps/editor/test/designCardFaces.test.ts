@@ -73,12 +73,39 @@ describe("card face edits", () => {
     const withoutCardAttributes = {
       ...project,
       componentDefinitions: project.componentDefinitions.map((piece) =>
-        piece.appearance?.kind === "card" ? { ...piece, attributes: [] } : piece,
+        piece.appearance?.kind === "card"
+          ? {
+              ...piece,
+              attributes: [],
+              appearance: {
+                ...piece.appearance,
+                front: { ...piece.appearance.front, fields: {} },
+                back: { ...piece.appearance.back, fields: {} },
+              },
+            }
+          : piece,
       ),
     };
     expect(() => addRegion(withoutCardAttributes, "card-layout-standard", "field")).toThrow(
       "No card has that attribute.",
     );
+  });
+
+  it("accepts attributes that occur only in card face fields", () => {
+    const project = createDefaultProject();
+    const piece = project.componentDefinitions.find((candidate) => candidate.id === "card");
+    if (piece?.appearance?.kind !== "card") throw new Error("Missing card");
+    piece.attributes = [];
+    const updated = updateRegion(project, "card-layout-standard", "region-rank", {
+      fieldAttributeId: "rank",
+    });
+    expect(
+      updated.cardLayouts?.[0]?.regions.find((region) => region.id === "region-rank")
+        ?.fieldAttributeId,
+    ).toBe("rank");
+    expect(() =>
+      setValueStyle(updated, "card-layout-standard", "rank", "7", { text: "Seven" }),
+    ).not.toThrow();
   });
 
   it("sets paper for a whole layout side or one card", () => {

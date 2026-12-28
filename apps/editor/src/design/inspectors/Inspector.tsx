@@ -2,7 +2,8 @@ import { Stack, Text } from "@mantine/core";
 
 import { useDesign } from "../context.js";
 import { selectedZoneIds } from "../selection.js";
-import { LegacyInspector } from "./LegacyInspector.js";
+import { CardFaceInspector } from "./CardFaceInspector.js";
+import { RegionInspector } from "./RegionInspector.js";
 import { LayoutInspector } from "./LayoutInspector.js";
 import { PieceInspector } from "./PieceInspector.js";
 import { PlacedInspector } from "./PlacedInspector.js";
@@ -13,7 +14,13 @@ import styles from "./Inspector.module.css";
 export function Inspector() {
   const { selection } = useDesign();
   if (selection.kind === "cardFace" || selection.kind === "region") {
-    return <LegacyInspector />;
+    const key =
+      selection.kind === "cardFace" ? selection.id : `${selection.faceId}:${selection.id}`;
+    return (
+      <Stack key={key} className={styles.inspector} gap="md">
+        {selection.kind === "cardFace" ? <CardFaceInspector /> : <RegionInspector />}
+      </Stack>
+    );
   }
   let content = <ProjectInspector />;
   if (selection.kind === "pieces") content = <PieceInspector />;

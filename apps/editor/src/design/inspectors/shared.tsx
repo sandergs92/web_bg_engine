@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { IconDots, IconGridDots, IconRectangle, IconSquare, IconSun } from "@tabler/icons-react";
 import type {
   AttributeDefinition,
@@ -176,6 +177,7 @@ export function CardPaperFields({
   onChange,
   onEndEdit,
   prefix = "Paper",
+  footer,
 }: {
   definition: ComponentDefinition;
   project: Project;
@@ -186,6 +188,7 @@ export function CardPaperFields({
   onChange: (style: Partial<CardFaceStyle>) => string | null;
   onEndEdit: () => void;
   prefix?: string;
+  footer?: ReactNode;
 }) {
   const fallbackBackground = cardColors.background;
   const fallbackAccent = tokens.schemes[scheme].accent;
@@ -249,6 +252,7 @@ export function CardPaperFields({
         onEndEdit={onEndEdit}
         onChange={(pattern) => onChange({ pattern: pattern as FacePattern })}
       />
+      {footer}
     </FieldGroup>
   );
 }

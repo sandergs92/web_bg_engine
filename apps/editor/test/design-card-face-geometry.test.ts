@@ -27,9 +27,20 @@ function region(patch: Partial<CardRegionDefinition> = {}): CardRegionDefinition
 }
 
 describe("card face region geometry", () => {
-  it("rounds free movement to half millimetres and keeps the region inside", () => {
+  it("clamps without rounding when snapping is off and rounds only while dragging", () => {
     const result = moveRegion(region(), [], card, { x: 0.26, y: -3 }, 1, false);
-    expect(result.region).toMatchObject({ x: 2.5, y: 0, width: 20, height: 8 });
+    expect(result.region).toMatchObject({ x: 2.26, y: 0, width: 20, height: 8 });
+    const dragged = moveRegion(
+      region(),
+      [],
+      { width: 1000, height: 1000 },
+      { x: 10.26, y: 0 },
+      1,
+      true,
+    );
+    expect(dragged.region.x).toBe(12.5);
+    const shifted = moveRegion(region({ x: 3.25 }), [], card, { x: 0.5, y: 0 }, 1, false);
+    expect(shifted.region.x).toBe(3.75);
     const outside = moveRegion(region({ x: 60, width: 3 }), [], card, { x: 20, y: 0 }, 1, false);
     expect(outside.region.x + outside.region.width).toBeLessThanOrEqual(card.width);
   });
@@ -56,6 +67,15 @@ describe("card face region geometry", () => {
     );
     expect(resized.region).toMatchObject({ x: 60, y: 80, width: 3.5, height: 8 });
     expect(resized.region.x + resized.region.width).toBe(card.width);
+  });
+
+  it("does not round typed geometry or move the opposite resize edge", () => {
+    const original = region({ x: 3.25, y: 4.25, width: 10, height: 8 });
+    const right = resizeRegion(original, [], card, "right", { x: 1.25, y: 0 }, 1, false);
+    expect(right.region.x).toBe(3.25);
+    expect(right.region.width).toBe(11.25);
+    const left = resizeRegion(original, [], card, "left", { x: -1.25, y: 0 }, 1, false);
+    expect(left.region.x + left.region.width).toBe(13.25);
   });
 
   it("keeps every resize handle inside and on the half-millimetre grid", () => {

@@ -13,7 +13,9 @@ import type {
 
 import { cardDrawing } from "../../table/draw/defaults.js";
 import type { AutomaticCardLayout } from "../../table/draw/defaults.js";
-import { exampleCardDefinition, faceUsers } from "../cardFace/data.js";
+import { exampleCardDefinition, faceCardSize, faceUsers } from "../cardFace/data.js";
+import { majorityPaper, paperStyle, storedPaperKey } from "../cardFace/paper.js";
+import type { Scheme } from "../../theme/tokens.js";
 import { fitRegion } from "../cardFace/geometry.js";
 import { EditError } from "../edit.js";
 import { newId, positiveNumber, replaceById, requireOne } from "./common.js";
@@ -252,10 +254,13 @@ export function deleteCardFace(project: Project, faceId: EntityId): Project {
 }
 
 function cardHasAttribute(project: Project, attributeId: EntityId): boolean {
-  return project.componentDefinitions.some(
-    (piece) =>
-      piece.type === "card" && piece.attributes.some((attribute) => attribute.id === attributeId),
-  );
+  return project.componentDefinitions.some((piece) => {
+    if (piece.attributes.some((attribute) => attribute.id === attributeId)) return true;
+    if (piece.appearance?.kind !== "card") return false;
+    return [piece.appearance.front, piece.appearance.back].some((face) =>
+      Object.hasOwn(face.fields, attributeId),
+    );
+  });
 }
 
 function requireCardAttribute(project: Project, attributeId: EntityId): void {
@@ -271,11 +276,21 @@ function defaultAttributeForFace(project: Project, faceId: string): string | nul
       continue;
     const attribute = piece.attributes[0];
     if (attribute !== undefined) return attribute.id;
+    const faceAttribute = [piece.appearance.front, piece.appearance.back].flatMap((face) =>
+      Object.keys(face.fields),
+    )[0];
+    if (faceAttribute !== undefined) return faceAttribute;
   }
   for (const piece of project.componentDefinitions) {
     if (piece.type !== "card") continue;
     const attribute = piece.attributes[0];
     if (attribute !== undefined) return attribute.id;
+    if (piece.appearance?.kind === "card") {
+      const faceAttribute = [piece.appearance.front, piece.appearance.back].flatMap((face) =>
+        Object.keys(face.fields),
+      )[0];
+      if (faceAttribute !== undefined) return faceAttribute;
+    }
   }
   return null;
 }
@@ -304,7 +319,7 @@ export function addRegion(
   };
   const users = faceUsers(project, faceId);
   const definition = users[0] ?? exampleCardDefinition(project, face, "front");
-  const fitted = fitRegion(region, definition.size);
+  const fitted = fitRegion(region, faceCardSize(project, faceId, definition));
   return updateFace(project, faceId, (current) => ({
     id: current.id,
     name: current.name,
@@ -344,7 +359,7 @@ export function startAutomaticRegions(project: Project, faceId: EntityId, side: 
         fieldAttributeId: region.fieldAttributeId,
         ...(region.style === undefined ? {} : { style: region.style }),
       },
-      definition.size,
+      faceCardSize(project, faceId, definition),
     ),
   );
   const realFace: CardFaceLayoutDefinition = {
@@ -379,6 +394,17 @@ export function updateRegion(
     positiveNumber(updated.height, "The region height must be greater than zero.");
     if (!Number.isFinite(updated.x) || !Number.isFinite(updated.y)) {
       throw new EditError("That number is outside the allowed range.");
+    }
+    const definition =
+      faceUsers(project, faceId)[0] ?? exampleCardDefinition(project, face, "front");
+    const cardSize = faceCardSize(project, faceId, definition);
+    if (
+      updated.x < 0 ||
+      updated.y < 0 ||
+      updated.x + updated.width > cardSize.width ||
+      updated.y + updated.height > cardSize.height
+    ) {
+      throw new EditError("The region must stay inside the card.");
     }
     if (
       updated.kind === "field" &&
@@ -469,22 +495,79 @@ function withPaper(
   };
 }
 
-/** Set paper on every card using this layout on the requested side. */
+function patchPaper(
+  project: Project,
+  piece: ComponentDefinition,
+  side: CardSide,
+  patch: Partial<CardFaceStyle>,
+  scheme: Scheme,
+): ComponentDefinition {
+  if (piece.appearance?.kind !== "card") return piece;
+  const face = piece.appearance[side];
+  return withPaper(piece, side, {
+    ...paperStyle(face, project, side, scheme),
+    ...face.style,
+    ...patch,
+  });
+}
+
+/** Patch only cards that have the face's common paper on this side. */
 export function setPaper(
   project: Project,
   faceId: EntityId,
   side: CardSide,
-  style: CardFaceStyle | null,
+  patch: Partial<CardFaceStyle>,
+  scheme: Scheme = "light",
 ): Project {
   faceNamed(project, faceId);
+  const common = majorityPaper(project, faceId, side);
+  if (common === null) return project;
   return {
     ...project,
     componentDefinitions: project.componentDefinitions.map((piece) => {
       if (piece.appearance?.kind !== "card" || piece.appearance[side].layoutId !== faceId) {
         return piece;
       }
-      return withPaper(piece, side, style);
+      if (storedPaperKey(piece.appearance[side]) !== common.key) return piece;
+      return patchPaper(project, piece, side, patch, scheme);
     }),
+  };
+}
+
+/** Copy the common paper to every card, including cards with their own paper. */
+export function setPaperForAll(project: Project, faceId: EntityId, side: CardSide): Project {
+  faceNamed(project, faceId);
+  const common = majorityPaper(project, faceId, side);
+  if (common === null) return project;
+  return {
+    ...project,
+    componentDefinitions: project.componentDefinitions.map((piece) => {
+      if (piece.appearance?.kind !== "card" || piece.appearance[side].layoutId !== faceId) {
+        return piece;
+      }
+      return withPaper(piece, side, common.style);
+    }),
+  };
+}
+
+export function patchCardPaper(
+  project: Project,
+  pieceId: EntityId,
+  side: CardSide,
+  patch: Partial<CardFaceStyle>,
+  scheme: Scheme = "light",
+): Project {
+  const piece = requireOne(project.componentDefinitions, pieceId, "piece");
+  if (piece.appearance?.kind !== "card") {
+    throw new EditError("Choose a card to edit its paper.");
+  }
+  return {
+    ...project,
+    componentDefinitions: replaceById(
+      project.componentDefinitions,
+      pieceId,
+      patchPaper(project, piece, side, patch, scheme),
+    ),
   };
 }
 

@@ -54,6 +54,7 @@ export interface OverlayProps {
   showPoints?: boolean;
   bodyInteractive?: boolean;
   preview?: boolean;
+  outline?: boolean;
   open?: boolean;
   onMove?: OverlayMove;
   onResize?: OverlayResize;
@@ -106,6 +107,7 @@ export function Overlay({
   showPoints = true,
   bodyInteractive = true,
   preview = false,
+  outline = false,
   open = false,
   onMove,
   onResize,
@@ -194,7 +196,15 @@ export function Overlay({
 
   const polygon = points !== undefined && points.length >= (open ? 2 : 3);
   const shapeProps = {
-    className: preview ? styles.preview : bodyInteractive ? styles.shape : styles.shapeStatic,
+    className: preview
+      ? styles.preview
+      : outline
+        ? bodyInteractive
+          ? styles.shapeOutlineInteractive
+          : styles.shapeOutline
+        : bodyInteractive
+          ? styles.shape
+          : styles.shapeStatic,
     ...(bodyInteractive
       ? {
           role: "button",

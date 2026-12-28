@@ -368,6 +368,20 @@ export function useCardRegionGestures({
     dragRef,
   ]);
 
+  useEffect(() => {
+    if (!sessionController.active) return;
+    const suppress = (event: KeyboardEvent): void => {
+      const mod = event.ctrlKey || event.metaKey;
+      const key = event.key.toLowerCase();
+      if (event.key === "Delete" || (mod && (key === "d" || key === "z"))) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    };
+    window.addEventListener("keydown", suppress, { capture: true });
+    return () => window.removeEventListener("keydown", suppress, { capture: true });
+  }, [sessionController.active]);
+
   return {
     displayProject: draft?.project ?? project,
     draft,

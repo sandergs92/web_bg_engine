@@ -63,7 +63,7 @@ function makeProject(): Project {
       regions: [{
         id: "rank", kind: "field", x: 0, y: 0, width: 10, height: 5,
         fieldAttributeId: "rank",
-        style: { size: 2, weight: "bold", align: "center", valign: "middle", rotate: 180, colorBy: "rank" },
+        style: { size: 2, weight: "bold", align: "center", valign: "middle", rotate: 180, color: "#abcdef", colorBy: "rank" },
       }],
       valueStyles: { rank: { "1": { text: "One", symbol: "heart", color: "#abcdef" } } },
     }],
@@ -219,6 +219,7 @@ describe("presentation data", () => {
     ["invalid value colour", (p) => { Reflect.set(p.cardLayouts![0]!.valueStyles!.rank!["1"]!, "color", "#fff"); }, /value "1" color/],
     ["invalid face colour", (p) => { record(cardAppearance(p).front.style).background = "#fff"; }, /front face style background/],
     ["invalid region size", (p) => { record(p.cardLayouts![0]!.regions[0]!.style).size = 0; }, /Card region "rank" style size/],
+    ["invalid region colour", (p) => { record(p.cardLayouts![0]!.regions[0]!.style).color = "#fff"; }, /Card region "rank" style color/],
     ["invalid region weight", (p) => { record(p.cardLayouts![0]!.regions[0]!.style).weight = "heavy"; }, /style weight/],
     ["invalid region align", (p) => { record(p.cardLayouts![0]!.regions[0]!.style).align = "justify"; }, /style align/],
     ["invalid region valign", (p) => { record(p.cardLayouts![0]!.regions[0]!.style).valign = "center"; }, /style valign/],

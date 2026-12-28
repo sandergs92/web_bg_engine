@@ -17,6 +17,7 @@ import {
   setZoneHost,
   usedBy,
 } from "../edits/index.js";
+import { regionLabel } from "../cardFace/labels.js";
 import type { Selection } from "../selection.js";
 import { projectSelection, selectedZoneIds } from "../selection.js";
 
@@ -147,7 +148,7 @@ export function selectionName(project: Project, selection: Selection): string {
         (candidate) => candidate.id === selection.faceId,
       );
       const region = face?.regions.find((candidate) => candidate.id === selection.id);
-      return region === undefined ? "Region" : `${region.kind} region`;
+      return region === undefined ? "Region" : regionLabel(project, region);
     }
   }
 }

@@ -86,6 +86,7 @@ export default function DesignScreen({
   const [tableSeat, setTableSeat] = useState<SeatId>(() => state.seats[0]?.id ?? "s1");
   const [tableTool, setTableTool] = useState<TableTool>("select");
   const [cardSide, setCardSide] = useState<CardSide>("front");
+  const [hoveredRegion, setHoveredRegion] = useState<DesignContextValue["hoveredRegion"]>(null);
   const [surface, setSurface] = useState(
     () =>
       initialSurface ??
@@ -184,12 +185,15 @@ export default function DesignScreen({
         ...(surfaceByKind(surface)?.accepts(selection) === true ? { [surface]: selection } : {}),
       };
       const restored = saved[kind];
-      const next =
+      const firstFace = (stateRef.current.project.cardLayouts ?? [])[0];
+      const next: Selection =
         restored !== undefined && definition?.accepts(restored) === true
           ? restored
           : definition?.accepts(selection) === true
             ? selection
-            : projectSelection;
+            : kind === "cardFaces" && firstFace !== undefined
+              ? { kind: "cardFace" as const, id: firstFace.id }
+              : projectSelection;
       setLastSelections({ ...saved, [kind]: next });
       setSelection(next);
       setSurface(kind);
@@ -197,6 +201,12 @@ export default function DesignScreen({
     },
     [lastSelections, selection, surface],
   );
+
+  useEffect(() => {
+    if (surface !== "cardFaces" || selection.kind !== "project") return;
+    const first = stateRef.current.project.cardLayouts?.[0];
+    if (first !== undefined) select({ kind: "cardFace", id: first.id });
+  }, [surface, selection.kind, select]);
 
   const edit = useCallback(
     (editProject: Edit, key?: string): string | null => {
@@ -324,6 +334,8 @@ export default function DesignScreen({
       onTableToolChange: setTableTool,
       cardSide,
       onCardSideChange: setCardSide,
+      hoveredRegion,
+      onRegionHoverChange: setHoveredRegion,
       focusInspector,
       camera: cameras[surface],
       cameraResetKey: `${loadVersion}:${state.layoutId}`,
@@ -346,6 +358,7 @@ export default function DesignScreen({
       activeTableSeat,
       tableTool,
       cardSide,
+      hoveredRegion,
       focusInspector,
       cameras,
       onCameraChange,

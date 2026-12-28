@@ -5,9 +5,11 @@ import {
   ActionIcon,
   Button,
   ColorInput,
+  Group,
   MultiSelect,
   SegmentedControl,
   Select,
+  Slider,
   Stack,
   Switch,
   Text,
@@ -174,6 +176,7 @@ export function NumberField({
   max,
   mixed = false,
   allowDecimal = true,
+  decimalPlaces,
   placeholder,
   id,
 }: FieldProps & {
@@ -186,6 +189,7 @@ export function NumberField({
   max?: number;
   mixed?: boolean;
   allowDecimal?: boolean;
+  decimalPlaces?: number;
   placeholder?: string;
 }) {
   const draft = useDraft(
@@ -196,6 +200,12 @@ export function NumberField({
       if (!Number.isFinite(parsed)) return "Enter a valid number.";
       if (!allowDecimal && !Number.isSafeInteger(parsed)) {
         return "Enter a whole number.";
+      }
+      if (decimalPlaces !== undefined) {
+        const factor = 10 ** decimalPlaces;
+        if (Math.abs(parsed * factor - Math.round(parsed * factor)) > 1e-8) {
+          return `Use at most ${decimalPlaces} decimal places.`;
+        }
       }
       if (min !== undefined && parsed < min) return `Use ${min} or more.`;
       if (max !== undefined && parsed > max) return `Use ${max} or less.`;
@@ -465,15 +475,20 @@ export function ColorField({
   onEndEdit,
   scheme,
   mixed = false,
+  allowEmpty = false,
+  placeholder,
 }: FieldProps & {
   value: string;
   onChange: (value: string) => string | null;
   scheme: Scheme;
   mixed?: boolean;
+  allowEmpty?: boolean;
+  placeholder?: string;
 }) {
   const draft = useDraft(
     value,
-    (next) => (next.trim() === "" ? "Choose a colour." : onChange(next)),
+    (next) =>
+      next.trim() === "" ? (allowEmpty ? onChange("") : "Choose a colour.") : onChange(next),
     onEndEdit,
     mixed,
   );
@@ -485,7 +500,7 @@ export function ColorField({
     <ColorInput
       label={label}
       value={draft.shown}
-      placeholder={mixed && draft.shown === "" ? "Mixed" : undefined}
+      placeholder={mixed && draft.shown === "" ? "Mixed" : placeholder}
       error={draft.error}
       swatches={draft.shown === "" ? swatches : [...swatches, draft.shown]}
       onChange={draft.change}
@@ -495,10 +510,71 @@ export function ColorField({
   );
 }
 
-export function FieldGroup({ title, children }: { title: string; children: ReactNode }) {
+export function SliderField({
+  label,
+  value,
+  onChange,
+  onEndEdit,
+  min = 1,
+  max = 100,
+  step = 0.5,
+  unit = "mm",
+}: FieldProps & {
+  value: number;
+  onChange: (value: number) => string | null;
+  min?: number;
+  max?: number;
+  step?: number;
+  unit?: string;
+}) {
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div>
+      <FieldLabel>{label}</FieldLabel>
+      <Group gap="sm" wrap="nowrap">
+        <Slider
+          aria-label={label}
+          thumbLabel={label}
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          style={{ flex: 1 }}
+          onChange={(next) => setError(onChange(next))}
+          onChangeEnd={onEndEdit}
+        />
+        <Text size="sm">
+          {value} {unit}
+        </Text>
+      </Group>
+      {error === null ? null : <Text size="xs">{error}</Text>}
+    </div>
+  );
+}
+
+export function FieldGroup({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children: ReactNode;
+  action?: ReactNode;
+}) {
+  if (action === undefined) {
+    return (
+      <section className={styles.group}>
+        <Title order={2}>{title}</Title>
+        <Stack gap="md">{children}</Stack>
+      </section>
+    );
+  }
   return (
     <section className={styles.group}>
-      <Title order={2}>{title}</Title>
+      <Group justify="space-between" wrap="nowrap">
+        <Title order={2}>{title}</Title>
+        {action}
+      </Group>
       <Stack gap="md">{children}</Stack>
     </section>
   );

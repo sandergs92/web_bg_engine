@@ -111,6 +111,7 @@ function validateRegionStyle(
   if (style.rotate !== undefined && style.rotate !== 0 && style.rotate !== 180) {
     fail(`${label} style rotate`, "must be 0 or 180.");
   }
+  if (style.color !== undefined) colour(style.color, `${label} style color`);
   if (style.colorBy !== undefined) {
     nonEmpty(style.colorBy, `${label} style colorBy`);
     if (!attributes.has(style.colorBy as string)) {

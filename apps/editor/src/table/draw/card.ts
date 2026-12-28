@@ -145,7 +145,7 @@ function colourFor(
     const style = value === undefined ? undefined : styleFor(layout, colorBy, value);
     if (style?.color !== undefined) return style.color;
   }
-  return ownStyle?.color ?? fallback;
+  return ownStyle?.color ?? region.style?.color ?? fallback;
 }
 
 function resolveFieldValue(

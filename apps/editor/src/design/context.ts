@@ -28,6 +28,8 @@ export interface DesignContextValue {
   onTableToolChange: (tool: TableTool) => void;
   cardSide: CardSide;
   onCardSideChange: (side: CardSide) => void;
+  hoveredRegion: Extract<Selection, { kind: "region" }> | null;
+  onRegionHoverChange: (region: Extract<Selection, { kind: "region" }> | null) => void;
   focusInspector: () => void;
   camera: Camera | null | undefined;
   cameraResetKey: string;

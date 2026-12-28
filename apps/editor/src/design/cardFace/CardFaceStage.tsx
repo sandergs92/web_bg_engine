@@ -20,8 +20,9 @@ import { useDesign } from "../context.js";
 import { addRegion, startAutomaticRegions } from "../edits/cardFaces.js";
 import type { Selection } from "../selection.js";
 import { pieceDisplayName } from "../tree/actions.js";
-import { exampleCardDefinition, faceUsers } from "./data.js";
+import { exampleCardDefinition, faceCardSize, faceUsers } from "./data.js";
 import { fitRegion, REGION_LABELS, replaceCardRegion } from "./geometry.js";
+import { regionIcons } from "./icons.js";
 import { useCardRegionGestures } from "./useCardRegionGestures.js";
 import styles from "./CardFaceStage.module.css";
 
@@ -30,11 +31,11 @@ const MAX_CARD_HEIGHT = 560;
 /** Room below the card for the note of an automatic face. */
 const NOTE_HEIGHT = 48;
 const REGION_BUTTONS = [
-  { label: "Name", kind: "title" },
-  { label: "Text", kind: "text" },
-  { label: "Picture", kind: "image" },
-  { label: "Symbol", kind: "icon" },
-  { label: "Value", kind: "field" },
+  { label: "Name", kind: "title", icon: regionIcons.title },
+  { label: "Text", kind: "text", icon: regionIcons.text },
+  { label: "Picture", kind: "image", icon: regionIcons.image },
+  { label: "Symbol", kind: "icon", icon: regionIcons.icon },
+  { label: "Value", kind: "field", icon: regionIcons.field },
 ] as const;
 
 function screenRegionBox(region: CardRegionDefinition, card: ScreenBox, scale: number): ScreenBox {
@@ -102,8 +103,17 @@ function CardFaceStageContent({
   faceId: EntityId;
   face: CardFaceLayoutDefinition;
 }) {
-  const { project, selection, select, edit, endEdit, scheme, cardSide, onCardSideChange } =
-    useDesign();
+  const {
+    project,
+    selection,
+    select,
+    edit,
+    endEdit,
+    scheme,
+    cardSide,
+    onCardSideChange,
+    hoveredRegion,
+  } = useDesign();
   const [cardIndex, setCardIndex] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { containerRef, size } = useStageSize(INSETS);
@@ -111,8 +121,9 @@ function CardFaceStageContent({
   const allUsers = faceUsers(project, faceId);
   const frontUsers = faceUsers(project, faceId, "front");
   const backUsers = faceUsers(project, faceId, "back");
+  const users = faceUsers(project, faceId, cardSide);
   const definition: ComponentDefinition =
-    allUsers[cardIndex] ?? exampleCardDefinition(project, face, cardSide);
+    users[cardIndex] ?? exampleCardDefinition(project, face, cardSide);
 
   useEffect(() => setCardIndex(0), [faceId, cardSide]);
   useEffect(() => {
@@ -120,10 +131,11 @@ function CardFaceStageContent({
     else if (backUsers.length === 0 && frontUsers.length > 0) onCardSideChange("front");
   }, [faceId, frontUsers.length, backUsers.length, onCardSideChange]);
   useEffect(() => {
-    setCardIndex((current) => Math.min(current, Math.max(0, allUsers.length - 1)));
-  }, [allUsers.length]);
+    setCardIndex((current) => Math.min(current, Math.max(0, users.length - 1)));
+  }, [users.length]);
 
   const card = definition.size;
+  const constraintCard = faceCardSize(project, faceId, definition);
   const geometry = cardGeometry(size, card);
   const cardFace =
     definition.appearance?.kind === "card" ? definition.appearance[cardSide] : undefined;
@@ -131,7 +143,7 @@ function CardFaceStageContent({
   const automatic = cardSide === "front" && faceIsDrawn && face.regions.length === 0;
   const gestures = useCardRegionGestures({
     faceId,
-    card,
+    card: constraintCard,
     scale: geometry.scale,
     cardBox: geometry.box,
     enabled: faceIsDrawn,
@@ -171,6 +183,10 @@ function CardFaceStageContent({
     faceIsDrawn && selection.kind === "region" && selection.faceId === faceId
       ? displayFace?.regions.find((candidate) => candidate.id === selection.id)
       : undefined;
+  const hovered =
+    hoveredRegion?.faceId === faceId
+      ? displayFace?.regions.find((candidate) => candidate.id === hoveredRegion.id)
+      : undefined;
   const draftGuides = gestures.draft?.guides;
   const guides: ScreenGuides | undefined =
     draftGuides === undefined ? undefined : screenGuides(draftGuides, geometry.box, geometry.scale);
@@ -189,13 +205,13 @@ function CardFaceStageContent({
       const added = nextFace?.regions.at(-1);
       if (added === undefined) return withRegion;
       nextSelection = { kind: "region", faceId, id: added.id };
-      return replaceCardRegion(withRegion, faceId, fitRegion(added, card));
+      return replaceCardRegion(withRegion, faceId, fitRegion(added, constraintCard));
     });
     if (message === null && nextSelection !== null) select(nextSelection);
   }
 
   function stepCard(direction: number): void {
-    setCardIndex((current) => Math.max(0, Math.min(allUsers.length - 1, current + direction)));
+    setCardIndex((current) => Math.max(0, Math.min(users.length - 1, current + direction)));
   }
 
   return (
@@ -204,18 +220,18 @@ function CardFaceStageContent({
         <ActionIcon
           aria-label="Previous card"
           variant="subtle"
-          disabled={allUsers.length < 2}
+          disabled={users.length < 2}
           onClick={() => stepCard(-1)}
         >
           <IconChevronLeft size={18} />
         </ActionIcon>
         <Text className={styles.faceName} size="sm" fw={600}>
-          {allUsers.length === 0 ? "Example card" : pieceDisplayName(project, definition.id)}
+          {users.length === 0 ? "Example card" : pieceDisplayName(project, definition.id)}
         </Text>
         <ActionIcon
           aria-label="Next card"
           variant="subtle"
-          disabled={allUsers.length < 2}
+          disabled={users.length < 2}
           onClick={() => stepCard(1)}
         >
           <IconChevronRight size={18} />
@@ -264,10 +280,22 @@ function CardFaceStageContent({
             box={screenRegionBox(selectedRegion, geometry.box, geometry.scale)}
             bodyInteractive={false}
             showPoints={false}
+            outline
             {...(gestures.draft?.badge === undefined ? {} : { badge: gestures.draft.badge })}
             onResize={(handle, delta, phase, shift) =>
               gestures.overlayResize(selectedRegion.id, handle, delta, phase, shift)
             }
+          />
+        )}
+        {hovered === undefined || hovered.id === selectedRegion?.id ? null : (
+          <Overlay
+            name={`${REGION_LABELS[hovered.kind]} region`}
+            size={size}
+            box={screenRegionBox(hovered, geometry.box, geometry.scale)}
+            bodyInteractive={false}
+            showHandles={false}
+            showPoints={false}
+            outline
           />
         )}
         {showGuides && guides !== undefined ? (
@@ -294,6 +322,7 @@ function CardFaceStageContent({
               key={item.kind}
               size="xs"
               variant="default"
+              leftSection={<item.icon size={16} />}
               disabled={!faceIsDrawn}
               onClick={() => add(item.kind)}
             >

@@ -22,17 +22,20 @@ import type {
   Project,
 } from "@web-bg/engine";
 
-import { cardColors } from "../../theme/palette.js";
 import { tokens } from "../../theme/tokens.js";
-import { cardDrawing, defaultBackFace, defaultTokenAppearance } from "../../table/draw/defaults.js";
+import { cardDrawing, defaultTokenAppearance } from "../../table/draw/defaults.js";
 import { PiecePicture } from "../PiecePicture.js";
+import { SymbolPicture } from "../cardFace/SymbolPicture.js";
+import { defaultCustomShape } from "../tokenShape.js";
 import { useDesign } from "../context.js";
 import { EditError } from "../edit.js";
 import { newId } from "../edits/common.js";
 import {
   addCardSymbol,
+  patchCardPaper,
   removeCardSymbol,
   setCardFace,
+  setCardPaper,
   updateCardAppearance,
 } from "../edits/cardFaces.js";
 import {
@@ -59,11 +62,12 @@ import {
   TextField,
 } from "../fields/Fields.js";
 import type { PictureOption } from "../fields/Fields.js";
+import { CardPaperChoice } from "./CardPaperChoice.js";
+import { TokenShapeEditor } from "./TokenShapeEditor.js";
 import { PieceStartZone } from "./StartingPieces.js";
 import {
   AdvancedId,
   AttributeValueField,
-  CardPaperFields,
   commonValue,
   iconDisplayName,
 } from "./shared.js";
@@ -71,22 +75,18 @@ import {
 type TokenAppearance = Extract<ComponentAppearance, { kind: "token" }>;
 type DieAppearance = Extract<ComponentAppearance, { kind: "die" }>;
 
-const defaultCustomShape: NonNullable<TokenAppearance["customShape"]> = [
-  { x: 0, y: 0 },
-  { x: 20, y: 0 },
-  { x: 10, y: 20 },
-];
-
-const symbolOptions = SYMBOL_NAMES.map((name) => ({
-  value: name,
-  label: `${name[0]!.toUpperCase()}${name.slice(1)}`,
-}));
-
 function optionsWithExtras(names: readonly string[]) {
   const extras = [...new Set(names)].filter(
     (name) => name !== "" && !SYMBOL_NAMES.some((symbol) => symbol === name),
   );
-  return [...symbolOptions, ...extras.map((name) => ({ value: name, label: "Own symbol" }))];
+  return [
+    ...SYMBOL_NAMES.map((name) => ({
+      value: name,
+      label: `${name[0]!.toUpperCase()}${name.slice(1)}`,
+      picture: <SymbolPicture name={name} />,
+    })),
+    ...extras.map((name) => ({ value: name, label: "Own symbol" })),
+  ];
 }
 
 const shapes: readonly PictureOption[] = [
@@ -247,96 +247,6 @@ function cardPreset(width: number, height: number): string {
   return "custom";
 }
 
-function CustomShapeFields({
-  pieces,
-  change,
-  scheme,
-  endEdit,
-}: {
-  pieces: readonly ComponentDefinition[];
-  change: ReturnType<typeof usePieceEditor>["change"];
-  scheme: "light" | "dark";
-  endEdit: () => void;
-}) {
-  const { project } = useDesign();
-  const first = tokenAppearance(pieces[0]!, project, scheme);
-  const points = first.customShape ?? defaultCustomShape;
-  function updatePoint(index: number, key: "x" | "y", value: number): string | null {
-    return change("token-custom-point", (current, piece) => {
-      const appearance = tokenAppearance(piece, current, scheme);
-      const currentPoints = appearance.customShape ?? defaultCustomShape;
-      return {
-        appearance: {
-          ...appearance,
-          shape: "custom",
-          customShape: currentPoints.map((point, itemIndex) =>
-            itemIndex === index ? { ...point, [key]: value } : point,
-          ),
-        },
-      };
-    });
-  }
-  return (
-    <ListField
-      title="Free shape points"
-      addLabel="Add a point"
-      onAdd={() =>
-        change("token-add-point", (current, piece) => {
-          const appearance = tokenAppearance(piece, current, scheme);
-          return {
-            appearance: {
-              ...appearance,
-              shape: "custom",
-              customShape: [...(appearance.customShape ?? defaultCustomShape), { x: 0, y: 0 }],
-            },
-          };
-        })
-      }
-    >
-      {points.map((point, index) => (
-        <Group key={index} align="flex-end" wrap="wrap">
-          <Pair>
-            <NumberField
-              label={`X ${index + 1}`}
-              value={point.x}
-              unit="mm"
-              onEndEdit={endEdit}
-              onChange={(value) => updatePoint(index, "x", value)}
-            />
-            <NumberField
-              label={`Y ${index + 1}`}
-              value={point.y}
-              unit="mm"
-              onEndEdit={endEdit}
-              onChange={(value) => updatePoint(index, "y", value)}
-            />
-          </Pair>
-          {points.length > 3 ? (
-            <RemoveButton
-              label={`Remove point ${index + 1}`}
-              onClick={() =>
-                change("token-remove-point", (current, piece) => {
-                  const appearance = tokenAppearance(piece, current, scheme);
-                  const currentPoints = appearance.customShape ?? defaultCustomShape;
-                  if (currentPoints.length <= 3) {
-                    throw new EditError("A free shape needs at least three points.");
-                  }
-                  return {
-                    appearance: {
-                      ...appearance,
-                      customShape: currentPoints.filter((point, itemIndex) => itemIndex !== index),
-                    },
-                  };
-                })
-              }
-            />
-          ) : null}
-        </Group>
-      ))}
-    </ListField>
-  );
-}
-
 function TokenLook({
   pieces,
   change,
@@ -424,7 +334,7 @@ function TokenLook({
         }
       />
       {appearances.every((appearance) => appearance.shape === "custom") ? (
-        <CustomShapeFields pieces={pieces} change={change} scheme={scheme} endEdit={endEdit} />
+        <TokenShapeEditor pieces={pieces} scheme={scheme} />
       ) : null}
     </FieldGroup>
   );
@@ -577,24 +487,11 @@ function CardLook({
     );
   }
 
-  function changePaper(side: CardSide, style: Partial<CardFaceStyle>): string | null {
+  function changePaper(side: CardSide, style: Partial<CardFaceStyle> | null): string | null {
     return change("card-paper", (current, currentPiece) =>
-      updateCardAppearance(current, currentPiece.id, (appearance) => {
-        const face = appearance[side];
-        const base = side === "back" ? defaultBackFace(face, current) : face;
-        return {
-          ...appearance,
-          [side]: {
-            ...face,
-            style: {
-              background: base.style?.background ?? cardColors.background,
-              accent: base.style?.accent ?? tokens.schemes[scheme].accent,
-              pattern: base.style?.pattern ?? "plain",
-              ...style,
-            },
-          },
-        };
-      }),
+      style === null
+        ? setCardPaper(current, currentPiece.id, side, null)
+        : patchCardPaper(current, currentPiece.id, side, style, scheme),
     );
   }
 
@@ -696,11 +593,12 @@ function CardLook({
             </Group>
           );
         })}
-        <SelectField
+        <PictureChoice
           label={addLabel}
           value=""
-          placeholder="Choose a symbol"
-          data={optionsWithExtras(pieces.flatMap((piece) => piece.icons.map((icon) => icon.name)))}
+          options={optionsWithExtras(
+            pieces.flatMap((piece) => piece.icons.map((icon) => icon.name)),
+          )}
           onEndEdit={endEdit}
           onChange={(name) => addSymbol(name, side)}
         />
@@ -744,23 +642,21 @@ function CardLook({
           onChange={(value) => changeImage("back", value)}
         />
       </FieldGroup>
-      <CardPaperFields
-        definition={first.piece}
+      <CardPaperChoice
+        piece={first.piece}
         project={project}
-        side="front"
         face={first.front}
-        faces={faces.map((drawing) => drawing.front)}
+        side="front"
         scheme={scheme}
-        prefix="Front paper"
+        prefix="Paper"
         onEndEdit={endEdit}
         onChange={(style) => changePaper("front", style)}
       />
-      <CardPaperFields
-        definition={first.piece}
+      <CardPaperChoice
+        piece={first.piece}
         project={project}
-        side="back"
         face={first.back}
-        faces={faces.map((drawing) => drawing.back)}
+        side="back"
         scheme={scheme}
         prefix="Back paper"
         onEndEdit={endEdit}

@@ -116,3 +116,5 @@ npm run dev --workspace @web-bg/server
 - **Two pieces in one grid cell are allowed.** `design_doc.md` says a cell holds a component or a stack, so Design does not refuse it.
 - **Task texts live in `docs/tasks/`,** with `common.md` as the general rules for interface tasks; finished ones in `docs/tasks/done/`. Drafts for Part C are in `example_rulebooks/`.
 - **Design shows the starting position, Play the game after setup.** `initializeGame(..., { setup: false })` gives the first.
+- **A card's paper lives on the card.** The paper of a card face is the one most of its cards have; changing it leaves cards with their own paper alone.
+- **`CardRegionStyle.color`** is new: a fixed colour for a region. It had no place in the data.

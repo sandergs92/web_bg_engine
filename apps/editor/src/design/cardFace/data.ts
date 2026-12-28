@@ -4,6 +4,7 @@ import type {
   CardSide,
   ComponentDefinition,
   Project,
+  Size,
 } from "@web-bg/engine";
 
 function emptyFace(layoutId: string, title: string): CardFace {
@@ -45,6 +46,20 @@ export function faceUsers(
     if (side !== undefined) return piece.appearance[side].layoutId === faceId;
     return piece.appearance.front.layoutId === faceId || piece.appearance.back.layoutId === faceId;
   });
+}
+
+/** The smallest card footprint among every user of a face. */
+export function faceCardSize(
+  project: Project,
+  faceId: string,
+  fallback: ComponentDefinition,
+): Size {
+  const users = faceUsers(project, faceId);
+  if (users.length === 0) return fallback.size;
+  return {
+    width: Math.min(...users.map((piece) => piece.size.width)),
+    height: Math.min(...users.map((piece) => piece.size.height)),
+  };
 }
 
 /** Use a real card when possible, otherwise a detached example with the chosen face. */

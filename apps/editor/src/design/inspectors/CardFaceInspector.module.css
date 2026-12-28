@@ -1,0 +1,10 @@
+.regionButton {
+  display: block;
+  width: 100%;
+  padding: var(--s2);
+  border: var(--line);
+  border-radius: var(--radii-control);
+  color: var(--text);
+  font-size: var(--mantine-font-size-sm);
+  text-align: left;
+}
