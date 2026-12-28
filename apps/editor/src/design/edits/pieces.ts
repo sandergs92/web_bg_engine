@@ -12,6 +12,7 @@ import type {
 } from "@web-bg/engine";
 
 import { EditError } from "../edit.js";
+import { convertValue, parseBooleanText, parseNumberText } from "../sheet/values.js";
 import { deleteZone } from "./zones.js";
 import {
   defaultAttributeValue,
@@ -323,50 +324,148 @@ export function renameAttribute(
   };
 }
 
-function checkCardValues(project: Project, attributeId: string, type: AttributeType): void {
-  for (const piece of project.componentDefinitions) {
-    if (piece.appearance?.kind !== "card") continue;
-    for (const face of [piece.appearance.front, piece.appearance.back]) {
-      if (!Object.hasOwn(face.fields, attributeId)) continue;
-      try {
-        assertValidAttributeValue(face.fields[attributeId], type, "Card face value");
-      } catch {
-        throw new EditError("That card face has a value the cards do not have.");
-      }
-    }
+function styleKeyValue(key: string, type: AttributeType): { value: JsonValue } | null {
+  if (type === "string") return { value: key };
+  if (type === "number") {
+    const value = parseNumberText(key);
+    return value === null ? null : { value };
+  }
+  if (type === "boolean") {
+    const value = parseBooleanText(key);
+    return value === null ? null : { value };
+  }
+  try {
+    return { value: JSON.parse(key) as JsonValue };
+  } catch {
+    return null;
   }
 }
 
+function styleKey(value: JsonValue): string {
+  if (typeof value === "string") return value;
+  return JSON.stringify(value) ?? String(value);
+}
+
+export interface AttributeTypeChange {
+  project: Project;
+  skipped: number;
+}
+
+/** Change a whole column, retaining every value the new type can read. */
+export function convertAttributeType(
+  project: Project,
+  kind: ComponentType,
+  attributeId: EntityId,
+  type: AttributeType,
+): AttributeTypeChange {
+  const pieces = columnPieces(project, kind, attributeId);
+  const ids = new Set(pieces.map((piece) => piece.id));
+  const unchanged =
+    pieces.every((piece) => attributeNamed(piece, attributeId).type === type) &&
+    project.layouts.every((layout) =>
+      layout.components.every((component) =>
+        component.attributes.every(
+          (attribute) => attribute.definitionId !== attributeId || attribute.type === type,
+        ),
+      ),
+    );
+  if (unchanged) return { project, skipped: 0 };
+  const oldType = attributeNamed(pieces[0]!, attributeId).type;
+  let skipped = 0;
+  const convert = (value: JsonValue, from: AttributeType): JsonValue => {
+    const result = convertValue(value, from, type);
+    if (!result.ok) skipped += 1;
+    return result.value;
+  };
+  const next: Project = {
+    ...project,
+    componentDefinitions: project.componentDefinitions.map((piece) => {
+      if (!ids.has(piece.id)) return piece;
+      const attribute = attributeNamed(piece, attributeId);
+      let appearance = piece.appearance;
+      if (appearance?.kind === "card") {
+        const current = appearance;
+        const convertFace = (face: typeof current.front) => {
+          if (!Object.hasOwn(face.fields, attributeId)) return face;
+          return {
+            ...face,
+            fields: {
+              ...face.fields,
+              [attributeId]: convert(face.fields[attributeId]!, attribute.type),
+            },
+          };
+        };
+        appearance = {
+          ...current,
+          front: convertFace(current.front),
+          back: convertFace(current.back),
+        };
+      }
+      const updated: ComponentDefinition = {
+        ...piece,
+        attributes: piece.attributes.map((item) =>
+          item.id === attributeId
+            ? { ...item, type, defaultValue: convert(item.defaultValue, item.type) }
+            : item,
+        ),
+      };
+      if (appearance !== undefined) updated.appearance = appearance;
+      return updated;
+    }),
+    layouts: project.layouts.map((layout) => ({
+      ...layout,
+      components: layout.components.map((component) => {
+        if (!ids.has(component.definitionId)) return component;
+        return {
+          ...component,
+          attributes: component.attributes.map((attribute) =>
+            attribute.definitionId === attributeId
+              ? {
+                  ...attribute,
+                  type,
+                  value: convert(attribute.value, attribute.type),
+                }
+              : attribute,
+          ),
+        };
+      }),
+    })),
+  };
+  if (project.cardLayouts !== undefined) {
+    next.cardLayouts = project.cardLayouts.map((layout) => {
+      const styles = layout.valueStyles?.[attributeId];
+      if (styles === undefined) return layout;
+      const converted: typeof styles = {};
+      for (const [key, style] of Object.entries(styles)) {
+        const parsed = styleKeyValue(key, oldType);
+        if (parsed === null) {
+          skipped += 1;
+          continue;
+        }
+        const result = convertValue(parsed.value, oldType, type);
+        if (!result.ok) {
+          skipped += 1;
+          continue;
+        }
+        converted[styleKey(result.value)] = style;
+      }
+      const valueStyles = { ...layout.valueStyles };
+      if (Object.keys(converted).length === 0) delete valueStyles[attributeId];
+      else valueStyles[attributeId] = converted;
+      return { ...layout, valueStyles };
+    });
+  }
+  return { project: next, skipped };
+}
+
+/** Backwards-compatible project-only form used by the existing inspectors. */
 export function setAttributeType(
   project: Project,
   kind: ComponentType,
   attributeId: EntityId,
   type: AttributeType,
 ): Project {
-  const pieces = columnPieces(project, kind, attributeId);
-  if (kind === "card") checkCardValues(project, attributeId, type);
-  const ids = new Set(pieces.map((piece) => piece.id));
-  const value = defaultAttributeValue(type);
-  const next = {
-    ...project,
-    componentDefinitions: project.componentDefinitions.map((piece) => {
-      if (!ids.has(piece.id)) return piece;
-      return {
-        ...piece,
-        attributes: piece.attributes.map((attribute) =>
-          attribute.id === attributeId ? { ...attribute, type, defaultValue: value } : attribute,
-        ),
-      };
-    }),
-  };
-  return {
-    ...next,
-    layouts: updateColumnInstances(next, ids, attributeId, (attribute) => ({
-      ...attribute,
-      type,
-      value,
-    })),
-  };
+  return convertAttributeType(project, kind, attributeId, type).project;
 }
 
 export function setAttributeAudience(

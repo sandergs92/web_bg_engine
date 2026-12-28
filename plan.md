@@ -30,7 +30,7 @@ Design mode (task texts in `docs/tasks/`):
 - B13 done: `src/design/DesignScreen.tsx`, `surfaces.tsx`, `selection.ts`, `context.ts`, `tree/`
 - B14 done: `src/design/fields/`, `inspectors/`, `icons.ts`, `PiecePicture.tsx`
 - B15 done: `src/design/table/` (stage, gestures, drawing, placing), `src/design/canvas/Overlay.tsx` (handles, for card faces too)
-- B16 Pieces surface, in three runs: a columns and grid: done, reviewed with b and c; b column menu; c copy and paste
+- B16 done: `src/design/sheet/` (columns, grid, column menu, copy and paste)
 - B17 Card faces surface, in four runs: a the face and its regions with handles; b inspectors; c "Show values as" and paper; d free shapes of tokens drawn by points
 - B18 pictures: `Project.assets`, import, use, export
 - B19 templates and the New project dialog; Layout select in the top bar

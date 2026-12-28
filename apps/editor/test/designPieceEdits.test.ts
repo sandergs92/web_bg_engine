@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   addAttribute,
   addPiece,
+  convertAttributeType,
   deleteAttribute,
   deletePiece,
   duplicatePiece,
@@ -117,6 +118,131 @@ describe("piece and sheet-column edits", () => {
         .find((piece) => piece.id === "card")
         ?.attributes.some((attribute) => attribute.id === id),
     ).toBe(false);
+  });
+
+  it("converts whole columns and reports values that cannot be read", () => {
+    let project = addPiece(createDefaultProject(), "card", "Second card");
+    project = addAttribute(project, "card", "Score", "string");
+    const id = project.componentDefinitions
+      .find((piece) => piece.id === "card")!
+      .attributes.find((attribute) => attribute.name === "Score")!.id;
+    project = setAttributeValue(project, "card", id, "7");
+    project = setAttributeValue(project, "second-card", id, "yes");
+    const changed = convertAttributeType(project, "card", id, "number");
+    expect(changed.skipped).toBe(1);
+    expect(
+      changed.project.componentDefinitions
+        .find((piece) => piece.id === "card")
+        ?.attributes.find((attribute) => attribute.id === id)?.defaultValue,
+    ).toBe(7);
+    expect(
+      changed.project.componentDefinitions
+        .find((piece) => piece.id === "second-card")
+        ?.attributes.find((attribute) => attribute.id === id)?.defaultValue,
+    ).toBe(0);
+    const text = convertAttributeType(changed.project, "card", id, "string");
+    expect(text.skipped).toBe(0);
+    expect(
+      text.project.componentDefinitions
+        .find((piece) => piece.id === "second-card")
+        ?.attributes.find((attribute) => attribute.id === id)?.defaultValue,
+    ).toBe("0");
+
+    let flags = addAttribute(createDefaultProject(), "card", "Flag", "string");
+    const flagId = flags.componentDefinitions
+      .find((piece) => piece.id === "card")!
+      .attributes.find((attribute) => attribute.name === "Flag")!.id;
+    flags = setAttributeValue(flags, "card", flagId, "yes");
+    const boolean = convertAttributeType(flags, "card", flagId, "boolean");
+    expect(boolean.skipped).toBe(0);
+    expect(
+      boolean.project.componentDefinitions
+        .find((piece) => piece.id === "card")!
+        .attributes.find((attribute) => attribute.id === flagId)?.defaultValue,
+    ).toBe(true);
+    const asText = convertAttributeType(boolean.project, "card", flagId, "string");
+    expect(
+      asText.project.componentDefinitions
+        .find((piece) => piece.id === "card")!
+        .attributes.find((attribute) => attribute.id === flagId)?.defaultValue,
+    ).toBe("yes");
+  });
+
+  it("converts values printed on card faces with the column", () => {
+    let project = addAttribute(createDefaultProject(), "card", "Score", "string");
+    const id = project.componentDefinitions
+      .find((piece) => piece.id === "card")!
+      .attributes.find((attribute) => attribute.name === "Score")!.id;
+    project = updateCardAppearance(project, "card", (appearance) => ({
+      ...appearance,
+      front: {
+        ...appearance.front,
+        fields: { ...appearance.front.fields, [id]: "7" },
+      },
+    }));
+    const changed = convertAttributeType(project, "card", id, "number");
+    expect(changed.skipped).toBe(0);
+    const appearance = changed.project.componentDefinitions.find(
+      (piece) => piece.id === "card",
+    )?.appearance;
+    expect(appearance?.kind === "card" ? appearance.front.fields[id] : undefined).toBe(7);
+  });
+
+  it("converts valueStyles keys and counts keys that cannot be converted", () => {
+    let project = addAttribute(createDefaultProject(), "card", "Flag", "string");
+    const id = project.componentDefinitions
+      .find((piece) => piece.id === "card")!
+      .attributes.find((attribute) => attribute.name === "Flag")!.id;
+    project = {
+      ...project,
+      cardLayouts: project.cardLayouts!.map((layout) => ({
+        ...layout,
+        valueStyles: {
+          ...layout.valueStyles,
+          [id]: {
+            yes: { text: "yes" },
+            true: { text: "true" },
+            bad: { text: "bad" },
+          },
+        },
+      })),
+    };
+    const changed = convertAttributeType(project, "card", id, "boolean");
+    expect(changed.skipped).toBe(1);
+    const styles = changed.project.cardLayouts?.[0]?.valueStyles?.[id];
+    expect(Object.keys(styles ?? {})).toEqual(["true"]);
+    expect(styles?.true).toEqual({ text: "true" });
+  });
+
+  it("converts values held by placed pieces as well as definitions", () => {
+    const project = createDefaultProject();
+    const withOverride = {
+      ...project,
+      layouts: project.layouts.map((layout) => ({
+        ...layout,
+        components: layout.components.map((component) =>
+          component.definitionId === "card"
+            ? {
+                ...component,
+                attributes: [
+                  {
+                    id: "override",
+                    definitionId: "rank",
+                    name: "Rank",
+                    type: "number" as const,
+                    value: 7,
+                  },
+                ],
+              }
+            : component,
+        ),
+      })),
+    };
+    const changed = convertAttributeType(withOverride, "card", "rank", "string");
+    const instance = changed.project.layouts[0]?.components.find(
+      (component) => component.definitionId === "card",
+    );
+    expect(instance?.attributes[0]).toMatchObject({ type: "string", value: "7" });
   });
 
   it("preserves card faces for another kind while cards still use the column", () => {

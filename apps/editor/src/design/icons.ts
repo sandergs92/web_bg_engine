@@ -1,23 +1,32 @@
 import type { ComponentType } from "react";
 import {
+  IconArrowLeft,
+  IconArrowRight,
   IconCards,
+  IconCheck,
   IconCircle,
+  IconCopy,
   IconCreditCard,
   IconPointer,
   IconDice,
+  IconDots,
+  IconEye,
   IconEyeOff,
   IconGridDots,
   IconHandStop,
   IconList,
   IconMap,
   IconNotebook,
+  IconPencil,
   IconPolygon,
   IconPlus,
   IconSquareDashed,
   IconStack2,
   IconTable,
+  IconTrash,
   IconTrack,
   IconUsersGroup,
+  IconX,
 } from "@tabler/icons-react";
 import type { ComponentType as PieceType, ZoneType } from "@web-bg/engine";
 
@@ -48,3 +57,13 @@ export const SelectToolIcon: Icon = IconPointer;
 export const DrawZoneToolIcon: Icon = IconSquareDashed;
 export const DrawFreeShapeToolIcon: Icon = IconPolygon;
 export const PlusIcon: Icon = IconPlus;
+export const ColumnMenuIcon: Icon = IconDots;
+export const CopyIcon: Icon = IconCopy;
+export const RenameIcon: Icon = IconPencil;
+export const DeleteIcon: Icon = IconTrash;
+export const PlayersIcon: Icon = IconEye;
+export const HidePlayersIcon: Icon = IconEyeOff;
+export const MoveLeftIcon: Icon = IconArrowLeft;
+export const MoveRightIcon: Icon = IconArrowRight;
+export const CloseIcon: Icon = IconX;
+export const CheckIcon: Icon = IconCheck;

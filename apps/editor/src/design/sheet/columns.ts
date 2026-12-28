@@ -15,6 +15,7 @@ import { setCardFace, updateCardAppearance } from "../edits/cardFaces.js";
 import { setAttributeValue, updatePiece } from "../edits/pieces.js";
 import { setCopiesOnTable, setStartZone } from "../edits/table.js";
 import { pieceDisplayName, zoneDisplayName } from "../tree/actions.js";
+import { parseNumberText, valueFromText } from "./values.js";
 
 export type SheetColumnKind = "name" | "copies" | "starts" | "face" | "text" | "attribute";
 
@@ -47,22 +48,9 @@ function pieceById(project: Project, pieceId: EntityId): ComponentDefinition {
 }
 
 function parseNumber(text: string, message: string): number {
-  const value = text.trim();
-  if (!/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(value)) {
-    throw new EditError(message);
-  }
-  const parsed = Number(value.replace(",", "."));
-  if (!Number.isFinite(parsed) || !Number.isSafeInteger(parsed)) {
-    throw new EditError(message);
-  }
+  const parsed = parseNumberText(text);
+  if (parsed === null) throw new EditError(message);
   return parsed;
-}
-
-function parseBoolean(text: string): boolean {
-  const value = normalized(text);
-  if (value === "" || value === "no" || value === "false" || value === "0") return false;
-  if (value === "yes" || value === "true" || value === "1") return true;
-  throw new EditError("Use yes or no.");
 }
 
 function playerLabel(playerId: EntityId | null | undefined, seats: readonly Seat[]): string {
@@ -311,13 +299,12 @@ export function sheetColumns(
         return String(attribute.defaultValue ?? "");
       },
       write: (current, _layoutId, pieceId, text) => {
-        let value: JsonValue = text;
-        if (definition.type === "number") {
-          value = parseNumber(text.trim() === "" ? "0" : text, "Enter a whole number.");
-        } else if (definition.type === "boolean") {
-          value = parseBoolean(text);
+        const parsed = valueFromText(text, definition.type);
+        if (parsed === null) {
+          const message = definition.type === "number" ? "Enter a whole number." : "Use yes or no.";
+          throw new EditError(message);
         }
-        return writeAttribute(current, pieceId, definition, value);
+        return writeAttribute(current, pieceId, definition, parsed.value);
       },
     });
   }
