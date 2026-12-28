@@ -6,7 +6,7 @@
   min-height: 0;
   padding: var(--s2);
   overflow: hidden;
-  border-right: var(--e1);
+  border-right: var(--line);
   background: var(--surface);
 }
 
@@ -17,7 +17,7 @@
   gap: var(--s2);
   min-height: var(--design-panel-header-height);
   padding-bottom: var(--s2);
-  border-bottom: var(--e1);
+  border-bottom: var(--line);
 }
 
 .search {

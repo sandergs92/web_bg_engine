@@ -11,7 +11,9 @@ import { tablePalette } from "../theme/palette.js";
 import { tokens } from "../theme/tokens.js";
 import type { Scheme } from "../theme/tokens.js";
 import { defaultTokenAppearance } from "../table/draw/defaults.js";
+import { drawBoard } from "../table/draw/board.js";
 import { drawCard } from "../table/draw/card.js";
+import { drawDie } from "../table/draw/die.js";
 import { drawToken } from "../table/draw/token.js";
 import styles from "./PiecePicture.module.css";
 
@@ -24,6 +26,8 @@ export interface PiecePictureProps {
   token?: TokenAppearance;
   face?: CardFace;
   side?: CardSide;
+  /** Width and height of the square it stands in, in points. */
+  size?: number;
 }
 
 function automaticFace(definition: ComponentDefinition, side: CardSide): CardFace {
@@ -64,13 +68,13 @@ export function PiecePicture({
   token,
   face,
   side = "front",
+  size = tokens.design.piecePictureSize,
 }: PiecePictureProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = canvasRef.current;
     if (canvas === null) return;
     const ratio = window.devicePixelRatio || 1;
-    const size = tokens.design.piecePictureSize;
     canvas.width = Math.round(size * ratio);
     canvas.height = Math.round(size * ratio);
     const context = canvas.getContext("2d");
@@ -79,12 +83,13 @@ export function PiecePicture({
     context.clearRect(0, 0, size, size);
     const palette = tablePalette(scheme);
     const padding = tokens.design.piecePicturePadding;
-    const box = {
-      x: padding,
-      y: padding,
-      width: size - padding * 2,
-      height: size - padding * 2,
-    };
+    const room = size - padding * 2;
+    // A card or board keeps its proportions; the other pieces fill the square.
+    const flat = definition.type === "card" || definition.type === "board";
+    const longest = Math.max(definition.size.width, definition.size.height);
+    const width = flat ? (room * definition.size.width) / longest : room;
+    const height = flat ? (room * definition.size.height) / longest : room;
+    const box = { x: (size - width) / 2, y: (size - height) / 2, width, height };
     if (definition.type === "token") {
       const appearance =
         token ??
@@ -105,14 +110,48 @@ export function PiecePicture({
         box,
         palette,
       });
+      return;
     }
-  }, [definition, project, scheme, token, face, side]);
+    if (definition.type === "die") {
+      const appearance =
+        definition.appearance?.kind === "die"
+          ? definition.appearance
+          : {
+              kind: "die" as const,
+              sideCount: 6,
+              faces: Array.from({ length: 6 }, (_, index) => ({
+                id: `face-${index + 1}`,
+                text: String(index + 1),
+                icon: null,
+                value: index + 1,
+              })),
+            };
+      drawDie(context, {
+        definition: { ...definition, appearance },
+        state: null,
+        box,
+        palette,
+      });
+      return;
+    }
+    if (definition.type === "board") {
+      drawBoard(context, {
+        appearance:
+          definition.appearance?.kind === "board"
+            ? definition.appearance
+            : { kind: "board", image: "" },
+        box,
+        palette,
+      });
+    }
+  }, [definition, project, scheme, token, face, side, size]);
   return (
     <canvas
       ref={canvasRef}
       className={styles.canvas}
-      width={tokens.design.piecePictureSize}
-      height={tokens.design.piecePictureSize}
+      style={{ width: size, height: size }}
+      width={size}
+      height={size}
       aria-hidden="true"
       data-piece-picture="true"
     />

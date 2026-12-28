@@ -104,6 +104,7 @@ function colorVariables(scheme: Scheme): Record<string, string> {
     "--surface": colors.surface,
     "--surface-2": colors.surface2,
     "--border": colors.border,
+    "--line": `1px solid ${colors.border}`,
     "--text": colors.text,
     "--text-2": colors.text2,
     "--accent": colors.accent,

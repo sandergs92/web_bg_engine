@@ -7,6 +7,7 @@ import { Inspector } from "./inspectors/Inspector.js";
 import type { Selection } from "./selection.js";
 import { TableMain } from "./TableMain.js";
 import { TableBar } from "./table/TableBar.js";
+import { Sheet } from "./sheet/Sheet.js";
 
 export interface SurfaceDefinition {
   kind: string;
@@ -19,11 +20,7 @@ export interface SurfaceDefinition {
 }
 
 function PiecesMain() {
-  return (
-    <Center className="design-canvas" aria-label="Pieces surface">
-      <Text>The pieces sheet comes next.</Text>
-    </Center>
-  );
+  return <Sheet />;
 }
 
 function CardFacesMain() {

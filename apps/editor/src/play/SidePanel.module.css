@@ -5,7 +5,7 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  border-left: var(--e1);
+  border-left: var(--line);
   background: var(--surface);
 }
 
@@ -30,14 +30,14 @@
   gap: var(--s1);
   min-height: var(--shell-control-height);
   padding: var(--s1) var(--s2);
-  border-bottom: var(--e1);
+  border-bottom: var(--line);
 }
 
 .railHeader {
   justify-content: center;
   width: 100%;
   padding: var(--s1);
-  border-bottom: var(--e1);
+  border-bottom: var(--line);
 }
 
 .tabsList {
@@ -234,7 +234,7 @@
   gap: var(--s2);
   margin: 0;
   padding-top: var(--s3);
-  border-top: var(--e1);
+  border-top: var(--line);
 }
 
 .scoreRow {

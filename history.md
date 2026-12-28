@@ -704,3 +704,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - By the orchestrator after c: a drawn rectangle snaps by its corners and lies on whole millimetres.
 
 - Review of c and d: BLOCK with six findings, fixed by the worker with tests: wrong piece dragged in rows, a board could not be removed, a changed tool left a drag open, a selected zone took small pieces along, no keyboard way for free shapes and panning, an old camera came back. From the screenshots: only the zone under the pointer lights up, rows and columns count from 1, Fit shows the whole table.
+
+### B16a, sheet
+
+- By the orchestrator: `--e1` is a shadow, so `border: var(--e1)` drew nothing in all of Design; new variable `--line`. Card pictures keep their proportions, rows are 40 px, the title printed on a card follows its name until it gets one of its own.

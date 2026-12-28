@@ -45,7 +45,7 @@
   left: 50%;
   padding: var(--s1) var(--s2);
   transform: translateX(-50%);
-  border: var(--e1);
+  border: var(--line);
   border-radius: var(--radii-control);
   color: var(--text);
   background: var(--surface);

@@ -1,3 +1,4 @@
+import type { Project } from "@web-bg/engine";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -17,9 +18,27 @@ import {
   setPieceStateSide,
   updatePiece,
 } from "../src/design/edits/pieces.js";
+import { updateCardAppearance } from "../src/design/edits/cardFaces.js";
 import { createDefaultProject } from "../src/project.js";
+import { createWorkspaceState } from "../src/workspaceState.js";
 
 describe("piece and sheet-column edits", () => {
+  it("lets the title printed on a card follow its name until it gets one of its own", () => {
+    const project = createWorkspaceState("regicide").project;
+    const id = project.componentDefinitions[0]!.id;
+    const title = (next: Project) => {
+      const appearance = next.componentDefinitions[0]!.appearance;
+      return appearance?.kind === "card" ? appearance.front.title : undefined;
+    };
+    const renamed = updatePiece(project, id, { name: "Two of Clubs" });
+    expect(title(renamed)).toBe("Two of Clubs");
+    const own = updateCardAppearance(renamed, id, (appearance) => ({
+      ...appearance,
+      front: { ...appearance.front, title: "II" },
+    }));
+    expect(title(updatePiece(own, id, { name: "Deuce" }))).toBe("II");
+  });
+
   it("adds, updates, duplicates, and deletes piece definitions and placements", () => {
     const project = createDefaultProject();
     const added = addPiece(project, "token", "Counter");

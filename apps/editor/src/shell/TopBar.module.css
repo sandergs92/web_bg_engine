@@ -7,7 +7,7 @@
   height: var(--shell-top-bar-height);
   min-width: 0;
   padding: 0 var(--s3);
-  border-bottom: var(--e1);
+  border-bottom: var(--line);
   background: var(--surface);
 }
 
@@ -91,7 +91,7 @@
 }
 
 .newGameMenu {
-  border: var(--e1);
+  border: var(--line);
 }
 
 .themeSwitch {

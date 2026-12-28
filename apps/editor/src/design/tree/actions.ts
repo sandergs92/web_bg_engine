@@ -13,6 +13,7 @@ import {
   newId,
   placePiece,
   removeFromTable,
+  updatePiece,
   setZoneHost,
   usedBy,
 } from "../edits/index.js";
@@ -320,12 +321,7 @@ export function renameSelection(project: Project, selection: Selection, name: st
       return { ...project, name };
     case "pieces":
       if (selection.ids.length !== 1) throw new EditError("Select one piece to rename.");
-      return {
-        ...project,
-        componentDefinitions: project.componentDefinitions.map((piece) =>
-          piece.id === selection.ids[0] ? { ...piece, name } : piece,
-        ),
-      };
+      return updatePiece(project, selection.ids[0]!, { name });
     case "zone": {
       if (selectedZoneIds(selection).length !== 1) {
         throw new EditError("Select one zone to rename.");

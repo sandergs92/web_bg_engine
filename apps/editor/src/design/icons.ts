@@ -12,6 +12,7 @@ import {
   IconMap,
   IconNotebook,
   IconPolygon,
+  IconPlus,
   IconSquareDashed,
   IconStack2,
   IconTable,
@@ -46,3 +47,4 @@ export const HelperZoneIcon: Icon = IconEyeOff;
 export const SelectToolIcon: Icon = IconPointer;
 export const DrawZoneToolIcon: Icon = IconSquareDashed;
 export const DrawFreeShapeToolIcon: Icon = IconPolygon;
+export const PlusIcon: Icon = IconPlus;

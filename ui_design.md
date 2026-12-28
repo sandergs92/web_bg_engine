@@ -18,7 +18,7 @@ The bar: a board game designer takes this for a current product. "The element is
 
 Spacing is a 4 px scale: `--s1` 4, `--s2` 8, `--s3` 12, `--s4` 16, `--s5` 24, `--s6` 32. Adjacent controls are at least `--s2` apart, a label is `--s1` above its field, fields are `--s3` apart, groups are `--s5` apart.
 
-Radius: controls 6, panels and zones 10, pills 999. Elevation: `--e0` none, `--e1` a 1 px border, `--e2` floating bars, `--e3` menus and dialogs.
+Radius: controls 6, panels and zones 10, pills 999. Elevation: `--e0` none, `--e1` a 1 px border as a shadow (`--line` is the same as a CSS border), `--e2` floating bars, `--e3` menus and dialogs.
 
 Type: Inter, bundled with the app (`@fontsource-variable/inter`), so nothing is fetched from elsewhere. The canvas waits for it before it measures text.
 

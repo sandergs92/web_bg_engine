@@ -90,6 +90,19 @@ export function updatePiece(
     throw new EditError("A piece cannot change its internal identity.");
   }
   const updated: ComponentDefinition = { ...current, ...patch, id: current.id };
+  if (
+    patch.name !== undefined &&
+    patch.appearance === undefined &&
+    updated.appearance?.kind === "card" &&
+    current.appearance?.kind === "card" &&
+    (current.appearance.front.title === current.name || current.appearance.front.title === "")
+  ) {
+    // The name printed on the card follows, unless the designer gave it another one.
+    updated.appearance = {
+      ...updated.appearance,
+      front: { ...updated.appearance.front, title: patch.name },
+    };
+  }
   validatePiece(updated);
   return {
     ...project,

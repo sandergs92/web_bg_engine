@@ -1,0 +1,159 @@
+.sheet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.toolbar {
+  flex: 0 0 auto;
+  padding: var(--s2);
+  overflow-x: auto;
+  border-bottom: var(--line);
+}
+
+.scroll {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  background: var(--surface);
+}
+
+.grid {
+  position: relative;
+  min-width: 100%;
+}
+
+.headerRow,
+.bodyRow,
+.addRow {
+  display: grid;
+  align-items: stretch;
+}
+
+.headerRow {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--surface-2);
+  border-bottom: var(--line);
+}
+
+.bodyRow,
+.addRow {
+  position: absolute;
+  left: 0;
+  width: 100%;
+}
+
+.headerCell,
+.cell,
+.emptyCell,
+.addColumnCell,
+.addPieceCell {
+  min-width: 0;
+  padding-inline: var(--s2);
+  border-right: var(--line);
+  border-bottom: var(--line);
+}
+
+.headerCell,
+.addColumnCell {
+  display: flex;
+  align-items: center;
+  background: var(--surface-2);
+}
+
+.stickyColumn,
+.nameCell {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+}
+
+.stickyColumn {
+  z-index: 6;
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background: var(--surface);
+  cursor: cell;
+  outline: none;
+}
+
+.nameCell {
+  gap: var(--s2);
+}
+
+.selectedCell {
+  background: var(--surface-2);
+}
+
+.activeCell {
+  z-index: 4;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.cellText,
+.nameText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picture {
+  display: block;
+  flex: 0 0 auto;
+}
+
+.cellEditor {
+  position: relative;
+  z-index: 7;
+  width: 100%;
+  min-width: 0;
+}
+
+.cellEditor :global(.mantine-Input-input) {
+  height: var(--shell-control-height);
+}
+
+.cellEditor :global(.mantine-InputWrapper-error) {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 20;
+  padding: var(--s1) var(--s2);
+  color: var(--danger);
+  white-space: nowrap;
+  background: var(--surface);
+  border: var(--line);
+}
+
+.addColumnCell {
+  justify-content: center;
+  padding-inline: var(--s1);
+}
+
+.addRow {
+  background: var(--surface-2);
+}
+
+.addPieceCell,
+.emptyCell {
+  display: flex;
+  align-items: center;
+  background: var(--surface-2);
+}
+
+.addPieceCell {
+  padding-inline: var(--s2);
+}
