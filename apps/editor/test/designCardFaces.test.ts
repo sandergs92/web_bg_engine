@@ -1,18 +1,24 @@
 import { describe, expect, it } from "vitest";
 
+import { applyEdit } from "../src/design/edit.js";
+import { createWorkspaceState } from "../src/workspaceState.js";
+
 import {
   addCardFace,
+  addCardSymbol,
   addRegion,
   deleteCardFace,
   deleteRegion,
   moveRegion,
+  removeCardSymbol,
   renameCardFace,
+  setCardFace,
   setCardPaper,
   setPaper,
   setValueStyle,
   updateRegion,
 } from "../src/design/edits/cardFaces.js";
-import { duplicatePiece } from "../src/design/edits/pieces.js";
+import { duplicatePiece, updatePiece } from "../src/design/edits/pieces.js";
 import { createDefaultProject } from "../src/project.js";
 
 const paper = { background: "white", accent: "navy", pattern: "plain" } as const;
@@ -89,5 +95,83 @@ describe("card face edits", () => {
     project = setCardPaper(project, "card", "front", null);
     const card = project.componentDefinitions.find((piece) => piece.id === "card");
     expect(card?.appearance?.kind === "card" && card.appearance.front.style).toBeUndefined();
+  });
+
+  it("drops stale face fields without dropping the card's own values", () => {
+    let project = structuredClone(createDefaultProject());
+    const placed = project.layouts[0]!.components.find((piece) => piece.id === "card")!;
+    placed.attributes = [
+      { id: "rank", definitionId: "rank", name: "Rank", type: "number", value: 9 },
+    ];
+    const original = project.componentDefinitions.find((piece) => piece.id === "card")!;
+    project = addCardFace(project, "Sparse");
+    project = addRegion(project, "sparse", "field");
+    const changed = setCardFace(project, "card", "front", "sparse");
+    const card = changed.componentDefinitions.find((piece) => piece.id === "card")!;
+    expect(card.appearance?.kind === "card" && card.appearance.front.fields).toEqual({ rank: 7 });
+    expect(card.attributes).toEqual(original.attributes);
+    expect(changed.layouts[0]?.components.find((piece) => piece.id === "card")?.attributes).toEqual(
+      placed.attributes,
+    );
+    const automatic = setCardFace(changed, "card", "front", "automatic");
+    const automaticCard = automatic.componentDefinitions.find((piece) => piece.id === "card")!;
+    expect(
+      automaticCard.appearance?.kind === "card" && automaticCard.appearance.front.fields,
+    ).toEqual({});
+    expect(automaticCard.attributes).toEqual(original.attributes);
+    const result = applyEdit(createWorkspaceState(), (current) => {
+      const withFace = addCardFace(current, "Sparse");
+      const withRegion = addRegion(withFace, "sparse", "field");
+      return setCardFace(withRegion, "card", "front", "sparse");
+    });
+    expect(result.error).toBeNull();
+  });
+
+  it("adds and removes symbols by name across several cards", () => {
+    let project = duplicatePiece(createDefaultProject(), "card");
+    const copyId = project.componentDefinitions.at(-1)!.id;
+    const copy = project.componentDefinitions.find((piece) => piece.id === copyId)!;
+    if (copy.appearance?.kind !== "card") throw new Error("Missing card appearance");
+    project = updatePiece(project, copyId, {
+      icons: [
+        {
+          id: "custom-heart",
+          name: "Heart",
+          effectTemplateId: null,
+          actionId: null,
+          parameters: {},
+        },
+      ],
+      appearance: {
+        ...copy.appearance,
+        front: { ...copy.appearance.front, icons: ["custom-heart"] },
+      },
+    });
+    const ids = ["card", copyId];
+    const added = addCardSymbol(project, ids, "Heart", "front");
+    expect(
+      added.componentDefinitions
+        .filter((piece) => ids.includes(piece.id))
+        .every((piece) => {
+          const icon = piece.icons.find((candidate) => candidate.name === "Heart");
+          return (
+            icon !== undefined &&
+            piece.appearance?.kind === "card" &&
+            piece.appearance.front.icons.includes(icon.id)
+          );
+        }),
+    ).toBe(true);
+    const removed = removeCardSymbol(added, ids, "Heart");
+    expect(
+      removed.componentDefinitions
+        .filter((piece) => ids.includes(piece.id))
+        .every((piece) => {
+          return (
+            piece.icons.every((icon) => icon.name !== "Heart") &&
+            piece.appearance?.kind === "card" &&
+            piece.appearance.front.icons.every((id) => id !== "custom-heart")
+          );
+        }),
+    ).toBe(true);
   });
 });

@@ -76,6 +76,14 @@
   white-space: nowrap;
 }
 
+.inspectorTitle > :global(.mantine-TextInput-root) {
+  width: 100%;
+}
+
+.inspectorTitle :global(.mantine-Input-input) {
+  height: var(--shell-control-height);
+}
+
 .inspectorHeader > :global(.mantine-ActionIcon-root) {
   flex: 0 0 auto;
   width: var(--shell-control-height);

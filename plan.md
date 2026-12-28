@@ -28,10 +28,10 @@ Design mode (task texts in `docs/tasks/`):
 - B11 done: `src/design/edit.ts`, `src/design/edits/`, `src/autosave.ts`
 - B12 done: `src/table/draw/defaults.ts`, free play with piles, Inter bundled
 - B13 done: `src/design/DesignScreen.tsx`, `surfaces.tsx`, `selection.ts`, `context.ts`, `tree/`
-- B14 inspector: project, zones, pieces, table layouts, all fields of Part B
+- B14 done: `src/design/fields/`, `inspectors/`, `icons.ts`, `PiecePicture.tsx`
 - B15 Table surface, in four runs: a the stage on Play's drawing, geometry and snapping; b handles, moving, keys; c drawing zones and free shapes; d placing pieces
 - B16 Pieces surface, in three runs: a columns and grid; b column menu; c copy and paste
-- B17 Card faces surface, in three runs: a the face and its regions with handles; b inspectors; c "Show values as" and paper
+- B17 Card faces surface, in four runs: a the face and its regions with handles; b inspectors; c "Show values as" and paper; d free shapes of tokens drawn by points
 - B18 pictures: `Project.assets`, import, use, export
 - B19 templates and the New project dialog; Layout select in the top bar
 - B20 proofs: build the tic-tac-toe table from an empty one; build the Regicide table (54 cards pasted into the sheet, card face with symbols and colours per suit, all zones, a face-down state) without Advanced or the debug drawer, drawn the same as the sample's with all cards in one zone; every gap is solved generally and reported; strip and rebuild the samples' presentation; no-ids in Design; no sample names in the source; screenshots of both templates in Play; old Design code removed

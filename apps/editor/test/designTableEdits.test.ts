@@ -59,6 +59,21 @@ describe("placing pieces on the table", () => {
     expect(starts(second)).toBeNull();
   });
 
+  it("gives each player five starting copies in one per-player zone", () => {
+    const { project, id, placed, starts } = start();
+    let next = project;
+    for (let count = 0; count < 5; count += 1) {
+      next = placeOnTable(next, id, "mark-x", { zoneId: "supply", player: "s1" });
+      next = placeOnTable(next, id, "mark-o", { zoneId: "supply", player: "s2" });
+    }
+    expect(placed(next).filter((piece) => piece.owner === "s1")).toHaveLength(5);
+    expect(placed(next).filter((piece) => piece.owner === "s2")).toHaveLength(5);
+    expect(new Set(placed(next).map((piece) => piece.definitionId))).toEqual(
+      new Set(["mark-x", "mark-o"]),
+    );
+    expect(starts(next)).toBeNull();
+  });
+
   it("moves a piece out of a grid and back, and removes it", () => {
     const { project, id, placed } = start();
     const onBoard = placeOnTable(project, id, "mark-x", { zoneId: "board" });

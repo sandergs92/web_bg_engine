@@ -1,8 +1,10 @@
 import type {
+  CardFace,
   CardFaceLayoutDefinition,
   CardFaceStyle,
   CardRegionDefinition,
   CardSide,
+  ComponentAppearance,
   ComponentDefinition,
   EntityId,
   Project,
@@ -14,6 +16,189 @@ import { newId, positiveNumber, replaceById, requireOne } from "./common.js";
 
 function faceNamed(project: Project, faceId: EntityId): CardFaceLayoutDefinition {
   return requireOne(project.cardLayouts ?? [], faceId, "card face");
+}
+
+type CardAppearance = Extract<ComponentAppearance, { kind: "card" }>;
+type AutomaticLayout = CardFaceLayoutDefinition & { automatic?: true };
+
+function ensureAutomaticLayout(
+  project: Project,
+  back: boolean,
+): { project: Project; id: EntityId } {
+  const name = back ? "Automatic back" : "Automatic card face";
+  const existing = (project.cardLayouts ?? []).find(
+    (layout) => (layout as AutomaticLayout).automatic === true && layout.name === name,
+  );
+  if (existing !== undefined) return { project, id: existing.id };
+  const id = newId(project, name);
+  const layout: AutomaticLayout = { id, name, automatic: true, regions: [] };
+  return {
+    project: { ...project, cardLayouts: [...(project.cardLayouts ?? []), layout] },
+    id,
+  };
+}
+
+function emptyFace(layoutId: EntityId, title: string) {
+  return { layoutId, title, text: "", image: null, icons: [], fields: {} };
+}
+
+function fieldsForLayout(project: Project, face: CardFace): CardFace["fields"] {
+  const layout = faceNamed(project, face.layoutId);
+  const declared = new Set(
+    layout.regions
+      .filter((region) => region.kind === "field")
+      .map((region) => region.fieldAttributeId)
+      .filter((id): id is EntityId => id !== null),
+  );
+  return Object.fromEntries(Object.entries(face.fields).filter(([id]) => declared.has(id)));
+}
+
+/** Create the automatic front and back once, without changing an authored appearance. */
+export function ensureCardAppearance(project: Project, pieceId: EntityId): Project {
+  const piece = requireOne(project.componentDefinitions, pieceId, "piece");
+  if (piece.appearance?.kind === "card") return project;
+  if (piece.appearance !== undefined) {
+    throw new EditError("A card must have a card appearance.");
+  }
+  const front = ensureAutomaticLayout(project, false);
+  const back = ensureAutomaticLayout(front.project, true);
+  const appearance: CardAppearance = {
+    kind: "card",
+    front: emptyFace(front.id, piece.name ?? "Card"),
+    back: emptyFace(back.id, ""),
+  };
+  return {
+    ...back.project,
+    componentDefinitions: replaceById(back.project.componentDefinitions, pieceId, {
+      ...piece,
+      appearance,
+    }),
+  };
+}
+
+/** Update a card appearance, creating the automatic appearance on the first edit. */
+export function updateCardAppearance(
+  project: Project,
+  pieceId: EntityId,
+  update: (appearance: CardAppearance) => CardAppearance,
+): Project {
+  const next = ensureCardAppearance(project, pieceId);
+  const piece = requireOne(next.componentDefinitions, pieceId, "piece");
+  if (piece.appearance?.kind !== "card") {
+    throw new EditError("A card must have a card appearance.");
+  }
+  return {
+    ...next,
+    componentDefinitions: replaceById(next.componentDefinitions, pieceId, {
+      ...piece,
+      appearance: update(piece.appearance),
+    }),
+  };
+}
+
+/** Add a symbol to every selected card, creating missing appearances and icons. */
+export function addCardSymbol(
+  project: Project,
+  pieceIds: readonly EntityId[],
+  name: string,
+  side: CardSide = "front",
+): Project {
+  return pieceIds.reduce((next, id) => {
+    const piece = requireOne(next.componentDefinitions, id, "piece");
+    const existing = piece.icons.find((icon) => icon.name === name);
+    const icon = existing ?? {
+      id: newId(next, "symbol"),
+      name,
+      effectTemplateId: null,
+      actionId: null,
+      parameters: {},
+    };
+    const withAppearance = updateCardAppearance(next, id, (appearance) => ({
+      ...appearance,
+      [side]: {
+        ...appearance[side],
+        icons: [...new Set([...appearance[side].icons, icon.id])],
+      },
+    }));
+    const updatedPiece = withAppearance.componentDefinitions.find(
+      (candidate) => candidate.id === id,
+    )!;
+    return {
+      ...withAppearance,
+      componentDefinitions: replaceById(withAppearance.componentDefinitions, id, {
+        ...updatedPiece,
+        icons: existing === undefined ? [...piece.icons, icon] : piece.icons,
+      }),
+    };
+  }, project);
+}
+
+/** Remove a symbol name and all of its face references from every selected card. */
+export function removeCardSymbol(
+  project: Project,
+  pieceIds: readonly EntityId[],
+  name: string,
+): Project {
+  return pieceIds.reduce((next, id) => {
+    const piece = requireOne(next.componentDefinitions, id, "piece");
+    const removed = new Set(
+      piece.icons.filter((icon) => icon.name === name).map((icon) => icon.id),
+    );
+    const withAppearance = updateCardAppearance(next, id, (appearance) => ({
+      ...appearance,
+      front: {
+        ...appearance.front,
+        icons: appearance.front.icons.filter((iconId) => !removed.has(iconId)),
+      },
+      back: {
+        ...appearance.back,
+        icons: appearance.back.icons.filter((iconId) => !removed.has(iconId)),
+      },
+    }));
+    const updatedPiece = withAppearance.componentDefinitions.find(
+      (candidate) => candidate.id === id,
+    )!;
+    return {
+      ...withAppearance,
+      componentDefinitions: replaceById(withAppearance.componentDefinitions, id, {
+        ...updatedPiece,
+        icons: piece.icons.filter((icon) => icon.name !== name),
+      }),
+    };
+  }, project);
+}
+
+/** Choose Automatic or an authored card face for one side of a card. */
+export function setCardFace(
+  project: Project,
+  pieceId: EntityId,
+  side: CardSide,
+  layoutId: EntityId,
+): Project {
+  let next = ensureCardAppearance(project, pieceId);
+  let actualId = layoutId;
+  if (layoutId === "automatic") {
+    const automatic = ensureAutomaticLayout(next, side === "back");
+    next = automatic.project;
+    actualId = automatic.id;
+  } else {
+    faceNamed(next, layoutId);
+  }
+  const piece = requireOne(next.componentDefinitions, pieceId, "piece");
+  if (piece.appearance?.kind !== "card") {
+    throw new EditError("A card must have a card appearance.");
+  }
+  const face = { ...piece.appearance[side], layoutId: actualId };
+  return {
+    ...next,
+    componentDefinitions: replaceById(next.componentDefinitions, pieceId, {
+      ...piece,
+      appearance: {
+        ...piece.appearance,
+        [side]: { ...face, fields: fieldsForLayout(next, face) },
+      },
+    }),
+  };
 }
 
 function updateFace(

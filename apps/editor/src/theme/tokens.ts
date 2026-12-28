@@ -78,6 +78,9 @@ export const tokens = {
     rowHeight: "28px",
     panelHeaderHeight: "40px",
     surfaceBarHeight: "40px",
+    piecePictureSize: 48,
+    piecePicturePadding: 2,
+    dividerWidth: 1,
   },
   shell: {
     topBarHeight: "52px",

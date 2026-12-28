@@ -5,9 +5,6 @@ import {
   IconChevronsRight,
   IconLayoutGrid,
   IconLayoutSidebarRight,
-  IconNotebook,
-  IconStack,
-  IconTable,
 } from "@tabler/icons-react";
 
 import { changeLayout } from "../workspaceState.js";
@@ -18,6 +15,8 @@ import { DesignContext } from "./context.js";
 import type { DesignContextValue } from "./context.js";
 import { applyEdit, endEditGroup } from "./edit.js";
 import type { Edit } from "./edit.js";
+import { InspectorName } from "./inspectors/InspectorName.js";
+import { CardFaceIcon, LayoutIcon, PiecesIcon, pieceIcons, zoneIcons } from "./icons.js";
 import { DesignTree } from "./tree/DesignTree.js";
 import {
   deleteSelection,
@@ -46,13 +45,31 @@ interface PendingDelete {
   uses: string[];
 }
 
-function SelectionIcon({ selection }: { selection: Selection }) {
-  if (selection.kind === "zone") return <IconStack size={18} />;
-  if (selection.kind === "layout") return <IconTable size={18} />;
-  if (selection.kind === "cardFace" || selection.kind === "region") {
-    return <IconNotebook size={18} />;
+function SelectionIcon({
+  selection,
+  project,
+}: {
+  selection: Selection;
+  project: WorkspaceState["project"];
+}) {
+  let Icon = PiecesIcon;
+  if (selection.kind === "zone") {
+    const zone = project.zoneDefinitions.find((candidate) => candidate.id === selection.id);
+    if (zone !== undefined) Icon = zoneIcons[zone.type];
   }
-  return <IconLayoutGrid size={18} />;
+  if (selection.kind === "layout") Icon = LayoutIcon;
+  if (selection.kind === "cardFace" || selection.kind === "region") Icon = CardFaceIcon;
+  let pieceId: string | undefined;
+  if (selection.kind === "pieces") pieceId = selection.ids[0];
+  if (selection.kind === "placed") {
+    pieceId = project.layouts
+      .flatMap((layout) => layout.components)
+      .find((piece) => piece.id === selection.id)?.definitionId;
+  }
+  const type = project.componentDefinitions.find((piece) => piece.id === pieceId)?.type;
+  if (type !== undefined) Icon = pieceIcons[type];
+  if (selection.kind === "project") Icon = IconLayoutGrid;
+  return <Icon size={18} />;
 }
 
 export default function DesignScreen({
@@ -372,11 +389,11 @@ export default function DesignScreen({
             <>
               <div className={styles.inspectorHeader}>
                 <span className={styles.inspectorHeaderIcon}>
-                  <SelectionIcon selection={selection} />
+                  <SelectionIcon selection={selection} project={project} />
                 </span>
-                <Text className={styles.inspectorTitle} fw={600}>
-                  {selectionName(project, selection)}
-                </Text>
+                <div className={styles.inspectorTitle}>
+                  <InspectorName key={JSON.stringify(selection)} />
+                </div>
                 <ActionIcon aria-label="Hide inspector" variant="subtle" onClick={toggleInspector}>
                   <IconChevronsRight size={18} />
                 </ActionIcon>

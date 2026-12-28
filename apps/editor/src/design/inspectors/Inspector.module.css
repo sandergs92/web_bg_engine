@@ -1,0 +1,15 @@
+.inspector {
+  min-width: 0;
+  padding: var(--s3);
+}
+
+.inspector > * + * {
+  border-top: var(--design-divider-width) solid var(--border);
+  padding-top: var(--s3);
+}
+
+@media (max-width: 1199px) {
+  .inspector {
+    padding: var(--s2);
+  }
+}

@@ -15,7 +15,7 @@ import { movePlaced, placePiece, removePlaced } from "./placing.js";
 export interface Place {
   zoneId: EntityId;
   cell?: CellAddress | null;
-  /** Whose copy of a per-player zone; the first player's when it is left out. */
+  /** Whose copy of a per-player zone. Null clears a shared owner; omission preserves it. */
   player?: SeatId | null;
 }
 
@@ -72,7 +72,7 @@ export function freeCell(
 }
 
 function ownerIn(definition: ZoneDefinition, place: Place, current: SeatId | null): SeatId | null {
-  if (!definition.perSeat) return place.player ?? current;
+  if (!definition.perSeat) return place.player === undefined ? current : place.player;
   return place.player ?? current ?? FIRST_PLAYER;
 }
 
@@ -159,6 +159,9 @@ export function setStartZone(
   );
   if (copies.length === 0) return placeOnTable(project, layoutId, pieceId, place);
   return copies
-    .filter((copy) => copy.zoneId !== place.zoneId || (place.player ?? copy.owner) !== copy.owner)
+    .filter((copy) => {
+      const owner = place.player === undefined ? copy.owner : place.player;
+      return copy.zoneId !== place.zoneId || owner !== copy.owner;
+    })
     .reduce((next, copy) => moveOnTable(next, layoutId, copy.id, place), project);
 }

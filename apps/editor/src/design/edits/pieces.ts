@@ -97,6 +97,73 @@ export function updatePiece(
   };
 }
 
+export function renamePieceState(
+  project: Project,
+  pieceIds: readonly EntityId[],
+  oldName: string,
+  newName: string,
+): Project {
+  if (newName.trim() === "") throw new EditError("The state name cannot be empty.");
+  return pieceIds.reduce(
+    (next, id) =>
+      updatePiece(next, id, {
+        states: requireOne(next.componentDefinitions, id, "piece").states.map((state) =>
+          state.name === oldName ? { ...state, name: newName } : state,
+        ),
+      }),
+    project,
+  );
+}
+
+export function setPieceStateSide(
+  project: Project,
+  pieceIds: readonly EntityId[],
+  name: string,
+  side: "front" | "back",
+): Project {
+  return pieceIds.reduce(
+    (next, id) =>
+      updatePiece(next, id, {
+        states: requireOne(next.componentDefinitions, id, "piece").states.map((state) =>
+          state.name === name ? { ...state, side } : state,
+        ),
+      }),
+    project,
+  );
+}
+
+export function removePieceState(
+  project: Project,
+  pieceIds: readonly EntityId[],
+  name: string,
+): Project {
+  return pieceIds.reduce(
+    (next, id) =>
+      updatePiece(next, id, {
+        states: requireOne(next.componentDefinitions, id, "piece").states.filter(
+          (state) => state.name !== name,
+        ),
+      }),
+    project,
+  );
+}
+
+export function givePieceStateToAll(
+  project: Project,
+  pieceIds: readonly EntityId[],
+  name: string,
+  side: "front" | "back" = "front",
+): Project {
+  if (name.trim() === "") throw new EditError("The state name cannot be empty.");
+  return pieceIds.reduce((next, id) => {
+    const piece = requireOne(next.componentDefinitions, id, "piece");
+    if (piece.states.some((state) => state.name === name)) return next;
+    return updatePiece(next, id, {
+      states: [...piece.states, { id: newId(next, name), name, side }],
+    });
+  }, project);
+}
+
 export function duplicatePiece(project: Project, pieceId: EntityId): Project {
   const current = pieceNamed(project, pieceId);
   const baseName = current.name ?? "Piece";

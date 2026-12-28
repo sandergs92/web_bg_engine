@@ -15,34 +15,24 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import {
-  IconCreditCard,
-  IconGridDots,
-  IconHandStop,
   IconChevronDown,
   IconChevronRight,
   IconChevronsLeft,
-  IconCircle,
   IconCopy,
-  IconDice,
   IconDots,
   IconLayoutGrid,
-  IconList,
-  IconMap,
   IconPencil,
   IconPlus,
   IconSearch,
   IconStack,
-  IconTable,
-  IconNotebook,
-  IconTrack,
   IconTrash,
-  IconUsersGroup,
 } from "@tabler/icons-react";
 import type { ComponentType, EntityId, Project, ZoneType } from "@web-bg/engine";
 
 import { writeComponentDrag } from "../../dragTypes.js";
 import { addCardFace, addLayout, addPiece, addZone, renameLayout } from "../edits/index.js";
 import { useDesign } from "../context.js";
+import { CardFaceIcon, LayoutIcon, PiecesIcon, pieceIcons, zoneIcons } from "../icons.js";
 import { sameSelection } from "../selection.js";
 import type { Selection } from "../selection.js";
 import { projectSelection } from "../selection.js";
@@ -315,10 +305,8 @@ function RowView({
 }
 
 function pieceIcon(type: ComponentType): ReactNode {
-  if (type === "card") return <IconCreditCard size={16} />;
-  if (type === "token") return <IconCircle size={16} />;
-  if (type === "die") return <IconDice size={16} />;
-  return <IconMap size={16} />;
+  const Icon = pieceIcons[type];
+  return <Icon size={16} />;
 }
 
 function pieceLabel(project: Project, id: EntityId): string {
@@ -326,20 +314,8 @@ function pieceLabel(project: Project, id: EntityId): string {
 }
 
 function zoneIcon(type: ZoneType): ReactNode {
-  switch (type) {
-    case "stack":
-      return <IconStack size={16} />;
-    case "row":
-      return <IconList size={16} />;
-    case "pool":
-      return <IconUsersGroup size={16} />;
-    case "grid":
-      return <IconGridDots size={16} />;
-    case "track":
-      return <IconTrack size={16} />;
-    case "hand":
-      return <IconHandStop size={16} />;
-  }
+  const Icon = zoneIcons[type];
+  return <Icon size={16} />;
 }
 
 function makePieceRows(project: Project, expanded: ReadonlySet<string>): RowData[] {
@@ -366,7 +342,7 @@ function makePieceRows(project: Project, expanded: ReadonlySet<string>): RowData
             label: selectionName(project, { kind: "cardFace", id: faceId }),
             ariaLabel: `${selectionName(project, { kind: "cardFace", id: faceId })}, ${group.length} cards`,
             selection: { kind: "pieces", ids: group.map((candidate) => candidate.id) },
-            icon: <IconNotebook size={16} />,
+            icon: <CardFaceIcon size={16} />,
             group: true,
             expanded: isExpanded,
           });
@@ -499,7 +475,7 @@ export function DesignTree({ onHide }: { onHide: () => void }) {
       key: "empty",
       label: "Empty layout",
       description: "Start with a blank table.",
-      icon: <IconTable size={16} />,
+      icon: <LayoutIcon size={16} />,
       run: () => {
         let id: EntityId | null = null;
         const message = edit((current) => {
@@ -531,7 +507,7 @@ export function DesignTree({ onHide }: { onHide: () => void }) {
       key: "face",
       label: "Card face",
       description: "A face shared by cards.",
-      icon: <IconNotebook size={16} />,
+      icon: <CardFaceIcon size={16} />,
       run: () => {
         let id: EntityId | null = null;
         const message = edit((current) => {
@@ -568,13 +544,13 @@ export function DesignTree({ onHide }: { onHide: () => void }) {
       key: `layout:${layout.id}`,
       label: selectionName(project, { kind: "layout", id: layout.id }),
       selection: { kind: "layout", id: layout.id },
-      icon: <IconTable size={16} />,
+      icon: <LayoutIcon size={16} />,
     }));
     const faces: RowData[] = (project.cardLayouts ?? []).map((face) => ({
       key: `face:${face.id}`,
       label: selectionName(project, { kind: "cardFace", id: face.id }),
       selection: { kind: "cardFace", id: face.id },
-      icon: <IconNotebook size={16} />,
+      icon: <CardFaceIcon size={16} />,
     }));
     return [projectRow, ...pieces, ...zones, ...layouts, ...faces].filter((row) =>
       matches(row, normalizedQuery, project),
@@ -706,7 +682,7 @@ export function DesignTree({ onHide }: { onHide: () => void }) {
         )}
         <GroupHeader
           title="Pieces"
-          icon={<IconLayoutGrid size={16} />}
+          icon={<PiecesIcon size={16} />}
           count={project.componentDefinitions.length}
           addLabel="Add piece"
           items={pieceItems}
@@ -722,7 +698,7 @@ export function DesignTree({ onHide }: { onHide: () => void }) {
         {zoneRows.map(renderRow)}
         <GroupHeader
           title="Table layouts"
-          icon={<IconTable size={16} />}
+          icon={<LayoutIcon size={16} />}
           count={project.layouts.length}
           addLabel="Add table layout"
           items={layoutItems}
@@ -730,7 +706,7 @@ export function DesignTree({ onHide }: { onHide: () => void }) {
         {layoutRows.map(renderRow)}
         <GroupHeader
           title="Card faces"
-          icon={<IconNotebook size={16} />}
+          icon={<CardFaceIcon size={16} />}
           count={(project.cardLayouts ?? []).length}
           addLabel="Add card face"
           items={faceItems}

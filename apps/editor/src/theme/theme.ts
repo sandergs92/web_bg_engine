@@ -189,6 +189,8 @@ export function cssVariablesResolver(): ConvertCSSVariablesInput {
       "--design-row-height": tokens.design.rowHeight,
       "--design-panel-header-height": tokens.design.panelHeaderHeight,
       "--design-surface-bar-height": tokens.design.surfaceBarHeight,
+      "--design-piece-picture-size": `${tokens.design.piecePictureSize}px`,
+      "--design-divider-width": `${tokens.design.dividerWidth}px`,
     },
     light: colorVariables("light"),
     dark: colorVariables("dark"),

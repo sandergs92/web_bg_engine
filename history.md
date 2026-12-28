@@ -689,3 +689,10 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - First look by the orchestrator: twelve points (Shift, lost edits in one event, names equal to an ID were hidden, unused things asked before deleting, looks). Fixed by the worker.
 - Review: BLOCK with five findings, fixed by the orchestrator: the Delete key acted twice, undo fought the chosen layout, a placed piece was not tied to its layout, opening a project lost its first selection, two rows shared a key.
+
+### B14, inspector
+
+- The task was far too large (about 3,200 lines); the later Design tasks are split into runs.
+- First look by the orchestrator: twelve points, above all a new card could not be given a look, and defaults shown were not those drawn.
+- Review: BLOCK with six findings, fixed by the worker with tests: "Sits on", changing a card's face, states and symbols of several pieces, "No player" in a per-player zone, JSON values outside Advanced.
+- A zone on a piece keeps its place on the screen in the chosen table layout only; in other layouts it moves with the piece.

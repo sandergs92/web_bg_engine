@@ -6,11 +6,15 @@ import {
   deleteAttribute,
   deletePiece,
   duplicatePiece,
+  givePieceStateToAll,
   moveAttribute,
+  removePieceState,
   renameAttribute,
+  renamePieceState,
   setAttributeAudience,
   setAttributeType,
   setAttributeValue,
+  setPieceStateSide,
   updatePiece,
 } from "../src/design/edits/pieces.js";
 import { createDefaultProject } from "../src/project.js";
@@ -123,5 +127,54 @@ describe("piece and sheet-column edits", () => {
     ).toBe(true);
     const withoutCardColumn = deleteAttribute(withoutTokenColumn, "card", "shared");
     expect(withoutCardColumn.cardLayouts?.[0]?.valueStyles).not.toHaveProperty("shared");
+  });
+
+  it("joins states by name across several pieces", () => {
+    let project = duplicatePiece(createDefaultProject(), "token");
+    project = updatePiece(project, "token", {
+      states: [
+        { id: "shared", name: "Shared", side: "front" },
+        { id: "first-only", name: "First only", side: "front" },
+      ],
+    });
+    const copyId = project.componentDefinitions.at(-1)!.id;
+    project = updatePiece(project, copyId, {
+      states: [
+        { id: "shared", name: "Shared", side: "back" },
+        { id: "second-only", name: "Second only", side: "front" },
+      ],
+    });
+    const ids = ["token", copyId];
+    const renamed = renamePieceState(project, ids, "First only", "Renamed");
+    expect(
+      renamed.componentDefinitions
+        .find((piece) => piece.id === "token")
+        ?.states.map((state) => state.name),
+    ).toContain("Renamed");
+    expect(
+      renamed.componentDefinitions
+        .find((piece) => piece.id === copyId)
+        ?.states.some((state) => state.name === "First only"),
+    ).toBe(false);
+    const sided = setPieceStateSide(project, ids, "Shared", "back");
+    expect(
+      sided.componentDefinitions
+        .filter((piece) => ids.includes(piece.id))
+        .every((piece) => piece.states.find((state) => state.name === "Shared")?.side === "back"),
+    ).toBe(true);
+    const removed = removePieceState(project, ids, "Shared");
+    expect(
+      removed.componentDefinitions
+        .filter((piece) => ids.includes(piece.id))
+        .every((piece) => piece.states.every((state) => state.name !== "Shared")),
+    ).toBe(true);
+    const given = givePieceStateToAll(project, ids, "Given only", "back");
+    expect(
+      given.componentDefinitions
+        .filter((piece) => ids.includes(piece.id))
+        .every((piece) =>
+          piece.states.some((state) => state.name === "Given only" && state.side === "back"),
+        ),
+    ).toBe(true);
   });
 });

@@ -1,9 +1,9 @@
 import { Center, Text } from "@mantine/core";
 import type { ComponentType } from "react";
-import { IconLayoutGrid, IconNotebook, IconTable } from "@tabler/icons-react";
+import { CardFaceIcon, LayoutIcon, PiecesIcon } from "./icons.js";
 
 import { useDesign } from "./context.js";
-import { LegacyInspector } from "./inspectors/LegacyInspector.js";
+import { Inspector } from "./inspectors/Inspector.js";
 import type { Selection } from "./selection.js";
 import { TableMain } from "./TableMain.js";
 
@@ -50,25 +50,25 @@ export const surfaces: SurfaceDefinition[] = [
   {
     kind: "table",
     label: "Table",
-    icon: IconTable,
+    icon: LayoutIcon,
     Main: TableMain,
-    Inspector: LegacyInspector,
+    Inspector,
     accepts: accepts("project", "pieces", "zone", "placed", "layout"),
   },
   {
     kind: "pieces",
     label: "Pieces",
-    icon: IconLayoutGrid,
+    icon: PiecesIcon,
     Main: PiecesMain,
-    Inspector: LegacyInspector,
+    Inspector,
     accepts: accepts("project", "pieces"),
   },
   {
     kind: "cardFaces",
     label: "Card faces",
-    icon: IconNotebook,
+    icon: CardFaceIcon,
     Main: CardFacesMain,
-    Inspector: LegacyInspector,
+    Inspector,
     accepts: accepts("project", "cardFace", "region"),
   },
 ];

@@ -1,0 +1,5 @@
+.canvas {
+  display: block;
+  width: var(--design-piece-picture-size);
+  height: var(--design-piece-picture-size);
+}

@@ -1,6 +1,9 @@
+import { initializeGame } from "@web-bg/engine";
 import type {
   EntityId,
+  Point,
   Project,
+  Seat,
   ZoneAdjacency,
   ZoneDefinition,
   ZoneInstance,
@@ -10,6 +13,11 @@ import type {
 
 import { EditError } from "../edit.js";
 import { newId, replaceById, requireOne, wholeNumber } from "./common.js";
+import { moveOnTable } from "./table.js";
+import type { Place } from "./table.js";
+import { bounds } from "../../table/geometry.js";
+import type { Box } from "../../table/geometry.js";
+import { layoutTable } from "../../table/layout.js";
 
 function finitePoint(point: { x: number; y: number }): boolean {
   return Number.isFinite(point.x) && Number.isFinite(point.y);
@@ -67,9 +75,9 @@ export function addZone(project: Project, kind: ZoneType, name: string, shape: Z
     type: kind,
     shape: copyShape(shape),
     host: { kind: "table" },
-    perSeat: false,
+    perSeat: kind === "hand",
     roleGranted: null,
-    visibility: "public",
+    visibility: kind === "hand" ? "owner-only" : "public",
     owner: null,
     adjacency: [],
     ...(kind === "grid" ? { grid: { rows: 3, columns: 3 } } : {}),
@@ -106,10 +114,267 @@ export function updateZone(
   };
 }
 
+function firstSeat(seats: readonly Seat[]): string {
+  return seats[0]?.id ?? "s1";
+}
+
+interface HostGeometry {
+  box: Box;
+  scale: number;
+}
+
+function geometrySeats(project: Project, seats: readonly Seat[]): Seat[] {
+  if (seats.length > 0) return [...seats];
+  const ownerNumbers = project.layouts.flatMap((layout) =>
+    layout.components.map((piece) => Number(piece.owner?.match(/^s(\d+)$/)?.[1] ?? 0)),
+  );
+  const count = Math.max(
+    1,
+    project.seatRange?.minimum ?? 1,
+    project.seatRange?.maximum ?? 1,
+    ...ownerNumbers,
+  );
+  return Array.from({ length: count }, (_, index) => ({
+    id: `s${index + 1}`,
+    kind: index === 0 ? "human" : "open",
+    displayName: `Player ${index + 1}`,
+    attributes: [],
+  }));
+}
+
+function tableFor(project: Project, layoutId: EntityId, zoneId: EntityId, seats: readonly Seat[]) {
+  const state = initializeGame(project, layoutId, geometrySeats(project, seats), 0).state;
+  const table = layoutTable(state, { viewer: null, view: null, play: false });
+  const zone = table.zones.find((candidate) => candidate.definition.id === zoneId);
+  if (zone === undefined) throw new EditError("Choose a zone that exists in this layout.");
+  return { table, zone };
+}
+
+function hostGeometry(
+  table: ReturnType<typeof layoutTable>,
+  project: Project,
+  layoutId: EntityId,
+  componentId: EntityId,
+): HostGeometry | null {
+  const piece = table.zones
+    .flatMap((zone) => zone.pieces)
+    .find((candidate) => candidate.componentId === componentId);
+  const instance = project.layouts
+    .find((layout) => layout.id === layoutId)
+    ?.components.find((candidate) => candidate.id === componentId);
+  const definition = project.componentDefinitions.find(
+    (candidate) => candidate.id === instance?.definitionId,
+  );
+  if (piece === undefined || definition === undefined) return null;
+  return {
+    box: piece.box,
+    scale: piece.box.width === 0 ? 1 : piece.box.width / definition.size.width,
+  };
+}
+
+function clean(value: number): number {
+  return Math.round(value * 1_000_000) / 1_000_000;
+}
+
+function tableShape(shape: ZoneDefinition["shape"], box: Box): ZoneDefinition["shape"] {
+  if (shape.kind === "rectangle") {
+    return {
+      kind: "rectangle",
+      x: clean(box.x),
+      y: clean(box.y),
+      width: clean(box.width),
+      height: clean(box.height),
+    };
+  }
+  const local = bounds(shape);
+  const scaleX = local.width === 0 ? 1 : box.width / local.width;
+  const scaleY = local.height === 0 ? 1 : box.height / local.height;
+  return {
+    kind: "polygon",
+    points: shape.points.map((point) => ({
+      x: clean(box.x + (point.x - local.x) * scaleX),
+      y: clean(box.y + (point.y - local.y) * scaleY),
+    })),
+  };
+}
+
+function hostShape(shape: ZoneDefinition["shape"], host: HostGeometry): ZoneDefinition["shape"] {
+  const scale = host.scale === 0 ? 1 : host.scale;
+  if (shape.kind === "rectangle") {
+    return {
+      kind: "rectangle",
+      x: clean((shape.x - host.box.x) / scale),
+      y: clean((shape.y - host.box.y) / scale),
+      width: clean(shape.width / scale),
+      height: clean(shape.height / scale),
+    };
+  }
+  return {
+    kind: "polygon",
+    points: shape.points.map((point: Point) => ({
+      x: clean((point.x - host.box.x) / scale),
+      y: clean((point.y - host.box.y) / scale),
+    })),
+  };
+}
+
+function pieceLabel(definition: Project["componentDefinitions"][number] | undefined): string {
+  if (definition?.name !== undefined && definition.name !== "") return definition.name;
+  const type = definition?.type ?? "piece";
+  return `${type[0]!.toUpperCase()}${type.slice(1)}`;
+}
+
+/** Set a zone's host in the chosen layout. Its shape is converted there; in other
+ * layouts the zone moves with its piece, which is what sitting on a piece means. */
+export function setZoneHost(
+  project: Project,
+  layoutId: EntityId,
+  seats: readonly Seat[],
+  zoneId: EntityId,
+  hostPiece: EntityId | null,
+): Project {
+  const chosenLayout = project.layouts.find((layout) => layout.id === layoutId);
+  if (chosenLayout === undefined) throw new EditError("Choose a table layout.");
+  const targetInstance =
+    hostPiece === null
+      ? undefined
+      : chosenLayout.components.find((piece) => piece.id === hostPiece);
+  const targetDefinitionId =
+    hostPiece === null
+      ? undefined
+      : (targetInstance?.definitionId ??
+        project.layouts
+          .flatMap((layout) => layout.components)
+          .find((piece) => piece.id === hostPiece)?.definitionId ??
+        hostPiece);
+  const targetDefinition = project.componentDefinitions.find(
+    (piece) => piece.id === targetDefinitionId,
+  );
+  const label = pieceLabel(targetDefinition);
+  if (hostPiece !== null) {
+    for (const layout of project.layouts) {
+      if (!layout.components.some((piece) => piece.id === hostPiece)) {
+        throw new EditError(`Place the ${label} in ${layout.name} first.`);
+      }
+    }
+  }
+  const current = requireOne(project.zoneDefinitions, zoneId, "zone");
+  const { table, zone } = tableFor(project, layoutId, zoneId, seats);
+  const targetHost = hostPiece === null ? null : hostGeometry(table, project, layoutId, hostPiece);
+  if (hostPiece !== null && targetHost === null) {
+    throw new EditError(`Place the ${label} in ${chosenLayout.name} first.`);
+  }
+  const sameHost =
+    (current.host.kind === "table" && hostPiece === null) ||
+    (current.host.kind !== "table" && hostPiece !== null && current.host.componentId === hostPiece);
+  const shape = sameHost
+    ? current.shape
+    : hostPiece === null
+      ? tableShape(current.shape, zone.box)
+      : hostShape(tableShape(current.shape, zone.box), targetHost!);
+  const host: ZoneDefinition["host"] =
+    hostPiece === null
+      ? { kind: "table" }
+      : {
+          kind: targetDefinition?.type === "board" ? "board" : "component",
+          componentId: hostPiece,
+        };
+  const next = updateZone(project, zoneId, { host, shape });
+  return {
+    ...next,
+    layouts: next.layouts.map((layout) => {
+      const zoneIds = new Set(
+        layout.zones.filter((zone) => zone.definitionId === zoneId).map((zone) => zone.id),
+      );
+      let components = layout.components.map((piece) => ({
+        ...piece,
+        childZoneIds: piece.childZoneIds.filter((id) => !zoneIds.has(id)),
+      }));
+      if (hostPiece !== null) {
+        components = components.map((piece) =>
+          piece.id === hostPiece
+            ? { ...piece, childZoneIds: [...new Set([...piece.childZoneIds, ...zoneIds])] }
+            : piece,
+        );
+      }
+      return { ...layout, components };
+    }),
+  };
+}
+
+/** Reconcile starting copies after a zone's kind or player mode changes. */
+function reconcileStartingPieces(
+  project: Project,
+  zoneId: EntityId,
+  seats: readonly Seat[],
+): Project {
+  const definition = requireOne(project.zoneDefinitions, zoneId, "zone");
+  const first = firstSeat(seats);
+  let next = project;
+  for (const layout of project.layouts) {
+    const zones = layout.zones.filter((zone) => zone.definitionId === zoneId);
+    for (const zone of zones) {
+      const members = layout.components.filter((piece) => piece.zoneId === zone.id);
+      for (const member of members) {
+        const current = next.layouts
+          .find((candidate) => candidate.id === layout.id)
+          ?.components.find((piece) => piece.id === member.id);
+        if (current === undefined) continue;
+        const owner = definition.perSeat ? (current.owner ?? first) : null;
+        const place: Place =
+          definition.type === "grid"
+            ? { zoneId: zone.id, player: owner }
+            : { zoneId: zone.id, cell: null, player: owner };
+        try {
+          next = moveOnTable(next, layout.id, member.id, place);
+        } catch (cause) {
+          if (cause instanceof EditError && /no free cell left/.test(cause.message)) {
+            const piece = project.componentDefinitions.find(
+              (candidate) => candidate.id === current.definitionId,
+            );
+            throw new EditError(
+              `“${definition.name}” has no free cell left for “${piece?.name ?? "piece"}”.`,
+            );
+          }
+          throw cause;
+        }
+      }
+    }
+  }
+  return next;
+}
+
+/** Change a zone's kind and assign cells and owners to its starting copies. */
+export function setZoneKind(
+  project: Project,
+  zoneId: EntityId,
+  type: ZoneType,
+  seats: readonly Seat[] = [],
+): Project {
+  const current = requireOne(project.zoneDefinitions, zoneId, "zone");
+  const updated = updateZone(project, zoneId, {
+    type,
+    ...(type === "grid" ? { grid: current.grid ?? { rows: 3, columns: 3 } } : {}),
+  });
+  return reconcileStartingPieces(updated, zoneId, seats);
+}
+
+/** Change whether a zone has one copy per player and reconcile its starting copies. */
+export function setPerPlayer(
+  project: Project,
+  zoneId: EntityId,
+  perSeat: boolean,
+  seats: readonly Seat[] = [],
+): Project {
+  const updated = updateZone(project, zoneId, { perSeat });
+  return reconcileStartingPieces(updated, zoneId, seats);
+}
+
 export function setZoneGrid(
   project: Project,
   zoneId: EntityId,
   grid: { rows: number; columns: number } | null,
+  seats: readonly Seat[] = [],
 ): Project {
   const current = requireOne(project.zoneDefinitions, zoneId, "zone");
   if (grid !== null) {
@@ -124,10 +389,11 @@ export function setZoneGrid(
       zoneDefinitions: replaceById(project.zoneDefinitions, zoneId, updated),
     };
   }
-  return updateZone(project, zoneId, {
+  const updated = updateZone(project, zoneId, {
     ...current,
     grid: { rows: grid.rows, columns: grid.columns },
   });
+  return reconcileStartingPieces(updated, zoneId, seats);
 }
 
 export function setZoneShape(project: Project, zoneId: EntityId, shape: ZoneShape): Project {

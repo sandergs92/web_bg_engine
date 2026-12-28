@@ -172,7 +172,7 @@ test("resizes a selected Design zone with the canvas pointer handle", async ({ p
 
   const properties = page.getByRole("complementary", { name: "Properties" });
   await expect(properties).toBeVisible();
-  await expect(page.locator("#zone-selector")).toHaveValue("grid");
+  await expect(properties.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("grid");
   await expect(page.locator("#zone-shape-width")).toHaveValue("150");
   await expect(page.locator("#zone-shape-height")).toHaveValue("150");
 
