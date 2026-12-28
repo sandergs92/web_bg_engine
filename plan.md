@@ -29,7 +29,7 @@ Design mode (task texts in `docs/tasks/`):
 - B12 done: `src/table/draw/defaults.ts`, free play with piles, Inter bundled
 - B13 done: `src/design/DesignScreen.tsx`, `surfaces.tsx`, `selection.ts`, `context.ts`, `tree/`
 - B14 done: `src/design/fields/`, `inspectors/`, `icons.ts`, `PiecePicture.tsx`
-- B15 Table surface, in four runs: a the stage on Play's drawing, geometry and snapping: done, reviewed with b; b handles, moving, keys: done; c drawing zones and free shapes: done, reviewed with d; d placing pieces
+- B15 done: `src/design/table/` (stage, gestures, drawing, placing), `src/design/canvas/Overlay.tsx` (handles, for card faces too)
 - B16 Pieces surface, in three runs: a columns and grid; b column menu; c copy and paste
 - B17 Card faces surface, in four runs: a the face and its regions with handles; b inspectors; c "Show values as" and paper; d free shapes of tokens drawn by points
 - B18 pictures: `Project.assets`, import, use, export

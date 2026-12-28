@@ -72,7 +72,7 @@ test("a placed piece links to its definition and shows its cell", async ({ page 
   await clickDesignPiece(page, "die");
   const properties = page.getByRole("complementary", { name: "Properties" });
   await expect(properties.getByRole("button", { name: "Die", exact: true })).toBeVisible();
-  await expect(properties.getByRole("textbox", { name: "Row", exact: true })).toHaveValue("0");
+  await expect(properties.getByRole("textbox", { name: "Row", exact: true })).toHaveValue("1");
   await clickDesignPiece(page, "card");
   const rank = properties.getByRole("textbox", { name: "Rank", exact: true });
   await rank.fill("9");

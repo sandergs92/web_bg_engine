@@ -10,6 +10,7 @@ import type {
 
 import { useDesign } from "../context.js";
 import { zoneIcons } from "../icons.js";
+import { polygonToRectangle, rectangleToPolygon } from "../table/tools.js";
 import { EditError } from "../edit.js";
 import { newId } from "../edits/common.js";
 import {
@@ -263,6 +264,25 @@ export function ZoneInspector() {
       </FieldGroup>
 
       <FieldGroup title="Position and size">
+        {zone.type !== "grid" ? (
+          <SegmentedField
+            label="Shape"
+            value={zone.shape.kind}
+            data={[
+              { value: "rectangle", label: "Rectangle" },
+              { value: "polygon", label: "Free shape" },
+            ]}
+            onEndEdit={endEdit}
+            onChange={(value) =>
+              change("zone-shape-kind", (current) => ({
+                shape:
+                  value === "polygon"
+                    ? rectangleToPolygon(current.shape)
+                    : polygonToRectangle(current.shape),
+              }))
+            }
+          />
+        ) : null}
         <Pair>
           <NumberField
             label="X"

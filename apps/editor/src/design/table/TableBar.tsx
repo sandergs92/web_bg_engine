@@ -9,9 +9,15 @@ import type { TableTool } from "./tools.js";
 const tools: readonly {
   kind: TableTool;
   label: string;
+  tooltip?: string;
   icon: typeof SelectToolIcon;
 }[] = [
-  { kind: "select", label: "Select (V)", icon: SelectToolIcon },
+  {
+    kind: "select",
+    label: "Select (V)",
+    tooltip: "Select (V). Drag a piece; Alt-drag a full-size zone, or drag a zone that is already selected.",
+    icon: SelectToolIcon,
+  },
   { kind: "zone", label: "Draw a zone (R)", icon: DrawZoneToolIcon },
   { kind: "free", label: "Draw a free shape (P)", icon: DrawFreeShapeToolIcon },
 ];
@@ -35,7 +41,7 @@ export function TableBar() {
         {tools.map((tool) => {
           const Icon = tool.icon;
           return (
-            <Tooltip key={tool.kind} label={tool.label}>
+            <Tooltip key={tool.kind} label={tool.tooltip ?? tool.label}>
               <ActionIcon
                 aria-label={tool.label}
                 aria-pressed={tableTool === tool.kind}

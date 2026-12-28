@@ -1,7 +1,6 @@
 import type { Point } from "@web-bg/engine";
 import { expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
-import type { Frame, Viewport } from "../src/tableGeometry.js";
 import { hitTest } from "../src/table/scene.js";
 import type { Scene, SceneItem } from "../src/table/scene.js";
 import type { Box } from "../src/table/layout.js";
@@ -9,7 +8,6 @@ import type { Box } from "../src/table/layout.js";
 export interface CanvasGeometry {
   canvas: Locator;
   bounds: { x: number; y: number; width: number; height: number };
-  viewport: Viewport;
 }
 
 export async function expectNoDocumentScrolling(page: Page): Promise<void> {
@@ -99,7 +97,7 @@ export async function canvasGeometry(page: Page): Promise<CanvasGeometry> {
     .toBe(true);
   const bounds = await canvas.boundingBox();
   if (bounds === null) throw new Error("Game table has no bounding box.");
-  return { canvas, bounds, viewport: { width: bounds.width, height: bounds.height } };
+  return { canvas, bounds };
 }
 
 export async function designScene(page: Page): Promise<Scene> {
@@ -165,10 +163,6 @@ export async function designZonePoint(page: Page, zoneId: string): Promise<Point
     zone.box,
     (item) => item?.kind === "zone" && item.zoneId === zoneId,
   );
-}
-
-export function center(frame: Frame): Point {
-  return { x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 };
 }
 
 export function clientPoint(geometry: CanvasGeometry, point: Point): Point {

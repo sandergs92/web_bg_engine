@@ -4,7 +4,7 @@ import type { EntityId, GameState, Point, Project, ZoneShape } from "@web-bg/eng
 
 import { bounds } from "../../table/geometry.js";
 import { hitTest } from "../../table/scene.js";
-import type { Scene, SceneItem } from "../../table/types.js";
+import type { Scene, SceneItem, SceneZoneItem } from "../../table/types.js";
 import type { TableLayout } from "../../table/layout.js";
 import type { Camera } from "../../table/camera.js";
 import { canvasPoint, DRAG_THRESHOLD } from "../../table/stage/utils.js";
@@ -89,8 +89,18 @@ function direction(key: string): Point | null {
 
 /** Owns table gesture sessions and drafts; the stage only supplies scene data. */
 export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptions) {
-  const { state, project, selection, select, edit, duplicate, requestDelete, layoutId, tableSeat } =
-    useDesign();
+  const {
+    state,
+    project,
+    selection,
+    select,
+    edit,
+    duplicate,
+    requestDelete,
+    layoutId,
+    tableSeat,
+    tableTool,
+  } = useDesign();
   const canvasState = state.canvasState;
   const layoutRef = useRef<TableLayout | null>(null);
   const sceneRef = useRef<Scene | null>(null);
@@ -277,7 +287,22 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
     const point = pointFor(event);
     const scene = currentScene();
     const layout = currentLayout();
-    const item = hitTest(scene, point);
+    let item = hitTest(scene, point);
+    if (item?.kind === "piece") {
+      const piece = item;
+      const zone = layout.zones.find((candidate) => candidate.zoneId === piece.piece.zoneId);
+      const zoneSelected =
+        selection.kind === "zone" &&
+        zone !== undefined &&
+        selectedZoneIds(selection).includes(zone.definition.id);
+      if (event.altKey || zoneSelected) {
+        const zoneItem = scene.items.find(
+          (candidate): candidate is SceneZoneItem =>
+            candidate.kind === "zone" && candidate.zoneId === piece.piece.zoneId,
+        );
+        if (zoneItem !== undefined) item = zoneItem;
+      }
+    }
     let session: DraftSession | null = null;
     let selectedOnDown = false;
     if (item !== null && "zoneId" in item) {
@@ -340,12 +365,13 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
         setDraft(null);
         setDragging(false);
         if (press.selectedOnDown) {
-          selectItem(hitTest(currentScene(), pointFor(event)), event.shiftKey);
+          selectItem(press.item ?? hitTest(currentScene(), pointFor(event)), event.shiftKey);
         }
       }
       return;
     }
-    if (!press.moved) selectItem(hitTest(currentScene(), pointFor(event)), event.shiftKey);
+    if (!press.moved)
+      selectItem(press.item ?? hitTest(currentScene(), pointFor(event)), event.shiftKey);
   }
 
   function pointerCancel(event: ReactPointerEvent<HTMLCanvasElement>): void {
@@ -565,6 +591,11 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
       event.preventDefault();
       event.stopPropagation();
       if (dragRef.current !== null) return true;
+      if (selection.kind === "project") {
+        panByPoints(delta.x * 20, delta.y * 20);
+        return true;
+      }
+      if (selection.kind !== "zone" && selectedPoint === null) return false;
       if (selectedPoint !== null) {
         keyboardPoint(selectedPoint.zoneId, selectedPoint.index, delta, event.shiftKey);
       } else keyboardMove(delta, event.shiftKey);
@@ -576,6 +607,10 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
   useEffect(() => {
     setSelectedPoint(null);
   }, [selection]);
+
+  useEffect(() => {
+    if (dragRef.current !== null) cancelSession();
+  }, [tableTool, cancelSession]);
 
   useEffect(() => {
     const session = dragRef.current;

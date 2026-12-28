@@ -6,7 +6,7 @@ test("selects placed pieces and several zones with the real mouse", async ({ pag
   await loadEditor(page);
   await clickDesignPiece(page, "die");
   const properties = page.getByRole("complementary", { name: "Properties" });
-  await expect(properties.getByRole("textbox", { name: "Row", exact: true })).toHaveValue("0");
+  await expect(properties.getByRole("textbox", { name: "Row", exact: true })).toHaveValue("1");
 
   await clickDesignZone(page, "stack");
   await expect(properties.getByRole("textbox", { name: "Name", exact: true })).toHaveValue(

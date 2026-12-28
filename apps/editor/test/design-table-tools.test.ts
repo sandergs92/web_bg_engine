@@ -5,7 +5,9 @@ import {
   cardAtCenter,
   isClickRectangle,
   polygonFromPoints,
+  polygonToRectangle,
   rectangleBetween,
+  rectangleToPolygon,
   wholeMillimetres,
 } from "../src/design/table/tools.js";
 import { drawingPreview } from "../src/design/table/useDrawingTools.js";
@@ -50,6 +52,23 @@ describe("Design drawing tools", () => {
     expect(isClickRectangle({ kind: "rectangle", x: 0, y: 0, width: 4.9, height: 20 })).toBe(true);
     expect(isClickRectangle({ kind: "rectangle", x: 0, y: 0, width: 20, height: 4 })).toBe(true);
     expect(isClickRectangle({ kind: "rectangle", x: 0, y: 0, width: 5, height: 5 })).toBe(false);
+  });
+
+  it("converts rectangles to four-corner free shapes and back", () => {
+    const rectangle = { kind: "rectangle" as const, x: 10, y: 20, width: 30, height: 40 };
+    const polygon = rectangleToPolygon(rectangle);
+    expect(polygon).toEqual({
+      kind: "polygon",
+      points: [
+        { x: 10, y: 20 },
+        { x: 40, y: 20 },
+        { x: 40, y: 60 },
+        { x: 10, y: 60 },
+      ],
+    });
+    expect(polygonToRectangle(polygon)).toEqual(rectangle);
+    expect(rectangleToPolygon(polygon)).toBe(polygon);
+    expect(polygonToRectangle(rectangle)).toBe(rectangle);
   });
 
   it("clones free-shape points and builds open preview geometry", () => {

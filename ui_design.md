@@ -323,7 +323,7 @@ A project without any presentation data plays with the same finish. Nobody has t
 - **Draw a zone:** the tool, then drag a rectangle. The new zone is a row named "Zone 1" with its name ready to be typed. A click without dragging makes one of card size.
 - **Draw a free shape:** click point by point; clicking the first point, or Enter, closes it. A selected free shape shows its points: drag to move, click the middle of an edge to add one, Delete removes the selected one (at least three stay).
 - **Zone › Holds:** pile, row, group, grid (rows and columns), track or hand, each with a picture. **Zone › Who sees it:** everybody, its player, nobody. **Per player** makes a copy for each. **Borders:** neighbouring zones, picked from a list or by clicking them.
-- **Starting pieces:** dragging from the tree places one; Zone › Starts with lists pieces and their number with plus and minus; a placed piece can be dragged to another zone or cell.
+- **Starting pieces:** dragging from the tree places one; Zone › Starts with lists pieces and their number with plus and minus; a placed piece can be dragged to another zone or cell. Pressing a piece drags it, while pressing free space in a zone drags the zone. With Alt, or when the zone is already selected, a piece as large as its zone drags the zone instead.
 
 ### Pieces surface: the sheet
 

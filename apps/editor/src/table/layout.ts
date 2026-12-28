@@ -91,8 +91,25 @@ function hiddenBack(
   const appearance = definition.appearance;
   return appearance?.kind === "card" ? appearance.back : automaticBackFace(state.project);
 }
-function contentBox(zones: readonly ComputedZone[], state: GameState): Box {
+function contentBox(
+  zones: readonly ComputedZone[],
+  state: GameState,
+  includeTable: boolean,
+): Box {
   const shown = zones.filter((zone) => !zone.tray);
+  if (includeTable) {
+    const table = { x: 0, y: 0, width: state.project.table.width, height: state.project.table.height };
+    if (shown.length === 0) return table;
+    const boxes = [
+      ...shown.map((zone) => zone.box),
+      ...shown.flatMap((zone) => zone.pieces.map((piece) => piece.box)),
+    ];
+    const x = Math.min(table.x, ...boxes.map((box) => box.x));
+    const y = Math.min(table.y, ...boxes.map((box) => box.y));
+    const right = Math.max(table.x + table.width, ...boxes.map((box) => box.x + box.width));
+    const bottom = Math.max(table.y + table.height, ...boxes.map((box) => box.y + box.height));
+    return { x, y, width: right - x, height: bottom - y };
+  }
   if (shown.length === 0)
     return { x: 0, y: 0, width: state.project.table.width, height: state.project.table.height };
   const x = Math.min(...shown.map((zone) => zone.box.x)),
@@ -109,6 +126,8 @@ export function layoutTable(
     play: boolean;
     /** Whose per-player copies Design shows; Play keeps its viewer behaviour. */
     seat?: SeatId | null;
+    /** Include the whole project table in Design's fitted content. */
+    includeTable?: boolean;
   },
 ): TableLayout {
   const zones = new Map(state.zones.map((zone) => [zone.id, zone])),
@@ -302,6 +321,6 @@ export function layoutTable(
       hidden: zone.hidden,
       tray: zone.tray,
     })),
-    content: contentBox(laidOut, state),
+    content: contentBox(laidOut, state, options.includeTable === true),
   };
 }

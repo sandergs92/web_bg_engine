@@ -702,3 +702,5 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - By the orchestrator: Design showed the game after setup instead of the starting position; now `initializeGame` can leave setup out.
 - Review of a and b: BLOCK with five findings, fixed by the worker with tests: a zone on a moving piece moved twice, box handles covered the points of free shapes, a drag survived undo, NaN for a piece without room. The camera deliberately stays put after a drag.
 - By the orchestrator after c: a drawn rectangle snaps by its corners and lies on whole millimetres.
+
+- Review of c and d: BLOCK with six findings, fixed by the worker with tests: wrong piece dragged in rows, a board could not be removed, a changed tool left a drag open, a selected zone took small pieces along, no keyboard way for free shapes and panning, an old camera came back. From the screenshots: only the zone under the pointer lights up, rows and columns count from 1, Fit shows the whole table.

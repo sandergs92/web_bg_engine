@@ -155,6 +155,25 @@ export function useDrawingTools({ size, camera, setCamera }: DrawingOptions) {
     return zone === undefined ? { width: 10, height: 10 } : gridStepForZone(canvasState, zone);
   }, [canvasState, currentLayout]);
 
+  const keyboardFreePoint = useCallback((): Point => {
+    const scene = currentScene();
+    const center = {
+      x: (sizeRef.current.width / 2 - scene.camera.x) / scene.camera.scale,
+      y: (sizeRef.current.height / 2 - scene.camera.y) / scene.camera.scale,
+    };
+    const step = stepForDraw();
+    const current = draftRef.current;
+    const index = current?.kind === "free" ? current.points.length : 0;
+    const offsets = [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+      { x: 0, y: 1 },
+      { x: 1, y: 1 },
+    ];
+    const offset = offsets[index % offsets.length]!;
+    return { x: center.x + offset.x * step.width, y: center.y + offset.y * step.height };
+  }, [currentScene, stepForDraw]);
+
   const others = useCallback(() => currentLayout().zones.map((zone) => zone.box), [currentLayout]);
   const table = useCallback(() => {
     return { x: 0, y: 0, width: project.table.width, height: project.table.height };
@@ -190,6 +209,7 @@ export function useDrawingTools({ size, camera, setCamera }: DrawingOptions) {
         return next;
       });
       if (message === null && addedId !== null) {
+        cameraLockRef.current.locked = false;
         select({ kind: "zone", id: addedId });
         focusInspector();
         onTableToolChange("select");
@@ -332,8 +352,32 @@ export function useDrawingTools({ size, camera, setCamera }: DrawingOptions) {
     if (event.key === "Enter") {
       event.preventDefault();
       event.stopPropagation();
-      if (tableTool === "free") finishFree();
-      else if (draftRef.current?.kind === "rectangle") finishRectangle();
+      if (tableTool === "free") {
+        const current = draftRef.current;
+        if (current?.kind === "free" && current.points.length >= 3) {
+          finishFree();
+          return true;
+        }
+        lockCamera();
+        const point = keyboardFreePoint();
+        const result = snapPoint(
+          point,
+          others(),
+          table(),
+          stepForDraw(),
+          currentScene().camera.scale,
+        );
+        const next: FreeDraft = {
+          kind: "free",
+          points: current?.kind === "free" ? [...current.points, result.point] : [result.point],
+          pointer: result.point,
+          guides: screenGuides(result.guides, currentScene().camera),
+        };
+        draftRef.current = next;
+        setDraft(next);
+        return true;
+      }
+      if (draftRef.current?.kind === "rectangle") finishRectangle();
       else createCenteredCard();
       return true;
     }

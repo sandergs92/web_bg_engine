@@ -3,9 +3,9 @@ import type { EntityId, Point } from "@web-bg/engine";
 import { Button } from "@mantine/core";
 
 import { tablePalette } from "../../theme/palette.js";
-import { drawScene } from "../../table/draw/index.js";
+import { drawMovingPiece, drawScene } from "../../table/draw/index.js";
 import type { StageInteraction } from "../../table/draw/index.js";
-import { roundedPolygon } from "../../table/draw/primitives.js";
+import { roundedPolygon, roundedRect } from "../../table/draw/primitives.js";
 import type { Box } from "../../table/layout.js";
 import type { Scene, SceneItem } from "../../table/types.js";
 import type { Camera } from "../../table/camera.js";
@@ -24,6 +24,7 @@ import { useDesign } from "../context.js";
 import { DrawFreeShapeToolIcon, DrawZoneToolIcon, HelperZoneIcon } from "../icons.js";
 import { selectedZoneIds } from "../selection.js";
 import { useZoneGestures } from "./useZoneGestures.js";
+import { usePiecePlacement } from "./usePiecePlacement.js";
 import { drawingPreview, useDrawingTools } from "./useDrawingTools.js";
 import styles from "./DesignStage.module.css";
 
@@ -97,6 +98,7 @@ export function DesignStage() {
     viewer: null,
     play: false,
     seat: tableSeat,
+    includeTable: true,
     values: NO_VALUES,
     insets: INSETS,
     size,
@@ -108,6 +110,8 @@ export function DesignStage() {
   gestures.updateScene(layout, scene);
   const drawing = useDrawingTools({ size, camera: currentCamera, setCamera });
   drawing.updateScene(layout, scene);
+  const placement = usePiecePlacement({ camera: currentCamera, setCamera });
+  placement.updateScene(layout, scene);
   const preview = drawingPreview(drawing.draft, scene.camera);
   const drawnSceneRef = useRef<Scene>(scene);
   drawnSceneRef.current = scene;
@@ -125,28 +129,53 @@ export function DesignStage() {
   const interaction = useMemo<StageInteraction>(
     () => ({
       selected: selection.kind === "placed" ? selection.id : null,
-      hovered: null,
+      hovered: placement.hovered,
       focused: null,
       legalPieces: new Set<EntityId>(),
-      legalTargets: [],
+      legalTargets: placement.targets,
+      ...(placement.drag?.placed
+        ? { drag: { id: placement.drag.item.id, point: placement.drag.point } }
+        : {}),
     }),
-    [selection],
+    [selection, placement.hovered, placement.targets, placement.drag],
   );
   const render = useCallback(
     (context: CanvasRenderingContext2D): void => {
       drawScene(context, scene, displayState, interaction, palette);
-      if (selectedZoneInstances.size === 0) return;
       context.save();
-      context.strokeStyle = palette.accent;
-      context.lineWidth = 3;
-      for (const item of scene.items) {
-        if (item.kind !== "zone" || !selectedZoneInstances.has(item.zoneId)) continue;
-        roundedPolygon(context, item.polygon, 10);
-        context.stroke();
-      }
+      context.strokeStyle = palette.zoneLine;
+      context.lineWidth = 1;
+      roundedRect(
+        context,
+        screenBox(
+          {
+            x: 0,
+            y: 0,
+            width: canvasState.project.table.width,
+            height: canvasState.project.table.height,
+          },
+          scene.camera,
+        ),
+        0,
+      );
+      context.stroke();
       context.restore();
+      if (selectedZoneInstances.size > 0) {
+        context.save();
+        context.strokeStyle = palette.accent;
+        context.lineWidth = 3;
+        for (const item of scene.items) {
+          if (item.kind !== "zone" || !selectedZoneInstances.has(item.zoneId)) continue;
+          roundedPolygon(context, item.polygon, 10);
+          context.stroke();
+        }
+        context.restore();
+      }
+      if (placement.drag !== null && !placement.drag.placed) {
+        drawMovingPiece(context, placement.drag.item, placement.drag.state, palette);
+      }
     },
-    [displayState, interaction, palette, scene, selectedZoneInstances],
+    [canvasState, displayState, interaction, palette, scene, selectedZoneInstances, placement.drag],
   );
   useStageDrawing({
     canvasRef,
@@ -166,7 +195,7 @@ export function DesignStage() {
       ? layout.zones.filter((zone) => selectedZones.includes(zone.definition.id))
       : [];
   const draft = gestures.draft;
-  const empty = layout.zones.length === 0;
+  const empty = layout.zones.length === 0 && placement.drag === null;
   const showGuides =
     draft !== null && (draft.guides.vertical.length > 0 || draft.guides.horizontal.length > 0);
 
@@ -177,40 +206,58 @@ export function DesignStage() {
         className={stageStyles.canvas}
         role="img"
         aria-label="Game table"
+        data-piece-drag={placement.drag !== null ? "true" : undefined}
+        data-drop-target={placement.hovered !== null ? "true" : undefined}
+        data-drop-target-count={placement.targets.length}
         tabIndex={0}
         style={{
           cursor:
             tableTool !== "select"
               ? "crosshair"
-              : gestures.dragging
+              : placement.drag !== null
                 ? "grabbing"
-                : gestures.hovered === null
-                  ? "default"
-                  : "pointer",
+                : gestures.dragging
+                  ? "grabbing"
+                  : gestures.hovered === null
+                    ? "default"
+                    : "pointer",
         }}
         onFocus={publishScene}
         onBlur={() => endEdit()}
         onKeyDown={(event) => {
+          if (placement.keyDown(event)) return;
           if (drawing.keyDown(event)) return;
           if (!gestures.keyDown(event)) handleCameraKey(event);
         }}
-        onPointerDown={(event) =>
-          tableTool === "select" ? gestures.pointerDown(event) : drawing.pointerDown(event)
-        }
-        onPointerMove={(event) =>
-          tableTool === "select" ? gestures.pointerMove(event) : drawing.pointerMove(event)
-        }
-        onPointerUp={(event) =>
-          tableTool === "select" ? gestures.pointerUp(event) : drawing.pointerUp(event)
-        }
-        onPointerCancel={(event) =>
-          tableTool === "select" ? gestures.pointerCancel(event) : drawing.pointerCancel(event)
-        }
-        onLostPointerCapture={(event) =>
-          tableTool === "select"
-            ? gestures.pointerLostCapture(event)
-            : drawing.pointerLostCapture(event)
-        }
+        onPointerDown={(event) => {
+          if (tableTool !== "select") drawing.pointerDown(event);
+          else if (!placement.pointerDown(event)) gestures.pointerDown(event);
+        }}
+        onPointerMove={(event) => {
+          if (tableTool !== "select") drawing.pointerMove(event);
+          else if (!placement.pointerMove(event)) gestures.pointerMove(event);
+        }}
+        onPointerUp={(event) => {
+          if (tableTool !== "select") drawing.pointerUp(event);
+          else if (!placement.pointerUp(event)) gestures.pointerUp(event);
+        }}
+        onPointerCancel={(event) => {
+          if (tableTool !== "select") drawing.pointerCancel(event);
+          else if (!placement.pointerCancel(event)) gestures.pointerCancel(event);
+        }}
+        onLostPointerCapture={(event) => {
+          if (tableTool !== "select") drawing.pointerLostCapture(event);
+          else if (!placement.pointerLostCapture(event)) gestures.pointerLostCapture(event);
+        }}
+        onDragOver={(event) => {
+          if (tableTool === "select") placement.dragOver(event);
+        }}
+        onDrop={(event) => {
+          if (tableTool === "select") placement.drop(event);
+        }}
+        onDragLeave={() => {
+          if (tableTool === "select") placement.dragLeave();
+        }}
         onPointerLeave={gestures.pointerLeave}
       />
       {helperLabels.map((item) => {

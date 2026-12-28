@@ -238,7 +238,7 @@ export default function DesignScreen({
       const uses = selectionUsedBy(current.project, target);
       if (uses.length === 0) {
         const message = edit((currentProject) =>
-          deleteSelection(currentProject, target, stateRef.current.layoutId),
+          deleteSelection(currentProject, target, stateRef.current.layoutId, stateRef.current.seats),
         );
         if (message === null) select(projectSelection);
         return;
@@ -269,7 +269,12 @@ export default function DesignScreen({
   const confirmDelete = useCallback((): void => {
     if (pendingDelete === null) return;
     const message = edit((currentProject) =>
-      deleteSelection(currentProject, pendingDelete.selection, stateRef.current.layoutId),
+      deleteSelection(
+        currentProject,
+        pendingDelete.selection,
+        stateRef.current.layoutId,
+        stateRef.current.seats,
+      ),
     );
     if (message === null) {
       setPendingDelete(null);

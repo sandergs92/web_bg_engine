@@ -153,27 +153,27 @@ export function PlacedInspector() {
           <Pair>
             <NumberField
               label="Row"
-              value={placed.cell?.row ?? 0}
-              min={0}
+              value={(placed.cell?.row ?? 0) + 1}
+              min={1}
               allowDecimal={false}
               onEndEdit={endEdit}
               onChange={(row) =>
                 move(placed.zoneId, undefined, {
-                  row,
+                  row: row - 1,
                   column: placed.cell?.column ?? 0,
                 })
               }
             />
             <NumberField
               label="Column"
-              value={placed.cell?.column ?? 0}
-              min={0}
+              value={(placed.cell?.column ?? 0) + 1}
+              min={1}
               allowDecimal={false}
               onEndEdit={endEdit}
               onChange={(column) =>
                 move(placed.zoneId, undefined, {
                   row: placed.cell?.row ?? 0,
-                  column,
+                  column: column - 1,
                 })
               }
             />

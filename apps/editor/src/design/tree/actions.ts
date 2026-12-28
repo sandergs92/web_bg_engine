@@ -1,4 +1,4 @@
-import type { ComponentType, EntityId, Project } from "@web-bg/engine";
+import type { ComponentType, EntityId, Project, Seat } from "@web-bg/engine";
 
 import { EditError } from "../edit.js";
 import {
@@ -13,6 +13,7 @@ import {
   newId,
   placePiece,
   removeFromTable,
+  setZoneHost,
   usedBy,
 } from "../edits/index.js";
 import type { Selection } from "../selection.js";
@@ -285,14 +286,21 @@ export function deleteSelection(
   project: Project,
   selection: Selection,
   layoutId: EntityId,
+  seats: readonly Seat[] = [],
 ): Project {
   switch (selection.kind) {
     case "project":
       return project;
     case "pieces":
       return selection.ids.reduce((next, id) => deletePiece(next, id), project);
-    case "placed":
-      return removeFromTable(project, layoutId, selection.id);
+    case "placed": {
+      let next = project;
+      const hosted = project.zoneDefinitions.filter(
+        (zone) => zone.host.kind !== "table" && zone.host.componentId === selection.id,
+      );
+      for (const zone of hosted) next = setZoneHost(next, layoutId, seats, zone.id, null);
+      return removeFromTable(next, layoutId, selection.id);
+    }
     case "zone":
       return selectedZoneIds(selection).reduce((next, id) => deleteZone(next, id), project);
     case "layout":

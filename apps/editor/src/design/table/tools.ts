@@ -1,5 +1,6 @@
 import type { Point, ZoneShape } from "@web-bg/engine";
 
+import { bounds } from "../../table/geometry.js";
 import { MIN_SHAPE_SIZE } from "./geometry.js";
 
 export type TableTool = "select" | "zone" | "free";
@@ -40,6 +41,24 @@ export function wholeMillimetres(shape: ZoneShape): ZoneShape {
     width: card ? shape.width : Math.max(MIN_SHAPE_SIZE, Math.round(shape.width)),
     height: card ? shape.height : Math.max(MIN_SHAPE_SIZE, Math.round(shape.height)),
   };
+}
+
+export function rectangleToPolygon(shape: ZoneShape): ZoneShape {
+  if (shape.kind === "polygon") return shape;
+  return {
+    kind: "polygon",
+    points: [
+      { x: shape.x, y: shape.y },
+      { x: shape.x + shape.width, y: shape.y },
+      { x: shape.x + shape.width, y: shape.y + shape.height },
+      { x: shape.x, y: shape.y + shape.height },
+    ],
+  };
+}
+
+export function polygonToRectangle(shape: ZoneShape): ZoneShape {
+  if (shape.kind === "rectangle") return shape;
+  return { kind: "rectangle", ...bounds(shape) };
 }
 
 export function isClickRectangle(shape: ZoneShape): boolean {

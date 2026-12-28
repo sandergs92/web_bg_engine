@@ -19,6 +19,7 @@ interface TableSceneOptions {
   viewer: SeatId | null;
   play: boolean;
   seat?: SeatId | null;
+  includeTable?: boolean;
   values: Record<string, JsonValue>;
   insets: Insets;
   trayBottom?: number;
@@ -40,6 +41,7 @@ export function useTableScene({
   viewer,
   play,
   seat,
+  includeTable,
   values,
   insets,
   trayBottom,
@@ -60,8 +62,9 @@ export function useTableScene({
         view,
         play,
         ...(seat === undefined ? {} : { seat }),
+        ...(includeTable === undefined ? {} : { includeTable }),
       }),
-    [state, viewer, view, play, seat],
+    [state, viewer, view, play, seat, includeTable],
   );
   const hiddenZones = useMemo(
     () => new Set(layout.zones.filter((zone) => zone.hidden).map((zone) => zone.zoneId)),

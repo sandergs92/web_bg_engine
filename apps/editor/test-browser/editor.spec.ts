@@ -1,22 +1,19 @@
-import { initializeGame } from "@web-bg/engine";
-import type { GameState, Point } from "@web-bg/engine";
+import type { Point } from "@web-bg/engine";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { commitComponentMove } from "../src/design/OldDesign.js";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
-import { componentFrame, zoneFrame } from "../src/tableGeometry.js";
 import { hitTest } from "../src/table/scene.js";
 import type { Scene, SceneItem } from "../src/table/scene.js";
 import type { Box } from "../src/table/layout.js";
 import {
   canvasGeometry,
-  center,
   clientPoint,
+  designScene,
+  designZonePoint,
+  exposedDesignPoint,
   expectNoDocumentScrolling,
   loadEditor,
   openPlay,
 } from "./helpers.js";
-import type { CanvasGeometry } from "./helpers.js";
 
 async function playScene(page: Page): Promise<Scene> {
   return page.evaluate(() => {
@@ -69,27 +66,6 @@ async function clickPlayZone(page: Page, zoneId: string): Promise<void> {
   );
 }
 
-function requireZone(state: GameState, definitionId: string) {
-  const zone = state.zones.find((candidate) => candidate.definitionId === definitionId);
-  if (zone === undefined) throw new Error(`Default ${definitionId} zone is missing.`);
-  return zone;
-}
-
-async function dragCanvasPoints(
-  page: Page,
-  geometry: CanvasGeometry,
-  from: Point,
-  to: Point,
-): Promise<void> {
-  const start = clientPoint(geometry, from);
-  const end = clientPoint(geometry, to);
-  await page.mouse.move(start.x, start.y);
-  await page.mouse.down();
-  await page.mouse.move((start.x + end.x) / 2, (start.y + end.y) / 2, { steps: 4 });
-  await page.mouse.move(end.x, end.y, { steps: 8 });
-  await page.mouse.up();
-}
-
 test("edits the project and moves a token by clicking the canvas", async ({ page }) => {
   await loadEditor(page);
   const topBar = page.getByRole("banner", { name: "Editor top bar" });
@@ -119,30 +95,32 @@ test("edits the project and moves a token by clicking the canvas", async ({ page
   await expectNoDocumentScrolling(page);
 });
 
-test.fixme("B15d: persists a real Design component pointer drag", async ({ page }) => {
+test("B15d: persists a real Design component pointer drag", async ({ page }) => {
   await loadEditor(page);
-  const design = await canvasGeometry(page);
-  const project = createDefaultProject();
-  const seats = createDefaultSeats();
-  const state = initializeGame(project, project.layouts[0]!.id, seats, 42).state;
-  const stack = requireZone(state, "stack");
-  expect(stack.componentIds).toHaveLength(0);
-  const tokenFrame = componentFrame(state, "token", design.viewport);
-  const stackFrame = zoneFrame(state, stack.id, design.viewport);
-
-  await dragCanvasPoints(page, design, center(tokenFrame), center(stackFrame));
-
-  const movedProject = commitComponentMove(
-    project,
-    project.layouts[0]!.id,
-    "token",
-    "stack",
-    seats,
+  const scene = await designScene(page);
+  const token = scene.items.find(
+    (item) => item.kind === "piece" && item.piece.componentId === "token",
   );
-  const movedState = initializeGame(movedProject, project.layouts[0]!.id, seats, 42).state;
-  expect(movedState.components.find((component) => component.id === "token")?.zoneId).toBe(
-    stack.id,
+  if (token?.kind !== "piece") throw new Error("Missing token");
+  const from = exposedDesignPoint(
+    scene,
+    token.box,
+    (item) => item?.kind === "piece" && item.piece.componentId === "token",
   );
+  const to = await designZonePoint(page, "stack");
+  const geometry = await canvasGeometry(page);
+  const start = clientPoint(geometry, from);
+  const end = clientPoint(geometry, to);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y, { steps: 8 });
+  await page.mouse.up();
+  await expect(
+    page.getByRole("complementary", { name: "Properties" }).getByRole("combobox", {
+      name: "Zone",
+      exact: true,
+    }),
+  ).toHaveValue("stack");
   await openPlay(page);
   await clickPlayPiece(page, "token");
   await clickPlayZone(page, "hand::s1");
