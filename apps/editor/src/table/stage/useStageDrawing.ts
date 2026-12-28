@@ -8,6 +8,8 @@ interface StageDrawingOptions {
   render(context: CanvasRenderingContext2D, now: number): void;
   shouldAnimate?: (() => boolean) | undefined;
   revision?: number | undefined;
+  /** Draw synchronously after committed renders, without waiting for another camera event. */
+  immediate?: boolean;
 }
 
 function now(): number {
@@ -21,6 +23,7 @@ export function useStageDrawing({
   render,
   shouldAnimate,
   revision = 0,
+  immediate = false,
 }: StageDrawingOptions) {
   const [imageRevision, setImageRevision] = useState(0);
   const frameRef = useRef<number | null>(null);
@@ -64,14 +67,15 @@ export function useStageDrawing({
   };
 
   useEffect(() => {
-    requestDraw();
+    if (immediate) drawRef.current();
+    else requestDraw();
     return () => {
       if (frameRef.current !== null && typeof cancelAnimationFrame !== "undefined") {
         cancelAnimationFrame(frameRef.current);
         frameRef.current = null;
       }
     };
-  }, [requestDraw, render, imageRevision, revision]);
+  }, [requestDraw, render, imageRevision, revision, immediate, size]);
   useEffect(
     () =>
       onImageLoaded(() => {

@@ -1,0 +1,102 @@
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.shape {
+  fill: transparent;
+  stroke: none;
+  cursor: move;
+  pointer-events: all;
+}
+
+.shapeStatic {
+  fill: transparent;
+  stroke: none;
+  pointer-events: none;
+}
+
+.preview {
+  fill: var(--accent);
+  fill-opacity: 0.14;
+  stroke: var(--accent);
+  stroke-width: var(--focus-ring-width);
+  pointer-events: none;
+}
+
+.guide {
+  stroke: var(--legal);
+  stroke-width: var(--design-canvas-guide-width, 1px);
+  stroke-dasharray: 4 4;
+  pointer-events: none;
+}
+
+.handle,
+.point,
+.edgePoint {
+  position: absolute;
+  z-index: 2;
+  width: var(--design-canvas-hit-size, 20px);
+  height: var(--design-canvas-hit-size, 20px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+}
+
+.handle::before,
+.point::before,
+.edgePoint::before {
+  content: "";
+  position: absolute;
+  inset: calc((var(--design-canvas-hit-size, 20px) - var(--design-canvas-handle-size, 10px)) / 2);
+  border: var(--design-divider-width) solid var(--accent);
+  border-radius: 2px;
+  background: var(--surface);
+}
+
+.point::before,
+.edgePoint::before {
+  border-radius: 50%;
+}
+
+.edgePoint::before {
+  border-style: dashed;
+  background: var(--surface2);
+}
+
+.handle:focus-visible,
+.point:focus-visible,
+.edgePoint:focus-visible {
+  outline: var(--focus-ring-width) solid var(--accent);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.edgePoint:disabled {
+  opacity: 0.45;
+}
+
+.badge {
+  position: absolute;
+  z-index: 3;
+  padding: 0 var(--s1);
+  transform: translate(-50%, 0);
+  border: var(--e1);
+  border-radius: var(--radii-control);
+  color: var(--text);
+  background: var(--surface);
+  font-size: var(--mantine-font-size-xs);
+  white-space: nowrap;
+  pointer-events: none;
+}

@@ -100,7 +100,7 @@ export function TableStage({
   const proxyRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const sceneRef = useRef<Scene | null>(null);
   const { containerRef, size, sizeRef, insetsRef } = useStageSize(insets);
-  const { camera, setCamera, zoomCentre, panByPoints, handleCameraKey } = useCamera({
+  const { camera, fit, zoomCentre, panByPoints, handleCameraKey } = useCamera({
     canvasRef,
     sceneRef,
     sizeRef,
@@ -191,8 +191,7 @@ export function TableStage({
     },
   });
   const { focused, activeRovingId } = keyboard;
-  const dragTargets =
-    drag === null ? interaction.legalTargets : (targetsFor?.(drag.item) ?? []);
+  const dragTargets = drag === null ? interaction.legalTargets : (targetsFor?.(drag.item) ?? []);
   const dragTarget = drag === null ? null : targetAt(scene, drag.point, dragTargets);
   const drawInteraction = useMemo<StageInteraction>(
     () => ({
@@ -305,7 +304,7 @@ export function TableStage({
         percentage={percentage}
         bottom={controlsBottom}
         onZoomOut={() => zoomCentre(1 / 1.2)}
-        onReset={() => setCamera(null)}
+        onReset={fit}
         onZoomIn={() => zoomCentre(1.2)}
       />
       {tooltipItem !== undefined && tooltipText !== null && tooltipBox !== null ? (

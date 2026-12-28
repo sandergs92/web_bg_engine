@@ -124,6 +124,12 @@
   padding-inline: var(--s2);
 }
 
+.toolButtons {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+
 .zoneSelect {
   width: var(--shell-players-width);
 }
@@ -137,11 +143,16 @@
 }
 
 .surfaceMain > :global(.design-canvas) {
+  position: relative;
   flex: 1;
   min-width: 0;
   min-height: 0;
   padding: 0;
   overflow: hidden;
+}
+
+.surfaceMain > :global(.design-canvas) > :global(.design-table-stage) canvas {
+  height: 100%;
 }
 
 .error {
@@ -175,5 +186,4 @@
   .inspectorPanel :global(.legacy-inspector) {
     padding: var(--s2);
   }
-
 }

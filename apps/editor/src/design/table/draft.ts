@@ -1,0 +1,241 @@
+import type { EntityId, GameState, Point, Project, Size, ZoneShape } from "@web-bg/engine";
+
+import { bounds } from "../../table/geometry.js";
+import type { Box, TableLayout, ZoneLayout } from "../../table/layout.js";
+import { movePoint, moveShape, resizeShape, snap, snapPoint, snapResize } from "./geometry.js";
+import type { ResizeHandle, SnapGuides, SnapTarget } from "./geometry.js";
+import { shapePointToTable, shapeToTable, tableToShape, zoneShapeSpace } from "./coordinates.js";
+
+export interface ShapeChange {
+  zoneId: EntityId;
+  shape: ZoneShape;
+}
+
+export interface DraftResult {
+  changes: ShapeChange[];
+  guides: SnapGuides;
+}
+
+export interface DraftOptions {
+  step: Size;
+  /** Screen pixels per table millimetre, used for the six-pixel threshold. */
+  scale: number;
+  snap?: boolean;
+}
+
+const NO_GUIDES: SnapGuides = { vertical: [], horizontal: [] };
+
+function requiredZone(layout: TableLayout, zoneId: EntityId): ZoneLayout {
+  const zone = layout.zones.find((candidate) => candidate.definition.id === zoneId);
+  if (zone === undefined) throw new Error(`Missing zone definition "${zoneId}".`);
+  return zone;
+}
+
+function tableFor(project: Project): Box {
+  return { x: 0, y: 0, width: project.table.width, height: project.table.height };
+}
+
+function otherBoxes(layout: TableLayout, excluded: readonly EntityId[]): SnapTarget[] {
+  return layout.zones
+    .filter((zone) => !excluded.includes(zone.definition.id))
+    .map((zone) => zone.box);
+}
+
+function hostMovesWithSelection(
+  project: Project,
+  layout: TableLayout,
+  zone: ZoneLayout,
+  selected: ReadonlySet<EntityId>,
+): boolean {
+  if (zone.definition.host.kind === "table") return false;
+  const hostId = zone.definition.host.componentId;
+  const visibleHost = layout.zones
+    .flatMap((candidate) => candidate.pieces)
+    .find((piece) => piece.componentId === hostId);
+  if (visibleHost !== undefined) {
+    const hostZone = layout.zones.find((candidate) => candidate.zoneId === visibleHost.zoneId);
+    return hostZone !== undefined && selected.has(hostZone.definition.id);
+  }
+  const candidates = new Set<EntityId>();
+  for (const candidateLayout of project.layouts) {
+    const host = candidateLayout.components.find((piece) => piece.id === hostId);
+    const hostZone = candidateLayout.zones.find((candidate) => candidate.id === host?.zoneId);
+    if (hostZone !== undefined) candidates.add(hostZone.definitionId);
+  }
+  return candidates.size === 1 && selected.has([...candidates][0]!);
+}
+
+function outerBox(boxes: readonly Box[]): Box {
+  if (boxes.length === 0) throw new Error("Choose at least one zone.");
+  const left = Math.min(...boxes.map((box) => box.x));
+  const top = Math.min(...boxes.map((box) => box.y));
+  const right = Math.max(...boxes.map((box) => box.x + box.width));
+  const bottom = Math.max(...boxes.map((box) => box.y + box.height));
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+/** Apply already computed shapes without validating or committing the draft. */
+export function applyShapeChanges(project: Project, changes: readonly ShapeChange[]): Project {
+  const byId = new Map(changes.map((change) => [change.zoneId, change.shape]));
+  return {
+    ...project,
+    zoneDefinitions: project.zoneDefinitions.map((zone) => {
+      const shape = byId.get(zone.id);
+      return shape === undefined ? zone : { ...zone, shape };
+    }),
+  };
+}
+
+/** Move a group in table coordinates, then convert each shape back to its own space. */
+export function moveZones(
+  project: Project,
+  layout: TableLayout,
+  zoneIds: readonly EntityId[],
+  delta: Point,
+  options: DraftOptions,
+): DraftResult {
+  const zones = zoneIds.map((id) => requiredZone(layout, id));
+  const outer = outerBox(zones.map((zone) => zone.box));
+  let movement = delta;
+  let guides: SnapGuides = { vertical: [], horizontal: [] };
+  if (options.snap !== false) {
+    const draftOuter = moveShape({ kind: "rectangle", ...outer }, delta);
+    const result = snap(
+      draftOuter,
+      otherBoxes(layout, zoneIds),
+      tableFor(project),
+      options.step,
+      options.scale,
+    );
+    const snapped = bounds(result.shape);
+    movement = { x: snapped.x - outer.x, y: snapped.y - outer.y };
+    guides = result.guides;
+  } else if (options.snap === false) {
+    guides = { ...NO_GUIDES };
+  }
+  const selected = new Set(zoneIds);
+  const changes = zones.flatMap((zone) => {
+    if (hostMovesWithSelection(project, layout, zone, selected)) return [];
+    const space = zoneShapeSpace(zone);
+    if (space === null) return [];
+    const tableShape = shapeToTable(zone.definition.shape, space);
+    return [
+      {
+        zoneId: zone.definition.id,
+        shape: tableToShape(moveShape(tableShape, movement), space),
+      },
+    ];
+  });
+  return { changes, guides };
+}
+
+/** Resize one zone while keeping its opposite edges fixed in table coordinates. */
+export function resizeZone(
+  project: Project,
+  layout: TableLayout,
+  zoneId: EntityId,
+  handle: ResizeHandle,
+  delta: Point,
+  options: DraftOptions,
+): DraftResult {
+  const zone = requiredZone(layout, zoneId);
+  const space = zoneShapeSpace(zone);
+  if (space === null) return { changes: [], guides: { ...NO_GUIDES } };
+  const tableShape = shapeToTable(zone.definition.shape, space);
+  let next = tableShape;
+  let guides: SnapGuides = { vertical: [], horizontal: [] };
+  if (options.snap === false) {
+    next = resizeShape(tableShape, handle, delta);
+  } else {
+    const result = snapResize(
+      tableShape,
+      handle,
+      delta,
+      otherBoxes(layout, [zoneId]),
+      tableFor(project),
+      options.step,
+      options.scale,
+    );
+    next = result.shape;
+    guides = result.guides;
+  }
+  return {
+    changes: [{ zoneId, shape: tableToShape(next, space) }],
+    guides,
+  };
+}
+
+/** Move one polygon vertex, leaving every other vertex untouched. */
+export function moveZonePoint(
+  project: Project,
+  layout: TableLayout,
+  zoneId: EntityId,
+  index: number,
+  delta: Point,
+  options: DraftOptions,
+): DraftResult {
+  const zone = requiredZone(layout, zoneId);
+  if (zone.definition.shape.kind !== "polygon") {
+    throw new Error("Only a free shape has movable points.");
+  }
+  const points = zone.definition.shape.points;
+  if (!Number.isInteger(index) || index < 0 || index >= points.length) {
+    throw new RangeError("The point index is outside the free shape.");
+  }
+  const space = zoneShapeSpace(zone);
+  if (space === null) return { changes: [], guides: { ...NO_GUIDES } };
+  const tableShape = shapeToTable(zone.definition.shape, space);
+  if (tableShape.kind !== "polygon") throw new Error("Expected a polygon.");
+  const original = shapePointToTable(points[index]!, space);
+  let point = movePoint(original, delta);
+  let guides: SnapGuides = { vertical: [], horizontal: [] };
+  if (options.snap !== false) {
+    const result = snapPoint(
+      point,
+      otherBoxes(layout, [zoneId]),
+      tableFor(project),
+      options.step,
+      options.scale,
+    );
+    point = result.point;
+    guides = result.guides;
+  }
+  const nextPoints = tableShape.points.map((candidate, candidateIndex) =>
+    candidateIndex === index ? point : candidate,
+  );
+  return {
+    changes: [
+      {
+        zoneId,
+        shape: tableToShape({ kind: "polygon", points: nextPoints }, space),
+      },
+    ],
+    guides,
+  };
+}
+
+/** The automatic step follows the same footprint convention as the old table editor. */
+export function gridStepForZone(state: GameState, zone: ZoneLayout): Size {
+  const explicit = state.project.table.snapGrid;
+  if (explicit !== null) return { ...explicit };
+  const definition = zone.definition;
+  if (definition.grid !== undefined) {
+    return {
+      width: zone.box.width / definition.grid.columns,
+      height: zone.box.height / definition.grid.rows,
+    };
+  }
+  if (zone.pieces.length > 0) {
+    return {
+      width: Math.max(1, ...zone.pieces.map((piece) => piece.box.width)),
+      height: Math.max(1, ...zone.pieces.map((piece) => piece.box.height)),
+    };
+  }
+  const space = zoneShapeSpace(zone);
+  if (space === null) return { width: 1, height: 1 };
+  const sizes = state.project.componentDefinitions.map((piece) => piece.size);
+  return {
+    width: Math.max(1, ...sizes.map((size) => size.width * space.scale.x)),
+    height: Math.max(1, ...sizes.map((size) => size.height * space.scale.y)),
+  };
+}

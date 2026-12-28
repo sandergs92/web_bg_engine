@@ -7,6 +7,8 @@ import {
   removePoint,
   resizeShape,
   snap,
+  snapPoint,
+  snapResize,
 } from "../src/design/table/geometry.js";
 import { bounds } from "../src/table/geometry.js";
 
@@ -69,6 +71,51 @@ describe("Design table geometry", () => {
     expect(removePoint(points, 1)).toHaveLength(3);
     expect(points).toHaveLength(4);
     expect(() => removePoint(points.slice(0, 3), 0)).toThrow(/at least three/);
+  });
+
+  it("snaps only dragged resize edges and preserves opposite edges", () => {
+    const resized = snapResize(
+      rectangle(),
+      "right",
+      { x: 2, y: 0 },
+      [],
+      { width: 226, height: 100 },
+      10,
+      2,
+    );
+    expect(bounds(resized.shape)).toMatchObject({ x: 10, y: 20, width: 103, height: 50 });
+    expect(resized.guides.vertical).toEqual([113]);
+    expect(resized.guides.horizontal).toEqual([]);
+
+    const grid = snapResize(
+      rectangle(),
+      "right",
+      { x: 3, y: 0 },
+      [],
+      { width: 1000, height: 1000 },
+      10,
+      2,
+    );
+    expect(bounds(grid.shape)).toMatchObject({ x: 10, width: 100 });
+    expect(grid.guides).toEqual({ vertical: [], horizontal: [] });
+
+    const minimum = snapResize(
+      rectangle(),
+      "left",
+      { x: 200, y: 0 },
+      [],
+      { width: 1000, height: 1000 },
+      10,
+      2,
+    );
+    expect(bounds(minimum.shape)).toMatchObject({ x: 105, width: 5 });
+  });
+
+  it("snaps a free-shape point without moving its neighbours", () => {
+    const result = snapPoint({ x: 112, y: 27 }, [], { width: 226, height: 100 }, 10, 2);
+    expect(result.point).toEqual({ x: 113, y: 30 });
+    expect(result.guides.vertical).toEqual([113]);
+    expect(result.guides.horizontal).toEqual([]);
   });
 
   it("snaps nearby edges to alignment guides and otherwise to the grid", () => {

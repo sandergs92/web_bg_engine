@@ -111,7 +111,11 @@ export async function designScene(page: Page): Promise<Scene> {
   });
 }
 
-function exposedPoint(scene: Scene, box: Box, matches: (item: SceneItem | null) => boolean): Point {
+export function exposedDesignPoint(
+  scene: Scene,
+  box: Box,
+  matches: (item: SceneItem | null) => boolean,
+): Point {
   for (const x of [0.5, 0.2, 0.8, 0.1, 0.9]) {
     for (const y of [0.5, 0.2, 0.8, 0.1, 0.9]) {
       const point = { x: box.x + box.width * x, y: box.y + box.height * y };
@@ -127,7 +131,7 @@ export async function clickDesignPiece(page: Page, componentId: string): Promise
     (item) => item.kind === "piece" && item.piece.componentId === componentId,
   );
   if (piece?.kind !== "piece") throw new Error(`Missing Design piece ${componentId}.`);
-  const point = exposedPoint(
+  const point = exposedDesignPoint(
     scene,
     piece.box,
     (item) => item?.kind === "piece" && item.piece.componentId === componentId,
@@ -139,7 +143,7 @@ export async function clickDesignZone(page: Page, zoneId: string, shift = false)
   const scene = await designScene(page);
   const zone = scene.items.find((item) => item.kind === "zone" && item.zoneId === zoneId);
   if (zone?.kind !== "zone") throw new Error(`Missing Design zone ${zoneId}.`);
-  const point = exposedPoint(
+  const point = exposedDesignPoint(
     scene,
     zone.box,
     (item) => item?.kind === "zone" && item.zoneId === zoneId,
@@ -150,6 +154,17 @@ export async function clickDesignZone(page: Page, zoneId: string, shift = false)
   } finally {
     if (shift) await page.keyboard.up("Shift");
   }
+}
+
+export async function designZonePoint(page: Page, zoneId: string): Promise<Point> {
+  const scene = await designScene(page);
+  const zone = scene.items.find((item) => item.kind === "zone" && item.zoneId === zoneId);
+  if (zone?.kind !== "zone") throw new Error(`Missing Design zone ${zoneId}.`);
+  return exposedDesignPoint(
+    scene,
+    zone.box,
+    (item) => item?.kind === "zone" && item.zoneId === zoneId,
+  );
 }
 
 export function center(frame: Frame): Point {

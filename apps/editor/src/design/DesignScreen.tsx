@@ -2,15 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SeatId } from "@web-bg/engine";
 import { ActionIcon, Button, Group, Modal, Tabs, Text } from "@mantine/core";
 import { useHotkeys, useMediaQuery } from "@mantine/hooks";
-import {
-  IconChevronsRight,
-  IconLayoutGrid,
-  IconLayoutSidebarRight,
-} from "@tabler/icons-react";
+import { IconChevronsRight, IconLayoutGrid, IconLayoutSidebarRight } from "@tabler/icons-react";
 
 import { changeLayout } from "../workspaceState.js";
 import type { WorkspaceState } from "../workspaceState.js";
 import type { Camera } from "../table/camera.js";
+import type { TableTool } from "./table/tools.js";
 import type { Scheme } from "../theme/tokens.js";
 import { DesignContext } from "./context.js";
 import type { DesignContextValue } from "./context.js";
@@ -87,6 +84,7 @@ export default function DesignScreen({
     validSelection(project, initialSelection),
   );
   const [tableSeat, setTableSeat] = useState<SeatId>(() => state.seats[0]?.id ?? "s1");
+  const [tableTool, setTableTool] = useState<TableTool>("select");
   const [surface, setSurface] = useState(
     () =>
       initialSurface ??
@@ -121,6 +119,7 @@ export default function DesignScreen({
     setLastSelections({});
     setError(null);
     setPendingDelete(null);
+    setTableTool("select");
   }, [loadVersion]);
 
   const seenLoad = useRef(loadVersion);
@@ -278,6 +277,11 @@ export default function DesignScreen({
     }
   }, [edit, pendingDelete, select]);
 
+  const focusInspector = useCallback((): void => {
+    if (narrow) setInspectorOpen(true);
+    else setInspectorCollapsed(false);
+  }, [narrow]);
+
   const onCameraChange = useCallback(
     (nextCamera: Camera | null): void => {
       setCameras((current) => ({ ...current, [surface]: nextCamera }));
@@ -309,7 +313,11 @@ export default function DesignScreen({
       scheme,
       tableSeat: activeTableSeat,
       onTableSeatChange: setTableSeat,
+      tableTool,
+      onTableToolChange: setTableTool,
+      focusInspector,
       camera: cameras[surface],
+      cameraResetKey: `${loadVersion}:${state.layoutId}`,
       onCameraChange,
     }),
     [
@@ -327,6 +335,8 @@ export default function DesignScreen({
       scheme,
       tableSeat,
       activeTableSeat,
+      tableTool,
+      focusInspector,
       cameras,
       onCameraChange,
     ],

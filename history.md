@@ -696,3 +696,9 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - First look by the orchestrator: twelve points, above all a new card could not be given a look, and defaults shown were not those drawn.
 - Review: BLOCK with six findings, fixed by the worker with tests: "Sits on", changing a card's face, states and symbols of several pieces, "No player" in a per-player zone, JSON values outside Advanced.
 - A zone on a piece keeps its place on the screen in the chosen table layout only; in other layouts it moves with the piece.
+
+### B15a to B15c, Table surface
+
+- By the orchestrator: Design showed the game after setup instead of the starting position; now `initializeGame` can leave setup out.
+- Review of a and b: BLOCK with five findings, fixed by the worker with tests: a zone on a moving piece moved twice, box handles covered the points of free shapes, a drag survived undo, NaN for a piece without room. The camera deliberately stays put after a drag.
+- By the orchestrator after c: a drawn rectangle snaps by its corners and lies on whole millimetres.

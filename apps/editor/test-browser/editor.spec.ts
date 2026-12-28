@@ -4,16 +4,13 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { commitComponentMove } from "../src/design/OldDesign.js";
 import { createDefaultProject, createDefaultSeats } from "../src/project.js";
-import { zonePointInHostSpace } from "../src/TableCanvas.js";
-import { componentFrame, tableScale, zoneFrame } from "../src/tableGeometry.js";
+import { componentFrame, zoneFrame } from "../src/tableGeometry.js";
 import { hitTest } from "../src/table/scene.js";
 import type { Scene, SceneItem } from "../src/table/scene.js";
 import type { Box } from "../src/table/layout.js";
-import { resizeZoneShape, snapSizeForZone, zoneResizeHandle } from "../src/zoneGeometry.js";
 import {
   canvasGeometry,
   center,
-  clickCanvasPoint,
   clientPoint,
   expectNoDocumentScrolling,
   loadEditor,
@@ -161,44 +158,18 @@ test.fixme("B15d: persists a real Design component pointer drag", async ({ page 
   await expectNoDocumentScrolling(page);
 });
 
-test.fixme("B15b: resizes a selected Design zone with the canvas pointer handle", async ({
-  page,
-}) => {
+test("B15b: resizes a selected Design zone from its overlay handle", async ({ page }) => {
   await loadEditor(page);
-  const design = await canvasGeometry(page);
-  const project = createDefaultProject();
-  const state = initializeGame(project, project.layouts[0]!.id, createDefaultSeats(), 42).state;
-  const grid = requireZone(state, "grid");
-  const gridFrame = zoneFrame(state, grid.id, design.viewport);
-  await clickCanvasPoint(page, design, center(gridFrame));
-
+  const tree = page.getByRole("navigation", { name: "Design items" });
+  await tree.getByRole("button", { name: "Project", exact: true }).click();
   const properties = page.getByRole("complementary", { name: "Properties" });
-  await expect(properties).toBeVisible();
-  await expect(properties.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("grid");
-  await expect(page.locator("#zone-shape-width")).toHaveValue("150");
-  await expect(page.locator("#zone-shape-height")).toHaveValue("150");
-
-  const selectedDesign = await canvasGeometry(page);
-  const scale = tableScale(state, selectedDesign.viewport);
-  const handle = zoneResizeHandle(state, grid.id, selectedDesign.viewport);
-  const from = center(handle);
-  const delta = 20 * scale;
-  const to = { x: from.x + delta, y: from.y + delta };
-  const definition = state.project.zoneDefinitions.find(
-    (candidate) => candidate.id === grid.definitionId,
-  );
-  if (definition === undefined) throw new Error("Default grid definition is missing.");
-  const expectedShape = resizeZoneShape(
-    definition.shape,
-    zonePointInHostSpace(state, grid.id, selectedDesign.viewport, to),
-    snapSizeForZone(state, grid.id),
-  );
-  if (expectedShape.kind !== "rectangle") throw new Error("Default grid must remain a rectangle.");
-
-  await dragCanvasPoints(page, selectedDesign, from, to);
-
-  await expect(page.locator("#zone-shape-width")).toHaveValue(String(expectedShape.width));
-  await expect(page.locator("#zone-shape-height")).toHaveValue(String(expectedShape.height));
-  await expect(page.locator(".canvas-error")).toHaveCount(0);
+  await properties.getByText("Size", { exact: true }).click();
+  await tree.getByRole("button", { name: "stack", exact: true }).click();
+  const width = properties.getByRole("textbox", { name: "Width", exact: true });
+  await expect(width).toHaveValue("100");
+  const right = page.getByRole("button", { name: "Right edge of stack", exact: true });
+  await right.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(width).toHaveValue("110");
   await expectNoDocumentScrolling(page);
 });

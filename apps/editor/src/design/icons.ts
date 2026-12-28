@@ -3,6 +3,7 @@ import {
   IconCards,
   IconCircle,
   IconCreditCard,
+  IconPointer,
   IconDice,
   IconEyeOff,
   IconGridDots,
@@ -10,6 +11,8 @@ import {
   IconList,
   IconMap,
   IconNotebook,
+  IconPolygon,
+  IconSquareDashed,
   IconStack2,
   IconTable,
   IconTrack,
@@ -40,3 +43,6 @@ export const PiecesIcon: Icon = IconCards;
 export const LayoutIcon: Icon = IconTable;
 export const CardFaceIcon: Icon = IconNotebook;
 export const HelperZoneIcon: Icon = IconEyeOff;
+export const SelectToolIcon: Icon = IconPointer;
+export const DrawZoneToolIcon: Icon = IconSquareDashed;
+export const DrawFreeShapeToolIcon: Icon = IconPolygon;

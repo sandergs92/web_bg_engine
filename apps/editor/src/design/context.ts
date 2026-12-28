@@ -5,6 +5,7 @@ import type { Scheme } from "../theme/tokens.js";
 import type { WorkspaceState } from "../workspaceState.js";
 import type { Edit } from "./edit.js";
 import type { Selection } from "./selection.js";
+import type { TableTool } from "./table/tools.js";
 
 export interface DesignContextValue {
   project: Project;
@@ -23,7 +24,11 @@ export interface DesignContextValue {
   scheme: Scheme;
   tableSeat: SeatId;
   onTableSeatChange: (seat: SeatId) => void;
+  tableTool: TableTool;
+  onTableToolChange: (tool: TableTool) => void;
+  focusInspector: () => void;
   camera: Camera | null | undefined;
+  cameraResetKey: string;
   onCameraChange: ((camera: Camera | null) => void) | undefined;
 }
 

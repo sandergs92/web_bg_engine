@@ -81,6 +81,9 @@ export const tokens = {
     piecePictureSize: 48,
     piecePicturePadding: 2,
     dividerWidth: 1,
+    canvasHandleSize: "10px",
+    canvasHandleHitSize: "20px",
+    canvasGuideWidth: "1px",
   },
   shell: {
     topBarHeight: "52px",

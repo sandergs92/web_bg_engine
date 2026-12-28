@@ -1,13 +1,13 @@
 import type { Point, Size, ZoneShape } from "@web-bg/engine";
 
+import type { CanvasHandle } from "../canvas/types.js";
 import { bounds } from "../../table/geometry.js";
 import type { Box } from "../../table/geometry.js";
 
 export const MIN_SHAPE_SIZE = 5;
 export const ALIGNMENT_DISTANCE_PX = 6;
 
-export type ResizeHandle =
-  "top-left" | "top" | "top-right" | "right" | "bottom-right" | "bottom" | "bottom-left" | "left";
+export type ResizeHandle = CanvasHandle;
 
 export interface SnapGuides {
   vertical: number[];
@@ -16,6 +16,11 @@ export interface SnapGuides {
 
 export interface SnapResult {
   shape: ZoneShape;
+  guides: SnapGuides;
+}
+
+export interface SnapPointResult {
+  point: Point;
   guides: SnapGuides;
 }
 
@@ -123,6 +128,7 @@ function targetLines(boxes: readonly Box[]): { x: number[]; y: number[] } {
 interface AxisSnap {
   delta: number;
   at: number;
+  aligned: boolean;
 }
 
 function bestAxisSnap(
@@ -136,7 +142,7 @@ function bestAxisSnap(
       const delta = target - value;
       if (Math.abs(delta) > tolerance) continue;
       if (best === null || Math.abs(delta) < Math.abs(best.delta)) {
-        best = { delta, at: target };
+        best = { delta, at: target, aligned: true };
       }
     }
   }
@@ -145,6 +151,130 @@ function bestAxisSnap(
 
 function gridDelta(value: number, step: number): number {
   return step > 0 ? Math.round(value / step) * step - value : 0;
+}
+
+function snapAxis(
+  value: number,
+  targets: readonly number[],
+  step: number,
+  tolerance: number,
+): AxisSnap | null {
+  const aligned = bestAxisSnap([value], targets, tolerance);
+  if (aligned !== null) return aligned;
+  const delta = gridDelta(value, step);
+  return delta === 0 ? null : { delta, at: value + delta, aligned: false };
+}
+
+function shapeWithBounds(shape: ZoneShape, old: Box, next: Box): ZoneShape {
+  if (shape.kind === "rectangle") return { kind: "rectangle", ...next };
+  if (old.width <= 0 || old.height <= 0) {
+    throw new RangeError("A free shape needs a non-empty bounds.");
+  }
+  const scaleX = next.width / old.width;
+  const scaleY = next.height / old.height;
+  return {
+    kind: "polygon",
+    points: shape.points.map((point) => ({
+      x: next.x + (point.x - old.x) * scaleX,
+      y: next.y + (point.y - old.y) * scaleY,
+    })),
+  };
+}
+
+/** Snap only the edges moved by a resize handle, preserving the opposite edges. */
+export function snapResize(
+  shape: ZoneShape,
+  handle: ResizeHandle,
+  delta: Point,
+  others: readonly SnapTarget[],
+  table: SnapTable,
+  step: number | Size,
+  scale: number,
+): SnapResult {
+  if (!Number.isFinite(scale) || scale <= 0) {
+    throw new RangeError("The table scale must be positive.");
+  }
+  const old = bounds(shape);
+  const resized = bounds(resizeShape(shape, handle, delta));
+  const lines = targetLines([...others.map(targetBox), tableBox(table)]);
+  const tolerance = ALIGNMENT_DISTANCE_PX / scale;
+  const stepX = typeof step === "number" ? step : step.width;
+  const stepY = typeof step === "number" ? step : step.height;
+  const next = { ...resized };
+  const vertical: number[] = [];
+  const horizontal: number[] = [];
+  const west = handle === "left" || handle === "top-left" || handle === "bottom-left";
+  const east = handle === "right" || handle === "top-right" || handle === "bottom-right";
+  const north = handle === "top" || handle === "top-left" || handle === "top-right";
+  const south = handle === "bottom" || handle === "bottom-left" || handle === "bottom-right";
+  if (west || east) {
+    const fixed = west ? old.x + old.width : old.x;
+    const value = west ? resized.x : resized.x + resized.width;
+    const snapped = snapAxis(value, lines.x, stepX, tolerance);
+    let edge = snapped === null ? value : value + snapped.delta;
+    if (west) {
+      edge = Math.min(edge, fixed - MIN_SHAPE_SIZE);
+      next.x = edge;
+      next.width = fixed - edge;
+    } else {
+      edge = Math.max(edge, fixed + MIN_SHAPE_SIZE);
+      next.x = fixed;
+      next.width = edge - fixed;
+    }
+    const snappedEdge = west ? next.x : next.x + next.width;
+    if (snapped?.aligned === true && Math.abs(snappedEdge - snapped.at) < 1e-6) {
+      vertical.push(snapped.at);
+    }
+  }
+  if (north || south) {
+    const fixed = north ? old.y + old.height : old.y;
+    const value = north ? resized.y : resized.y + resized.height;
+    const snapped = snapAxis(value, lines.y, stepY, tolerance);
+    let edge = snapped === null ? value : value + snapped.delta;
+    if (north) {
+      edge = Math.min(edge, fixed - MIN_SHAPE_SIZE);
+      next.y = edge;
+      next.height = fixed - edge;
+    } else {
+      edge = Math.max(edge, fixed + MIN_SHAPE_SIZE);
+      next.y = fixed;
+      next.height = edge - fixed;
+    }
+    const snappedEdge = north ? next.y : next.y + next.height;
+    if (snapped?.aligned === true && Math.abs(snappedEdge - snapped.at) < 1e-6) {
+      horizontal.push(snapped.at);
+    }
+  }
+  return { shape: shapeWithBounds(shape, old, next), guides: { vertical, horizontal } };
+}
+
+/** Snap one free-shape vertex without moving any of its neighbours. */
+export function snapPoint(
+  point: Point,
+  others: readonly SnapTarget[],
+  table: SnapTable,
+  step: number | Size,
+  scale: number,
+): SnapPointResult {
+  if (!Number.isFinite(scale) || scale <= 0) {
+    throw new RangeError("The table scale must be positive.");
+  }
+  const lines = targetLines([...others.map(targetBox), tableBox(table)]);
+  const tolerance = ALIGNMENT_DISTANCE_PX / scale;
+  const stepX = typeof step === "number" ? step : step.width;
+  const stepY = typeof step === "number" ? step : step.height;
+  const vertical = snapAxis(point.x, lines.x, stepX, tolerance);
+  const horizontal = snapAxis(point.y, lines.y, stepY, tolerance);
+  return {
+    point: {
+      x: vertical === null ? point.x : point.x + vertical.delta,
+      y: horizontal === null ? point.y : point.y + horizontal.delta,
+    },
+    guides: {
+      vertical: vertical?.aligned === true ? [vertical.at] : [],
+      horizontal: horizontal?.aligned === true ? [horizontal.at] : [],
+    },
+  };
 }
 
 /**

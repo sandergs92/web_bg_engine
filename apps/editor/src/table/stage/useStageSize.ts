@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Size } from "@web-bg/engine";
 import type { Insets } from "../camera.js";
 import { DEFAULT_SIZE } from "./utils.js";
@@ -12,15 +12,16 @@ export function useStageSize(insets: Insets) {
   sizeRef.current = size;
   insetsRef.current = insets;
 
+  const update = useCallback((width: number, height: number): void => {
+    if (!Number.isFinite(width) || !Number.isFinite(height)) return;
+    setSize((current) =>
+      current.width === width && current.height === height ? current : { width, height },
+    );
+  }, []);
+
   useEffect(() => {
     const container = containerRef.current;
     if (container === null || typeof ResizeObserver === "undefined") return;
-    const update = (width: number, height: number): void => {
-      if (!Number.isFinite(width) || !Number.isFinite(height)) return;
-      setSize((current) =>
-        current.width === width && current.height === height ? current : { width, height },
-      );
-    };
     const rect = container.getBoundingClientRect();
     update(rect.width, rect.height);
     const observer = new ResizeObserver((entries) => {
@@ -29,7 +30,16 @@ export function useStageSize(insets: Insets) {
     });
     observer.observe(container);
     return () => observer.disconnect();
-  }, []);
+  }, [update]);
+
+  // Panel and surface changes can alter the containing block without a resize
+  // notification reaching the observer. Measure after every committed render too.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (container === null) return;
+    const rect = container.getBoundingClientRect();
+    update(rect.width, rect.height);
+  });
 
   return { containerRef, size, sizeRef, insetsRef };
 }

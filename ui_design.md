@@ -319,6 +319,7 @@ A project without any presentation data plays with the same finish. Nobody has t
 ### Table surface
 
 - **Select** by click; Shift adds. A selected zone has eight handles (corners and edges), 10 px with a 20 px hit area, a size badge while resizing. Moving or resizing shows alignment guides to the edges and centres of other zones and the table, and snaps within 6 px. Arrow keys move by one grid step, with Shift by 1 mm. Escape cancels, Delete removes, mod+D duplicates.
+- After a drag the camera stays where it was; it refits only with Fit, when another project or table layout is opened, or when the work area changes size and the user has not zoomed or panned.
 - **Draw a zone:** the tool, then drag a rectangle. The new zone is a row named "Zone 1" with its name ready to be typed. A click without dragging makes one of card size.
 - **Draw a free shape:** click point by point; clicking the first point, or Enter, closes it. A selected free shape shows its points: drag to move, click the middle of an edge to add one, Delete removes the selected one (at least three stay).
 - **Zone › Holds:** pile, row, group, grid (rows and columns), track or hand, each with a picture. **Zone › Who sees it:** everybody, its player, nobody. **Per player** makes a copy for each. **Borders:** neighbouring zones, picked from a list or by clicking them.
