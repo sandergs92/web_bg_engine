@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { Locator } from "@playwright/test";
 import {
   loadEditor,
   openDesign,
@@ -7,6 +8,11 @@ import {
   openSample,
   setPlayers,
 } from "./helpers.js";
+
+async function expandFirstFoldedGroup(items: Locator): Promise<void> {
+  const expand = items.getByRole("button", { name: /^Expand / }).first();
+  if ((await expand.count()) > 0) await expand.click();
+}
 
 test("loads samples, asks before losing edits, and resets the selections", async ({ page }) => {
   await loadEditor(page);
@@ -21,6 +27,7 @@ test("loads samples, asks before losing edits, and resets the selections", async
   await openPlay(page);
   await setPlayers(page, 2);
   await openDesign(page);
+  await expandFirstFoldedGroup(items);
 
   const buttons = items.locator("button[draggable=true]");
   await buttons.nth(3).click();
@@ -51,6 +58,7 @@ test("loads samples, asks before losing edits, and resets the selections", async
     topBar.getByRole("button", { name: "Project: Tic-tac-toe", exact: true }),
   ).toBeVisible();
   await expect(topBar.getByRole("button", { name: "Undo", exact: true })).toBeDisabled();
+  await expandFirstFoldedGroup(items);
   await expect(buttons.first()).toHaveAttribute("aria-pressed", "true");
 
   await openSample(page, "Regicide");

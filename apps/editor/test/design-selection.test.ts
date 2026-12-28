@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  projectSelection,
+  sameSelection,
+  toggle,
+  validSelection,
+} from "../src/design/selection.js";
+import type { Selection } from "../src/design/selection.js";
+import { createDefaultProject } from "../src/project.js";
+
+const piece = (id: string): Selection => ({ kind: "pieces", ids: [id] });
+
+describe("Design selection", () => {
+  it("keeps existing targets and falls back when a target disappears", () => {
+    const project = createDefaultProject();
+    const selections: Selection[] = [
+      projectSelection,
+      piece("token"),
+      { kind: "placed", id: "token" },
+      { kind: "zone", id: "pool" },
+      { kind: "layout", id: "layout-default" },
+      { kind: "cardFace", id: "card-layout-standard" },
+      { kind: "region", faceId: "card-layout-standard", id: "region-title" },
+    ];
+    for (const selection of selections)
+      expect(validSelection(project, selection)).toEqual(selection);
+
+    const withoutToken = {
+      ...project,
+      componentDefinitions: project.componentDefinitions.filter((item) => item.id !== "token"),
+      layouts: project.layouts.map((layout) => ({
+        ...layout,
+        components: layout.components.filter((item) => item.definitionId !== "token"),
+      })),
+    };
+    expect(validSelection(withoutToken, piece("token"))).toEqual(projectSelection);
+    expect(validSelection(withoutToken, { kind: "placed", id: "token" })).toEqual(projectSelection);
+    expect(validSelection(project, piece("missing"))).toEqual(projectSelection);
+    expect(
+      validSelection(project, { kind: "region", faceId: "missing", id: "region-title" }),
+    ).toEqual(projectSelection);
+  });
+
+  it("compares multi-selections and toggles Shift selections", () => {
+    const first = piece("card");
+    const second = piece("token");
+    expect(sameSelection(first, piece("card"))).toBe(true);
+    expect(sameSelection(first, second)).toBe(false);
+    expect(
+      sameSelection(
+        { kind: "pieces", ids: ["card", "token"] },
+        { kind: "pieces", ids: ["token", "card"] },
+      ),
+    ).toBe(true);
+    expect(toggle(first, second)).toEqual({ kind: "pieces", ids: ["card", "token"] });
+    expect(toggle({ kind: "pieces", ids: ["card", "token"] }, first)).toEqual(second);
+    expect(toggle(first, first)).toEqual(projectSelection);
+  });
+});

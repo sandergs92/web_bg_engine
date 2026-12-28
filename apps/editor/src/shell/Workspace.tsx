@@ -19,8 +19,10 @@ import {
   restoreWorkspace,
   SAVED_PROJECT_NOTICE,
 } from "../autosave.js";
-import OldDesign from "../design/OldDesign.js";
+import DesignScreen from "../design/DesignScreen.js";
 import type { PanelSelection } from "../design/OldDesign.js";
+import { projectSelection } from "../design/selection.js";
+import type { Selection } from "../design/selection.js";
 import PlayScreen from "../play/PlayScreen.js";
 import { undoPlayMove, redoPlayMove } from "../playSession.js";
 import type { PlaySession } from "../playSession.js";
@@ -29,8 +31,6 @@ import { samples } from "../samples/index.js";
 import {
   canRedo as canRedoWorkspace,
   canUndo as canUndoWorkspace,
-  changeLayout as changeLayoutTransition,
-  changeProject as changeProjectTransition,
   changeSeatCount as changeSeatCountTransition,
   confirmSample,
   createWorkspaceState,
@@ -55,6 +55,30 @@ import { useAutosave } from "./useAutosave.js";
 import styles from "./Workspace.module.css";
 
 export type EditorMode = WorkspaceMode;
+
+function designSelection(
+  selection: PanelSelection | Selection,
+  project: Project,
+  layoutId: string,
+): Selection {
+  if (typeof selection !== "string") return selection;
+  if (selection === "project") return projectSelection;
+  if (selection === "component") {
+    const id = project.componentDefinitions[0]?.id;
+    return id === undefined ? projectSelection : { kind: "pieces", ids: [id] };
+  }
+  if (selection === "zone") {
+    const id = project.zoneDefinitions[0]?.id;
+    return id === undefined ? projectSelection : { kind: "zone", id };
+  }
+  if (selection === "gameLayout") {
+    return project.layouts.some((layout) => layout.id === layoutId)
+      ? { kind: "layout", id: layoutId }
+      : projectSelection;
+  }
+  const id = project.cardLayouts?.[0]?.id;
+  return id === undefined ? projectSelection : { kind: "cardFace", id };
+}
 
 export function nextMode(mode: EditorMode): EditorMode {
   return mode === "design" ? "play" : "design";
@@ -84,7 +108,7 @@ export default function Workspace({
   initialSampleId,
 }: {
   initialMode?: EditorMode;
-  initialSelection?: PanelSelection;
+  initialSelection?: PanelSelection | Selection;
   initialSampleId?: string;
 }) {
   const [workspace, setWorkspace] = useState<WorkspaceState>(() =>
@@ -268,7 +292,7 @@ export default function Workspace({
       ["mod+shift+z", redo],
       ["mod+y", redo],
     ],
-    ["INPUT", "TEXTAREA", "SELECT"],
+    mode === "design" ? [] : ["INPUT", "TEXTAREA", "SELECT"],
   );
 
   function startNewGame(): void {
@@ -351,22 +375,14 @@ export default function Workspace({
           </Alert>
         )}
         {mode === "design" ? (
-          <OldDesign
-            project={project}
-            layoutId={layoutId}
-            seats={seats}
-            canvasState={canvasState}
+          <DesignScreen
+            state={workspace}
+            onStateChange={setWorkspace}
             scheme={computedColorScheme}
-            initialSelection={initialSelection}
+            initialSelection={designSelection(initialSelection, project, layoutId)}
+            initialSurface="table"
             loadVersion={loadVersion}
             resetVersion={resetVersion}
-            onProjectChange={(next) => {
-              setPendingProject(null);
-              setWorkspace((current) => changeProjectTransition(current, next));
-            }}
-            onLayoutChange={(next) =>
-              setWorkspace((current) => changeLayoutTransition(current, next))
-            }
           />
         ) : (
           <div className={`play-workspace ${styles.playWorkspace}`}>

@@ -71,6 +71,14 @@ export const tokens = {
     offTableCardWidth: 64,
     offTableCardHeight: 88,
   },
+  design: {
+    treeWidth: "264px",
+    inspectorWidth: "320px",
+    railWidth: "40px",
+    rowHeight: "28px",
+    panelHeaderHeight: "40px",
+    surfaceBarHeight: "40px",
+  },
   shell: {
     topBarHeight: "52px",
     controlHeight: "32px",

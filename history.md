@@ -684,3 +684,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Review 1: BLOCK. No hidden information leaked through the new piles, but the first picture could be another seat's, a piece ID could look like a pile, and an empty card face lost its value styles. Fixed by the orchestrator.
 - Follow-up of B11: a refused move was recorded, so a reload lost the game. The first fix also dropped "Take back" (caught by a browser test), the second a cancelled move followed by a settling rule (caught in review). Now a move counts as refused only when its refusal is the only event and no question was closed.
+
+### B13, frame and tree
+
+- First look by the orchestrator: twelve points (Shift, lost edits in one event, names equal to an ID were hidden, unused things asked before deleting, looks). Fixed by the worker.
+- Review: BLOCK with five findings, fixed by the orchestrator: the Delete key acted twice, undo fought the chosen layout, a placed piece was not tied to its layout, opening a project lost its first selection, two rows shared a key.

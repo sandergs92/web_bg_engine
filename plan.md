@@ -27,7 +27,7 @@ Design mode (task texts in `docs/tasks/`):
 
 - B11 done: `src/design/edit.ts`, `src/design/edits/`, `src/autosave.ts`
 - B12 done: `src/table/draw/defaults.ts`, free play with piles, Inter bundled
-- B13 frame: surfaces, one selection, the tree
+- B13 done: `src/design/DesignScreen.tsx`, `surfaces.tsx`, `selection.ts`, `context.ts`, `tree/`
 - B14 inspector: project, zones, pieces, table layouts, all fields of Part B
 - B15 Table surface: select, move, resize handles, guides; draw zones and free shapes; place pieces
 - B16 Pieces surface: the sheet; columns; paste

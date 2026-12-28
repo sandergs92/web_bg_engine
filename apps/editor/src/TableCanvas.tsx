@@ -493,6 +493,7 @@ export default function TableCanvas({
   onDropError,
   selectedZoneId,
   onZoneGeometryChange,
+  onViewportChange,
   player,
   seeEverything = true,
   legalZoneIds,
@@ -520,6 +521,7 @@ export default function TableCanvas({
   onDropError?: (message: string) => void;
   selectedZoneId?: EntityId;
   onZoneGeometryChange?: (zoneId: EntityId, shape: ZoneShape) => void;
+  onViewportChange?: (viewport: Viewport) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -580,6 +582,11 @@ export default function TableCanvas({
     fonts.revision,
   ]);
 
+  function updateTransform(next: Transform): void {
+    setTransform(next);
+    onViewportChange?.({ ...currentViewport, ...next });
+  }
+
   function handleWheel(event: ReactWheelEvent<HTMLCanvasElement>): void {
     event.preventDefault();
     if (event.deltaY === 0) return;
@@ -587,9 +594,9 @@ export default function TableCanvas({
     if (canvas === null) return;
     const cursor = canvasPoint(canvas.getBoundingClientRect(), event.clientX, event.clientY);
     const factor = event.deltaY < 0 ? 1.1 : 1 / 1.1;
-    setTransform((current) => transformFromViewport(zoomViewport(
-      { ...currentViewport, ...current },
-      current.zoom * factor,
+    updateTransform(transformFromViewport(zoomViewport(
+      { ...currentViewport, ...transform },
+      transform.zoom * factor,
       cursor,
     )));
   }
@@ -685,9 +692,9 @@ export default function TableCanvas({
       setZoneDraft(draft);
       return;
     }
-    setTransform((current) => transformFromViewport(panViewport({
+    updateTransform(transformFromViewport(panViewport({
       ...currentViewport,
-      ...current,
+      ...transform,
       offsetX: drag.offsetX,
       offsetY: drag.offsetY,
     }, dx, dy)));

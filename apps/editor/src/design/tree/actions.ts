@@ -1,0 +1,332 @@
+import type { ComponentType, EntityId, Project } from "@web-bg/engine";
+
+import { EditError } from "../edit.js";
+import {
+  deleteCardFace,
+  deleteLayout,
+  deletePiece,
+  deleteRegion,
+  deleteZone,
+  duplicateLayout,
+  duplicatePiece,
+  duplicateZone,
+  newId,
+  placePiece,
+  removeFromTable,
+  usedBy,
+} from "../edits/index.js";
+import type { Selection } from "../selection.js";
+import { projectSelection } from "../selection.js";
+
+export type TreeKind = "piece" | "zone" | "layout" | "cardFace";
+
+const pieceLabels: Record<ComponentType, string> = {
+  card: "Card",
+  token: "Token",
+  die: "Die",
+  board: "Board",
+};
+
+/** A display name never falls back to a stable identity. */
+export function pieceDisplayName(project: Project, id: EntityId): string {
+  const piece = project.componentDefinitions.find((candidate) => candidate.id === id);
+  if (piece === undefined) return "Piece";
+  if (piece.name !== undefined && piece.name.trim() !== "") return piece.name;
+  const siblings = project.componentDefinitions.filter(
+    (candidate) => candidate.type === piece.type,
+  );
+  const index = siblings.findIndex((candidate) => candidate.id === id);
+  return siblings.length > 1 && index >= 0
+    ? `${pieceLabels[piece.type]} ${index + 1}`
+    : pieceLabels[piece.type];
+}
+
+export function zoneDisplayName(project: Project, id: EntityId): string {
+  const zone = project.zoneDefinitions.find((candidate) => candidate.id === id);
+  if (zone === undefined) return "Zone";
+  if (zone.name.trim() !== "") return zone.name;
+  const labels = {
+    stack: "Pile",
+    pool: "Group",
+    grid: "Grid",
+    row: "Row",
+    track: "Track",
+    hand: "Hand",
+  };
+  const siblings = project.zoneDefinitions.filter((candidate) => candidate.type === zone.type);
+  const index = siblings.findIndex((candidate) => candidate.id === id);
+  return siblings.length > 1 && index >= 0
+    ? `${labels[zone.type]} ${index + 1}`
+    : labels[zone.type];
+}
+
+function pieceName(project: Project, id: EntityId): string {
+  return pieceDisplayName(project, id);
+}
+
+function uniqueName(base: string, names: readonly string[]): string {
+  if (!names.includes(base)) return base;
+  let suffix = 2;
+  while (names.includes(`${base} ${suffix}`)) suffix += 1;
+  return `${base} ${suffix}`;
+}
+
+export function defaultPieceName(project: Project, type: ComponentType): string {
+  const labels: Record<ComponentType, string> = {
+    card: "Card",
+    token: "Token",
+    die: "Die",
+    board: "Board",
+  };
+  const base = labels[type];
+  const count = project.componentDefinitions.filter((piece) => piece.type === type).length;
+  return uniqueName(
+    count === 0 ? base : `${base} ${count + 1}`,
+    project.componentDefinitions.map((piece) => piece.name ?? piece.type),
+  );
+}
+
+export function defaultZoneName(project: Project): string {
+  return uniqueName(
+    `Zone ${project.zoneDefinitions.length + 1}`,
+    project.zoneDefinitions.map((zone) => zone.name),
+  );
+}
+
+export function defaultLayoutName(project: Project): string {
+  return uniqueName(
+    `Layout ${project.layouts.length + 1}`,
+    project.layouts.map((layout) => layout.name),
+  );
+}
+
+export function defaultCardFaceName(project: Project): string {
+  return uniqueName(
+    `Card face ${(project.cardLayouts ?? []).length + 1}`,
+    (project.cardLayouts ?? []).map((face) => face.name),
+  );
+}
+
+export function selectionName(project: Project, selection: Selection): string {
+  switch (selection.kind) {
+    case "project":
+      return project.name;
+    case "pieces":
+      return selection.ids.length === 1
+        ? pieceName(project, selection.ids[0]!)
+        : `${selection.ids.length} pieces`;
+    case "placed": {
+      for (const layout of project.layouts) {
+        const placed = layout.components.find((piece) => piece.id === selection.id);
+        if (placed !== undefined) return pieceName(project, placed.definitionId);
+      }
+      return "Placed piece";
+    }
+    case "zone":
+      return zoneDisplayName(project, selection.id);
+    case "layout": {
+      const layout = project.layouts.find((candidate) => candidate.id === selection.id);
+      if (layout === undefined) return "Table layout";
+      if (layout.name.trim() !== "") return layout.name;
+      const index = project.layouts.findIndex((candidate) => candidate.id === layout.id);
+      return `Layout ${index + 1}`;
+    }
+    case "cardFace": {
+      const face = (project.cardLayouts ?? []).find((candidate) => candidate.id === selection.id);
+      if (face === undefined) return "Card face";
+      if (face.name.trim() !== "") return face.name;
+      const index = (project.cardLayouts ?? []).findIndex((candidate) => candidate.id === face.id);
+      return `Card face ${index + 1}`;
+    }
+    case "region": {
+      const face = (project.cardLayouts ?? []).find(
+        (candidate) => candidate.id === selection.faceId,
+      );
+      const region = face?.regions.find((candidate) => candidate.id === selection.id);
+      return region === undefined ? "Region" : `${region.kind} region`;
+    }
+  }
+}
+
+export function selectionUsedBy(project: Project, selection: Selection): string[] {
+  if (selection.kind === "pieces") {
+    return [...new Set(selection.ids.flatMap((id) => usedBy(project, "piece", id)))].sort();
+  }
+  if (selection.kind === "zone") return usedBy(project, "zone", selection.id);
+  if (selection.kind === "cardFace") return usedBy(project, "cardFace", selection.id);
+  return [];
+}
+
+function duplicateFace(project: Project, faceId: EntityId): { project: Project; id: string } {
+  const face = (project.cardLayouts ?? []).find((candidate) => candidate.id === faceId);
+  if (face === undefined) throw new EditError("Choose a card face to duplicate.");
+  const id = newId(project, `${face.name} copy`);
+  let next: Project = {
+    ...project,
+    cardLayouts: [
+      ...(project.cardLayouts ?? []),
+      { ...structuredClone(face), id, name: `${face.name} copy`, regions: [] },
+    ],
+  };
+  for (const region of face.regions) {
+    const regionId = newId(next, `${region.id} copy`);
+    next = {
+      ...next,
+      cardLayouts: (next.cardLayouts ?? []).map((candidate) =>
+        candidate.id === id
+          ? { ...candidate, regions: [...candidate.regions, { ...region, id: regionId }] }
+          : candidate,
+      ),
+    };
+  }
+  return { project: next, id };
+}
+
+function duplicateRegion(project: Project, selection: Extract<Selection, { kind: "region" }>) {
+  const face = (project.cardLayouts ?? []).find((candidate) => candidate.id === selection.faceId);
+  const region = face?.regions.find((candidate) => candidate.id === selection.id);
+  if (face === undefined || region === undefined) {
+    throw new EditError("Choose a region to duplicate.");
+  }
+  const id = newId(project, `${region.id} copy`);
+  const duplicate = { ...structuredClone(region), id };
+  return {
+    project: {
+      ...project,
+      cardLayouts: (project.cardLayouts ?? []).map((candidate) =>
+        candidate.id === face.id
+          ? { ...candidate, regions: [...candidate.regions, duplicate] }
+          : candidate,
+      ),
+    },
+    selection: { kind: "region", faceId: face.id, id } as Selection,
+  };
+}
+
+/** Duplicate the selected thing and return the selection of its copy. */
+export function duplicateSelection(
+  project: Project,
+  selection: Selection,
+  layoutId: EntityId,
+): { project: Project; selection: Selection } {
+  switch (selection.kind) {
+    case "project":
+      return { project, selection: projectSelection };
+    case "pieces": {
+      let next = project;
+      const ids: string[] = [];
+      for (const id of selection.ids) {
+        next = duplicatePiece(next, id);
+        ids.push(next.componentDefinitions.at(-1)!.id);
+      }
+      return { project: next, selection: { kind: "pieces", ids } };
+    }
+    case "placed": {
+      const layout = project.layouts.find((candidate) => candidate.id === layoutId);
+      const current = layout?.components.find((piece) => piece.id === selection.id);
+      if (layout === undefined || current === undefined) {
+        throw new EditError("Choose a placed piece to duplicate.");
+      }
+      const updated = placePiece(
+        layout,
+        current.definitionId,
+        current.zoneId,
+        current.cell,
+        current.owner,
+      );
+      const added = updated.components.at(-1)!;
+      return {
+        project: {
+          ...project,
+          layouts: project.layouts.map((candidate) =>
+            candidate.id === layout.id ? updated : candidate,
+          ),
+        },
+        selection: { kind: "placed", id: added.id },
+      };
+    }
+    case "zone": {
+      const next = duplicateZone(project, selection.id);
+      return {
+        project: next,
+        selection: { kind: "zone", id: next.zoneDefinitions.at(-1)!.id },
+      };
+    }
+    case "layout": {
+      const next = duplicateLayout(project, selection.id);
+      return { project: next, selection: { kind: "layout", id: next.layouts.at(-1)!.id } };
+    }
+    case "cardFace": {
+      const duplicated = duplicateFace(project, selection.id);
+      return { project: duplicated.project, selection: { kind: "cardFace", id: duplicated.id } };
+    }
+    case "region":
+      return duplicateRegion(project, selection);
+  }
+}
+
+/** Delete a selection after the tree has asked for confirmation. */
+export function deleteSelection(
+  project: Project,
+  selection: Selection,
+  layoutId: EntityId,
+): Project {
+  switch (selection.kind) {
+    case "project":
+      return project;
+    case "pieces":
+      return selection.ids.reduce((next, id) => deletePiece(next, id), project);
+    case "placed":
+      return removeFromTable(project, layoutId, selection.id);
+    case "zone":
+      return deleteZone(project, selection.id);
+    case "layout":
+      return deleteLayout(project, selection.id);
+    case "cardFace":
+      return deleteCardFace(project, selection.id);
+    case "region":
+      return deleteRegion(project, selection.faceId, selection.id);
+  }
+}
+
+/** Rename one definition without exposing its stable identity. */
+export function renameSelection(project: Project, selection: Selection, name: string): Project {
+  if (name.trim().length === 0) throw new EditError("The name cannot be empty.");
+  switch (selection.kind) {
+    case "project":
+      return { ...project, name };
+    case "pieces":
+      if (selection.ids.length !== 1) throw new EditError("Select one piece to rename.");
+      return {
+        ...project,
+        componentDefinitions: project.componentDefinitions.map((piece) =>
+          piece.id === selection.ids[0] ? { ...piece, name } : piece,
+        ),
+      };
+    case "zone":
+      return {
+        ...project,
+        zoneDefinitions: project.zoneDefinitions.map((zone) =>
+          zone.id === selection.id ? { ...zone, name } : zone,
+        ),
+      };
+    case "layout":
+      return {
+        ...project,
+        layouts: project.layouts.map((layout) =>
+          layout.id === selection.id ? { ...layout, name } : layout,
+        ),
+      };
+    case "cardFace":
+      return {
+        ...project,
+        cardLayouts: (project.cardLayouts ?? []).map((face) =>
+          face.id === selection.id ? { ...face, name } : face,
+        ),
+      };
+    case "region":
+      throw new EditError("Regions do not have names.");
+    case "placed":
+      throw new EditError("Choose the piece definition to rename.");
+  }
+}

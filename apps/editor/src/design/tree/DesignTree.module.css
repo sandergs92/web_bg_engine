@@ -1,0 +1,148 @@
+.tree {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  height: 100%;
+  min-height: 0;
+  padding: var(--s2);
+  overflow: hidden;
+  border-right: var(--e1);
+  background: var(--surface);
+}
+
+.panelHeader {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--design-panel-header-height);
+  padding-bottom: var(--s2);
+  border-bottom: var(--e1);
+}
+
+.search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.panelHeader > :global(.mantine-ActionIcon-root) {
+  flex: 0 0 auto;
+  width: var(--shell-control-height);
+  height: var(--shell-control-height);
+}
+
+.panelHeader :global(.mantine-TextInput-input) {
+  height: var(--shell-control-height);
+  min-height: var(--shell-control-height);
+}
+
+.rows {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.groupHeader {
+  display: grid;
+  grid-template-columns: var(--s5) minmax(0, 1fr) var(--s5);
+  align-items: center;
+  margin-top: var(--s2);
+  padding-inline: var(--s2);
+}
+
+.groupTitle {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.groupHeader > :global(.mantine-ActionIcon-root) {
+  grid-column: 3;
+}
+
+.groupIcon,
+.rowIcon {
+  display: inline-flex;
+  flex: 0 0 var(--s5);
+  align-items: center;
+  justify-content: flex-start;
+  width: var(--s5);
+  color: var(--text-2);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: var(--s5) minmax(0, 1fr) var(--s5);
+  align-items: center;
+  min-width: 0;
+  min-height: var(--design-row-height);
+  padding-inline: var(--s2);
+}
+
+.rowButton {
+  display: flex;
+  grid-column: 2;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  height: var(--design-row-height);
+  padding-inline: var(--s1);
+  border-radius: var(--mantine-radius-sm);
+  color: var(--text);
+  text-align: left;
+}
+
+.rowButton[data-selected] {
+  color: var(--accent);
+  font-weight: 600;
+  background: var(--surface-2);
+}
+
+.rowButton[data-depth="1"] .rowLabel {
+  margin-inline-start: var(--s4);
+}
+
+.fold {
+  display: inline-flex;
+  grid-column: 1;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-2);
+}
+
+.rowMenu {
+  display: inline-flex;
+  grid-column: 3;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-2);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.row:hover .rowMenu,
+.row:focus-within .rowMenu,
+.rowButton[data-selected] ~ .rowMenu {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.rowLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rename {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: var(--s1) var(--s2);
+}
+
+.addItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  padding-block: var(--s1);
+}
