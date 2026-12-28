@@ -12,6 +12,7 @@ export { legalMoves, possibleMoves } from "./legal.js";
 export { redactEventsFor, viewFor } from "./view.js";
 export { acceptMove, rejectMove } from "./events.js";
 export { initializeGame } from "./state.js";
+export type { InitializeOptions } from "./state.js";
 export { validateVisualDefinitions } from "./visual.js";
 export {
   validatePresentation,

@@ -18,6 +18,7 @@ interface TableSceneOptions {
   view: PlayerView | null;
   viewer: SeatId | null;
   play: boolean;
+  seat?: SeatId | null;
   values: Record<string, JsonValue>;
   insets: Insets;
   trayBottom?: number;
@@ -38,6 +39,7 @@ export function useTableScene({
   view,
   viewer,
   play,
+  seat,
   values,
   insets,
   trayBottom,
@@ -52,8 +54,14 @@ export function useTableScene({
   pileZones,
 }: TableSceneOptions) {
   const layout = useMemo(
-    () => layoutTable(state, { viewer, view, play }),
-    [state, viewer, view, play],
+    () =>
+      layoutTable(state, {
+        viewer,
+        view,
+        play,
+        ...(seat === undefined ? {} : { seat }),
+      }),
+    [state, viewer, view, play, seat],
   );
   const hiddenZones = useMemo(
     () => new Set(layout.zones.filter((zone) => zone.hidden).map((zone) => zone.zoneId)),

@@ -1,6 +1,7 @@
-import { Stack } from "@mantine/core";
+import { Stack, Text } from "@mantine/core";
 
 import { useDesign } from "../context.js";
+import { selectedZoneIds } from "../selection.js";
 import { LegacyInspector } from "./LegacyInspector.js";
 import { LayoutInspector } from "./LayoutInspector.js";
 import { PieceInspector } from "./PieceInspector.js";
@@ -16,7 +17,14 @@ export function Inspector() {
   }
   let content = <ProjectInspector />;
   if (selection.kind === "pieces") content = <PieceInspector />;
-  if (selection.kind === "zone") content = <ZoneInspector />;
+  if (selection.kind === "zone") {
+    content =
+      selectedZoneIds(selection).length > 1 ? (
+        <Text size="sm">Several zones selected.</Text>
+      ) : (
+        <ZoneInspector />
+      );
+  }
   if (selection.kind === "placed") content = <PlacedInspector />;
   if (selection.kind === "layout") content = <LayoutInspector />;
   const selectionKey =
@@ -24,7 +32,9 @@ export function Inspector() {
       ? `pieces:${selection.ids.join(",")}`
       : selection.kind === "project"
         ? "project"
-        : `${selection.kind}:${selection.id}`;
+        : selection.kind === "zone" && selection.zones !== undefined
+          ? `zones:${selection.zones.join(",")}`
+          : `${selection.kind}:${selection.id}`;
   return (
     <Stack key={selectionKey} className={styles.inspector} gap="md">
       {content}

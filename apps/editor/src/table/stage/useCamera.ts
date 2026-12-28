@@ -13,9 +13,28 @@ interface CameraRefs {
   insetsRef: RefObject<Insets>;
 }
 
+interface CameraOptions extends CameraRefs {
+  initialCamera?: Camera | null;
+  onCameraChange?: ((camera: Camera | null) => void) | undefined;
+}
+
 /** Wheel, pan and keyboard camera controls shared by the canvas and its dock. */
-export function useCamera({ canvasRef, sceneRef, sizeRef, insetsRef }: CameraRefs) {
-  const [camera, setCamera] = useState<Camera | null>(null);
+export function useCamera({
+  canvasRef,
+  sceneRef,
+  sizeRef,
+  insetsRef,
+  initialCamera = null,
+  onCameraChange,
+}: CameraOptions) {
+  const [camera, setCameraState] = useState<Camera | null>(initialCamera);
+  const setCamera = useCallback(
+    (next: Camera | null): void => {
+      setCameraState(next);
+      onCameraChange?.(next);
+    },
+    [onCameraChange],
+  );
 
   const zoomCentre = useCallback(
     (factor: number): void => {
@@ -29,7 +48,7 @@ export function useCamera({ canvasRef, sceneRef, sizeRef, insetsRef }: CameraRef
       };
       setCamera(zoomAt(current.camera, factor, point, current.fit));
     },
-    [insetsRef, sceneRef, sizeRef],
+    [insetsRef, sceneRef, sizeRef, setCamera],
   );
 
   const panByPoints = useCallback(
@@ -37,7 +56,7 @@ export function useCamera({ canvasRef, sceneRef, sizeRef, insetsRef }: CameraRef
       const current = sceneRef.current;
       if (current !== null) setCamera(panBy(current.camera, dx, dy));
     },
-    [sceneRef],
+    [sceneRef, setCamera],
   );
 
   useEffect(() => {
@@ -54,7 +73,7 @@ export function useCamera({ canvasRef, sceneRef, sizeRef, insetsRef }: CameraRef
     };
     canvas.addEventListener("wheel", wheel, { passive: false });
     return () => canvas.removeEventListener("wheel", wheel);
-  }, [canvasRef, sceneRef]);
+  }, [canvasRef, sceneRef, setCamera]);
 
   const handleCameraKey = useCallback(
     (event: ReactKeyboardEvent<HTMLElement>): boolean => {
@@ -75,7 +94,7 @@ export function useCamera({ canvasRef, sceneRef, sizeRef, insetsRef }: CameraRef
       }
       return false;
     },
-    [zoomCentre],
+    [zoomCentre, setCamera],
   );
 
   return { camera, setCamera, zoomCentre, panByPoints, handleCameraKey };

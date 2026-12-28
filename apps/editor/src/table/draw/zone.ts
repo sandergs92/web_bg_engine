@@ -8,6 +8,7 @@ export interface DrawZoneInput {
   box: Box;
   tray: boolean;
   palette: TablePalette;
+  helper?: boolean;
 }
 
 export interface DrawCellInput {
@@ -31,11 +32,14 @@ export function drawZone(context: CanvasRenderingContext2D, input: DrawZoneInput
   else roundedPolygon(context, polygon, radius);
   context.fill();
   context.restore();
+  context.save();
   context.strokeStyle = tray ? palette.border : palette.zoneLine;
   context.lineWidth = 1;
+  if (input.helper === true) context.setLineDash([6, 4]);
   if (tray) roundedRect(context, box, radius);
   else roundedPolygon(context, polygon, radius);
   context.stroke();
+  context.restore();
 }
 
 /** Inset cells by one pixel on each side, leaving a two-pixel gap between tiles. */

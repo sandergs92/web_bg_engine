@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
-import type { Project, Seat } from "@web-bg/engine";
-import type { Viewport } from "../tableGeometry.js";
+import type { Project, Seat, SeatId } from "@web-bg/engine";
+import type { Camera } from "../table/camera.js";
 import type { Scheme } from "../theme/tokens.js";
 import type { WorkspaceState } from "../workspaceState.js";
 import type { Edit } from "./edit.js";
@@ -21,8 +21,10 @@ export interface DesignContextValue {
   endEdit: () => void;
   error: string | null;
   scheme: Scheme;
-  camera: Viewport | undefined;
-  onCameraChange: ((viewport: Viewport) => void) | undefined;
+  tableSeat: SeatId;
+  onTableSeatChange: (seat: SeatId) => void;
+  camera: Camera | null | undefined;
+  onCameraChange: ((camera: Camera | null) => void) | undefined;
 }
 
 export const DesignContext = createContext<DesignContextValue | null>(null);

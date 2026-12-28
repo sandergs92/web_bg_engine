@@ -33,7 +33,7 @@ import { writeComponentDrag } from "../../dragTypes.js";
 import { addCardFace, addLayout, addPiece, addZone, renameLayout } from "../edits/index.js";
 import { useDesign } from "../context.js";
 import { CardFaceIcon, LayoutIcon, PiecesIcon, pieceIcons, zoneIcons } from "../icons.js";
-import { sameSelection } from "../selection.js";
+import { selectionIncludes } from "../selection.js";
 import type { Selection } from "../selection.js";
 import { projectSelection } from "../selection.js";
 import {
@@ -262,7 +262,7 @@ function RowView({
         }}
       >
         <span className={styles.rowIcon}>{row.icon}</span>
-        <Text component="span" size="sm" className={styles.rowLabel}>
+        <Text component="span" size="sm" truncate className={styles.rowLabel} title={row.label}>
           {row.label}
         </Text>
         {row.group === true ? (
@@ -619,7 +619,7 @@ export function DesignTree({ onHide }: { onHide: () => void }) {
       <RowView
         key={row.key}
         row={row}
-        selected={sameSelection(selection, row.selection)}
+        selected={selectionIncludes(selection, row.selection)}
         focused={focused === row.key}
         renaming={renaming === row.key}
         renameValue={renameValue}

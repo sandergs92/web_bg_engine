@@ -155,7 +155,9 @@ export function restoreWorkspace(saved: SavedWorkspace): WorkspaceState {
   const current = parseSaved(saved);
   const project = cloneJson(current.project);
   const seats = createDefaultSeats(current.players);
-  const { state: canvasState } = initializeGame(project, current.layoutId, seats, current.seed);
+  const { state: canvasState } = initializeGame(project, current.layoutId, seats, current.seed, {
+    setup: false,
+  });
   const freshSession = createPlaySession(project, current.layoutId, seats, current.seed);
   const base: WorkspaceState = {
     project,

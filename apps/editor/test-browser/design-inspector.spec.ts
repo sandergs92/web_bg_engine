@@ -1,9 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { initializeGame } from "@web-bg/engine";
 
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
-import { componentFrame } from "../src/tableGeometry.js";
-import { canvasGeometry, center, clickCanvasPoint, loadEditor, openSample } from "./helpers.js";
+import { clickDesignPiece, loadEditor, openSample } from "./helpers.js";
 
 async function selectTree(page: Parameters<typeof loadEditor>[0], name: string): Promise<void> {
   await page
@@ -72,14 +69,11 @@ test("a wrong number keeps its draft and leaves the project alone", async ({ pag
 
 test("a placed piece links to its definition and shows its cell", async ({ page }) => {
   await loadEditor(page);
-  const design = await canvasGeometry(page);
-  const project = createDefaultProject();
-  const state = initializeGame(project, project.layouts[0]!.id, createDefaultSeats(), 42).state;
-  await clickCanvasPoint(page, design, center(componentFrame(state, "die", design.viewport)));
+  await clickDesignPiece(page, "die");
   const properties = page.getByRole("complementary", { name: "Properties" });
   await expect(properties.getByRole("button", { name: "Die", exact: true })).toBeVisible();
   await expect(properties.getByRole("textbox", { name: "Row", exact: true })).toHaveValue("0");
-  await clickCanvasPoint(page, design, center(componentFrame(state, "card", design.viewport)));
+  await clickDesignPiece(page, "card");
   const rank = properties.getByRole("textbox", { name: "Rank", exact: true });
   await rank.fill("9");
   await rank.blur();
@@ -246,10 +240,7 @@ test("own symbols stay outside Advanced and their names remain inside", async ({
 
 test("placed JSON attributes are edited in Advanced", async ({ page }) => {
   await loadEditor(page);
-  const design = await canvasGeometry(page);
-  const project = createDefaultProject();
-  const state = initializeGame(project, project.layouts[0]!.id, createDefaultSeats(), 42).state;
-  await clickCanvasPoint(page, design, center(componentFrame(state, "card", design.viewport)));
+  await clickDesignPiece(page, "card");
   const properties = page.getByRole("complementary", { name: "Properties" });
   await expect(
     properties

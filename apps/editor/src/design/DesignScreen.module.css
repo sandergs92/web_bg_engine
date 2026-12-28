@@ -116,6 +116,18 @@
   padding-inline: var(--s3);
 }
 
+.surfaceTools {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin-left: auto;
+  padding-inline: var(--s2);
+}
+
+.zoneSelect {
+  width: var(--shell-players-width);
+}
+
 .surfaceMain {
   display: flex;
   flex: 1 1 auto;
@@ -163,4 +175,5 @@
   .inspectorPanel :global(.legacy-inspector) {
     padding: var(--s2);
   }
+
 }

@@ -623,15 +623,21 @@ function validateConcreteReferences(
   }
 }
 
+export interface InitializeOptions {
+  /** False gives the starting position as the layout holds it, before setup runs. */
+  setup?: boolean;
+}
+
 /**
- * Instantiate a layout without running its setup script. The returned project
- * is a deep snapshot; all runtime zone and component records are new JSON data.
+ * Instantiate a layout and run its setup. The returned project is a deep
+ * snapshot; all runtime zone and component records are new JSON data.
  */
 export function initializeGame(
   project: Project,
   layoutId: EntityId,
   seats: Seat[],
   seed: number,
+  options: InitializeOptions = {},
 ): ApplyResult {
   const reuseProject = initializedProjects.has(project);
   if (!reuseProject) {
@@ -794,7 +800,8 @@ export function initializeGame(
     value: cloneJson(definition.defaultValue),
   }));
   const runSetupAtInitialization =
-    usesRuleRuntime(projectSnapshot) || (layout.setupScript?.length ?? 0) > 0;
+    options.setup !== false &&
+    (usesRuleRuntime(projectSnapshot) || (layout.setupScript?.length ?? 0) > 0);
   const generator = createGenerator(seed);
   const event: GameEvent = {
     sequence: 1,

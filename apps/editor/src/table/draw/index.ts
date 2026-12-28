@@ -401,12 +401,13 @@ export function drawScene(
     interaction.drag === undefined;
   for (const item of drawingOrder(scene.items, interaction)) {
     if (item.kind === "zone") {
-      if (!tiled.has(item.zoneId)) {
+      if (!tiled.has(item.zoneId) || item.helper === true) {
         drawZone(context, {
           polygon: item.polygon,
           box: item.box,
           tray: item.tray,
           palette,
+          helper: item.helper === true,
         });
       }
       if (isLegalTarget(interaction, item)) {

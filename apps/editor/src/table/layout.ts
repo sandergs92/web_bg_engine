@@ -61,7 +61,7 @@ function zoneIsShown(
   zone: ZoneInstance,
   definition: ZoneDefinition,
   viewer: SeatId | null,
-  firstSeat: SeatId | null,
+  copySeat: SeatId | null,
   zones: readonly ZoneInstance[],
   definitions: ReadonlyMap<EntityId, ZoneDefinition>,
   play: boolean,
@@ -71,7 +71,7 @@ function zoneIsShown(
     return false;
   }
   if (zone.seatId === null) return true;
-  if (viewer === null) return zone.seatId === firstSeat;
+  if (viewer === null) return zone.seatId === copySeat;
   if (zone.seatId === viewer) return true;
   if (definition.visibility !== "public") return false;
   const own = zones.find(
@@ -103,7 +103,13 @@ function contentBox(zones: readonly ComputedZone[], state: GameState): Box {
 }
 export function layoutTable(
   state: GameState,
-  options: { viewer: SeatId | null; view: PlayerView | null; play: boolean },
+  options: {
+    viewer: SeatId | null;
+    view: PlayerView | null;
+    play: boolean;
+    /** Whose per-player copies Design shows; Play keeps its viewer behaviour. */
+    seat?: SeatId | null;
+  },
 ): TableLayout {
   const zones = new Map(state.zones.map((zone) => [zone.id, zone])),
     definitions = new Map(
@@ -122,6 +128,7 @@ export function layoutTable(
   const isVisible = (component: ComponentInstance): boolean =>
     options.view === null || (viewZones.has(component.zoneId) && viewComponents.has(component.id));
   const firstSeat = state.seats[0]?.id ?? null;
+  const copySeat = options.seat === undefined ? firstSeat : options.seat;
   const initiallyShown = new Set(
     state.zones
       .filter((zone) =>
@@ -132,7 +139,7 @@ export function layoutTable(
             `Missing zone definition "${zone.definitionId}".`,
           ),
           options.viewer,
-          firstSeat,
+          copySeat,
           state.zones,
           definitions,
           options.play,

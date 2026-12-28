@@ -1,0 +1,13 @@
+.helperIcon {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-2);
+  pointer-events: none;
+}
+
+.helperIcon svg {
+  display: block;
+}

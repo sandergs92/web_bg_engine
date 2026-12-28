@@ -39,6 +39,18 @@ import {
 } from "../src/workspaceState.js";
 
 describe("workspace state transitions", () => {
+  it("shows Design the starting position and gives Play the game after setup", () => {
+    const state = createWorkspaceState("regicide");
+    const layout = state.project.layouts[0]!;
+    const startZone = new Map(layout.components.map((piece) => [piece.id, piece.zoneId]));
+    expect(state.canvasState.components).toHaveLength(layout.components.length);
+    for (const piece of state.canvasState.components) {
+      expect(piece.zoneId).toBe(startZone.get(piece.id));
+    }
+    const hand = state.session!.state.zones.find((zone) => zone.seatId === "s1")!;
+    expect(hand.componentIds.length).toBeGreaterThan(0);
+  });
+
   it("loads each sample with its first layout, canvas, and session", () => {
     let state = createWorkspaceState();
     for (const sample of samples) {

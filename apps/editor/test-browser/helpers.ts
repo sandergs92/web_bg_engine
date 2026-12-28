@@ -2,6 +2,9 @@ import type { Point } from "@web-bg/engine";
 import { expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import type { Frame, Viewport } from "../src/tableGeometry.js";
+import { hitTest } from "../src/table/scene.js";
+import type { Scene, SceneItem } from "../src/table/scene.js";
+import type { Box } from "../src/table/layout.js";
 
 export interface CanvasGeometry {
   canvas: Locator;
@@ -97,6 +100,56 @@ export async function canvasGeometry(page: Page): Promise<CanvasGeometry> {
   const bounds = await canvas.boundingBox();
   if (bounds === null) throw new Error("Game table has no bounding box.");
   return { canvas, bounds, viewport: { width: bounds.width, height: bounds.height } };
+}
+
+export async function designScene(page: Page): Promise<Scene> {
+  await expect.poll(() => page.evaluate(() => window.__tableScene !== undefined)).toBe(true);
+  return page.evaluate(() => {
+    const getScene = window.__tableScene;
+    if (getScene === undefined) throw new Error("The Design table scene is unavailable.");
+    return getScene();
+  });
+}
+
+function exposedPoint(scene: Scene, box: Box, matches: (item: SceneItem | null) => boolean): Point {
+  for (const x of [0.5, 0.2, 0.8, 0.1, 0.9]) {
+    for (const y of [0.5, 0.2, 0.8, 0.1, 0.9]) {
+      const point = { x: box.x + box.width * x, y: box.y + box.height * y };
+      if (matches(hitTest(scene, point))) return point;
+    }
+  }
+  throw new Error("No exposed table point was found.");
+}
+
+export async function clickDesignPiece(page: Page, componentId: string): Promise<void> {
+  const scene = await designScene(page);
+  const piece = scene.items.find(
+    (item) => item.kind === "piece" && item.piece.componentId === componentId,
+  );
+  if (piece?.kind !== "piece") throw new Error(`Missing Design piece ${componentId}.`);
+  const point = exposedPoint(
+    scene,
+    piece.box,
+    (item) => item?.kind === "piece" && item.piece.componentId === componentId,
+  );
+  await clickCanvasPoint(page, await canvasGeometry(page), point);
+}
+
+export async function clickDesignZone(page: Page, zoneId: string, shift = false): Promise<void> {
+  const scene = await designScene(page);
+  const zone = scene.items.find((item) => item.kind === "zone" && item.zoneId === zoneId);
+  if (zone?.kind !== "zone") throw new Error(`Missing Design zone ${zoneId}.`);
+  const point = exposedPoint(
+    scene,
+    zone.box,
+    (item) => item?.kind === "zone" && item.zoneId === zoneId,
+  );
+  if (shift) await page.keyboard.down("Shift");
+  try {
+    await clickCanvasPoint(page, await canvasGeometry(page), point);
+  } finally {
+    if (shift) await page.keyboard.up("Shift");
+  }
 }
 
 export function center(frame: Frame): Point {

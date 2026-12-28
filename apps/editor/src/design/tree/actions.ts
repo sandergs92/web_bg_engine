@@ -16,7 +16,7 @@ import {
   usedBy,
 } from "../edits/index.js";
 import type { Selection } from "../selection.js";
-import { projectSelection } from "../selection.js";
+import { projectSelection, selectedZoneIds } from "../selection.js";
 
 export type TreeKind = "piece" | "zone" | "layout" | "cardFace";
 
@@ -122,8 +122,10 @@ export function selectionName(project: Project, selection: Selection): string {
       }
       return "Placed piece";
     }
-    case "zone":
-      return zoneDisplayName(project, selection.id);
+    case "zone": {
+      const ids = selectedZoneIds(selection);
+      return ids.length > 1 ? `${ids.length} zones` : zoneDisplayName(project, selection.id);
+    }
     case "layout": {
       const layout = project.layouts.find((candidate) => candidate.id === selection.id);
       if (layout === undefined) return "Table layout";
@@ -152,7 +154,11 @@ export function selectionUsedBy(project: Project, selection: Selection): string[
   if (selection.kind === "pieces") {
     return [...new Set(selection.ids.flatMap((id) => usedBy(project, "piece", id)))].sort();
   }
-  if (selection.kind === "zone") return usedBy(project, "zone", selection.id);
+  if (selection.kind === "zone") {
+    return [
+      ...new Set(selectedZoneIds(selection).flatMap((id) => usedBy(project, "zone", id))),
+    ].sort();
+  }
   if (selection.kind === "cardFace") return usedBy(project, "cardFace", selection.id);
   return [];
 }
@@ -246,10 +252,19 @@ export function duplicateSelection(
       };
     }
     case "zone": {
-      const next = duplicateZone(project, selection.id);
+      const ids = selectedZoneIds(selection);
+      let next = project;
+      const copies: EntityId[] = [];
+      for (const id of ids) {
+        next = duplicateZone(next, id);
+        copies.push(next.zoneDefinitions.at(-1)!.id);
+      }
       return {
         project: next,
-        selection: { kind: "zone", id: next.zoneDefinitions.at(-1)!.id },
+        selection:
+          copies.length === 1
+            ? { kind: "zone", id: copies[0]! }
+            : { kind: "zone", id: copies[0]!, zones: copies },
       };
     }
     case "layout": {
@@ -279,7 +294,7 @@ export function deleteSelection(
     case "placed":
       return removeFromTable(project, layoutId, selection.id);
     case "zone":
-      return deleteZone(project, selection.id);
+      return selectedZoneIds(selection).reduce((next, id) => deleteZone(next, id), project);
     case "layout":
       return deleteLayout(project, selection.id);
     case "cardFace":
@@ -303,13 +318,17 @@ export function renameSelection(project: Project, selection: Selection, name: st
           piece.id === selection.ids[0] ? { ...piece, name } : piece,
         ),
       };
-    case "zone":
+    case "zone": {
+      if (selectedZoneIds(selection).length !== 1) {
+        throw new EditError("Select one zone to rename.");
+      }
       return {
         ...project,
         zoneDefinitions: project.zoneDefinitions.map((zone) =>
           zone.id === selection.id ? { ...zone, name } : zone,
         ),
       };
+    }
     case "layout":
       return {
         ...project,

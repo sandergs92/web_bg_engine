@@ -4,6 +4,7 @@ import { useDesign } from "../context.js";
 import { updatePiece } from "../edits/pieces.js";
 import { TextField } from "../fields/Fields.js";
 import { pieceDisplayName, renameSelection, selectionName } from "../tree/actions.js";
+import { selectedZoneIds } from "../selection.js";
 import type { Selection } from "../selection.js";
 
 function titleValue(
@@ -48,6 +49,14 @@ export function InspectorName() {
   const kind = sameKind ? kindName(kinds[0]) : "Mixed";
   const key = JSON.stringify(selection);
 
+  if (selection.kind === "zone" && selectedZoneIds(selection).length > 1) {
+    return (
+      <div key={key}>
+        <Text>{title.value}</Text>
+        <Text size="xs">Zones</Text>
+      </div>
+    );
+  }
   if (selection.kind === "placed" || selection.kind === "region" || selection.kind === "cardFace") {
     return (
       <div key={key}>

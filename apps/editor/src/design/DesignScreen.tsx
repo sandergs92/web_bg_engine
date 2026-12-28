@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { SeatId } from "@web-bg/engine";
 import { ActionIcon, Button, Group, Modal, Tabs, Text } from "@mantine/core";
 import { useHotkeys, useMediaQuery } from "@mantine/hooks";
 import {
@@ -9,7 +10,7 @@ import {
 
 import { changeLayout } from "../workspaceState.js";
 import type { WorkspaceState } from "../workspaceState.js";
-import type { Viewport } from "../tableGeometry.js";
+import type { Camera } from "../table/camera.js";
 import type { Scheme } from "../theme/tokens.js";
 import { DesignContext } from "./context.js";
 import type { DesignContextValue } from "./context.js";
@@ -85,6 +86,7 @@ export default function DesignScreen({
   const [selection, setSelection] = useState<Selection>(() =>
     validSelection(project, initialSelection),
   );
+  const [tableSeat, setTableSeat] = useState<SeatId>(() => state.seats[0]?.id ?? "s1");
   const [surface, setSurface] = useState(
     () =>
       initialSurface ??
@@ -92,7 +94,7 @@ export default function DesignScreen({
       "table",
   );
   const [lastSelections, setLastSelections] = useState<Record<string, Selection>>({});
-  const [cameras, setCameras] = useState<Record<string, Viewport>>({});
+  const [cameras, setCameras] = useState<Record<string, Camera | null>>({});
   const [error, setError] = useState<string | null>(null);
   const [treeCollapsed, setTreeCollapsed] = useState(false);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
@@ -277,13 +279,16 @@ export default function DesignScreen({
   }, [edit, pendingDelete, select]);
 
   const onCameraChange = useCallback(
-    (viewport: Viewport): void => {
-      setCameras((current) => ({ ...current, [surface]: viewport }));
+    (nextCamera: Camera | null): void => {
+      setCameras((current) => ({ ...current, [surface]: nextCamera }));
     },
     [surface],
   );
 
   const currentSurface = surfaceByKind(surface) ?? surfaces[0]!;
+  const activeTableSeat = state.seats.some((seat) => seat.id === tableSeat)
+    ? tableSeat
+    : (state.seats[0]?.id ?? "s1");
   const Main = currentSurface.Main;
   const Inspector = currentSurface.Inspector;
   const context = useMemo<DesignContextValue>(
@@ -302,6 +307,8 @@ export default function DesignScreen({
       endEdit,
       error,
       scheme,
+      tableSeat: activeTableSeat,
+      onTableSeatChange: setTableSeat,
       camera: cameras[surface],
       onCameraChange,
     }),
@@ -318,6 +325,8 @@ export default function DesignScreen({
       endEdit,
       error,
       scheme,
+      tableSeat,
+      activeTableSeat,
       cameras,
       onCameraChange,
     ],
@@ -367,6 +376,7 @@ export default function DesignScreen({
                   {item.label}
                 </Tabs.Tab>
               ))}
+              {currentSurface.Bar === undefined ? null : <currentSurface.Bar />}
             </Tabs.List>
           </Tabs>
           {error !== null ? (

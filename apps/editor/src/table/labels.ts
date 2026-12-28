@@ -14,6 +14,7 @@ const STRIP_HEIGHT = 18;
 const MIN_NAME_WIDTH = 24;
 const COUNT_PADDING = 16;
 const NAME_GAP = 8;
+const HELPER_ICON_WIDTH = 18;
 const TRAY_INSET = 12;
 
 function intersects(a: Box, b: Box): boolean {
@@ -57,31 +58,42 @@ export function makeAnnotations(
     const countText = String(zone.layout.count);
     const countWidth = withCount ? Math.max(24, measure(countText, 13, false) + COUNT_PADDING) : 0;
     const inset = zone.tray ? TRAY_INSET : 0;
+    const helper = zone.layout.definition.shownInPlay === false;
+    const helperWidth = helper ? HELPER_ICON_WIDTH : 0;
     const nameWidth = Math.max(
       0,
-      zone.box.width - 2 * inset - (withCount ? countWidth + NAME_GAP : 0),
+      zone.box.width - 2 * inset - (withCount ? countWidth + NAME_GAP : 0) - helperWidth,
     );
     // The names of table zones keep a little distance from the zone below them.
     const y = zone.tray ? zone.box.y + 6 : zone.box.y - STRIP_HEIGHT - 2;
     const hosted = zone.layout.definition.host.kind !== "table";
-    if (!hosted || zone.box.width >= 60) {
-      if (nameWidth >= MIN_NAME_WIDTH) {
-        const item: SceneLabelItem = {
-          kind: "label",
-          id: `label:${id}`,
-          zoneId: id,
-          text: ellipsis(full, nameWidth, (text) => measure(text, 13, false)),
-          full,
-          box: { x: zone.box.x + inset, y, width: nameWidth, height: STRIP_HEIGHT },
-        };
-        result.push({
-          item,
-          zoneId: id,
-          area: zone.box.width * zone.box.height,
-          order: order++,
-          tray: zone.tray,
-        });
-      }
+    if ((!hosted || zone.box.width >= 60 || helper) && (nameWidth >= MIN_NAME_WIDTH || helper)) {
+      const item: SceneLabelItem = {
+        kind: "label",
+        id: `label:${id}`,
+        zoneId: id,
+        text: ellipsis(full, nameWidth, (text) => measure(text, 13, false)),
+        full,
+        box: { x: zone.box.x + inset, y, width: nameWidth, height: STRIP_HEIGHT },
+        ...(helper
+          ? {
+              helper: true,
+              iconBox: {
+                x: zone.box.x + inset + nameWidth + 4,
+                y: y + 2,
+                width: 14,
+                height: 14,
+              },
+            }
+          : {}),
+      };
+      result.push({
+        item,
+        zoneId: id,
+        area: zone.box.width * zone.box.height,
+        order: order++,
+        tray: zone.tray,
+      });
     }
     if (withCount) {
       const item: SceneCountItem = {

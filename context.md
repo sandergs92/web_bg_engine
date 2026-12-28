@@ -115,3 +115,4 @@ npm run dev --workspace @web-bg/server
 - **Bots, step 6:** once a game has bot seats, the view stays on the human seat by default instead of following the seat to act. The user asked for this; build it with the bots.
 - **Two pieces in one grid cell are allowed.** `design_doc.md` says a cell holds a component or a stack, so Design does not refuse it.
 - **Task texts live in `docs/tasks/`,** with `common.md` as the general rules for interface tasks; finished ones in `docs/tasks/done/`. Drafts for Part C are in `example_rulebooks/`.
+- **Design shows the starting position, Play the game after setup.** `initializeGame(..., { setup: false })` gives the first.

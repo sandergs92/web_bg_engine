@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   projectSelection,
   sameSelection,
+  selectionIncludes,
   toggle,
   validSelection,
 } from "../src/design/selection.js";
@@ -40,6 +41,25 @@ describe("Design selection", () => {
     expect(
       validSelection(project, { kind: "region", faceId: "missing", id: "region-title" }),
     ).toEqual(projectSelection);
+  });
+
+  it("keeps several zones in one selection and toggles them together", () => {
+    const project = createDefaultProject();
+    const first: Selection = { kind: "zone", id: "pool" };
+    const second: Selection = { kind: "zone", id: "stack" };
+    const multiple = toggle(first, second);
+    expect(multiple).toEqual({ kind: "zone", id: "pool", zones: ["pool", "stack"] });
+    expect(selectionIncludes(multiple, second)).toBe(true);
+    expect(sameSelection(multiple, { kind: "zone", id: "pool", zones: ["stack", "pool"] })).toBe(
+      true,
+    );
+    expect(validSelection(project, multiple)).toEqual(multiple);
+    expect(toggle(multiple, first)).toEqual(second);
+    expect(toggle(multiple, { kind: "zone", id: "missing" })).toEqual({
+      kind: "zone",
+      id: "pool",
+      zones: ["pool", "stack", "missing"],
+    });
   });
 
   it("compares multi-selections and toggles Shift selections", () => {

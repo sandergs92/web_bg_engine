@@ -29,6 +29,7 @@ export interface WorkspaceState {
   layoutId: string;
   seats: Seat[];
   sampleId: string | null;
+  /** The starting position of the chosen table layout, before setup. */
   canvasState: GameState;
   startError: string | null;
   loadError: string | null;
@@ -83,7 +84,9 @@ export function loadSampleProject(id: string): LoadedProject {
   const project = sample.load();
   const layoutId = project.layouts[0]?.id ?? "";
   const seats = createDefaultSeats(sampleSeatCount(project));
-  const { state } = initializeGame(project, layoutId, seats, defaultSeed);
+  const { state } = initializeGame(project, layoutId, seats, defaultSeed, {
+    setup: false,
+  });
   const session = createPlaySession(project, layoutId, seats, defaultSeed);
   return { project, layoutId, seats, state, session };
 }
@@ -209,7 +212,9 @@ export function startTransition(
     lastEdit: "lastEdit" in changes ? (changes.lastEdit ?? null) : null,
   };
   try {
-    const { state: canvasState } = initializeGame(project, layoutId, seats, next.seed);
+    const { state: canvasState } = initializeGame(project, layoutId, seats, next.seed, {
+      setup: false,
+    });
     const session = createPlaySession(project, layoutId, seats, next.seed);
     return { ...next, canvasState, session, startError: null };
   } catch (cause) {
@@ -491,7 +496,9 @@ export function openProject(state: WorkspaceState, project: Project): WorkspaceS
   try {
     const layoutId = project.layouts[0]?.id ?? "";
     const seats = createDefaultSeats(sampleSeatCount(project));
-    const { state: canvasState } = initializeGame(project, layoutId, seats, defaultSeed);
+    const { state: canvasState } = initializeGame(project, layoutId, seats, defaultSeed, {
+      setup: false,
+    });
     const session = createPlaySession(project, layoutId, seats, defaultSeed);
     return {
       ...state,

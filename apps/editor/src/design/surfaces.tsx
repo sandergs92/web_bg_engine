@@ -6,12 +6,14 @@ import { useDesign } from "./context.js";
 import { Inspector } from "./inspectors/Inspector.js";
 import type { Selection } from "./selection.js";
 import { TableMain } from "./TableMain.js";
+import { TableBar } from "./table/TableBar.js";
 
 export interface SurfaceDefinition {
   kind: string;
   label: string;
   icon: ComponentType<{ size?: number | string }>;
   Main: ComponentType;
+  Bar?: ComponentType;
   Inspector: ComponentType;
   accepts: (selection: Selection) => boolean;
 }
@@ -52,6 +54,7 @@ export const surfaces: SurfaceDefinition[] = [
     label: "Table",
     icon: LayoutIcon,
     Main: TableMain,
+    Bar: TableBar,
     Inspector,
     accepts: accepts("project", "pieces", "zone", "placed", "layout"),
   },

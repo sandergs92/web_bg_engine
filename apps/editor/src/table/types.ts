@@ -20,6 +20,8 @@ export interface SceneZoneItem {
   tray: boolean;
   hidden: boolean;
   count: number;
+  /** A helper is shown dashed in Design, where Play does not omit it. */
+  helper?: boolean;
   pinText?: string;
 }
 export interface SceneCellItem {
@@ -44,6 +46,9 @@ export interface SceneLabelItem {
   text: string;
   full: string;
   box: Box;
+  helper?: boolean;
+  /** Space reserved for the Design helper icon, in screen pixels. */
+  iconBox?: Box;
 }
 export interface SceneCountItem {
   kind: "count";

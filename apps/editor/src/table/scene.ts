@@ -45,6 +45,7 @@ function zoneItems(zone: ScreenZone): SceneItem[] {
       tray: zone.tray,
       hidden: zone.layout.hidden,
       count: zone.layout.count,
+      helper: zone.layout.definition.shownInPlay === false,
     },
   ];
   for (const cell of zone.cells) {
