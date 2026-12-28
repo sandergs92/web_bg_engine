@@ -51,11 +51,12 @@ const paths: Record<SymbolName, Path> = {
     circle(context, 0.5, 0.25, 0.22);
     circle(context, 0.28, 0.48, 0.22);
     circle(context, 0.72, 0.48, 0.22);
-    context.moveTo(0.43, 0.5);
+    // The stem starts inside the leaves, so that no gap shows where they meet.
+    context.moveTo(0.43, 0.4);
     context.bezierCurveTo(0.42, 0.68, 0.38, 0.8, 0.28, 0.92);
     context.lineTo(0.72, 0.92);
-    context.bezierCurveTo(0.62, 0.8, 0.58, 0.68, 0.57, 0.5);
-    context.lineTo(0.43, 0.5);
+    context.bezierCurveTo(0.62, 0.8, 0.58, 0.68, 0.57, 0.4);
+    context.lineTo(0.43, 0.4);
     context.closePath();
   },
   spade: (context) => {

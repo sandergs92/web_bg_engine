@@ -1,4 +1,4 @@
-import { Select, Text } from "@mantine/core";
+import { Button, Group, Select, Text } from "@mantine/core";
 import type { EntityId } from "@web-bg/engine";
 
 import { AppearanceEditor } from "../../AppearanceEditor.js";
@@ -12,6 +12,7 @@ import { LayoutEditor } from "../../LayoutEditor.js";
 import { ProjectEditor } from "../../ProjectEditor.js";
 import { ZoneEditor } from "../../ZoneEditor.js";
 import { useDesign } from "../context.js";
+import { moveRegion } from "../edits/cardFaces.js";
 import { selectionName } from "../tree/actions.js";
 
 function PieceEditors({ id }: { id: EntityId }) {
@@ -138,6 +139,26 @@ function FaceInspector() {
           if (value !== null) select({ kind: "cardFace", id: value });
         }}
       />
+      {selection.kind === "region" ? (
+        <Group gap="xs">
+          <Button
+            size="xs"
+            variant="default"
+            disabled={face.regions[0]?.id === selection.id}
+            onClick={() => edit((current) => moveRegion(current, faceId, selection.id, "left"))}
+          >
+            Move region up
+          </Button>
+          <Button
+            size="xs"
+            variant="default"
+            disabled={face.regions.at(-1)?.id === selection.id}
+            onClick={() => edit((current) => moveRegion(current, faceId, selection.id, "right"))}
+          >
+            Move region down
+          </Button>
+        </Group>
+      ) : null}
       <CardLayoutEditor project={project} layoutId={faceId} onChange={onChange} />
     </>
   );

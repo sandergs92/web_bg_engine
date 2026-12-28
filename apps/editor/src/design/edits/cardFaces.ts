@@ -11,6 +11,10 @@ import type {
   ValueStyle,
 } from "@web-bg/engine";
 
+import { cardDrawing } from "../../table/draw/defaults.js";
+import type { AutomaticCardLayout } from "../../table/draw/defaults.js";
+import { exampleCardDefinition, faceUsers } from "../cardFace/data.js";
+import { fitRegion } from "../cardFace/geometry.js";
 import { EditError } from "../edit.js";
 import { newId, positiveNumber, replaceById, requireOne } from "./common.js";
 
@@ -298,10 +302,65 @@ export function addRegion(
     height: 8,
     fieldAttributeId: attributeId,
   };
+  const users = faceUsers(project, faceId);
+  const definition = users[0] ?? exampleCardDefinition(project, face, "front");
+  const fitted = fitRegion(region, definition.size);
   return updateFace(project, faceId, (current) => ({
-    ...current,
-    regions: [...current.regions, region],
+    id: current.id,
+    name: current.name,
+    regions: [...current.regions, fitted],
+    ...(current.valueStyles === undefined ? {} : { valueStyles: current.valueStyles }),
   }));
+}
+
+/** Turn the drawing-only automatic regions into a real, editable face in one edit. */
+export function startAutomaticRegions(project: Project, faceId: EntityId, side: CardSide): Project {
+  const face = faceNamed(project, faceId);
+  if (face.regions.length !== 0) {
+    throw new EditError("This card face already has regions.");
+  }
+  const users = faceUsers(project, faceId, side);
+  const definition =
+    users[0] ?? faceUsers(project, faceId)[0] ?? exampleCardDefinition(project, face, side);
+  const cardFace = definition.appearance?.kind === "card" ? definition.appearance[side] : undefined;
+  if (cardFace === undefined) throw new EditError("Choose a card face to start from.");
+  const drawing = cardDrawing(definition, project, cardFace.fields, side);
+  const automatic = drawing?.layout as AutomaticCardLayout | undefined;
+  if (automatic?.automatic !== true) {
+    throw new EditError("This card face is not automatic.");
+  }
+  if (automatic.regions.length === 0) {
+    throw new EditError("The automatic face has no regions to keep.");
+  }
+  const regions: CardRegionDefinition[] = automatic.regions.map((region) =>
+    fitRegion(
+      {
+        id: region.id,
+        kind: region.kind,
+        x: region.x,
+        y: region.y,
+        width: region.width,
+        height: region.height,
+        fieldAttributeId: region.fieldAttributeId,
+        ...(region.style === undefined ? {} : { style: region.style }),
+      },
+      definition.size,
+    ),
+  );
+  const realFace: CardFaceLayoutDefinition = {
+    id: face.id,
+    name: face.name,
+    regions,
+    ...(face.valueStyles === undefined ? {} : { valueStyles: face.valueStyles }),
+  };
+  let next: Project = {
+    ...project,
+    cardLayouts: (project.cardLayouts ?? []).map((candidate) =>
+      candidate.id === faceId ? realFace : candidate,
+    ),
+  };
+  for (const user of users) next = setCardFace(next, user.id, side, faceId);
+  return next;
 }
 
 export function updateRegion(

@@ -9,6 +9,8 @@ import type { TableLayout } from "../../table/layout.js";
 import type { Camera } from "../../table/camera.js";
 import { canvasPoint, DRAG_THRESHOLD } from "../../table/stage/utils.js";
 import type { CanvasHandle, OverlayPhase, ScreenGuides, ScreenPoint } from "../canvas/types.js";
+import { useGestureSession } from "../canvas/useGestureSession.js";
+import type { GestureSession } from "../canvas/useGestureSession.js";
 import { useDesign } from "../context.js";
 import { EditError } from "../edit.js";
 import { updateZone } from "../edits/zones.js";
@@ -31,7 +33,7 @@ type Operation =
   | { kind: "resize"; zoneId: EntityId; handle: CanvasHandle }
   | { kind: "point"; zoneId: EntityId; index: number };
 
-interface DraftSession {
+interface DraftSession extends GestureSession {
   operation: Operation;
   state: GameState;
   project: Project;
@@ -105,7 +107,6 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
   const layoutRef = useRef<TableLayout | null>(null);
   const sceneRef = useRef<Scene | null>(null);
   const pressRef = useRef<Press | null>(null);
-  const dragRef = useRef<DraftSession | null>(null);
   const [draft, setDraft] = useState<DraftView | null>(null);
   const [dragging, setDragging] = useState(false);
   const [selectedPoint, setSelectedPoint] = useState<{
@@ -129,14 +130,25 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
     return value;
   }, []);
 
-  const cancelSession = useCallback((): void => {
-    const session = dragRef.current;
-    if (session?.cameraLocked === true) setCamera(session.previousCamera, false);
-    dragRef.current = null;
-    pressRef.current = null;
-    setDraft(null);
-    setDragging(false);
-  }, [setCamera]);
+  const handleCancel = useCallback(
+    (session: DraftSession): void => {
+      if (session.cameraLocked === true) setCamera(session.previousCamera, false);
+      pressRef.current = null;
+      setDraft(null);
+      setDragging(false);
+    },
+    [setCamera],
+  );
+  const sessionController = useGestureSession<DraftSession>({
+    project,
+    edit,
+    onCancel: handleCancel,
+  });
+  const dragRef = sessionController.sessionRef;
+  const cancelSession = useCallback(
+    (): void => sessionController.cancel(),
+    [sessionController.cancel],
+  );
 
   function beginSession(operation: Operation): DraftSession | null {
     if (dragRef.current !== null) return null;
@@ -161,9 +173,8 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
       changes: [],
       cameraLocked: false,
     };
-    dragRef.current = session;
     setDragging(true);
-    return session;
+    return sessionController.begin(session);
   }
 
   function beginMove(zoneIds = selectedZoneIds(selection)): DraftSession | null {
@@ -254,12 +265,14 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
   function commitSession(session: DraftSession): void {
     if (dragRef.current !== session) return;
     const changes = session.changes;
-    dragRef.current = null;
     pressRef.current = null;
-    setDraft(null);
-    setDragging(false);
     // Keep the drag camera locked so the table does not jump under the pointer.
-    if (changes.length > 0) edit((current) => applyShapeChanges(current, changes));
+    sessionController.commit(session, (current) => applyShapeChanges(current, changes), {
+      onCommit: () => {
+        setDraft(null);
+        setDragging(false);
+      },
+    });
   }
 
   function selectItem(item: SceneItem | null, shift: boolean): void {
@@ -615,14 +628,8 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
   useEffect(() => {
     const session = dragRef.current;
     if (session === null) return;
-    if (
-      project !== session.project ||
-      layoutId !== session.layoutId ||
-      tableSeat !== session.tableSeat
-    ) {
-      cancelSession();
-    }
-  }, [project, layoutId, tableSeat, cancelSession]);
+    if (layoutId !== session.layoutId || tableSeat !== session.tableSeat) cancelSession();
+  }, [layoutId, tableSeat, cancelSession, dragRef]);
 
   useEffect(() => {
     if (!dragging) return;
@@ -637,12 +644,6 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
     window.addEventListener("keydown", suppress, { capture: true });
     return () => window.removeEventListener("keydown", suppress, { capture: true });
   }, [dragging]);
-
-  useEffect(() => {
-    if (!dragging) return;
-    window.addEventListener("blur", cancelSession);
-    return () => window.removeEventListener("blur", cancelSession);
-  }, [dragging, cancelSession]);
 
   return {
     displayProject: draft?.project ?? project,

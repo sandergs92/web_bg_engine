@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { SeatId } from "@web-bg/engine";
+import type { CardSide, SeatId } from "@web-bg/engine";
 import { ActionIcon, Button, Group, Modal, Tabs, Text } from "@mantine/core";
 import { useHotkeys, useMediaQuery } from "@mantine/hooks";
 import { IconChevronsRight, IconLayoutGrid, IconLayoutSidebarRight } from "@tabler/icons-react";
@@ -85,6 +85,7 @@ export default function DesignScreen({
   );
   const [tableSeat, setTableSeat] = useState<SeatId>(() => state.seats[0]?.id ?? "s1");
   const [tableTool, setTableTool] = useState<TableTool>("select");
+  const [cardSide, setCardSide] = useState<CardSide>("front");
   const [surface, setSurface] = useState(
     () =>
       initialSurface ??
@@ -120,6 +121,7 @@ export default function DesignScreen({
     setError(null);
     setPendingDelete(null);
     setTableTool("select");
+    setCardSide("front");
   }, [loadVersion]);
 
   const seenLoad = useRef(loadVersion);
@@ -320,6 +322,8 @@ export default function DesignScreen({
       onTableSeatChange: setTableSeat,
       tableTool,
       onTableToolChange: setTableTool,
+      cardSide,
+      onCardSideChange: setCardSide,
       focusInspector,
       camera: cameras[surface],
       cameraResetKey: `${loadVersion}:${state.layoutId}`,
@@ -341,6 +345,7 @@ export default function DesignScreen({
       tableSeat,
       activeTableSeat,
       tableTool,
+      cardSide,
       focusInspector,
       cameras,
       onCameraChange,

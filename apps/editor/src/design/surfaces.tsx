@@ -1,13 +1,13 @@
-import { Center, Text } from "@mantine/core";
 import type { ComponentType } from "react";
 import { CardFaceIcon, LayoutIcon, PiecesIcon } from "./icons.js";
 
-import { useDesign } from "./context.js";
 import { Inspector } from "./inspectors/Inspector.js";
 import type { Selection } from "./selection.js";
 import { TableMain } from "./TableMain.js";
 import { TableBar } from "./table/TableBar.js";
 import { Sheet } from "./sheet/Sheet.js";
+import { CardFaceBar } from "./cardFace/CardFaceBar.js";
+import { CardFaceStage } from "./cardFace/CardFaceStage.js";
 
 export interface SurfaceDefinition {
   kind: string;
@@ -24,20 +24,7 @@ function PiecesMain() {
 }
 
 function CardFacesMain() {
-  const { selection } = useDesign();
-  const face =
-    selection.kind === "cardFace" || selection.kind === "region"
-      ? selection.kind === "cardFace"
-        ? selection.id
-        : selection.faceId
-      : undefined;
-  return (
-    <Center className="design-canvas" aria-label="Card faces surface">
-      <Text>
-        {face === undefined ? "Choose a card face." : "The card face workspace comes next."}
-      </Text>
-    </Center>
-  );
+  return <CardFaceStage />;
 }
 
 function accepts(...kinds: Selection["kind"][]): (selection: Selection) => boolean {
@@ -68,6 +55,7 @@ export const surfaces: SurfaceDefinition[] = [
     label: "Card faces",
     icon: CardFaceIcon,
     Main: CardFacesMain,
+    Bar: CardFaceBar,
     Inspector,
     accepts: accepts("project", "cardFace", "region"),
   },

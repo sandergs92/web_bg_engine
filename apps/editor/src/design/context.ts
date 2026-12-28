@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { Project, Seat, SeatId } from "@web-bg/engine";
+import type { CardSide, Project, Seat, SeatId } from "@web-bg/engine";
 import type { Camera } from "../table/camera.js";
 import type { Scheme } from "../theme/tokens.js";
 import type { WorkspaceState } from "../workspaceState.js";
@@ -26,6 +26,8 @@ export interface DesignContextValue {
   onTableSeatChange: (seat: SeatId) => void;
   tableTool: TableTool;
   onTableToolChange: (tool: TableTool) => void;
+  cardSide: CardSide;
+  onCardSideChange: (side: CardSide) => void;
   focusInspector: () => void;
   camera: Camera | null | undefined;
   cameraResetKey: string;
