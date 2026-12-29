@@ -18,7 +18,7 @@ function refused(events: readonly GameEvent[]): boolean {
 
 /** Apply once and retain only moves accepted by the engine's transaction rules. */
 function accepted(state: GameState, move: Move): ApplyResult | null {
-  const result = apply(state, move);
+  const result = apply(state, move, { values: "rules" });
   const pending = state.pendingDecision;
   if (pending?.continuation !== undefined) {
     return result.events[0]?.type === "decision.answered" ? result : null;
@@ -153,7 +153,7 @@ export function playByRollout(
     }
     const choice = chooseByRollout(state, random, options);
     random = choice.random;
-    const result = apply(state, choice.move);
+    const result = apply(state, choice.move, { values: "rules" });
     if (refused(result.events)) throw new Error(`Rollout chose a refused move (seed ${seed}).`);
     moves.push(choice.move);
     events.push(...result.events);

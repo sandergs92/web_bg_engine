@@ -750,6 +750,12 @@ export interface ApplyResult {
   events: GameEvent[];
 }
 
+export type DerivedValuesMode = "all" | "rules";
+
+export interface ApplyOptions {
+  values?: DerivedValuesMode;
+}
+
 /**
  * State-only projection for a player. Authoritative project/layout snapshots,
  * generator state, and the external event stream are deliberately excluded.
@@ -783,6 +789,10 @@ export interface PlayerView {
   activeSeats: SeatId[];
 }
 
-export type ApplyFunction = (state: GameState, move: Move) => ApplyResult;
+export type ApplyFunction = (
+  state: GameState,
+  move: Move,
+  options?: ApplyOptions,
+) => ApplyResult;
 export type LegalMovesFunction = (state: GameState, player: SeatId) => Move[];
 export type ViewForFunction = (state: GameState, player: SeatId) => PlayerView;

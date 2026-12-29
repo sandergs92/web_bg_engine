@@ -3,7 +3,21 @@ import { resolvePrimitive } from "./primitives.js";
 import type { EffectScope } from "./effects.js";
 import { reportMovePayloadReads } from "./read-tracker.js";
 import type { ReadTracker } from "./read-tracker.js";
-import type { ContinuationEntry, DerivedRunSnapshot, EffectNode, EntityId, EventCause, GameEvent, GameState, JsonObject, JsonValue, Move, SeatId, Visibility } from "./types.js";
+import type {
+  ContinuationEntry,
+  DerivedRunSnapshot,
+  DerivedValuesMode,
+  EffectNode,
+  EntityId,
+  EventCause,
+  GameEvent,
+  GameState,
+  JsonObject,
+  JsonValue,
+  Move,
+  SeatId,
+  Visibility,
+} from "./types.js";
 
 const errorConstructor = Error as ErrorConstructor & { stackTraceLimit?: number | undefined };
 
@@ -24,12 +38,19 @@ export interface Run {
   replaceable: boolean;
   derivedBefore?: DerivedRunSnapshot;
   derivedAfter?: DerivedRunSnapshot;
+  values: DerivedValuesMode;
   /** Expression guards of the evaluation that started a scratch run. */
   derivedStack?: readonly EntityId[];
   reads?: ReadTracker;
 }
 
-export function createRun(stage: Run["stage"], state: GameState, move: Move | null, entries: ContinuationEntry[]): Run {
+export function createRun(
+  stage: Run["stage"],
+  state: GameState,
+  move: Move | null,
+  entries: ContinuationEntry[],
+  values: DerivedValuesMode = "all",
+): Run {
   const { turnEvents, ...rest } = state;
   const nextState: GameState = {
     ...rest,
@@ -46,6 +67,7 @@ export function createRun(stage: Run["stage"], state: GameState, move: Move | nu
     answer: null,
     replacement: null,
     replaceable: false,
+    values,
   };
 }
 

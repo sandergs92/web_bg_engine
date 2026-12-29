@@ -7,8 +7,8 @@
 - Step 3: runtime, both sample games and Play mode done (`plan.md`). The rule editors 3.11a-c are replaced by Part E.
 - Part A: whole Regicide games for 1 and 2 seats, engine speed (71 to about 9,200 steps/s for 2-seat Regicide), done.
 - Part B: done. The user accepted Play on 28 December; Design mode is rebuilt (tree, inspector, table, sheet, card faces, pictures, templates, autosave).
-- Next: S1 (faster playouts), then Yacht dice, then Part C (`plan.md`). Nothing waits for the user.
-- Tests: 673 engine, 424 editor, 154 browser, all passing. Typecheck, lint and the editor build pass.
+- S1 (faster playouts): done. Now: Yacht dice, then Part C (`plan.md`). Nothing waits for the user.
+- Tests: 687 engine, 424 editor, 154 browser, all passing. Typecheck, lint and the editor build pass.
 
 ## Blocked
 
@@ -21,4 +21,3 @@ None.
 - For online play (step 7): `cause.moveId` in redacted events holds the index of the chosen option ("play:generated:3"), which shows where a card was in a hand.
 - A piece in a visible zone is known to every viewer in the engine's view, also when its state shows its back. The interface then calls it "Face-down card".
 - `npm install` reports three development-toolchain audit vulnerabilities; no automatic fix applied.
-- Eight named values that only the interface needs are evaluated on every move; they cost Regicide about 13% of its speed. Task S1 leaves them out of playouts.

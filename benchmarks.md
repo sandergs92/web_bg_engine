@@ -12,15 +12,15 @@
 
 **Machine:** AMD Ryzen Threadripper 9970X 32-Cores  
 **Node:** v24.13.1  
-**Date:** 2026-12-27T18:24:12.414Z
+**Date:** 2026-12-29T11:16:57.777Z
 
 | Game | Seats | apply/s | legalMoves/s | playouts/s | steps/s | steps/s via legalMoves | 1,000 bot iterations (s) | average moves per playout |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Tic-tac-toe | 2 | 8541.4 | 2410.7 | 852.207 | 7242.7 | 1630.0 | 1.034 | 7.61 |
-| Regicide | 1 | 6042.8 | 1298.3 | 238.583 | 5417.2 | 1118.1 | 2.969 | 16.06 |
-| Regicide | 2 | 12127.5 | 2550.0 | 253.607 | 7959.7 | 1847.4 | 2.744 | 21.17 |
-| Regicide | 3 | 11204.1 | 3484.1 | 232.552 | 7952.3 | 1956.2 | 2.528 | 23.56 |
-| Regicide | 4 | 13334.1 | 3268.6 | 228.991 | 7891.2 | 2103.3 | 2.848 | 23.53 |
+| Tic-tac-toe | 2 | 8404.1 | 2391.5 | 810.655 | 7047.3 | 1591.3 | 1.027 | 7.62 |
+| Regicide | 1 | 5968.8 | 1285.2 | 229.105 | 5675.4 | 1103.6 | 2.826 | 16.07 |
+| Regicide | 2 | 11903.4 | 2535.2 | 250.288 | 8744.7 | 1817.2 | 2.465 | 21.17 |
+| Regicide | 3 | 10916.5 | 3417.6 | 230.441 | 8731.0 | 1919.0 | 2.246 | 23.58 |
+| Regicide | 4 | 13130.5 | 3217.8 | 226.889 | 8660.7 | 2067.0 | 2.578 | 23.55 |
 
 ## History
 
@@ -31,5 +31,6 @@ Move steps per second. Before any speed work:
 | 2026-12-26 | Baseline (`a335fcf`) | 253 | 36 | 71 | 73 | 85 |
 | 2026-12-26 | Shared states and events, `possibleMoves`, cached derived values | 7343 | 6003 | 9294 | 9272 | 9250 |
 | 2026-12-27 | Regicide gained eight named values for the interface | 7243 | 5417 | 7960 | 7952 | 7891 |
+| 2026-12-29 | Playouts skip values no rule reads | 7047 | 5675 | 8745 | 8731 | 8661 |
 
 From the second row on, steps are played with `possibleMoves` from an already started game.

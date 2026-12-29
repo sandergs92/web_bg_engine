@@ -70,7 +70,7 @@ function playoutPossibleStep(state, random) {
   while (moves.length > 0) {
     const choice = randomInteger(random, 0, moves.length - 1);
     const move = moves[choice.value];
-    const result = apply(state, move);
+    const result = apply(state, move, { values: "rules" });
     random = choice.state;
     if (result.events.some((event) => event.type === "move.rejected" || event.type === "move.cancelled")) {
       moves.splice(choice.value, 1);

@@ -41,13 +41,13 @@ Design mode (task texts in `docs/tasks/`):
 
 Before Part C:
 
-- S1 values that only the interface shows cost a playout nothing, with exact replay; benchmark again (`docs/tasks/s1.md`)
+- S1 done: `apply(..., { values: "rules" })`, 7,960 to 8,745 steps/s for 2-seat Regicide; reviewed with Y2a
 
 ## Part Y: Yacht dice, between S1 and Part C — no stop
 
-- Y1 rules in our own words and mapping (orchestrator)
-- Y2 contract and engine: general additions, each its own task
-- Y3 presentation: general additions, editable in Design
+- Y1 done: `example_rulebooks/yacht_rules.md`, `yacht_mapping.md`
+- Y2 engine (`docs/tasks/y2.md`): a states and dice; b values that may be empty; c choosing several pieces
+- Y3 interface (`docs/tasks/y3.md`): a dice and choices in Play; b score sheets drawn; c clicked in Play; d edited in Design; e proofs
 - Y4 the table built in Design by a browser test, the rules by hand, the sample
 - Y5 tests per rule section, whole games for 1, 2 and 4 players, a game by clicking, bench
 - Y6 report: every addition to the contract, every change to `apps/editor/src`, every presentation need the data could not express

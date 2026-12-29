@@ -28,7 +28,7 @@ function shape(move: Move) {
 /** The acceptance rules of legalMovesUsing, including prompt continuations. */
 function acceptedResult(state: GameState, move: Move): ApplyResult | null {
   const pending = state.pendingDecision;
-  const result = apply(state, move);
+  const result = apply(state, move, { values: "rules" });
   if (pending?.continuation !== undefined) {
     return result.events[0]?.type === "decision.answered" ? result : null;
   }

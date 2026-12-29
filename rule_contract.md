@@ -33,6 +33,7 @@ In core action conditions, costs and generated moves, and in the effects they st
 ### Reading the table
 
 - **Zones:** `components {zoneId}` and `zoneCount {zoneId}`; `cellComponents {zoneId,cell}` for one grid cell, where `cell` gives `{row,column}`; `perSeatZone {zoneId,seatId}` for a seat's copy of a per-seat zone; `adjacentZones {zoneId}`.
+- **What a piece shows:** `shownValue {componentId}` is the value of the face a die shows, or null when it was never rolled or the face has no value.
 - **Components:** `componentZone`, `componentOwner`, `componentState`, `componentDefinition`, `componentTraits`, `componentCell`, `componentCellRow`, `componentCellColumn` and `componentZoneRole`, each with `{componentId}`. Owner, state, cell, row, column and role can be null.
 - **Seats:** `seats`, `nextSeat {seatId}` and `previousSeat {seatId}`. Seat order wraps around.
 
@@ -63,6 +64,8 @@ An item is a component, a seat or a plain value. Depth 0 is the innermost item, 
 
 `DerivedValueDefinition` is `{id,name,formula,sourceId,perSeat?}`. Derived values are evaluated on demand and never stored. With `perSeat`, `seatId` is required and is the formula's item; without it, `seatId` is forbidden. A formula does not see the caller's items, event, source component, answer or parameters. A derived value that depends on itself throws.
 
+With `apply(state, move, { values: "rules" })`, only values read by rules, including transitive dependencies and readers of `derived.changed`, are evaluated for change reporting; the default `"all"` is unchanged. A rule that can observe `derived.changed`, directly or through `eventCount`, makes the relevant values readable, and uncertain conditions conservatively read all values.
+
 ### `hasLegalMove`
 
 True when the seat is active and a core action of the current phase has its condition true, budget left, a payable cost, and a move the primitive resolver accepts. Later effects and windows are not simulated. Without phases it covers core actions only.
@@ -76,6 +79,17 @@ Every record names a `sourceId` registered in `rulebook.sources`.
 ### Moves and generated moves
 
 `CoreActionMove` is `{type,payload,label?}` with an expression per payload field. `label` is what the player reads on a button; `{field}` in it stands for the readable value of that payload field. It is copied to the generated `Move` and plays no part in matching. Component definitions are public, as is a card list in a rulebook, so a move may name a definition, for example to guess a card; only instances in play are secret. `GeneratedMoves` is `{of,move}`: one move per element of the finite array `of`, with that element as item. IDs are `sourceId:index` for listed moves and `sourceId:generated:index` for generated ones.
+
+### Choosing several pieces for one move
+
+`CoreActionMove.select?` is `{field,of,minimum,maximum,initial?,label?}`. The move is offered once, and the player chooses any subset instead of the engine listing them all.
+
+- `of` gives the component IDs to choose from, `minimum` and `maximum` are expressions giving whole numbers, `initial` the IDs chosen at first (default none). `field` is the payload field that receives the chosen IDs; it may not be in `payload`. `label` is the word for a chosen piece, such as "Keep".
+- The offered `Move` has `select: {field,of,minimum,maximum,label?}` with values instead of expressions, and the proposed IDs in the field.
+- A player's move belongs to the offered one when everything else is equal and the field holds distinct IDs from `of`, at least `minimum` and at most `maximum`. The order does not matter: the effect sees them in the order of `of`.
+- The move is not offered when `of` has fewer than `minimum` pieces, or, for a core action, when `of` names a piece the seat cannot see. `legalMoves` tries it with the proposed choice when that is allowed, else with the first `minimum` pieces.
+- Prompt options may have a `select` as well.
+- `randomSelection(move, generator)` gives one allowed choice, each with the same chance, for playouts. `allSelections(move)` lists them all, for a bot that compares them.
 
 ### Core actions
 
@@ -109,7 +123,7 @@ Every record names a `sourceId` registered in `rulebook.sources`.
 | A move type, such as `component.move` or a custom name | yes | yes |
 | `phase`: a phase is entered | yes | yes |
 | `any`: every move and every phase entry | yes | yes |
-| An emitted event: `component.moved`, `attribute.changed`, `attribute.transferred`, `zone.shuffled`, `action.taken`, `phase.exited`, `turn.changed`, `modifier.started`, `modifier.ended`, `score.changed` | no | yes |
+| An emitted event: `component.moved`, `component.stateChanged`, `component.rolled`, `attribute.changed`, `attribute.transferred`, `zone.shuffled`, `action.taken`, `phase.exited`, `turn.changed`, `modifier.started`, `modifier.ended`, `score.changed` | no | yes |
 
 `when` and `after` windows open for a player's move and for entering a phase. Changes made by effects open no windows of their own; the last row of the table is how a rule reacts to them.
 
@@ -145,6 +159,7 @@ The most recently started modifier that applies wins.
 
 - `LayoutDefinition.setupScript` is a list of `{id,effectTemplateId,parameters}`.
 - `ZoneDefinition.grid?` is `{rows,columns}` for a rectangular grid zone. The cells divide the zone evenly, and a cell outside them is refused. Without it a grid has no fixed size.
+- `AttributeDefinition.optional?`: true lets the value be null, "empty", for any type; `defaultValue` may then be null. Without it null is refused, except for type `json`. Comparing with `eq` works; arithmetic with null throws.
 - `Project.seatAttributes?` defines attributes that every seat gets, unless the supplied seat already has a value. `Project.seatRange?` is `{minimum,maximum}`.
 - `Project.scoring` is `{sourceId,score,result?,endReason}`. `score` and `result` are evaluated per seat.
 - `Project.ruleConfig?` is `{maxAutomaticIterations}`, default 100.
@@ -164,6 +179,8 @@ The most recently started modifier that applies wins.
 | `setAttribute` | `holder`, `attributeId`, `value` |
 | `transferAttribute` | `fromHolder`, `fromAttributeId`, `toHolder`, `toAttributeId`, `amount` |
 | `shuffle` | `zoneId`; fewer than two components is not an error |
+| `setState` | `componentId`, `state`: an expression giving the ID of a state or die face, or null; setting the present state is not an error |
+| `roll` | `componentId`; one of its faces, or of its states for another piece, each with the same chance, from the seeded generator |
 | `prompt` | `seatId`, `prompt`, `required`, `options`, `generatedOptions?`, `then?` |
 | `startModifier`, `endModifier` | `modifier`; `modifierId` |
 | `endPhase` | `nextPhaseId?` |
@@ -174,6 +191,7 @@ The most recently started modifier that applies wins.
 - **Position** is null, an index, `"top"`, `"bottom"` or an expression giving one of these. The top of a stack is the last component; index 0 is the bottom. Null means the end. **Cell** is an address, null or an expression.
 - **Authority.** Effects are not limited by hand ownership; players' own moves are.
 - **Templates** see none of the caller's items. A template must not reach itself. Running a template, from a `template` node, a core action, a standing rule or a setup step, does not look at its trigger. If it has one, that still works on its own in windows, so a shared step that should run only when called has no trigger.
+- **States** of a die are the IDs of its faces; those of any other piece are its `states`. A die starts with state null and then shows no face.
 - **Loops** may nest and contain prompts. Every pass counts against `maxAutomaticIterations` for the whole run.
 - **`prompt`** performs the chosen option if its type is primitive, then runs `then` with `answer` set. A required prompt with no options fails. An optional one is skipped.
 - **`endPhase`** ends the current phase whatever its end condition says. Its own next phase follows, or the named one, which may be an ancestor to start afresh. The rest of the effect still runs. The last request wins. It is an error without a current phase.
@@ -273,11 +291,13 @@ Optional in `GameState`, with defaults for older states: `turn` 1, `turnEvents` 
 | `turn.changed` | `previous`, `turn` |
 | `standingRule.checked` | `ruleId`, `matched`, `iteration` |
 | `modifier.started`, `modifier.ended` | `modifierId`, `ruleId`, `sourceId` |
+| `component.stateChanged` | `componentId`, `previous`, `state` |
+| `component.rolled` | `componentId`, `previous`, `state`, `value`; also when the same face comes up again |
 | `derived.changed` | `derivedValueId`, `value` |
 | `score.changed` | `seatId`, `previous`, `value` |
 | `game.ended` | `reason`, `ranking`, `ranks`, `results` |
 
-The step 1 events (`game.initialized`, `component.moved`, `attribute.changed`, `attribute.transferred`, `zone.shuffled`) are unchanged.
+The step 1 events (`game.initialized`, `component.moved`, `attribute.changed`, `attribute.transferred`, `zone.shuffled`) are unchanged. In `"rules"` mode, `derived.changed` entries for values no rule reads are omitted; interfaces, `legalMoves`, and replay use `"all"`.
 
 ### Which rule caused an event
 
@@ -288,6 +308,7 @@ The step 1 events (`game.initialized`, `component.moved`, `attribute.changed`, `
 ### What each viewer sees
 
 - `component.moved` is complete for a viewer who can see the source or target zone. For others, `componentId`, `position` and `cell` are null.
+- `component.stateChanged` and `component.rolled` are complete for a viewer who can see the piece's zone; others do not get them.
 - `zone.shuffled` keeps its order only for viewers who can see the zone.
 - `game.initialized` is shown without its `seed`, from which anyone could compute the order of every deck.
 - Prompt events are for the prompted seat only.
@@ -328,4 +349,8 @@ Project data that decides how a game is shown. It never changes the rules, the e
 - `reference?` on core actions, standing rules, phases, derived values and effect templates: where the rule stands in its source, such as "5.1". Names stay free of such numbers.
 - `{valueId}` in a prompt's text stands for that derived value, which must not be per seat. Events keep the placeholder; the interface fills it in from the player's view.
 - `Project.assets?`: a list of `{id,name,data}`, `data` being an image as a data URL. An image field (`board` image, `CardFace.image`) is `asset:<id>` of an existing one or a data URL of PNG, JPEG, WebP or SVG. Other URLs and file names remain in the project as text but are not loaded and show a missing picture. The editor gives the engine the project without its assets, because no rule reads them; exports hold them.
+- `Project.sheets?`: score sheets on the table, a list of `{id,name,shape,rows,shownInPlay?}` with a rectangle `shape`. A sheet has one column per player. A row is `{id,kind,label,valueId?,attributeId?,previewId?,actionId?}` with kind `heading`, `line` or `total`.
+  - A line or total shows, per player, a per-seat derived value (`valueId`) or a seat attribute (`attributeId`), never both; empty when it is null or the viewer may not see it. A heading shows its label only.
+  - `previewId` is a per-seat derived value shown pale while the cell is empty; null shows nothing.
+  - `actionId` is a core action. While the player who looks has exactly one offered move of it, a click on their cell in that row plays it.
 - A colour is `#rrggbb` or a CSS colour name.

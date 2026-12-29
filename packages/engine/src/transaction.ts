@@ -16,11 +16,25 @@ import { expireModifiers } from "./modifiers.js";
 import { isPrimitiveMove, resolvePrimitive, resolverReason } from "./primitives.js";
 import { GameOver, Suspended, countIteration, createRun, emit, performMove } from "./runtime.js";
 import type { Run } from "./runtime.js";
-import type { ApplyResult, ContinuationEntry, DerivedRunSnapshot, EventCause, Expression, GameEvent, GameState, JsonValue, Move, MoveContinuation, Project } from "./types.js";
+import type {
+  ApplyResult,
+  ContinuationEntry,
+  DerivedRunSnapshot,
+  DerivedValuesMode,
+  EventCause,
+  Expression,
+  GameEvent,
+  GameState,
+  JsonValue,
+  Move,
+  MoveContinuation,
+  Project,
+} from "./types.js";
 import { checkStandingRules } from "./standing-rules.js";
 import { updateScores } from "./scoring.js";
 import { openWindow, resolveEventTriggers } from "./windows.js";
 import type { WindowTrigger } from "./windows.js";
+import { valuesRulesRead } from "./rule-values.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -46,13 +60,67 @@ function derivedKey(entry: DerivedValueSnapshot): string {
   return JSON.stringify([entry.derivedValueId, entry.seatId]);
 }
 
+function expectedSnapshotKeys(state: GameState, mode: DerivedValuesMode): Set<string> {
+  const read = mode === "rules" ? valuesRulesRead(state.project) : undefined;
+  const keys = new Set<string>();
+  for (const definition of state.project.derivedValues) {
+    if (read !== undefined && !read.has(definition.id)) continue;
+    const seatIds: Array<string | null> = definition.perSeat === true
+      ? state.seats.map((seat) => seat.id)
+      : [null];
+    for (const seatId of seatIds) {
+      keys.add(JSON.stringify([definition.id, seatId]));
+    }
+  }
+  return keys;
+}
+
+function adaptSnapshot(
+  supplied: DerivedRunSnapshot,
+  expected: ReadonlySet<string>,
+  mode: DerivedValuesMode,
+): DerivedRunSnapshot | undefined {
+  const suppliedKeys = new Set(supplied.values.map(derivedKey));
+  const exact = supplied.values.length === expected.size &&
+    [...expected].every((key) => suppliedKeys.has(key));
+  if (exact) return rememberSnapshot(supplied, mode);
+  const values = supplied.values.filter((entry) => expected.has(derivedKey(entry)));
+  if (values.length !== expected.size) return undefined;
+  const filteredKeys = new Set(values.map(derivedKey));
+  if (![...expected].every((key) => filteredKeys.has(key))) return undefined;
+  return rememberSnapshot({ ...supplied, values }, mode);
+}
+
 // Returned states are immutable; a Run's working state is not cached while it runs.
-const derivedValuesByState = new WeakMap<GameState, DerivedRunSnapshot["values"]>();
+const derivedValuesByState: Record<
+  DerivedValuesMode,
+  WeakMap<GameState, DerivedRunSnapshot["values"]>
+> = {
+  all: new WeakMap(),
+  rules: new WeakMap(),
+};
+const derivedSnapshotModes = new WeakMap<DerivedRunSnapshot, DerivedValuesMode>();
+
+function rememberSnapshot(
+  snapshot: DerivedRunSnapshot,
+  mode: DerivedValuesMode,
+): DerivedRunSnapshot {
+  derivedSnapshotModes.set(snapshot, mode);
+  return snapshot;
+}
 
 /** Evaluate each authored value with the same read tracking used by player views. */
-function captureDerived(state: GameState, moveId: string | null): DerivedRunSnapshot {
+function captureDerived(
+  state: GameState,
+  moveId: string | null,
+  mode: DerivedValuesMode,
+): DerivedRunSnapshot {
   const values: DerivedValueSnapshot[] = [];
-  for (const definition of state.project.derivedValues) {
+  const read = mode === "rules" ? valuesRulesRead(state.project) : undefined;
+  const definitions = read === undefined
+    ? state.project.derivedValues
+    : state.project.derivedValues.filter((definition) => read.has(definition.id));
+  for (const definition of definitions) {
     const seatIds: Array<string | null> = definition.perSeat === true
       ? state.seats.map((seat) => seat.id)
       : [null];
@@ -79,25 +147,36 @@ function captureDerived(state: GameState, moveId: string | null): DerivedRunSnap
       });
     }
   }
-  return { moveId, values };
+  return rememberSnapshot({ moveId, values }, mode);
 }
 
 function snapshotDerived(
-  state: GameState, moveId: string | null, supplied?: DerivedRunSnapshot,
+  state: GameState,
+  moveId: string | null,
+  supplied: DerivedRunSnapshot | undefined,
+  mode: DerivedValuesMode,
 ): DerivedRunSnapshot {
-  if (supplied !== undefined) return supplied;
-  const cached = derivedValuesByState.get(state);
-  if (cached !== undefined) return { moveId, values: cached };
-  const snapshot = captureDerived(state, moveId);
+  if (supplied !== undefined) {
+    const suppliedMode = derivedSnapshotModes.get(supplied);
+    if (suppliedMode === mode) return supplied;
+    const adapted = adaptSnapshot(supplied, expectedSnapshotKeys(state, mode), mode);
+    if (adapted !== undefined) return adapted;
+  }
+  const snapshotMoveId = supplied === undefined ? moveId : supplied.moveId;
+  const cached = derivedValuesByState[mode].get(state);
+  if (cached !== undefined) {
+    return rememberSnapshot({ moveId: snapshotMoveId, values: cached }, mode);
+  }
+  const snapshot = captureDerived(state, snapshotMoveId, mode);
   // executeRun does not mutate its input; never cache its mutable run.state here.
-  derivedValuesByState.set(state, snapshot.values);
+  derivedValuesByState[mode].set(state, snapshot.values);
   return snapshot;
 }
 
 /** Cache an after snapshot only after the run's final state is stable. */
 function cacheDerivedRun(run: Run): void {
   const after = run.derivedAfter;
-  if (after !== undefined) derivedValuesByState.set(run.state, after.values);
+  if (after !== undefined) derivedValuesByState[run.values].set(run.state, after.values);
 }
 
 function derivedChanges(
@@ -136,7 +215,7 @@ function emitDerivedChanges(
   run: Run, before: DerivedRunSnapshot,
 ): DerivedRunSnapshot | undefined {
   const eventCount = run.events.length;
-  const after = captureDerived(run.state, before.moveId);
+  const after = captureDerived(run.state, before.moveId, run.values);
   const changes = derivedChanges(before, after);
   if (changes.length === 0) return after;
 
@@ -231,13 +310,18 @@ function originalWithoutContinuation(
 
 /** Run a deterministic body and attach its continuation only on suspension. */
 export function executeRun(
-  stage: Run["stage"], originalState: GameState, move: Move | null,
-  entries: ContinuationEntry[], body: RunBody, derivedBefore?: DerivedRunSnapshot,
+  stage: Run["stage"],
+  originalState: GameState,
+  move: Move | null,
+  entries: ContinuationEntry[],
+  body: RunBody,
+  derivedBefore?: DerivedRunSnapshot,
+  mode: DerivedValuesMode = "all",
 ): { run: Run; suspended: boolean } {
   assertKnownStage(stage);
   const original = originalWithoutContinuation(originalState);
-  const run = createRun(stage, original, move, entries);
-  const before = snapshotDerived(originalState, move?.id ?? null, derivedBefore);
+  const run = createRun(stage, original, move, entries, mode);
+  const before = snapshotDerived(originalState, move?.id ?? null, derivedBefore, mode);
   run.derivedBefore = before;
   run.state.sequence = {
     ...run.state.sequence,
@@ -266,7 +350,7 @@ export function executeRun(
       emittedCount: run.events.length,
     };
     if (stage === "settle" && derivedBefore !== undefined) {
-      continuation.derivedBefore = derivedBefore;
+      continuation.derivedBefore = before;
     }
     run.state.pendingDecision = { ...pending, continuation };
     return { run, suspended: true };
@@ -510,9 +594,11 @@ export function runSetup(state: GameState, layoutId: string): ApplyResult {
 
 /** Settle from the committed state without spending another move number. */
 export function runSettle(
-  state: GameState, derivedBefore?: DerivedRunSnapshot,
+  state: GameState,
+  derivedBefore?: DerivedRunSnapshot,
+  mode: DerivedValuesMode = "all",
 ): { run: Run; suspended: boolean } {
-  const result = executeRun("settle", state, null, [], settleBody, derivedBefore);
+  const result = executeRun("settle", state, null, [], settleBody, derivedBefore, mode);
   result.run.state.sequence = {
     ...result.run.state.sequence,
     nextMoveSequence: state.sequence.nextMoveSequence,
@@ -531,7 +617,11 @@ function finishMove(
     cacheDerivedRun(result.run);
     return { state: result.run.state, events: result.run.events.slice(emittedCount) };
   }
-  const settled = runSettle(result.run.state, result.run.derivedBefore);
+  const settled = runSettle(
+    result.run.state,
+    result.run.derivedBefore,
+    result.run.values,
+  );
   return {
     state: settled.run.state,
     events: [...result.run.events.slice(emittedCount), ...settled.run.events],
@@ -583,7 +673,12 @@ function refuseRequiredMove(state: GameState): ApplyResult {
 }
 
 /** Resume a pending prompt, or record a rejected answer and leave it pending. */
-export function answerDecision(state: GameState, move: Move, body?: RunBody): ApplyResult {
+export function answerDecision(
+  state: GameState,
+  move: Move,
+  body?: RunBody,
+  mode: DerivedValuesMode = "all",
+): ApplyResult {
   const pending = state.pendingDecision;
   const continuation = pending?.continuation;
   if (!pending || !continuation) throw new Error("answerDecision requires a pending decision continuation.");
@@ -615,6 +710,7 @@ export function answerDecision(state: GameState, move: Move, body?: RunBody): Ap
       entries,
       selectedBody,
       continuation.derivedBefore,
+      mode,
     );
     result.run.state.sequence = {
       ...result.run.state.sequence,
@@ -630,15 +726,20 @@ export function answerDecision(state: GameState, move: Move, body?: RunBody): Ap
   }
 }
 
-export function runMove(state: GameState, move: Move): ApplyResult {
+export function runMove(
+  state: GameState,
+  move: Move,
+  mode: DerivedValuesMode = "all",
+): ApplyResult {
   const legacyPending = state.pendingDecision !== null && state.pendingDecision.continuation === undefined
     ? state.pendingDecision : null;
   try {
-    const result = executeRun("move", state, move, [], moveBody);
+    const result = executeRun("move", state, move, [], moveBody, undefined, mode);
     const finished = finishMove(result, 0);
     if (legacyPending !== null && !result.suspended && finished.state.status !== "ended" &&
       finished.state.pendingDecision === null) {
-      derivedValuesByState.delete(finished.state);
+      derivedValuesByState.all.delete(finished.state);
+      derivedValuesByState.rules.delete(finished.state);
       finished.state.pendingDecision = legacyPending;
     }
     return finished;

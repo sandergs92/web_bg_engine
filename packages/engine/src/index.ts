@@ -22,6 +22,7 @@ export {
   TOKEN_SHAPES,
 } from "./presentation.js";
 export { automaticIterationCap, validateRuleDefinitions } from "./rules-schema.js";
+export { valuesRulesRead } from "./rule-values.js";
 export { replayGame, replayMoves } from "./replay.js";
 export { usesRuleRuntime } from "./transaction.js";
 export {

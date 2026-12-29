@@ -736,3 +736,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### Last review of Design mode
 
 - BLOCK with five findings, no lost work and no leak: values of other cards, a too forgiving check for IDs, hidden cards proved by the scene but not by the picture, sample names in css, labels of automatic cards. Fixed by the worker with tests. 17 IDs of the Regicide sample were renamed for the stricter check; apart from the names the sample and its pinned games are the same.
+
+### S1, playouts without interface values
+
+- The worker's benchmark showed no gain, and it reported success. Measured by the orchestrator: the mode itself was 13 % faster, but the analysis of the project ran once per playout inside the timed part. It now runs when a game starts. 7,960 to 8,745 steps/s; 1,000 bot iterations from 2.74 to 2.47 s.

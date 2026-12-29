@@ -1,0 +1,141 @@
+import { describe, expect, it } from "vitest";
+
+import { valuesRulesRead } from "../src/index.js";
+import type {
+  DerivedValueDefinition,
+  EffectTemplateDefinition,
+  Expression,
+  Project,
+  TriggerDefinition,
+} from "../src/index.js";
+import { expressionState } from "./expressionFixtures.js";
+
+function clone<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+function literal(value: unknown): Expression {
+  return { kind: "literal", value } as Expression;
+}
+
+function derived(id: string): Expression {
+  return { kind: "derived", derivedValueId: id };
+}
+
+function eventId(): Expression {
+  return { kind: "eventPayload", path: ["derivedValueId"] };
+}
+
+function equalId(id: string): Expression {
+  return {
+    kind: "eq",
+    args: [eventId(), literal(id)],
+  };
+}
+
+function definitions(...ids: string[]): DerivedValueDefinition[] {
+  return ids.map((id) => ({
+    id,
+    name: id,
+    sourceId: "source",
+    formula: literal(0),
+  }));
+}
+
+function projectWith(...ids: string[]): Project {
+  const project = clone(expressionState().project);
+  project.derivedValues = definitions(...ids);
+  return project;
+}
+
+function template(trigger?: TriggerDefinition): EffectTemplateDefinition {
+  return {
+    id: "template",
+    name: "Template",
+    textPattern: "",
+    parameters: {},
+    workspace: {},
+    compiled: { kind: "noop" },
+    sourceId: "source",
+    ...(trigger === undefined ? {} : { trigger }),
+  };
+}
+
+function read(project: Project): string[] {
+  return [...valuesRulesRead(project)].sort();
+}
+
+describe("valuesRulesRead", () => {
+  it("includes direct and transitive rule reads and caches per project", () => {
+    const project = projectWith("direct", "through", "unused");
+    project.phases[0]!.endCondition = derived("through");
+    project.derivedValues.find((definition) => definition.id === "through")!.formula =
+      derived("direct");
+    expect(read(project)).toEqual(["direct", "through"]);
+    expect(valuesRulesRead(project)).toBe(valuesRulesRead(project));
+  });
+
+  it("ignores expression-shaped presentation workspaces", () => {
+    const project = projectWith("shown", "unused");
+    project.phases[0]!.endCondition = derived("shown");
+    const effect = template();
+    effect.workspace = derived("unused");
+    project.effectTemplates = [effect];
+    expect(read(project)).toEqual(["shown"]);
+  });
+
+  it("includes derived adjacency links", () => {
+    const project = projectWith("linked", "unused");
+    project.zoneDefinitions[0]!.adjacency = [{
+      id: "link",
+      zoneId: "zone-def",
+      targetZoneId: "hand-def",
+      kind: "derived",
+      derivedValueId: "linked",
+    }];
+    expect(read(project)).toEqual(["linked"]);
+  });
+
+  it("limits a derived-event trigger to a certain literal ID", () => {
+    const project = projectWith("watched", "unused");
+    project.effectTemplates = [template({
+      eventType: "derived.changed",
+      timing: "after",
+      optional: false,
+      order: 0,
+      condition: equalId("watched"),
+    })];
+    expect(read(project)).toEqual(["watched"]);
+  });
+
+  it("limits eventCount to a certain literal ID", () => {
+    const project = projectWith("watched", "unused");
+    project.phases[0]!.endCondition = {
+      kind: "eventCount",
+      eventType: "derived.changed",
+      condition: equalId("watched"),
+    };
+    expect(read(project)).toEqual(["watched"]);
+  });
+
+  it("conservatively reads all values for an uncertain event condition", () => {
+    const project = projectWith("first", "second");
+    project.phases[0]!.endCondition = {
+      kind: "eventCount",
+      eventType: "derived.changed",
+      condition: { kind: "eventPayload", path: ["value"] },
+    };
+    expect(read(project)).toEqual(["first", "second"]);
+  });
+
+  it("reads all values for an unconditioned derived-event trigger", () => {
+    const project = projectWith("first", "second");
+    project.effectTemplates = [template({
+      eventType: "derived.changed",
+      timing: "after",
+      optional: false,
+      order: 0,
+    })];
+    expect(read(project)).toEqual(["first", "second"]);
+  });
+});

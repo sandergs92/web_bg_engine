@@ -3,7 +3,13 @@ import { guardResult, rethrowFrozenWrite } from "./immutability.js";
 import { isPrimitiveMove, resolvePrimitive, resolverReason } from "./primitives.js";
 import { answerDecision, rejectAnswer, rejectRuntimeMove, runMove, usesRuleRuntime } from "./transaction.js";
 import type { RunBody } from "./transaction.js";
-import type { ApplyResult, GameState, Move } from "./types.js";
+import type {
+  ApplyOptions,
+  ApplyResult,
+  DerivedValuesMode,
+  GameState,
+  Move,
+} from "./types.js";
 
 function cloneJson<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -40,16 +46,32 @@ function validateMove(state: GameState, move: unknown): asserts move is Move {
 }
 
 /** Validate and dispatch one move as an atomic public transaction. */
-export function apply(state: GameState, move: Move): ApplyResult {
-  return guardResult(applyWithBodyImpl(state, move));
+export function apply(
+  state: GameState,
+  move: Move,
+  options: ApplyOptions = {},
+): ApplyResult {
+  const mode = options.values ?? "all";
+  return guardResult(applyWithBodyImpl(state, move, undefined, mode));
 }
 
 /** Internal: `body` replaces the registered run body when a decision resumes. */
-export function applyWithBody(state: GameState, move: Move, body?: RunBody): ApplyResult {
-  return guardResult(applyWithBodyImpl(state, move, body));
+export function applyWithBody(
+  state: GameState,
+  move: Move,
+  body?: RunBody,
+  options: ApplyOptions = {},
+): ApplyResult {
+  const mode = options.values ?? "all";
+  return guardResult(applyWithBodyImpl(state, move, body, mode));
 }
 
-function applyWithBodyImpl(state: GameState, move: Move, body?: RunBody): ApplyResult {
+function applyWithBodyImpl(
+  state: GameState,
+  move: Move,
+  body?: RunBody,
+  mode: DerivedValuesMode = "all",
+): ApplyResult {
   const runtime = usesRuleRuntime(state.project);
   const reject = (reason: string): ApplyResult => {
     if (state.pendingDecision?.continuation) return rejectAnswer(state, move, reason);
@@ -64,8 +86,8 @@ function applyWithBodyImpl(state: GameState, move: Move, body?: RunBody): ApplyR
   }
 
   if (state.status === "ended") return reject("Game has ended.");
-  if (state.pendingDecision?.continuation) return answerDecision(state, move, body);
-  if (runtime) return runMove(state, move);
+  if (state.pendingDecision?.continuation) return answerDecision(state, move, body, mode);
+  if (runtime) return runMove(state, move, mode);
 
   if (!isPrimitiveMove(move.type)) return reject("Unsupported move type.");
 

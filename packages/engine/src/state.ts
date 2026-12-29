@@ -2,6 +2,7 @@ import { assertValidAttributeValue } from "./attributes.js";
 import { createGenerator } from "./random.js";
 import { validateVisualDefinitions } from "./visual.js";
 import { validatePresentation, withoutAssets } from "./presentation.js";
+import { valuesRulesRead } from "./rule-values.js";
 import { validateRuleDefinitions } from "./rules-schema.js";
 import { guardResult } from "./immutability.js";
 import { runSetup, usesRuleRuntime } from "./transaction.js";
@@ -848,6 +849,8 @@ export function initializeGame(
   } else {
     result = { state, events: [event] };
   }
+  // Once per game, so that the first step of a playout does not pay for it.
+  if (usesRuleRuntime(projectSnapshot)) valuesRulesRead(projectSnapshot);
   initializedProjects.add(projectSnapshot);
   initializedProjects.add(gameProject);
   initializedProjectSeatSignatures.set(projectSnapshot, seatSignature);
