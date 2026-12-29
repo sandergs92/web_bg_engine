@@ -35,7 +35,7 @@ In core action conditions, costs and generated moves, and in the effects they st
 - **Zones:** `components {zoneId}` and `zoneCount {zoneId}`; `cellComponents {zoneId,cell}` for one grid cell, where `cell` gives `{row,column}`; `perSeatZone {zoneId,seatId}` for a seat's copy of a per-seat zone; `adjacentZones {zoneId}`.
 - **Cells of a grid** with a set size: `cells {zoneId}` lists them row by row, without missing ones. `adjacentCells {zoneId,cell,axis?}` lists the cells that share an edge with one: up to four in a square grid, up to six in a hex grid. With `axis` only the two along one line: 0 is along the row; the others follow by turning, 0 to 2 in a hex grid, 0 to 3 in a square one, where 1 and 3 are the diagonals. `cellAt {row,column}` makes an address from two whole numbers; it may lie outside. `cellRow {cell}` and `cellColumn {cell}` read one. Cells are value items `{row,column}`; rows count from the top and columns from the left, from 0. For a per-player zone `zoneId` is the player's copy.
 - **What a piece shows:** `shownValue {componentId}` is the value of the face a die shows, or null when it was never rolled or the face has no value.
-- **Components:** `componentZone`, `componentOwner`, `componentState`, `componentDefinition`, `componentTraits`, `componentCell`, `componentCellRow`, `componentCellColumn` and `componentZoneRole`, each with `{componentId}`. Owner, state, cell, row, column and role can be null.
+- **Components:** `componentZone`, `componentOwner`, `componentState`, `componentDefinition`, `componentTraits`, `componentCell`, `componentCellRow`, `componentCellColumn` and `componentZoneRole`, each with `{componentId}`. `zoneSeat {zoneId}` is the player whose copy of a per-player zone it is, or null. Owner, state, cell, row, column and role can be null.
 - **Seats:** `seats`, `nextSeat {seatId}` and `previousSeat {seatId}`. Seat order wraps around.
 
 `adjacentZones` returns concrete zone IDs in state order without duplicates or the zone itself. Links work both ways. A derived link counts when its derived value is true, and not when false or null; any other type throws.
@@ -59,6 +59,7 @@ An item is a component, a seat or a plain value. Depth 0 is the innermost item, 
 - **Logic:** `and`, `or` (short-circuit) and `not` need booleans. `if {condition,then,else}` evaluates only the chosen branch.
 - **Arithmetic:** `add`, `sub`, `mul`, `div` and `mod` on safe integers. Division must be exact. `mod` needs a positive divisor and is never negative.
 - **Arrays:** `at {of,index}` counts negative indexes from the end and gives null out of range. `count {of}`, `sum {of,by?}`, `filter {of,by}`, `most {of,by}` (all items tied for the maximum) and `ties {of,by}` (whether there is more than one). Empty input gives 0, `[]` or false.
+- **One per kind:** `distinct {of,by}` keeps the first item for each different value of `by`, in order, and the kind of the items.
 - **Connected groups:** `groups {of,neighbours}` splits the values of the array `of` into groups that hang together, as a list of lists. `neighbours` is evaluated with each value as item and gives an array of values; neighbours outside `of` do not count, and being neighbours works both ways. Groups and their values keep the order of `of`. It serves cells (`adjacentCells`) and zones (`adjacentZones`) alike. A group is a value item, so `count`, `filter` and `most` work on it.
 - **Turn memory:** `eventCount {eventType,condition?}` counts events of the current turn. The condition sees each event as the triggering event.
 
@@ -118,7 +119,7 @@ Every record names a `sourceId` registered in `rulebook.sources`.
 
 ### Effect templates and triggers
 
-`EffectTemplateDefinition` is `{id,name,textPattern,parameters,workspace,compiled,sourceId,trigger?}`, where `compiled` is an effect. `trigger` is `{eventType,timing,optional,order,condition?}`.
+`EffectTemplateDefinition` is `{id,name,textPattern,parameters,workspace,compiled,sourceId,trigger?}`, where `compiled` is an effect. `trigger` is `{eventType,timing,optional,order,equalOrder?,condition?}`. `order` is a whole number or an expression giving one, evaluated for each source like the condition. `equalOrder` is `"ask"` (default) or `"any"`.
 
 | `eventType` | `when` | `after` |
 | --- | --- | --- |
@@ -140,7 +141,7 @@ Who triggers:
 - A template whose source kind is not `component` is a rulebook rule. It triggers once per matching window, with no source component.
 - A template whose source kind is `component` triggers once for each component whose definition refers to it through a mapped clause, an icon or a keyword ID equal to the template ID. Components in a zone hidden from all do not trigger. Clause and icon parameters override the template's own.
 
-Resolution order: a lower `order` first. In a tie, the first active seat picks the next effect. An optional effect asks its controller: the source component's owner, else the event actor, else the first active seat, else the first seat. Forced effects never ask.
+Resolution order: a lower `order` first. In a tie, the first active seat picks the next effect. Effects whose trigger says `"any"` are not asked about: they resolve in the order of the pieces in the state, rulebook rules first, before those of the same order that ask. Say so only where the order makes no difference. An optional effect asks its controller: the source component's owner, else the event actor, else the first active seat, else the first seat. Forced effects never ask.
 
 ### Modifiers
 
@@ -342,7 +343,11 @@ Project data that decides how a game is shown. It never changes the rules, the e
 - `DerivedValueDefinition.pins?`: a list of `{target,label,icon?,outOf?}`. `target` is `{kind:"zone",zoneId}` with a zone definition ID, or `{kind:"component",componentDefinitionId}`. `label` is a non-empty string. `outOf` is the ID of another derived value with the same `perSeat`. A per-seat value may only be pinned to a per-seat zone.
 - `DerivedValueDefinition.highlight?`: boolean, or `{zoneId}` of a grid zone definition; then `{row,column}` records mean cells of that zone. The value must give an array of component IDs, of `{zoneId,cell}` records, or of lists of these; other values are not marked.
 - `ScoringDefinition.showScores?` and `shared?`: booleans, default false.
-- `ComponentStateDefinition.side?`: `"front"` (default) or `"back"`: which side of a card shows in that state.
+- `ComponentStateDefinition.side?`: `"front"` (default) or `"back"`: which side of a card shows in that state. `look?`: `"normal"` (default), `"faded"` (pale and without colour, but readable), or `"turned"` (a quarter turn). A state with the front side hides nothing, whatever its look.
+- `ZoneDefinition.otherPlaces?`: for a public per-player zone, up to five rectangles `{x,y,width,height}` where the copies of the other players are shown, in seat order from the player who looks. Without them only the copy of the player who looks is on the table. A copy is drawn like the own one, as large as its place allows, with its player's name.
+- `ZoneDefinition.stackEqual?`: true lays pieces with the same definition and state in a row, a group or a hand on one pile with their number. Rules do not notice it; each piece can still be chosen, the top one first.
+- A region of kind `text` of a card face shows the texts of the card's clauses when the face's own `text` is empty, one below the other.
+- A cell of a grid with several pieces shows the top one and their number.
 - Token appearance `shape`: `pawn`, `meeple`, `custom`, `cross`, `ring`, `disc`, `square`, `cube`, `cylinder` or `crown`. Only `custom` has a `customShape`.
 - `CardFace.style?`: `{background,accent,pattern}` with two colours and pattern `plain`, `lattice`, `stripes`, `dots` or `rays`.
 - `CardRegionDefinition.style?`: `{size?,weight?,align?,valign?,rotate?,color?,colorBy?}`. `size` is a positive number of millimetres, `weight` `regular` or `bold`, `align` `left`, `center` or `right`, `valign` `top`, `middle` or `bottom`, `rotate` 0 or 180, `color` is the region's own colour; `colorBy` and a value's own colour win over it. `colorBy` is an attribute ID that some component definition or card face has; the same holds for the keys of `valueStyles`.
