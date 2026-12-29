@@ -357,6 +357,8 @@ const publicPayloadFields: Record<string, readonly string[]> = {
   "score.changed": ["seatId", "previous", "value"],
   "game.ended": ["reason", "ranking", "ranks", "results"],
   "component.moved": ["componentId", "fromZoneId", "toZoneId", "position", "cell"],
+  "component.stateChanged": ["componentId", "previous", "state"],
+  "component.rolled": ["componentId", "previous", "state", "value"],
   "attribute.changed": ["holder", "attributeId", "definitionId", "value"],
   "attribute.transferred": [
     "fromHolder",

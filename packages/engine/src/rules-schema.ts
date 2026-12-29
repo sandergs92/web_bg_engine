@@ -1,7 +1,10 @@
+import { possibleStates } from "./states.js";
 import type { Project, Seat } from "./types.js";
 
 export const EMITTED_EVENT_TYPES: readonly string[] = [
   "component.moved",
+  "component.stateChanged",
+  "component.rolled",
   "attribute.changed",
   "attribute.transferred",
   "zone.shuffled",
@@ -20,6 +23,7 @@ interface ExpressionCapture {
   templates: Set<string>;
 }
 interface Context {
+  project: Project;
   zones: Set<string>; components: Set<string>; seats: Set<string>; derived: Set<string>;
   derivedPerSeat: ReadonlyMap<string, boolean>;
   attributes: Set<string>; templates: Set<string>; actions: Set<string>; phases: Set<string>; modifiers: Set<string>;
@@ -113,7 +117,8 @@ function expression(value: unknown, context: Context, itemLevels = 0): JsonRecor
     case "answer": stringPath(e.path, "answer"); return e;
     case "parameter": text(e.name, "parameter name"); return e;
     case "componentZone": case "componentOwner":
-    case "componentState": case "componentDefinition": case "componentTraits":
+    case "componentState": case "shownValue":
+    case "componentDefinition": case "componentTraits":
     case "componentCell": case "componentCellRow": case "componentCellColumn":
     case "componentZoneRole": idExpression(e.componentId, context.components, context, itemLevels); return e;
     case "adjacentZones": idExpression(e.zoneId, context.zones, context, itemLevels); return e;
@@ -247,6 +252,64 @@ function validatePromptValues(value: string, context: Context): void {
     }
   }
 }
+function possibleStateIds(
+  context: Context,
+  componentId: string,
+): Set<string> {
+  const definitionIds = new Set<string>();
+  for (const definition of context.project.componentDefinitions) {
+    if (definition.id === componentId) definitionIds.add(definition.id);
+  }
+  for (const layout of context.project.layouts) {
+    for (const component of layout.components) {
+      if (component.id === componentId) definitionIds.add(component.definitionId);
+    }
+  }
+  const result = new Set<string>();
+  for (const definitionId of definitionIds) {
+    const definition = context.project.componentDefinitions.find(
+      (candidate) => candidate.id === definitionId,
+    );
+    if (definition === undefined) continue;
+    for (const option of possibleStates(definition)) result.add(option.id);
+  }
+  return result;
+}
+function validateStateEffect(
+  value: JsonRecord,
+  context: Context,
+  itemLevels: number,
+): void {
+  const componentExpression = idExpression(
+    value.componentId,
+    context.components,
+    context,
+    itemLevels,
+  );
+  const stateExpression = expression(value.state, context, itemLevels);
+  if (
+    stateExpression.kind === "literal" &&
+    stateExpression.value !== null &&
+    (typeof stateExpression.value !== "string" || stateExpression.value.length === 0)
+  ) {
+    throw new Error("setState state must be a non-empty ID or null.");
+  }
+  if (
+    componentExpression.kind !== "literal" ||
+    stateExpression.kind !== "literal" ||
+    stateExpression.value === null
+  ) {
+    return;
+  }
+  const componentId = componentExpression.value;
+  const stateId = stateExpression.value;
+  if (typeof componentId !== "string" || typeof stateId !== "string") return;
+  if (!possibleStateIds(context, componentId).has(stateId)) {
+    throw new Error(
+      `State "${stateId}" does not exist on any possible piece "${componentId}".`,
+    );
+  }
+}
 function effect(
   value: unknown,
   context: Context,
@@ -300,6 +363,12 @@ function effect(
       assertReference(e.fromAttributeId, context.attributes, "attribute"); assertReference(e.toAttributeId, context.attributes, "attribute");
       expression(e.amount, context, itemLevels); return;
     case "shuffle": idExpression(e.zoneId, context.zones, context, itemLevels); return;
+    case "setState":
+      validateStateEffect(e, context, itemLevels);
+      return;
+    case "roll":
+      idExpression(e.componentId, context.components, context, itemLevels);
+      return;
     case "prompt":
       idExpression(e.seatId, context.seats, context, itemLevels);
       if (typeof e.prompt !== "string" || typeof e.required !== "boolean") throw new Error("prompt requires prompt and required fields.");
@@ -420,6 +489,7 @@ export function validateRuleDefinitions(project: Project, seats: readonly Seat[]
   for (const seat of seats) addAttributes(attributes, seat.attributes);
   for (const layout of project.layouts) for (const component of layout.components) addAttributes(attributes, component.attributes);
   const context: Context = {
+    project,
     zones,
     components,
     seats: seatIds,

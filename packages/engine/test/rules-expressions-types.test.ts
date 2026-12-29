@@ -35,6 +35,7 @@ const expressions: Expression[] = [
   { kind: "componentZone", componentId: literal },
   { kind: "componentOwner", componentId: literal },
   { kind: "componentState", componentId: literal },
+  { kind: "shownValue", componentId: literal },
   { kind: "componentDefinition", componentId: literal },
   { kind: "componentTraits", componentId: literal },
   { kind: "componentCell", componentId: literal },

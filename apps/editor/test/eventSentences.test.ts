@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { eventSentence } from "../src/eventSentences.js";
 import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 import { createPlaySession } from "../src/playSession.js";
+import { tellStory } from "../src/play/story.js";
 
 const literal = (value: string | number | boolean | null) => ({ kind: "literal", value }) as const;
 
@@ -366,6 +367,32 @@ describe("complete debug event sentences", () => {
     expect(eventSentence(legacy("move.replaced", {}, "s1", "move-7"))).toBe(
       "s1 replaced move move-7.",
     );
+  });
+
+  it("accepts state and roll events without requiring new editor wording", () => {
+    const session = namedSession();
+    const nextSequence = (session.events.at(-1)?.sequence ?? 0) + 1;
+    const stateEvent = {
+      ...typed("component.stateChanged", {
+        componentId: "card",
+        previous: null,
+        state: "up",
+      }),
+      sequence: nextSequence,
+    };
+    const rollEvent = {
+      ...typed("component.rolled", {
+        componentId: "card",
+        previous: "up",
+        state: "down",
+        value: null,
+      }),
+      sequence: nextSequence + 1,
+    };
+    const events = [...session.events, stateEvent, rollEvent];
+    expect(() => tellStory(session.state, events, null)).not.toThrow();
+    expect(() => eventSentence(session.state, stateEvent)).not.toThrow();
+    expect(() => eventSentence(session.state, rollEvent)).not.toThrow();
   });
 
   it("uses the default sentence and actor/move fallbacks", () => {

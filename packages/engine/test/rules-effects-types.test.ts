@@ -65,6 +65,8 @@ const effects: EffectNode[] = [
   { kind: "setAttribute", holder: { kind: "seat", seatId: dynamic }, attributeId: "score", value: literal },
   { kind: "transferAttribute", fromHolder: { kind: "component", componentId: dynamic }, fromAttributeId: "score", toHolder: { kind: "seat", seatId: dynamic }, toAttributeId: "bank", amount: literal },
   { kind: "shuffle", zoneId: dynamic },
+  { kind: "setState", componentId: dynamic, state: literal },
+  { kind: "roll", componentId: dynamic },
   promptEffect, legacyPrompt,
   { kind: "startModifier", modifier: modifierTemplates[0]! },
   { kind: "endModifier", modifierId: dynamic },

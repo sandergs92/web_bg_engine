@@ -2,6 +2,7 @@ import { hasLegalMove } from "./core-actions.js";
 import { modifierValue } from "./modifier-values.js";
 import { reportComponentReads } from "./read-tracker.js";
 import type { ReadTracker } from "./read-tracker.js";
+import { possibleStates } from "./states.js";
 import { adjacentZoneIds, grantedRoleFor } from "./zones.js";
 import type {
   Attribute,
@@ -594,6 +595,24 @@ export function evaluateExpression(
     }
     case "componentState":
       return componentFor(expression.componentId, context).state;
+    case "shownValue": {
+      const component = componentFor(expression.componentId, context);
+      const definition = byId(
+        context.state.project.componentDefinitions,
+        component.definitionId,
+        "component definition",
+      );
+      if (definition.type !== "die") return null;
+      const faces = possibleStates(definition);
+      if (component.state === null) return null;
+      const face = faces.find((candidate) => candidate.id === component.state);
+      if (face === undefined) {
+        throw new Error(
+          `Unknown state "${component.state}" for component "${component.id}".`,
+        );
+      }
+      return safeNumber(face.value, "Value of a die face");
+    }
     case "componentDefinition":
     case "componentTraits": {
       const component = componentFor(expression.componentId, context);

@@ -4,6 +4,7 @@ import { validateVisualDefinitions } from "./visual.js";
 import { validatePresentation, withoutAssets } from "./presentation.js";
 import { valuesRulesRead } from "./rule-values.js";
 import { validateRuleDefinitions } from "./rules-schema.js";
+import { possibleStates } from "./states.js";
 import { guardResult } from "./immutability.js";
 import { runSetup, usesRuleRuntime } from "./transaction.js";
 import type {
@@ -712,13 +713,15 @@ export function initializeGame(
         `Component "${component.id}" references unknown component definition "${component.definitionId}".`,
       );
     }
-    if (
-      component.state !== null &&
-      !definition.states.some((state) => state.id === component.state)
-    ) {
-      throw new Error(
-        `Component "${component.id}" references unknown state "${component.state}" in definition "${definition.id}".`,
+    if (component.state !== null) {
+      const valid = possibleStates(definition).some(
+        (state) => state.id === component.state,
       );
+      if (!valid) {
+        throw new Error(
+          `Component "${component.id}" references unknown state "${component.state}" in definition "${definition.id}".`,
+        );
+      }
     }
     assertSeatReference(
       component.owner,

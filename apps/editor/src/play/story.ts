@@ -87,6 +87,8 @@ const ignoredEventTypes = new Set([
   "modifier.started",
   "modifier.ended",
   "score.changed",
+  "component.stateChanged",
+  "component.rolled",
   "zone.shuffled",
   "move.rejected",
   "move.cancelled",

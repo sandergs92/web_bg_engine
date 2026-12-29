@@ -118,6 +118,16 @@ function walk(value: unknown, analysis: Analysis): void {
   ) {
     noticeDerivedChanges(value.condition, analysis);
   }
+  // A modifier that ends after a number of events, or with this one, counts these as well.
+  const duration = value.duration;
+  if (
+    isRecord(duration) &&
+    (duration.kind === "events" ||
+      duration.kind === "sequence" ||
+      (duration.kind === "event" && duration.eventType === "derived.changed"))
+  ) {
+    analysis.all = true;
+  }
   for (const [key, child] of Object.entries(value)) {
     if (key === "derivedValues" || presentationFields.has(key)) continue;
     walk(child, analysis);

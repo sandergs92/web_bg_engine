@@ -138,4 +138,28 @@ describe("valuesRulesRead", () => {
     })];
     expect(read(project)).toEqual(["first", "second"]);
   });
+
+  it.each([
+    [{ kind: "events", count: 2 }, ["first", "second"]],
+    [{ kind: "sequence", endSequence: 9 }, ["first", "second"]],
+    [{ kind: "event", eventType: "derived.changed" }, ["first", "second"]],
+    [{ kind: "event", eventType: "turn.changed" }, []],
+  ])("reads all values when a modifier's duration %j can count their events", (duration, ids) => {
+    const project = projectWith("first", "second");
+    const start = template({ eventType: "phase", timing: "after", optional: false, order: 0 });
+    start.compiled = {
+      kind: "startModifier",
+      modifier: {
+        id: "modifier",
+        sourceId: "source",
+        ruleId: "rule",
+        ruleSourceId: "source",
+        scope: { kind: "all" },
+        duration,
+        value: true,
+      },
+    } as unknown as typeof start.compiled;
+    project.effectTemplates = [start];
+    expect(read(project)).toEqual(ids);
+  });
 });

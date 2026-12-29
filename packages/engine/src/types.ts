@@ -92,6 +92,7 @@ export type Expression =
   | { kind: "componentZone"; componentId: Expression }
   | { kind: "componentOwner"; componentId: Expression }
   | { kind: "componentState"; componentId: Expression }
+  | { kind: "shownValue"; componentId: Expression }
   | { kind: "componentDefinition"; componentId: Expression }
   | { kind: "componentTraits"; componentId: Expression }
   | { kind: "componentCell"; componentId: Expression }
@@ -415,6 +416,8 @@ export type EffectNode =
       amount: Expression;
     }
   | { kind: "shuffle"; zoneId: Expression }
+  | { kind: "setState"; componentId: Expression; state: Expression }
+  | { kind: "roll"; componentId: Expression }
   | {
       kind: "prompt";
       seatId: Expression;

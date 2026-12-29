@@ -212,8 +212,9 @@ describe("after triggers on emitted events", () => {
 
   it("exports the contract list and rejects when triggers on emitted events", () => {
     expect(EMITTED_EVENT_TYPES).toEqual([
-      "component.moved", "attribute.changed", "attribute.transferred", "zone.shuffled",
-      "action.taken", "phase.exited", "turn.changed", "modifier.started", "modifier.ended",
+      "component.moved", "component.stateChanged", "component.rolled", "attribute.changed",
+      "attribute.transferred", "zone.shuffled", "action.taken", "phase.exited", "turn.changed",
+      "modifier.started", "modifier.ended",
       "score.changed",
     ]);
     const valid = state();

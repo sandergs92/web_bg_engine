@@ -3,7 +3,10 @@ import type { ExpressionContext, ExpressionItem } from "./derived.js";
 import { generateMoves } from "./generated-moves.js";
 import { endModifier, startModifier } from "./modifiers.js";
 import { NoChangeError } from "./no-change.js";
+import { reportComponentReads } from "./read-tracker.js";
 import { isPrimitiveMove } from "./primitives.js";
+import { roll as rollState, setState as setComponentState } from "./states.js";
+import type { StateResolution } from "./states.js";
 import { askPrompt } from "./prompts.js";
 import { countIteration, emit, performMove } from "./runtime.js";
 import { finishGame } from "./scoring.js";
@@ -155,6 +158,20 @@ function performEffectPrimitive(
   }
 }
 
+function performStateResolution(run: Run, resolution: StateResolution): void {
+  run.state = resolution.state;
+  const event = resolution.event;
+  if (event === null) return;
+  emit(run, {
+    type: event.type,
+    actor: event.actor,
+    cause: event.cause,
+    payload: event.payload,
+    visibility: event.visibility,
+    viewers: event.viewers,
+  });
+}
+
 function positionValue(value: JsonValue): number | null {
   if (value === null || value === "top") return null;
   if (value === "bottom") return 0;
@@ -194,6 +211,46 @@ function setAttribute(run: Run, node: Extract<EffectNode, { kind: "setAttribute"
   performEffectPrimitive(run, "attribute.set", {
     holder, attributeId: attribute.id, value,
   }, scope);
+}
+
+function setStateEffect(
+  run: Run,
+  node: Extract<EffectNode, { kind: "setState" }>,
+  scope: EffectScope,
+): void {
+  const context = expressionContext(run, scope);
+  const componentId = readId(
+    evaluateExpression(node.componentId, context),
+    "Component ID",
+  );
+  const value = evaluateExpression(node.state, context);
+  const nextState = value === null ? null : readId(value, "State ID");
+  reportComponentReads(run.state, componentId, run.reads);
+  performStateResolution(run, setComponentState(
+    run.state,
+    componentId,
+    nextState,
+    scope.event?.actor ?? null,
+    scope.cause,
+  ));
+}
+
+function rollEffect(
+  run: Run,
+  node: Extract<EffectNode, { kind: "roll" }>,
+  scope: EffectScope,
+): void {
+  const componentId = readId(
+    evaluateExpression(node.componentId, expressionContext(run, scope)),
+    "Component ID",
+  );
+  reportComponentReads(run.state, componentId, run.reads);
+  performStateResolution(run, rollState(
+    run.state,
+    componentId,
+    scope.event?.actor ?? null,
+    scope.cause,
+  ));
 }
 
 function transferAttribute(
@@ -314,6 +371,12 @@ export function runEffect(run: Run, node: EffectNode, scope: EffectScope): void 
       performEffectPrimitive(run, "zone.shuffle", { zoneId }, scope);
       return;
     }
+    case "setState":
+      setStateEffect(run, node, scope);
+      return;
+    case "roll":
+      rollEffect(run, node, scope);
+      return;
     case "prompt":
       prompt(run, node, scope);
       return;

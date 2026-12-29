@@ -87,6 +87,8 @@ const publicCases: Array<{ type: string; payload: GameEvent["payload"]; expected
   { type: "score.changed", payload: { seatId: "s1", previous: null, value: 3 } },
   { type: "game.ended", payload: { reason: "done", ranking: ["s1", "s2"], ranks: { s1: 1, s2: 2 }, results: { s1: "win", s2: "loss" } } },
   { type: "component.moved", payload: { componentId: "card", fromZoneId: "zone", toZoneId: "zone", position: 0, cell: null } },
+  { type: "component.stateChanged", payload: { componentId: "card", previous: null, state: "up" } },
+  { type: "component.rolled", payload: { componentId: "card", previous: "up", state: "down", value: null } },
   { type: "attribute.changed", payload: { holder: { kind: "game" }, attributeId: "a", definitionId: "a", value: "ok" } },
   { type: "attribute.transferred", payload: { fromHolder: { kind: "game" }, fromAttributeId: "a", toHolder: { kind: "game" }, toAttributeId: "b", definitionId: "a", amount: 1, fromValue: 2, toValue: 3 } },
   { type: "zone.shuffled", payload: { zoneId: "zone", order: ["card", "pawn"] } },

@@ -740,3 +740,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### S1, playouts without interface values
 
 - The worker's benchmark showed no gain, and it reported success. Measured by the orchestrator: the mode itself was 13 % faster, but the analysis of the project ran once per playout inside the timed part. It now runs when a game starts. 7,960 to 8,745 steps/s; 1,000 bot iterations from 2.74 to 2.47 s.
+
+### Y2a, states and dice (with S1)
+
+- Review: BLOCK with four findings. Two fixed by the orchestrator with tests: modifiers that end after a number of events made the two modes differ, and die values that are no whole numbers. Two are an author's own choice to publish a hidden value; recorded as a known limit for online play.
