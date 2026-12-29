@@ -25,8 +25,10 @@ Checked against `rule_contract.md`. "New" marks a contract extension this game n
 | `playable` per seat | Cards in hand other than Plot (4.3, 11.5) |
 | `power` | Factions ordered by 100 × regions controlled + the number of the last space they won (8.1, 8.2) |
 | `first`, `second` | The strongest faction, and the next one, or null when two tie for second (A8) |
-| `support1`, `support2` per seat | Followers of `first` and `second` in the court, with Plot |
-| `sets` per seat | The smallest of the three faction counts of the seat's court, or of its team's courts with four players (7.1, 9.4) |
+| `support1`, `support2` per seat | `courtCount` of `first` and of `second`; `support2` is 0 when there is no second faction (A8) |
+| `courtCount` per seat and faction | Followers of the faction in the court, plus 1 when the seat holds Plot and chose this faction (`plotFaction`); three values, one per faction. All values below use it, so Plot counts in both endings (11.5, A15) |
+| `sets` per seat | The smallest of the three `courtCount` values of the seat, or of the sums of its team's with four players (7.1, 9.4) |
+| `holdsPlot` per seat | 1 when Plot is in the seat's hand, else 0; revealed when the winner is decided (11.5) |
 
 ## Rules
 
@@ -45,9 +47,9 @@ Checked against `rule_contract.md`. "New" marks a contract extension this game n
 | 5.6 | Per action: an `if` on whether a full choice exists, else the smaller version |
 | 6.1 to 6.5 | Effect on entering `struggle`: `most` and `ties` over the factions by their count in the contested region; `forEach` returns the followers; the card's state is set to `down` (new) |
 | 7.1 to 7.2 | `scoring`: `sets` × 1000 + `lastActionAt` |
-| 8.1 to 8.5 | `scoring`: `support1` × 1,000,000 + `support2` × 1,000 + (1000 − `finishedAt`), or 0 for the last part when the hand was never emptied |
+| 8.1 to 8.5, 11.5 | `scoring`: `support1` × 10,000,000 + `support2` × 10,000 + `holdsPlot` × 5,000 + (1,000 − `finishedAt`), or 0 for the last part when the hand was never emptied. The Plot term lies between 8.4 and 8.5: it decides only between players who are tied on both leading factions, and always before the empty hand does. There is one Plot card, so it never ties |
 | 9.1 | Seat attribute `team`, set in the setup script to the seat's number modulo 2 with four seats, else to its own number. The engine knows no teams |
-| 9.4 to 9.6 | Score per team: the sum of the courts for an invasion; the better member for a coronation; `finishedAt` of a team is the later of the two |
+| 9.4 to 9.6 | Score per team: `sets` over the sum of both courts for an invasion; the better member for a coronation, with that member's own Plot term (A15: the holder's team wins); `finishedAt` of a team is the later of the two |
 | 9.2 | Hands are owner only |
 | 10.1 | One template with a `faction` parameter: prompt over the faction's reach, then `repeat` twice, move one from the supply if there is one |
 | 10.2 | `forEach` faction: if the supply has one, prompt over `openRegions` |
@@ -74,3 +76,15 @@ Notes on the cunning cards:
 4. **`componentEffect {componentId}`** effect: runs the effect templates that a component's definition refers to by icon, keyword or mapped clause, with its parameters. It is how a card is played, and how Spy copies one.
 
 Turn memory across turns (10.6) needs no extension: the last action is remembered in attributes that the effects set. The choice before scoring (11.5) is a prompt in a phase before `end`.
+
+## What everybody must see at once
+
+The courts of all players and the top cards of all their discard piles are open, and the game is unplayable without them: one plays against the others' courts, and Spy and the ban on undoing (10.6) need the discard piles. A per-player zone shows only the copy of the player who looks. This is the same need as point 4 of `town_mapping.md`: a zone names a place for each of the other players. It is built for Dice town and used here.
+
+## Which other games the extensions serve
+
+1. `setState`: Yacht dice and Dice town (built already for them), any card that is flipped or turned.
+2. `distinct`: Dice town, where equal cards are exchanged; any choice among many equal pieces.
+3. A public top card: the discard pile of most card games, where only the last card may be seen.
+4. `componentEffect`: Dice town could run a card's clauses by it; "copy the effect of another card" is common in card games.
+

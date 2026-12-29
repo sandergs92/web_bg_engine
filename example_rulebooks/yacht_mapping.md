@@ -33,8 +33,10 @@ Checked against `rule_contract.md`. "New" marks an addition to the contract; eac
 
 ## Additions to the contract
 
-1. **States can be set and rolled:** effects `setState {componentId,state}` and `roll {componentId}`, events `component.stateChanged` and `component.rolled`. The Part C game needs `setState` as well.
-2. **What a piece shows:** expression `shownValue {componentId}`.
-3. **Values that may be empty:** `AttributeDefinition.optional`.
-4. **Choosing several pieces for one action:** `select` on a move.
-5. **Score sheets:** presentation data for a table of values per player on the table, with a value that shows what an empty box would score, and a link to the action that fills it.
+Each names at least one other game or common mechanic that needs the same.
+
+1. **States can be set and rolled:** effects `setState {componentId,state}` and `roll {componentId}`, events `component.stateChanged` and `component.rolled`. *Also:* the landmarks and dice of Dice town, the region cards of The King is Dead that are turned down, any card that is flipped or turned sideways.
+2. **What a piece shows:** expression `shownValue {componentId}`. *Also:* the roll in Dice town; dials and counters shown by a piece.
+3. **Values that may be empty:** `AttributeDefinition.optional`. *Also:* the last swap in The King is Dead before anybody has swapped; "the player you chose" in Sealed letters; any note that is not there yet.
+4. **Choosing several pieces for one action:** `select` on a move. *Also:* the discard for damage in Regicide, which asks card by card today; "discard down to seven cards" in most card games; giving several cards in a trade.
+5. **Score sheets:** presentation data for a table of values per player on the table, with a value that shows what an empty box would score, and a link to the action that fills it. *Also:* points per round in trick-taking games, the points of Sealed letters, comparing landmarks and coins in Dice town, any roll-and-write game.

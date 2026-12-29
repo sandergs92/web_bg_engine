@@ -56,13 +56,15 @@ Each clause is mapped by hand to a template with parameters and triggers once pe
 
 ## What is missing
 
-1. **Whose zone a piece is in.** `zoneSeat {zoneId}`. It can be written by comparing with every player's copy, but every card needs it, and `componentOwner` does not change when a card is bought.
-2. **The order of triggered effects.** `trigger.order` may be an expression, evaluated for each source; and `trigger.equalOrder: "ask" | "any"`: with `"any"` effects of the same order run one after another without a question, in the order of the pieces.
+Each names at least one other game or common mechanic that needs the same.
+
+1. **Whose zone a piece is in.** `zoneSeat {zoneId}`. It can be written by comparing with every player's copy, but every card needs it, and `componentOwner` does not change when a card is bought. *Also:* whose court or discard pile a piece lies in, The King is Dead; whose row in Sealed letters.
+2. **The order of triggered effects.** `trigger.order` may be an expression, evaluated for each source; and `trigger.equalOrder: "ask" | "any"`: with `"any"` effects of the same order run one after another without a question, in the order of the pieces. *Also:* reactions of several players in turn order, as when a player leaves the round in Sealed letters; initiative; the income of any game about building an engine.
 3. **One option per kind.** `distinct {of,by}`: the first of every group of items with an equal value. The King is Dead needs it as well.
-4. **Presentation: the towns of all players at once.** A per-player zone has one place on the table and shows the copy of the player who looks; the other towns are not to be seen. A zone may name a place for each other player, seen from the one who looks: next, second next, third next.
-5. **Presentation: equal cards together.** A row of twenty cards is unreadable. A row or group may put equal cards on one pile with their number.
-6. **Presentation: the look of a state.** An unfinished landmark must be readable, with its cost, but look unfinished. Today a state shows the front or the back.
-7. **Presentation: the card's text from its clauses.** The text on the card must be the text of its clauses (R1, R15). Today it is a second copy that can differ.
-8. **A pile in a grid cell** shows its number of cards. The number exists for zones only.
+4. **Presentation: the towns of all players at once.** A per-player zone has one place on the table and shows the copy of the player who looks; the other towns are not to be seen. A zone may name a place for each other player, seen from the one who looks: next, second next, third next. *Also:* the courts and discard piles in The King is Dead; the open cards of the others in almost every game.
+5. **Presentation: equal cards together.** A row of twenty cards is unreadable. A row or group may put equal cards on one pile with their number. *Also:* the followers in a region of The King is Dead; the supply of deck-building games.
+6. **Presentation: the look of a state.** An unfinished landmark must be readable, with its cost, but look unfinished. Today a state shows the front or the back. *Also:* cards that are used up or turned sideways until the next turn, a common mechanic.
+7. **Presentation: the card's text from its clauses.** The text on the card must be the text of its clauses (R1, R15). Today it is a second copy that can differ. *Also:* every game with card text; Regicide's enemies and all of step 5.
+8. **A pile in a grid cell** shows its number of cards. The number exists for zones only. *Also:* card markets in general; stacks of pieces on the cells of a board, as in draughts.
 
 Everything else, among it two dice, one more roll, paying only what one has, the raised price, the market and winning at once, can be written with the contract as it is.

@@ -17,7 +17,7 @@ A paper test only: the game is not built. Dice town takes its place as the card 
 | Number | Name here | Copies | Effect when you play it |
 | --- | --- | ---: | --- |
 | 8 | Treasure | 1 | You are out of the round, however and by whom it is discarded [p8] |
-| 7 | Burden | 1 | Nothing. But you must play it when your other card is a 5 or a 6 [p8] |
+| 7 | Burden | 1 | Nothing. But you must play it when your other card is Trade or Fresh start [p8] [A10] |
 | 6 | Trade | 1 | Exchange hands with another player [p9] |
 | 5 | Fresh start | 2 | A player, perhaps you, discards their hand without its effect and draws a new card [p9] |
 | 4 | Shield | 2 | Until your next turn, other players' cards cannot choose you [p9] |
@@ -88,4 +88,5 @@ The PDF does not print the number of copies of the added cards; they are read fr
 - **A6, the Treasure and Last word.** Playing the Treasure puts you out, so a Last word in front of you gives its point. The PDF says so.
 - **A7, more than one point at once.** Points of the round's winner, a Bet and a Last word count together before 7.5 is checked, except where a card says that you win at once.
 - **A8, Decoy and a shielded player.** The Decoy is an effect of another player's card, so it cannot name a shielded player. If the named player can no longer be chosen when the next card is played, the duty lapses.
+- **A10, which cards the Burden names.** The rule names two cards, not two numbers. With 16 cards that is the same as "a 5 or a 6"; with 32 cards it is not, because Backing is a 5 and Last word a 6, and Reverse duel is a second 7 without this duty.
 - **A9, Accuse against an Ambush.** The Ambush names Guess only, so Accuse works normally.

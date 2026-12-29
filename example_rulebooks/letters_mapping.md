@@ -17,7 +17,7 @@ Checked against `rule_contract.md` as of 29 December, including the additions fo
 | 3.4 | `starter`, set by the end of a round. The first one: a random seat; a die could be rolled, but there is none | 1 |
 | 4.1 | Trigger on entering `turn`: top card of `deck` to the hand | |
 | 4.2 | Core action `play`, one generated move per card in the own hand; the card goes to `front`; then the card's effect | |
-| 7, Burden | The generated moves are filtered: with the 7 and a 5 or 6 in hand only the 7 is offered. A clear case of "a card that must be discarded" without anything new | |
+| 7, Burden | The generated moves are filtered: with the Burden and Trade or Fresh start in hand only the Burden is offered. The filter compares the cards themselves (`componentDefinition`), not their numbers, because in part two other cards have the numbers 5, 6 and 7. A clear case of "a card that must be discarded" without anything new | |
 | Card effects | A template per card, triggered after `play` when the played card is the source component. Definitions name their template | |
 | 6, Trade | Prompt for a player, then the two cards change zones | |
 | 5, Fresh start | Prompt for a player; their card to `front`; if it is the 8: `knock out`, else draw from `deck`, or from `aside` when it is empty | 2 |

@@ -347,6 +347,14 @@ PNG, JPEG, WebP or SVG, chosen from a file or dropped on the piece. A picture la
 
 The project, its undo history of this visit excepted, the chosen layout and the running game are saved in the browser (IndexedDB) within a second after a change, and are there again after a reload. The project menu says "Saved in this browser". If saving fails, for example in a private window, a notice says so and suggests Export.
 
+### Rules that react and rules that hold (Part E)
+
+Misreading these two is the most common mistake in tools with if-then rules. So they never look or sound alike:
+
+- **A reaction** happens once, at a moment: "When a card is played, …", "After a turn ends, …". It opens with *When* or *After*, has the shape with a pointed left edge, the colour of moments, and a clock icon.
+- **A standing rule** holds as long as something is true: "As long as …" for a lasting change, "The players lose if …" for an outcome. It never opens with *When* or *After*, has a frame around its content, another colour, and a pause-like icon of two bars.
+- The two stand in different drawers of the toolbox and in different sections of a step, and the sentence in the rulebook view keeps the same opening words. Colour is never the only difference.
+
 ### New project
 
 On the first visit, and from the project menu, a dialog offers **Empty table**, **Card game** (52 cards, draw pile, discard pile, a hand per player) and **Board game** (a board with a grid, two colours of pieces, a supply per player), and below them the samples. Everything in a template has a real name.

@@ -21,19 +21,22 @@ Checked against `rule_contract.md` before any engine work. **Missing** marks wha
 | 2.2 | Phases: a turn with active `currentSeat`, next itself | |
 | 2.3 | Core action `place` with one generated move per empty cell: `component.move` of the top counter of the own supply to the cell. The cells come from `cells {zoneId}` instead of a list of 121 literals | 3 |
 | 2.4 | No other action moves counters | |
-| 3.1 to 3.4 | Core action `swap`, a custom move; condition: `swapAllowed`, `placed` = 1. Its effect moves the counter on the board to its owner's supply and the top counter of the acting player to the cell it stood in (`componentCell`, read before the first of the two moves) | |
-| 4.1 | Per-player value `chains`: `groups` of the player's cells through `adjacentCells`; the player wins when one group has a cell on each of their two sides | 4 |
+| 3.1 to 3.4 | Core action `swap`, a custom move; condition: `swapAllowed`, `placed` = 1. Its effect keeps row and column of the first counter in two game attributes, moves that counter back to its owner's supply, and moves the top counter of the acting player to the mirrored cell with `cellAt`. The engine counts rows from the top and the printed board from the bottom, so "letter and number exchanged" is: new row = last index − old column, new column = last index − old row | 7 |
+| 4.1 | Per-player value `chains`: `groups` of the player's cells through `adjacentCells`; the player wins when one group has a cell on each of their two sides | 4, 7 |
 | 4.2 | End condition of the root phase: a player has a winning chain. `scoring.result` win or loss | |
 | 4.3 | Nothing | |
 
 ## What is missing
 
+Each addition names another game or mechanic it serves; "Are the additions wide enough?" checks the main ones.
+
 1. **Grids of six-sided cells.** `grid.cells?`: `"square"` (default) or `"hex"`. Rows and columns stay the address of a cell. In a hex grid every lower row stands half a cell further to the left, so the whole grid is a parallelogram. `grid.missing?` is a list of cells that do not exist, for any grid. Design offers outlines that fill this list: parallelogram, triangle, hexagon, rectangle.
 2. **Neighbours of a cell.** `adjacentCells {zoneId,cell,axis?}` gives the cells that exist and share an edge: up to six in a hex grid, four in a square one. With `axis` only the two along one line: 0 is the row, then turning on: 0 to 2 in a hex grid, 0 to 3 in a square one, where 1 and 3 are the diagonals.
-3. **All cells of a grid.** `cells {zoneId}`, row by row, without the missing ones.
-4. **Connected groups.** `groups {of,neighbours}`: splits the values in `of` into groups that hang together. `neighbours` is evaluated for each value as item and gives its neighbours; those outside `of` do not count. It works for cells (`adjacentCells`) and for zones (`adjacentZones`), and gives the groups as lists, so that a rule can ask anything about them: which sides they touch, how many cells they have, who has the largest.
-5. **A table layout without some zones.** Deleting a zone from one layout only. The engine already allows it: a layout lists its zones. Only Design adds and removes a zone in all layouts at once.
-6. **Presentation:** colours for the sides of a grid; letters and numbers as names of rows and columns, shown at the edge and used in the log ("placed a counter on D4").
+3. **All cells of a grid.** `cells {zoneId}`, row by row, without the missing ones. Tic-tac-toe lists its nine cells by hand today; the market of Dice town is a grid as well.
+4. **Connected groups.** `groups {of,neighbours}`: splits the values in `of` into groups that hang together. `neighbours` is evaluated for each value as item and gives its neighbours; those outside `of` do not count. It works for cells (`adjacentCells`) and for zones (`adjacentZones`), and gives the groups as lists, so that a rule can ask anything about them: which sides they touch, how many cells they have, who has the largest. A map game needs it for the largest connected area.
+5. **A table layout without some zones.** Deleting a zone from one layout only. The engine already allows it: a layout lists its zones. Only Design adds and removes a zone in all layouts at once. Needed by every game whose table differs with the number of players.
+6. **Presentation:** colours for the sides of a grid; letters and numbers as names of rows and columns, shown at the edge and used in the log ("placed a counter on D4"). Chess and most games on squares name their cells the same way.
+7. **Making and reading a cell.** `cellAt {row,column}` makes an address from two whole numbers; `cellRow {cell}` and `cellColumn {cell}` read one, so that a rule can ask whether a cell of a group lies in the first row. Also needed by any game that moves pieces by a distance, such as chess or draughts.
 
 ## Are the additions wide enough?
 
