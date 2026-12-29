@@ -179,7 +179,10 @@ export function NumberField({
   decimalPlaces,
   placeholder,
   id,
+  compact = false,
 }: FieldProps & {
+  /** Without a label line; the label is read by screen readers only. */
+  compact?: boolean;
   id?: string;
   value: number | null;
   onChange: (value: number) => string | null;
@@ -217,7 +220,7 @@ export function NumberField({
   return (
     <TextInput
       id={id}
-      label={label}
+      {...(compact ? { "aria-label": label } : { label })}
       value={draft.shown}
       {...(placeholder === undefined && !(mixed && draft.shown === "")
         ? {}
@@ -543,9 +546,19 @@ export function SliderField({
           onChange={(next) => setError(onChange(next))}
           onChangeEnd={onEndEdit}
         />
-        <Text size="sm">
-          {value} {unit}
-        </Text>
+        <div style={{ width: 88 }}>
+          <NumberField
+            compact
+            label={`${label}, exact`}
+            value={value}
+            unit={unit}
+            step={step}
+            decimalPlaces={2}
+            min={min}
+            onEndEdit={onEndEdit}
+            onChange={onChange}
+          />
+        </div>
       </Group>
       {error === null ? null : <Text size="xs">{error}</Text>}
     </div>

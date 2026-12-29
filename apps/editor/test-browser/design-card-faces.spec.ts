@@ -321,6 +321,59 @@ test("slides text size as one undo step", async ({ page }) => {
   await expect(slider).toHaveAttribute("aria-valuenow", "6");
 });
 
+test("edits an exact text size beside the slider", async ({ page }) => {
+  await loadEditor(page);
+  await openFace(page);
+  const point = await cardPoint(page, 30, 6);
+  await page.mouse.click(point.x, point.y);
+  const exact = properties(page).getByRole("textbox", {
+    name: "Text size, exact",
+    exact: true,
+  });
+  const slider = properties(page).getByRole("slider", { name: "Text size", exact: true });
+  await expect(exact).toHaveValue("6");
+  await exact.fill("5.2");
+  await exact.blur();
+  await expect(exact).toHaveValue("5.2");
+  await expect(slider).toHaveAttribute("aria-valuenow", "5.2");
+  await page.keyboard.press("Control+z");
+  await expect(exact).toHaveValue("6");
+});
+
+test("lists values from other card faces under On other cards", async ({ page }) => {
+  await loadEditor(page);
+  const project = createDefaultProject();
+  const original = project.componentDefinitions.find((piece) => piece.id === "card");
+  if (original?.appearance?.kind !== "card") throw new Error("Missing original card");
+  const copy = structuredClone(original);
+  copy.id = "other-card";
+  copy.name = "Other card";
+  copy.appearance.front.layoutId = "other-face";
+  copy.appearance.front.fields = {};
+  const rank = copy.attributes.find((attribute) => attribute.id === "rank");
+  if (rank === undefined) throw new Error("Missing rank");
+  rank.defaultValue = 8;
+  project.componentDefinitions.push(copy);
+  project.cardLayouts?.push({ id: "other-face", name: "Other face", regions: [] });
+  await openProjectMenu(page);
+  await page.getByRole("menuitem", { name: "Import…", exact: true }).click();
+  await page.locator('input[accept=".json"]').setInputFiles({
+    name: "other-face.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(project)),
+  });
+  await openFace(page);
+  await properties(page).getByRole("button", { name: "Value: Rank", exact: true }).click();
+  await properties(page).getByText("By a value", { exact: true }).click();
+  await expect(properties(page).getByText("On other cards", { exact: true })).toBeVisible();
+  await expect(properties(page).getByText("8", { exact: true })).toBeVisible();
+  await properties(page).getByRole("button", { name: "Appearance of 8", exact: true }).click();
+  const text = page.getByRole("textbox", { name: "Text", exact: true }).last();
+  await text.fill("Eight");
+  await text.blur();
+  await expect(text).toHaveValue("Eight");
+});
+
 test("sets a value symbol and colour on the canvas and undoes", async ({ page }) => {
   await loadEditor(page);
   await openFace(page);

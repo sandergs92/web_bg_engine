@@ -60,10 +60,15 @@ export function regionLabel(project: Project, region: CardRegionDefinition): str
 export interface CardValue {
   key: string;
   label: string;
+  /** Only cards with another card face have this value now. */
+  elsewhere?: true;
   style?: ValueStyle;
 }
 
-/** Values in card order, followed by any styles that are not currently in use. */
+/**
+ * The values of the cards with this face, then those of all other cards, so that a style can be
+ * set before a card needs it, then styles without any card.
+ */
 export function valuesForAttribute(
   project: Project,
   faceId: string,
@@ -76,9 +81,15 @@ export function valuesForAttribute(
   const definitions = users.length > 0 ? users : [exampleCardDefinition(project, face, side)];
   const values: CardValue[] = [];
   const seen = new Set<string>();
-  for (const definition of definitions) {
+  const others = project.componentDefinitions.filter(
+    (piece) => piece.type === "card" && !definitions.includes(piece),
+  );
+  for (const definition of [...definitions, ...others]) {
+    const elsewhere = !definitions.includes(definition);
     const cardFace =
-      definition.appearance?.kind === "card" ? definition.appearance[side] : undefined;
+      !elsewhere && definition.appearance?.kind === "card"
+        ? definition.appearance[side]
+        : undefined;
     const attribute = definition.attributes.find((candidate) => candidate.id === attributeId);
     const value =
       cardFace !== undefined && Object.hasOwn(cardFace.fields, attributeId)
@@ -89,7 +100,12 @@ export function valuesForAttribute(
     if (seen.has(key)) continue;
     seen.add(key);
     const style = face.valueStyles?.[attributeId]?.[key];
-    values.push({ key, label: valueLabel(value), ...(style === undefined ? {} : { style }) });
+    values.push({
+      key,
+      label: valueLabel(value),
+      ...(style === undefined ? {} : { style }),
+      ...(elsewhere ? { elsewhere: true as const } : {}),
+    });
   }
   for (const [key, style] of Object.entries(face.valueStyles?.[attributeId] ?? {})) {
     if (seen.has(key)) continue;

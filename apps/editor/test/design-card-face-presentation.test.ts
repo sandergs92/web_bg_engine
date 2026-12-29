@@ -1,6 +1,10 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { valuesForAttribute } from "../src/design/cardFace/labels.js";
+import { SliderField } from "../src/design/fields/Fields.js";
+import { ThemeProvider } from "../src/theme/ThemeProvider.js";
 import { cardPaperMode, majorityPaper } from "../src/design/cardFace/paper.js";
 import {
   patchCardPaper,
@@ -42,6 +46,24 @@ describe("card face presentation values", () => {
     expect(values.at(-1)?.style?.text).toBe("Nine");
   });
 
+  it("includes values from other card faces and marks them elsewhere", () => {
+    let project = createDefaultProject();
+    project = duplicatePiece(project, "card");
+    const copy = project.componentDefinitions.at(-1)!;
+    if (copy.appearance?.kind !== "card") throw new Error("Missing copy");
+    copy.appearance.front.layoutId = "other-face";
+    copy.appearance.front.fields = {};
+    const rank = copy.attributes.find((attribute) => attribute.id === "rank");
+    if (rank === undefined) throw new Error("Missing rank");
+    rank.defaultValue = 8;
+    project.cardLayouts?.push({ id: "other-face", name: "Other face", regions: [] });
+    const values = valuesForAttribute(project, faceId, "rank", "front");
+    expect(values.map((value) => [value.key, value.elsewhere ?? false])).toEqual([
+      ["7", false],
+      ["8", true],
+    ]);
+  });
+
   it("uses face fields before component defaults", () => {
     const project = createDefaultProject();
     const values = valuesForAttribute(project, faceId, "rank", "front");
@@ -49,6 +71,29 @@ describe("card face presentation values", () => {
     const piece = card(project);
     if (piece.appearance?.kind !== "card") throw new Error("Missing appearance");
     expect(piece.appearance.front.fields.rank).toBe(7);
+  });
+});
+
+describe("exact slider values", () => {
+  it("renders an exact numeric field beside the slider", () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        ThemeProvider,
+        null,
+        createElement(SliderField, {
+          label: "Text size",
+          value: 5.2,
+          min: 1,
+          max: 40,
+          step: 0.5,
+          onChange: () => null,
+          onEndEdit: () => undefined,
+        }),
+      ),
+    );
+    expect(html).toContain('role="slider"');
+    expect(html).toContain('aria-label="Text size, exact"');
+    expect(html).toContain('value="5.2"');
   });
 });
 

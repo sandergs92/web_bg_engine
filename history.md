@@ -722,3 +722,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### B19, templates
 
 - First look by the orchestrator: nine points, above all the automatic card face was far too small, few zones became enormous in Play, and the pictures in the dialog said nothing. Fixed by the worker. The samples in Play stayed equal pixel by pixel.
+
+### B20a, acceptance
+
+- The Regicide table is built from an empty one by pasting 54 cards and by hand, and drawn the same as the sample. The test found two gaps in Design, solved generally by the orchestrator: text sizes only in steps of 0.5 mm (now an exact number beside the slider), and "Show values as" without values that only cards with another face have. The worker fixed a third: symbol regions had no text size.

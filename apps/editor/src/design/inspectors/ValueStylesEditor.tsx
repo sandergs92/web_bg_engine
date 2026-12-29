@@ -177,26 +177,39 @@ export function ValueStylesEditor({
 }) {
   const { project, edit, endEdit, scheme, cardSide } = useDesign();
   const values = valuesForAttribute(project, faceId, attributeId, cardSide);
+  const here = values.filter((value) => value.elsewhere !== true);
+  const elsewhere = values.filter((value) => value.elsewhere === true);
+
+  function row(value: CardValue): ReactNode {
+    return (
+      <ValueStyleRow
+        key={value.key}
+        value={value}
+        scheme={scheme}
+        onEndEdit={endEdit}
+        onChange={(style) =>
+          edit(
+            (current) => setValueStyle(current, faceId, attributeId, value.key, style),
+            `value-style-${attributeId}-${value.key}`,
+          )
+        }
+      />
+    );
+  }
+
   return (
     <FieldGroup title="Show values as">
       <Text size="xs" c="dimmed">
         For all regions of this card face
       </Text>
       {values.length === 0 ? <Text size="sm">No values.</Text> : null}
-      {values.map((value) => (
-        <ValueStyleRow
-          key={value.key}
-          value={value}
-          scheme={scheme}
-          onEndEdit={endEdit}
-          onChange={(style) =>
-            edit(
-              (current) => setValueStyle(current, faceId, attributeId, value.key, style),
-              `value-style-${attributeId}-${value.key}`,
-            )
-          }
-        />
-      ))}
+      {here.map(row)}
+      {elsewhere.length === 0 ? null : (
+        <Text size="xs" c="dimmed">
+          On other cards
+        </Text>
+      )}
+      {elsewhere.map(row)}
     </FieldGroup>
   );
 }

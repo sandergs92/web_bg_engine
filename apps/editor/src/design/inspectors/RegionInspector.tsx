@@ -49,13 +49,11 @@ export function RegionInspector() {
     (key) => region.style?.[key] !== undefined,
   );
   const users = faceUsers(project, faceId, cardSide);
-  const picture = users[0]?.appearance?.kind === "card"
-    ? (users[0].appearance[cardSide].image ?? "")
-    : "";
+  const picture =
+    users[0]?.appearance?.kind === "card" ? (users[0].appearance[cardSide].image ?? "") : "";
   const pictureMixed = users.some(
     (piece) =>
-      piece.appearance?.kind === "card" &&
-      (piece.appearance[cardSide].image ?? "") !== picture,
+      piece.appearance?.kind === "card" && (piece.appearance[cardSide].image ?? "") !== picture,
   );
 
   function change(patch: Partial<CardRegionDefinition>, key: string): string | null {
@@ -205,12 +203,15 @@ export function RegionInspector() {
           </Button>
         }
       >
-        {region.kind === "title" || region.kind === "text" || region.kind === "field" ? (
+        {region.kind === "title" ||
+        region.kind === "text" ||
+        region.kind === "field" ||
+        region.kind === "icon" ? (
           <SliderField
             label="Text size"
             value={style.size}
             min={1}
-            max={100}
+            max={40}
             step={0.5}
             onEndEdit={endEdit}
             onChange={(size) => changeStyle({ size }, "region-text-size")}

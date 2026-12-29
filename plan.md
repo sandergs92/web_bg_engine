@@ -35,7 +35,7 @@ Design mode (task texts in `docs/tasks/`):
 - B18 done: `src/assets.ts`, `AssetProvider.tsx`, `design/fields/PictureField.tsx`; the engine never gets the pictures
 - B19 done: `src/templates/`, `shell/NewProjectDialog.tsx`, Layout select, better automatic cards
 - B20 proofs:
-  - a acceptance in the browser: the tic-tac-toe table and the Regicide table built by hand (`docs/tasks/b20a.md`); every gap is solved generally and reported
+  - a done: `test-browser/design-acceptance*.spec.ts`, both tables built by hand and equal to the samples pixel by pixel. Gaps found and solved: exact text sizes; value styles for values that only other cards have; text size of symbol regions
   - b strip and rebuild the samples' presentation data through Design (`docs/tasks/b20b.md`)
   - c no IDs in Design, no sample names in the source, old Design code removed, helper zones of the Regicide sample moved aside, screenshots in `docs/ui/` (`docs/tasks/b20c.md`)
 
