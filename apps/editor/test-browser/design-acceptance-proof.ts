@@ -174,6 +174,7 @@ export async function compareProjects(
   page: Page,
   built: Record<string, string>,
   reference: Record<string, string>,
+  prefix = "design-acceptance",
 ): Promise<void> {
   for (const key of Object.keys(built)) {
     const left = built[key];
@@ -181,14 +182,14 @@ export async function compareProjects(
     if (left === undefined || right === undefined) throw new Error(`Missing ${key} picture.`);
     if (left === right) continue;
     const diff = await difference(page, left, right);
-    const prefix = `/tmp/design-acceptance-${key}`;
-    writeFileSync(`${prefix}-built.png`, png(left));
-    writeFileSync(`${prefix}-reference.png`, png(right));
-    writeFileSync(`${prefix}-difference.png`, png(diff.data));
+    const filePrefix = `/tmp/${prefix}-${key}`;
+    writeFileSync(`${filePrefix}-built.png`, png(left));
+    writeFileSync(`${filePrefix}-reference.png`, png(right));
+    writeFileSync(`${filePrefix}-difference.png`, png(diff.data));
     throw new Error(
       `${key} differs in ${diff.changed} pixels at ${JSON.stringify(diff.bounds)}. ` +
-        `Pictures saved as ${prefix}-built.png, ${prefix}-reference.png and ` +
-        `${prefix}-difference.png.`,
+        `Pictures saved as ${filePrefix}-built.png, ${filePrefix}-reference.png and ` +
+        `${filePrefix}-difference.png.`,
     );
   }
 }

@@ -36,7 +36,7 @@ Design mode (task texts in `docs/tasks/`):
 - B19 done: `src/templates/`, `shell/NewProjectDialog.tsx`, Layout select, better automatic cards
 - B20 proofs:
   - a done: `test-browser/design-acceptance*.spec.ts`, both tables built by hand and equal to the samples pixel by pixel. Gaps found and solved: exact text sizes; value styles for values that only other cards have; text size of symbol regions
-  - b strip and rebuild the samples' presentation data through Design (`docs/tasks/b20b.md`)
+  - b done: `test-browser/design-rebuild.spec.ts`, no gaps
   - c no IDs in Design, no sample names in the source, old Design code removed, helper zones of the Regicide sample moved aside, screenshots in `docs/ui/` (`docs/tasks/b20c.md`)
 
 Before Part C:
