@@ -243,7 +243,12 @@ function writeAttribute(
   const piece = pieceById(project, pieceId);
   if (!piece.attributes.some((attribute) => attribute.id === definition.id)) {
     try {
-      assertValidAttributeValue(value, definition.type, "Attribute value");
+      assertValidAttributeValue(
+        value,
+        definition.type,
+        "Attribute value",
+        definition.optional === true,
+      );
     } catch {
       throw new EditError("That value is not valid for this attribute.");
     }
@@ -338,12 +343,12 @@ export function sheetColumns(
       attributeType: definition.type as "string" | "number" | "boolean",
       read: (_current, _layoutId, piece) => {
         const attribute = piece.attributes.find((candidate) => candidate.id === definition.id);
-        if (attribute === undefined) return "";
+        if (attribute === undefined || attribute.defaultValue === null) return "";
         if (attribute.type === "boolean") return attribute.defaultValue ? "yes" : "no";
-        return String(attribute.defaultValue ?? "");
+        return String(attribute.defaultValue);
       },
       write: (current, _layoutId, pieceId, text) => {
-        const parsed = valueFromText(text, definition.type);
+        const parsed = valueFromText(text, definition.type, definition.optional === true);
         if (parsed === null) {
           const message = definition.type === "number" ? "Enter a whole number." : "Use yes or no.";
           throw new EditError(message);

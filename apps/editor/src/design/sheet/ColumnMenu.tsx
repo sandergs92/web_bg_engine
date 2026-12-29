@@ -10,6 +10,7 @@ import {
   moveAttribute,
   renameAttribute,
   setAttributeAudience,
+  setAttributeOptional,
 } from "../edits/pieces.js";
 import { usedBy } from "../edits/usedBy.js";
 import {
@@ -68,6 +69,7 @@ export function ColumnMenu({
   const attributeColumns = columns.filter((candidate) => candidate.kind === "attribute");
   const index = attributeColumns.findIndex((candidate) => candidate.id === column.id);
   const visible = definition?.audience !== "helper";
+  const optional = definition?.optional === true;
 
   function run(editProject: Edit, after?: () => void): void {
     const message = edit(editProject);
@@ -131,6 +133,13 @@ export function ColumnMenu({
     );
   }
 
+  function toggleOptional(): void {
+    if (column.attributeId === undefined) return;
+    run((current) =>
+      setAttributeOptional(current, kind, column.attributeId!, !optional),
+    );
+  }
+
   const uses =
     action?.kind === "delete" && column.attributeId !== undefined
       ? usedBy(project, { kind: "attribute", id: column.attributeId, pieceType: kind })
@@ -178,6 +187,12 @@ export function ColumnMenu({
                 onClick={() => changeKind("boolean")}
               >
                 Yes or no
+              </Menu.Item>
+              <Menu.Item
+                rightSection={optional ? <CheckIcon size={16} /> : undefined}
+                onClick={toggleOptional}
+              >
+                May be empty
               </Menu.Item>
               <Menu.Item
                 leftSection={visible ? <PlayersIcon size={16} /> : <HidePlayersIcon size={16} />}

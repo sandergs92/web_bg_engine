@@ -18,8 +18,12 @@ function validateDefinitions(attributes: AttributeDefinition[]): Map<string, Att
     if (!attributeTypes.includes(definition.type)) {
       throw new Error(`Component attribute "${definition.id}" has an invalid type.`);
     }
+    if ("optional" in definition && typeof definition.optional !== "boolean") {
+      throw new Error(`Component attribute "${definition.id}" optional must be a boolean.`);
+    }
     assertValidAttributeValue(definition.defaultValue, definition.type,
-      `Component attribute definition "${definition.id}" default value`);
+      `Component attribute definition "${definition.id}" default value`,
+      definition.optional === true);
     byId.set(definition.id, definition);
   }
   return byId;
@@ -42,7 +46,9 @@ function validateInstances(
           throw new Error(`Layout "${layout.id}" component "${instance.id}" attribute override "${override.definitionId}" has the wrong type.`);
         }
         assertValidAttributeValue(override.value, definition.type,
-          `Layout "${layout.id}" component "${instance.id}" attribute override "${override.definitionId}" value`);
+          `Layout "${layout.id}" component "${instance.id}" attribute override ` +
+            `"${override.definitionId}" value`,
+          definition.optional === true);
       }
     }
   }
@@ -88,6 +94,7 @@ export function validateCardReferences(
         value,
         definition?.type ?? "json",
         `Card face field "${key}" value`,
+        definition?.optional === true,
       );
     }
   }

@@ -101,7 +101,7 @@ export function PlacedInspector() {
       <AttributeValueField
         key={attribute.id}
         attribute={attribute}
-        value={override?.value ?? attribute.defaultValue}
+        value={override === undefined ? attribute.defaultValue : override.value}
         onEndEdit={endEdit}
         onChange={(value) =>
           change("placed-attribute", (currentProject, currentLayout, currentPlaced) => ({

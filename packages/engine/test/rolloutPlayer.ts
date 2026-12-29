@@ -1,4 +1,11 @@
-import { apply, createGenerator, possibleMoves, randomInteger } from "../src/index.js";
+import {
+  allSelections,
+  apply,
+  createGenerator,
+  possibleMoves,
+  randomInteger,
+  randomSelection,
+} from "../src/index.js";
 import type {
   ApplyResult, GameEvent, GameState, GeneratorState, Move, SeatId,
 } from "../src/index.js";
@@ -62,16 +69,24 @@ function pick(
   for (;;) {
     const policyMove = policy?.(state, moves) ?? null;
     let move: Move;
+    let moveIndex = -1;
     if (policyMove === null) {
       const step = randomInteger(random, 0, moves.length - 1);
       random = step.state;
+      moveIndex = step.value;
       move = moves[step.value]!;
+      if (move.select !== undefined) {
+        const selected = randomSelection(move, random);
+        random = selected.state;
+        move = selected.move;
+      }
     } else {
       move = policyMove;
+      moveIndex = moves.indexOf(move);
     }
     const result = accepted(state, move);
     if (result !== null) return { move, state: result.state, random };
-    const index = moves.indexOf(move);
+    const index = moveIndex >= 0 ? moveIndex : moves.indexOf(move);
     if (index < 0) return null;
     moves.splice(index, 1);
     if (moves.length === 0) return null;
@@ -114,9 +129,11 @@ export function chooseByRollout(
   const offer = offered(state);
   if (offer === null) throw new Error("No seat has a move to choose.");
   const candidates: Array<{ move: Move; state: GameState }> = [];
-  for (const move of offer.moves) {
-    const result = accepted(state, move);
-    if (result !== null) candidates.push({ move, state: result.state });
+  for (const offered of offer.moves) {
+    for (const move of allSelections(offered)) {
+      const result = accepted(state, move);
+      if (result !== null) candidates.push({ move, state: result.state });
+    }
   }
   if (candidates.length === 0) throw new Error(`No accepted move for ${offer.seatId}.`);
   if (candidates.length === 1) return { move: candidates[0]!.move, random };

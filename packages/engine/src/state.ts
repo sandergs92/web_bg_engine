@@ -433,6 +433,7 @@ function validateAttributeInputs(
         definition.defaultValue,
         definition.type,
         `Game attribute definition "${definition.id}" default value`,
+        definition.optional === true,
       );
     }
 
@@ -446,6 +447,7 @@ function validateAttributeInputs(
           definition.defaultValue,
           definition.type,
           `Component attribute definition "${definition.id}" default value`,
+          definition.optional === true,
         );
       }
     }
@@ -483,6 +485,7 @@ function validateAttributeInputs(
           override.value,
           definition.type,
           `Component "${component.id}" attribute override "${override.definitionId}" value`,
+          definition.optional === true,
         );
       }
     }
@@ -498,10 +501,14 @@ function validateAttributeInputs(
       `attribute instance definition IDs for seat "${seat.id}"`,
     );
     for (const attribute of seat.attributes) {
+      const definition = project.seatAttributes?.find(
+        (candidate) => candidate.id === attribute.definitionId,
+      );
       assertValidAttributeValue(
         attribute.value,
         attribute.type,
         `Seat "${seat.id}" attribute "${attribute.id}" value`,
+        definition?.optional === true,
       );
     }
   }
@@ -514,6 +521,7 @@ function addSeatAttributeDefaults(project: Project, seats: Seat[]): void {
       definition.defaultValue,
       definition.type,
       `Seat attribute definition "${definition.id}" default value`,
+      definition.optional === true,
     );
   }
 
@@ -532,6 +540,7 @@ function addSeatAttributeDefaults(project: Project, seats: Seat[]): void {
         attribute.value,
         definition.type,
         `Seat "${seat.id}" attribute "${attribute.definitionId}" value`,
+        definition.optional === true,
       );
     }
     for (const definition of definitions) {

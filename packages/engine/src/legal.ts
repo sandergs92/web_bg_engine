@@ -1,5 +1,6 @@
 import { apply } from "./apply.js";
 import { availableActions } from "./core-actions.js";
+import { legalSelection } from "./selections.js";
 import { usesRuleRuntime } from "./transaction.js";
 import type { ApplyFunction, GameState, Move, SeatId } from "./types.js";
 
@@ -40,7 +41,9 @@ export function legalMovesUsing(
   const possible = possibleMoves(state, player);
   const pending = state.pendingDecision;
   const legal: Move[] = [];
-  for (const move of possible) {
+  for (const offered of possible) {
+    const move = legalSelection(offered);
+    if (move === null) continue;
     const result = applyMove(state, move);
     if (pending === null) {
       if (!result.events.some((event) => event.type === "move.rejected" || event.type === "move.cancelled")) {

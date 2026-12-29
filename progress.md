@@ -8,7 +8,7 @@
 - Part A: whole Regicide games for 1 and 2 seats, engine speed (71 to about 9,200 steps/s for 2-seat Regicide), done.
 - Part B: done. The user accepted Play on 28 December; Design mode is rebuilt (tree, inspector, table, sheet, card faces, pictures, templates, autosave).
 - S1 (faster playouts): done. Now: Yacht dice, then Part C (`plan.md`). Nothing waits for the user.
-- Tests: 687 engine, 424 editor, 154 browser, all passing. Typecheck, lint and the editor build pass.
+- Tests: 726 engine, 430 editor, 155 browser, all passing. Typecheck, lint and the editor build pass.
 
 ## Blocked
 

@@ -372,8 +372,12 @@ export function convertAttributeType(
   if (unchanged) return { project, skipped: 0 };
   const oldType = attributeNamed(pieces[0]!, attributeId).type;
   let skipped = 0;
-  const convert = (value: JsonValue, from: AttributeType): JsonValue => {
-    const result = convertValue(value, from, type);
+  const convert = (
+    value: JsonValue,
+    from: AttributeType,
+    optional = false,
+  ): JsonValue => {
+    const result = convertValue(value, from, type, optional);
     if (!result.ok) skipped += 1;
     return result.value;
   };
@@ -391,7 +395,11 @@ export function convertAttributeType(
             ...face,
             fields: {
               ...face.fields,
-              [attributeId]: convert(face.fields[attributeId]!, attribute.type),
+              [attributeId]: convert(
+                face.fields[attributeId]!,
+                attribute.type,
+                attribute.optional === true,
+              ),
             },
           };
         };
@@ -405,7 +413,15 @@ export function convertAttributeType(
         ...piece,
         attributes: piece.attributes.map((item) =>
           item.id === attributeId
-            ? { ...item, type, defaultValue: convert(item.defaultValue, item.type) }
+            ? {
+                ...item,
+                type,
+                defaultValue: convert(
+                  item.defaultValue,
+                  item.type,
+                  item.optional === true,
+                ),
+              }
             : item,
         ),
       };
@@ -416,6 +432,9 @@ export function convertAttributeType(
       ...layout,
       components: layout.components.map((component) => {
         if (!ids.has(component.definitionId)) return component;
+        const piece = pieces.find((candidate) => candidate.id === component.definitionId);
+        const optional =
+          piece !== undefined && attributeNamed(piece, attributeId).optional === true;
         return {
           ...component,
           attributes: component.attributes.map((attribute) =>
@@ -423,7 +442,7 @@ export function convertAttributeType(
               ? {
                   ...attribute,
                   type,
-                  value: convert(attribute.value, attribute.type),
+                  value: convert(attribute.value, attribute.type, optional),
                 }
               : attribute,
           ),
@@ -436,7 +455,13 @@ export function convertAttributeType(
       const styles = layout.valueStyles?.[attributeId];
       if (styles === undefined) return layout;
       const converted: typeof styles = {};
+      const mayBeEmpty = pieces.some((piece) => attributeNamed(piece, attributeId).optional === true);
       for (const [key, style] of Object.entries(styles)) {
+        if (mayBeEmpty && key === styleKey(null)) {
+          // The look of an empty value does not depend on the kind of the others.
+          converted[key] = style;
+          continue;
+        }
         const parsed = styleKeyValue(key, oldType);
         if (parsed === null) {
           skipped += 1;
@@ -466,6 +491,32 @@ export function setAttributeType(
   type: AttributeType,
 ): Project {
   return convertAttributeType(project, kind, attributeId, type).project;
+}
+
+export function setAttributeOptional(
+  project: Project,
+  kind: ComponentType,
+  attributeId: EntityId,
+  optional: boolean,
+): Project {
+  const pieces = columnPieces(project, kind, attributeId);
+  const ids = new Set(pieces.map((piece) => piece.id));
+  return {
+    ...project,
+    componentDefinitions: project.componentDefinitions.map((piece) => {
+      if (!ids.has(piece.id)) return piece;
+      return {
+        ...piece,
+        attributes: piece.attributes.map((attribute) => {
+          if (attribute.id !== attributeId) return attribute;
+          const updated = { ...attribute };
+          if (optional) updated.optional = true;
+          else delete updated.optional;
+          return updated;
+        }),
+      };
+    }),
+  };
 }
 
 export function setAttributeAudience(
@@ -611,7 +662,12 @@ export function setAttributeValue(
   const piece = pieceNamed(project, pieceId);
   const attribute = attributeNamed(piece, attributeId);
   try {
-    assertValidAttributeValue(value, attribute.type, "Attribute value");
+    assertValidAttributeValue(
+      value,
+      attribute.type,
+      "Attribute value",
+      attribute.optional === true,
+    );
   } catch {
     throw new EditError("That value is not valid for this attribute.");
   }

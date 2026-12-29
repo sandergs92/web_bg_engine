@@ -744,3 +744,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### Y2a, states and dice (with S1)
 
 - Review: BLOCK with four findings. Two fixed by the orchestrator with tests: modifiers that end after a number of events made the two modes differ, and die values that are no whole numbers. Two are an author's own choice to publish a hidden value; recorded as a known limit for online play.
+
+### Y2b and Y2c, empty values and choices of several pieces
+
+- By the orchestrator: a random choice is drawn piece by piece instead of listing all subsets.
+- Review: BLOCK with three findings, fixed by the orchestrator with tests: another player could learn that a choice over hidden pieces exists, very many pieces, and the look of an empty value when a column changes its kind.

@@ -122,6 +122,9 @@ export function AttributeValueField({
         value={typeof value === "number" ? value : null}
         mixed={mixed}
         onEndEdit={onEndEdit}
+        {...(attribute.optional === true
+          ? { onEmpty: () => onChange(null) }
+          : {})}
         onChange={(next) => onChange(next)}
       />
     );

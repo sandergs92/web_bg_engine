@@ -6,6 +6,7 @@ import { performance } from "node:perf_hooks";
 import { URL } from "node:url";
 import {
   apply, createGenerator, initializeGame, legalMoves, possibleMoves, randomInteger,
+  randomSelection,
 } from "../dist/src/index.js";
 
 const games = [
@@ -29,6 +30,11 @@ function makeSeats(count) {
   }));
 }
 
+function randomMove(move, random) {
+  if (move.select === undefined) return { move, state: random };
+  return randomSelection(move, random);
+}
+
 /** Choose uniformly and apply one legal move; all other work stays untimed. */
 function playoutStep(state, random) {
   let seatId = state.pendingDecision?.seatId;
@@ -44,12 +50,12 @@ function playoutStep(state, random) {
   }
   if (seatId === undefined || moves.length === 0) return null;
   const choice = randomInteger(random, 0, moves.length - 1);
-  const move = moves[choice.value];
+  const selected = randomMove(moves[choice.value], choice.state);
   return {
-    state: apply(state, move).state,
-    random: choice.state,
+    state: apply(state, selected.move).state,
+    random: selected.state,
     seatId,
-    move,
+    move: selected.move,
   };
 }
 
@@ -69,9 +75,10 @@ function playoutPossibleStep(state, random) {
   if (seatId === undefined) return null;
   while (moves.length > 0) {
     const choice = randomInteger(random, 0, moves.length - 1);
-    const move = moves[choice.value];
+    const selected = randomMove(moves[choice.value], choice.state);
+    const move = selected.move;
+    random = selected.state;
     const result = apply(state, move, { values: "rules" });
-    random = choice.state;
     if (result.events.some((event) => event.type === "move.rejected" || event.type === "move.cancelled")) {
       moves.splice(choice.value, 1);
       continue;

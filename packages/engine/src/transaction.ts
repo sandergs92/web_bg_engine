@@ -1,6 +1,6 @@
 import {
   actionCause,
-  matchAction,
+  matchActionWithMove,
   payActionCost,
   performActionPrimitive,
   probeAction,
@@ -35,6 +35,7 @@ import { updateScores } from "./scoring.js";
 import { openWindow, resolveEventTriggers } from "./windows.js";
 import type { WindowTrigger } from "./windows.js";
 import { valuesRulesRead } from "./rule-values.js";
+import { matchOfferedMove } from "./selections.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -416,10 +417,12 @@ function unsupportedMove(error: unknown): string | null {
 }
 
 const moveBody: RunBody = (run) => {
-  const move = run.move;
-  if (move === null) throw new Error("A move run requires an original move.");
-  const matched = matchAction(run.state, move, run.derivedStack, run.reads);
+  const originalMove = run.move;
+  if (originalMove === null) throw new Error("A move run requires an original move.");
+  const matched = matchActionWithMove(run.state, originalMove, run.derivedStack, run.reads);
+  const move = matched?.move ?? originalMove;
   if (matched === null) {
+    if (move.select !== undefined) throw new Error("Move is not available.");
     if (run.state.project.phases.length > 0) throw new Error("Move is not available.");
     if (!isPrimitiveMove(move.type)) throw new Error("Unsupported move type.");
   }
@@ -685,10 +688,7 @@ export function answerDecision(
   const decline = move.type === "decision.decline";
   const validDecline = decline && isRecord(move.payload) && Object.keys(move.payload).length === 0;
   const validOption = !decline && move.actor === pending.seatId && pending.options.some((option) =>
-    isRecord(option) &&
-    option.actor === move.actor &&
-    option.type === move.type &&
-    jsonEquals(option.payload, move.payload));
+    isRecord(option) && matchOfferedMove(option, move) !== null);
   if (move.actor !== pending.seatId || (!validDecline && !validOption)) {
     return rejectAnswer(state, move, "Invalid prompt answer.");
   }

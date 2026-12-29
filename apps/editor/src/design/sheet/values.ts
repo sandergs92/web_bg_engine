@@ -23,7 +23,12 @@ export function parseBooleanText(text: string): boolean | null {
   return null;
 }
 
-export function valueFromText(text: string, type: AttributeType): ParsedValue | null {
+export function valueFromText(
+  text: string,
+  type: AttributeType,
+  optional = false,
+): ParsedValue | null {
+  if (optional && text.trim() === "") return { value: null };
   if (type === "string") return { value: text };
   if (type === "number") {
     if (text.trim() === "") return { value: 0 };
@@ -62,8 +67,10 @@ export function convertValue(
   value: JsonValue,
   from: AttributeType,
   to: AttributeType,
+  optional = false,
 ): { value: JsonValue; ok: boolean } {
   if (from === to) return { value, ok: true };
+  if (value === null && optional) return { value: null, ok: true };
   if (to === "string") return { value: valueToText(value), ok: true };
   if (from === "boolean" && to === "number") return { value: value ? 1 : 0, ok: true };
   const parsed = valueFromText(valueToText(value), to);

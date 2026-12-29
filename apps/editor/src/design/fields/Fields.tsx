@@ -180,6 +180,7 @@ export function NumberField({
   placeholder,
   id,
   compact = false,
+  onEmpty,
 }: FieldProps & {
   /** Without a label line; the label is read by screen readers only. */
   compact?: boolean;
@@ -194,11 +195,15 @@ export function NumberField({
   allowDecimal?: boolean;
   decimalPlaces?: number;
   placeholder?: string;
+  onEmpty?: () => string | null;
 }) {
   const draft = useDraft(
     value === null ? "" : String(value),
     (text) => {
-      if (text.trim() === "") return "Enter a number.";
+      if (text.trim() === "") {
+        if (onEmpty !== undefined) return onEmpty();
+        return "Enter a number.";
+      }
       const parsed = Number(text);
       if (!Number.isFinite(parsed)) return "Enter a valid number.";
       if (!allowDecimal && !Number.isSafeInteger(parsed)) {

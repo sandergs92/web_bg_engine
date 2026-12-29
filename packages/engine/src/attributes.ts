@@ -83,6 +83,7 @@ export function assertValidAttributeValue(
   value: unknown,
   type: AttributeType,
   label: string,
+  optional = false,
 ): asserts value is JsonValue {
   if (
     type !== "string" &&
@@ -92,6 +93,7 @@ export function assertValidAttributeValue(
   ) {
     throw new Error(`${label} has an unknown attribute type.`);
   }
+  if (value === null && optional) return;
   if (type === "json") {
     assertJsonValue(value, label, []);
     return;
@@ -273,6 +275,33 @@ function requireAttribute(
   return matches[0] as Attribute;
 }
 
+function attributeIsOptional(
+  state: GameState,
+  holder: AttributeHolder,
+  attribute: Attribute,
+  component: ComponentInstance | null,
+): boolean {
+  if (holder.kind === "game") {
+    return state.project.attributes.some(
+      (definition) =>
+        definition.id === attribute.definitionId && definition.optional === true,
+    );
+  }
+  if (holder.kind === "seat") {
+    return (state.project.seatAttributes ?? []).some(
+      (definition) =>
+        definition.id === attribute.definitionId && definition.optional === true,
+    );
+  }
+  const definition = state.project.componentDefinitions.find(
+    (candidate) => candidate.id === component?.definitionId,
+  );
+  return definition?.attributes.some(
+    (candidate) =>
+      candidate.id === attribute.definitionId && candidate.optional === true,
+  ) === true;
+}
+
 function componentZone(
   state: GameState,
   component: ComponentInstance,
@@ -432,15 +461,18 @@ export function resolveAttributeSet(state: GameState, move: Move, authority: "pl
   const location = resolveHolder(state, holder);
   if (authority === "player") assertHandAccess(state, location.component, move.actor);
   const attribute = requireAttribute(location, holder, attributeId);
+  const optional = attributeIsOptional(state, holder, attribute, location.component);
   assertValidAttributeValue(
     attribute.value,
     attribute.type,
     `Attribute "${attributeId}" current value`,
+    optional,
   );
   assertValidAttributeValue(
     payload.value,
     attribute.type,
     `attribute.set value for "${attributeId}"`,
+    optional,
   );
   if (jsonEquals(attribute.value, payload.value)) {
     throw new NoChangeError(`Attribute "${attributeId}" is already set to the requested value.`);

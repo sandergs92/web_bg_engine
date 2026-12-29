@@ -155,10 +155,33 @@ function holder(value: unknown, context: Context, itemLevels = 0): void {
     default: throw new Error(`Unknown effect holder kind "${String(h.kind)}".`);
   }
 }
+function selection(
+  value: unknown,
+  context: Context,
+  itemLevels: number,
+  payload: JsonRecord,
+): void {
+  const select = asRecord(value);
+  const fields = ["field", "of", "minimum", "maximum", "initial", "label"];
+  for (const key of Object.keys(select)) {
+    if (!fields.includes(key)) throw new Error(`Unknown move selection field "${key}".`);
+  }
+  text(select.field, "move selection field");
+  if (Object.prototype.hasOwnProperty.call(payload, select.field as string)) {
+    throw new Error("Move selection field may not also be in payload.");
+  }
+  expression(select.of, context, itemLevels);
+  expression(select.minimum, context, itemLevels);
+  expression(select.maximum, context, itemLevels);
+  if ("initial" in select) expression(select.initial, context, itemLevels);
+  if ("label" in select) text(select.label, "move selection label");
+}
 function move(value: unknown, context: Context, itemLevels = 0): void {
   const m = asRecord(value); text(m.type, "move type");
   if ("label" in m) text(m.label, "move label");
-  for (const value of Object.values(asRecord(m.payload))) expression(value, context, itemLevels);
+  const payload = asRecord(m.payload);
+  for (const value of Object.values(payload)) expression(value, context, itemLevels);
+  if ("select" in m) selection(m.select, context, itemLevels, payload);
 }
 function generated(value: unknown, context: Context, itemLevels = 0): void {
   const g = asRecord(value), source = expression(g.of, context, itemLevels);
@@ -431,6 +454,14 @@ function validateSeatRange(project: Project): void {
 function addAttributes(target: Set<string>, records: readonly unknown[]): void {
   for (const value of array(records, "attributes")) { const record = asRecord(value); for (const key of ["id", "definitionId"]) if (typeof record[key] === "string") target.add(record[key] as string); }
 }
+function validateOptionalAttributes(records: readonly unknown[], label: string): void {
+  for (const value of array(records, label)) {
+    const record = asRecord(value);
+    if ("optional" in record && typeof record.optional !== "boolean") {
+      throw new Error(`${label} optional must be a boolean.`);
+    }
+  }
+}
 interface UsageCaptures {
   derived: ReadonlyMap<string, ExpressionCapture>;
   templates: ReadonlyMap<string, ExpressionCapture>;
@@ -480,6 +511,11 @@ export function validateRuleDefinitions(project: Project, seats: readonly Seat[]
   const phases = uniqueIds(project.phases, "phase"), templates = uniqueIds(project.effectTemplates, "effect template"), seatIds = uniqueIds(seats, "seat");
   const seatAttributes = project.seatAttributes === undefined ? [] : project.seatAttributes;
   uniqueIds(seatAttributes, "seat attribute");
+  validateOptionalAttributes(project.attributes, "game attribute");
+  validateOptionalAttributes(seatAttributes, "seat attribute");
+  for (const definition of project.componentDefinitions) {
+    validateOptionalAttributes(definition.attributes, `component "${definition.id}" attribute`);
+  }
   validatePhases(project);
   validateSeatRange(project);
   const zones = new Set(project.zoneDefinitions.map((zone) => zone.id)), components = new Set(project.componentDefinitions.map((component) => component.id));

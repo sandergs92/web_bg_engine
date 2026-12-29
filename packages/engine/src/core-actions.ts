@@ -4,7 +4,8 @@ import { runEffect } from "./effects.js";
 import { rethrowFrozenWrite } from "./immutability.js";
 import { generateMoves } from "./generated-moves.js";
 import { modifierValue } from "./modifier-values.js";
-import { reportMovePayloadReads } from "./read-tracker.js";
+import { isVisible, reportMovePayloadReads } from "./read-tracker.js";
+import { legalSelection, matchOfferedMove } from "./selections.js";
 import type { ReadTracker } from "./read-tracker.js";
 import { isPrimitiveMove } from "./primitives.js";
 import { createRun, GameOver, performMove, Suspended } from "./runtime.js";
@@ -159,6 +160,20 @@ function actionModifier(
   return result;
 }
 
+function componentVisible(state: GameState, componentId: EntityId, seat: SeatId): boolean {
+  const components = state.components.filter((candidate) => candidate.id === componentId);
+  if (components.length !== 1) return false;
+  const component = components[0]!;
+  const memberships = state.zones.filter((zone) => zone.componentIds.includes(componentId));
+  if (memberships.length !== 1 || memberships[0]!.id !== component.zoneId) return false;
+  return isVisible(state, memberships[0]!, seat);
+}
+
+function selectionVisible(state: GameState, move: Move, seat: SeatId): boolean {
+  return move.select === undefined ||
+    move.select.of.every((componentId) => componentVisible(state, componentId, seat));
+}
+
 export function availableActions(
   state: GameState,
   seat: SeatId,
@@ -191,7 +206,10 @@ export function availableActions(
     const cost = actionCost(action, context);
     if (cost > 0 && action.costEffect == null) continue;
     if (exhausted && !budgetExempt) continue;
-    const moves = generateMoves(action, seat, context);
+    const generated = generateMoves(action, seat, context);
+    // Whether a choice is offered depends on where its pieces are, also when it is left out.
+    for (const move of generated) reportMovePayloadReads(state, move.select?.of, reads);
+    const moves = generated.filter((move) => selectionVisible(state, move, seat));
     if (moves.length === 0) continue;
     result.push({ action, cost, budgetExempt, moves });
   }
@@ -295,7 +313,9 @@ export function hasLegalMove(
 ): boolean {
   const available = availableActions(state, seat, derivedStack, reads);
   for (const entry of available) {
-    for (const move of entry.moves) {
+    for (const offered of entry.moves) {
+      const move = legalSelection(offered);
+      if (move === null) continue;
       const event = actionEvent(move, entry.action.id);
       try {
         probeAction(state, entry, move, event, "payable", derivedStack, reads);
@@ -311,23 +331,24 @@ export function hasLegalMove(
   return false;
 }
 
-function deepEqual(left: unknown, right: unknown): boolean {
-  if (left === right) return true;
-  if (typeof left !== "object" || left === null || typeof right !== "object" || right === null) {
-    return false;
+export interface MatchedAction extends AvailableAction {
+  move: Move;
+}
+
+export function matchActionWithMove(
+  state: GameState,
+  move: Move,
+  derivedStack?: readonly EntityId[],
+  reads?: ReadTracker,
+): MatchedAction | null {
+  if (state.status === "ended" || !state.seats.some((seat) => seat.id === move.actor)) return null;
+  for (const available of availableActions(state, move.actor, derivedStack, reads)) {
+    for (const candidate of available.moves) {
+      const matched = matchOfferedMove(candidate, move);
+      if (matched !== null) return { ...available, move: matched };
+    }
   }
-  if (Array.isArray(left) || Array.isArray(right)) {
-    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
-    return left.every((value, index) => deepEqual(value, right[index]));
-  }
-  const leftObject = left as Record<string, unknown>;
-  const rightObject = right as Record<string, unknown>;
-  const leftKeys = Object.keys(leftObject);
-  const rightKeys = Object.keys(rightObject);
-  return leftKeys.length === rightKeys.length && leftKeys.every((key) =>
-    Object.prototype.hasOwnProperty.call(rightObject, key) &&
-    deepEqual(leftObject[key], rightObject[key]),
-  );
+  return null;
 }
 
 export function matchAction(
@@ -336,13 +357,9 @@ export function matchAction(
   derivedStack?: readonly EntityId[],
   reads?: ReadTracker,
 ): AvailableAction | null {
-  if (state.status === "ended" || !state.seats.some((seat) => seat.id === move.actor)) return null;
-  for (const available of availableActions(state, move.actor, derivedStack, reads)) {
-    const matches = available.moves.some((candidate) =>
-      candidate.actor === move.actor && candidate.type === move.type &&
-      deepEqual(candidate.payload, move.payload),
-    );
-    if (matches) return available;
-  }
-  return null;
+  const matched = matchActionWithMove(state, move, derivedStack, reads);
+  if (matched === null) return null;
+  const { move: _move, ...available } = matched;
+  void _move;
+  return available;
 }

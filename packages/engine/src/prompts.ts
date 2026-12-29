@@ -1,3 +1,4 @@
+import { matchOfferedMove } from "./selections.js";
 import { emit, emitRecorded, Suspended } from "./runtime.js";
 import type { Run } from "./runtime.js";
 import type { EventCause, Move, SeatId } from "./types.js";
@@ -46,6 +47,14 @@ export function askPrompt(run: Run, request: PromptRequest): Move | null {
 
     run.cursor += 1;
     const declined = entry.move.type === "decision.decline";
+    let selected: Move | null = null;
+    if (!declined) {
+      for (const option of request.options) {
+        selected = matchOfferedMove(option, entry.move);
+        if (selected !== null) break;
+      }
+      if (selected === null) throw new Error("Replay divergence: unknown prompt answer.");
+    }
     emit(run, {
       type: "decision.answered",
       actor: request.seatId,
@@ -54,8 +63,8 @@ export function askPrompt(run: Run, request: PromptRequest): Move | null {
       visibility: "owner-only",
       viewers: [request.seatId],
     });
-    run.answer = declined ? { declined: true } : entry.move.payload;
-    return declined ? null : entry.move;
+    run.answer = declined ? { declined: true } : selected!.payload;
+    return declined ? null : selected;
   }
 
   run.state.pendingDecision = {

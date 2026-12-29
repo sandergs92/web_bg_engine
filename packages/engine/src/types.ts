@@ -47,6 +47,7 @@ export interface AttributeDefinition {
   name: string;
   type: AttributeType;
   defaultValue: JsonValue;
+  optional?: boolean;
   audience?: Audience;
 }
 
@@ -335,10 +336,20 @@ export interface LayoutDefinition {
   setupScript: SetupStep[];
 }
 
+export interface CoreActionSelection {
+  field: string;
+  of: Expression;
+  minimum: Expression;
+  maximum: Expression;
+  initial?: Expression;
+  label?: string;
+}
+
 export interface CoreActionMove {
   type: string;
   label?: string;
   payload: Record<string, Expression>;
+  select?: CoreActionSelection;
 }
 
 export interface GeneratedMoves {
@@ -590,12 +601,21 @@ export interface GameEvent {
   viewers: SeatId[];
 }
 
+export interface MoveSelection {
+  field: string;
+  of: EntityId[];
+  minimum: number;
+  maximum: number;
+  label?: string;
+}
+
 export interface Move {
   id: EntityId;
   type: string;
   label?: string;
   actor: SeatId;
   payload: JsonObject;
+  select?: MoveSelection;
 }
 
 export type PendingDecisionKind = "choice" | "prompt";
