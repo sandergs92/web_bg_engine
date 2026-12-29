@@ -60,12 +60,20 @@ Before Part C:
 - H4 the sample for 7x7 and 11x11: rules by hand, the table built in Design by a browser test
 - H5 tests per rule, whole seeded games with exact replay, a game by clicking, bench; report of every change to `apps/editor/src` and every presentation need
 
+## Part T: Dice town, after Hex and before Part C — no stop
+
+- T1 done, paper test (orchestrator): `example_rulebooks/town_rules.md`, `town_mapping.md`; base game, 2 to 4 players, 19 cards. The user checks the card list
+- T2 engine: `zoneSeat`, order of triggered effects, `distinct`
+- T3 interface: towns of all players, equal cards together, the look of a state, card text from clauses, number of cards in a cell; each editable in Design
+- T4 the cards through the text path: clauses mapped by hand to shared templates with parameters, triggered once per copy; the table built in Design by a browser test; the sample
+- T5 tests per rule section, whole games for 2, 3 and 4 players, a game by clicking, bench; report
+
 ## Later parts
 
 - Part C: The King is Dead, second edition, as project JSON. At its end: a report of every change to `apps/editor/src` it needed, and every presentation need the data could not express, each solved generally. The user confirmed the 13 borders.
-- Paper test of the card game for step 5, before Part D: done, `example_rulebooks/letters_rules.md` and `letters_mapping.md`, under the neutral name "Sealed letters". What is missing is listed there for step 5; nothing is built or extended for it in this run.
-- Part D: second paper test, for Yacht dice, Hex, The King is Dead and the card game above, then update `design_doc.md` (orchestrator only). For the card game also each card's effect as card text in the controlled vocabulary (R2), which clauses share a template, and which near-identical ones must be told apart (R13, R14).
-- Part E: the rule editors from `authoring_design.md`, as surfaces of `ui_design.md` section 6, with the presentation fields listed there for Part E and the rebuild test extended to them. **Stop for the user** once tic-tac-toe is authored in the editor. After the reply: Hex, Yacht dice, Regicide, The King is Dead, each move for move the same as its sample.
+- Paper test of "Sealed letters" (`example_rulebooks/letters_rules.md`, `letters_mapping.md`): done and kept. The game is not built; Dice town takes its place. Its list of what is missing stays useful for step 5.
+- Part D: second paper test, for Yacht dice, Hex, Dice town and The King is Dead, then update `design_doc.md` (orchestrator only). For the cards of Dice town also: which clauses share a template, and which near-identical ones must be told apart (R13, R14).
+- Part E: the rule editors from `authoring_design.md`, as surfaces of `ui_design.md` section 6, with the presentation fields listed there for Part E and the rebuild test extended to them. **Stop for the user** once tic-tac-toe is authored in the editor. After the reply: Hex, Yacht dice, Dice town, Regicide, The King is Dead, each move for move the same as its sample.
   - Four additions so that a designer finds out why a rule misbehaves, all in `ui_design.md` before Part E starts. Before the stop: "Why can't I?" (a refused piece or action names what stopped it, from a general engine call that never reveals what the viewer may not see; reviewed like every change to player views) and test games after every edit (random games in the background: how many did not end, how each ended, what was never used, loop limits; each finding links to its thing and opens such a game). After the stop: "This is wrong" (saves deal and moves as a scenario with what should have happened; runs again after every edit) and replay after a fix (the first point where a saved game goes differently, in plain words).
 - Step 6 of the design document (bots), later: once a game has bot seats, the view stays on the human seat by default. The generator is re-seeded for each iteration, so that a playout does not know future rolls.
-- Step 5 of the design document (card text parser), after Part E: its first game is "Sealed letters" (`example_rulebooks/letters_rules.md`), and the list of what is missing in its mapping.
+- Step 5 of the design document (card text parser), after Part E: from the card texts of Dice town the parser must produce the same clauses that are mapped by hand in Part T.

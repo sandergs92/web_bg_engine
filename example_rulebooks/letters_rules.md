@@ -1,6 +1,6 @@
 # Sealed letters: rules, restated for a paper test
 
-A paper test only: nothing is built for it in this run. It becomes the first game of step 5, the card text parser. The name and all card names here are neutral; the names, texts and artwork of the original are not used.
+A paper test only: the game is not built. Dice town takes its place as the card game. The name and all card names here are neutral; the names, texts and artwork of the original are not used.
 
 - **Source ID:** `letters-rulebook`, kind `rulebook`. **Version:** `2016-07-20` (date of the user's PDF, 16 pages).
 - **Citations:** `[p5]` is a page number printed in the PDF. `[A#]` marks a rule the PDF leaves open; the choice is explained at the end.

@@ -60,4 +60,4 @@ Checked against `rule_contract.md` as of 29 December, including the additions fo
 
 Points 1, 3 and 5 are general and small. 2 and 6 belong together: windows inside effects. They are the hardest question this game asks, and step 5 has to answer it before cards can react to cards.
 
-**Needed by a game built in this run?** Point 1 is not: Yacht dice rolls a real die for the start, Hex has a fixed first player, and The King is Dead lets the oldest start, which the sample sets by seat order. None of the others is needed either.
+**Needed by a game built in this run?** Point 1 is not: Yacht dice rolls a real die for the start; in Hex, Dice town and The King is Dead the first player is given by the seats. None of the others is needed either.
