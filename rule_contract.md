@@ -33,6 +33,7 @@ In core action conditions, costs and generated moves, and in the effects they st
 ### Reading the table
 
 - **Zones:** `components {zoneId}` and `zoneCount {zoneId}`; `cellComponents {zoneId,cell}` for one grid cell, where `cell` gives `{row,column}`; `perSeatZone {zoneId,seatId}` for a seat's copy of a per-seat zone; `adjacentZones {zoneId}`.
+- **Cells of a grid** with a set size: `cells {zoneId}` lists them row by row, without missing ones. `adjacentCells {zoneId,cell,axis?}` lists the cells that share an edge with one: up to four in a square grid, up to six in a hex grid. With `axis` only the two along one line: 0 is along the row; the others follow by turning, 0 to 2 in a hex grid, 0 to 3 in a square one, where 1 and 3 are the diagonals. `cellAt {row,column}` makes an address from two whole numbers; it may lie outside. `cellRow {cell}` and `cellColumn {cell}` read one. Cells are value items `{row,column}`; rows count from the top and columns from the left, from 0. For a per-player zone `zoneId` is the player's copy.
 - **What a piece shows:** `shownValue {componentId}` is the value of the face a die shows, or null when it was never rolled or the face has no value.
 - **Components:** `componentZone`, `componentOwner`, `componentState`, `componentDefinition`, `componentTraits`, `componentCell`, `componentCellRow`, `componentCellColumn` and `componentZoneRole`, each with `{componentId}`. Owner, state, cell, row, column and role can be null.
 - **Seats:** `seats`, `nextSeat {seatId}` and `previousSeat {seatId}`. Seat order wraps around.
@@ -58,6 +59,7 @@ An item is a component, a seat or a plain value. Depth 0 is the innermost item, 
 - **Logic:** `and`, `or` (short-circuit) and `not` need booleans. `if {condition,then,else}` evaluates only the chosen branch.
 - **Arithmetic:** `add`, `sub`, `mul`, `div` and `mod` on safe integers. Division must be exact. `mod` needs a positive divisor and is never negative.
 - **Arrays:** `at {of,index}` counts negative indexes from the end and gives null out of range. `count {of}`, `sum {of,by?}`, `filter {of,by}`, `most {of,by}` (all items tied for the maximum) and `ties {of,by}` (whether there is more than one). Empty input gives 0, `[]` or false.
+- **Connected groups:** `groups {of,neighbours}` splits the values of the array `of` into groups that hang together, as a list of lists. `neighbours` is evaluated with each value as item and gives an array of values; neighbours outside `of` do not count, and being neighbours works both ways. Groups and their values keep the order of `of`. It serves cells (`adjacentCells`) and zones (`adjacentZones`) alike. A group is a value item, so `count`, `filter` and `most` work on it.
 - **Turn memory:** `eventCount {eventType,condition?}` counts events of the current turn. The condition sees each event as the triggering event.
 
 ### Derived values
@@ -158,7 +160,7 @@ The most recently started modifier that applies wins.
 ### Setup, seats, scoring and limits
 
 - `LayoutDefinition.setupScript` is a list of `{id,effectTemplateId,parameters}`.
-- `ZoneDefinition.grid?` is `{rows,columns}` for a rectangular grid zone. The cells divide the zone evenly, and a cell outside them is refused. Without it a grid has no fixed size.
+- `ZoneDefinition.grid?` is `{rows,columns}` for a rectangular grid zone. The cells divide the zone evenly, and a cell outside them is refused. `grid.cells?` is `"square"` (default) or `"hex"`. In a hex grid the cells have six sides and a corner at the top; every row stands half a cell further to the left than the one above it, so the whole is a slanted board, as large as fits into the zone. A cell's neighbours are the two in its row, the cells of the same and the previous column in the row above, and the cells of the same and the next column in the row below. `grid.missing?` is a list of cells that do not exist, for both kinds: they cannot be entered and are nobody's neighbours. Without it a grid has no fixed size.
 - `AttributeDefinition.optional?`: true lets the value be null, "empty", for any type; `defaultValue` may then be null. Without it null is refused, except for type `json`. Comparing with `eq` works; arithmetic with null throws.
 - `Project.seatAttributes?` defines attributes that every seat gets, unless the supplied seat already has a value. `Project.seatRange?` is `{minimum,maximum}`.
 - `Project.scoring` is `{sourceId,score,result?,endReason}`. `score` and `result` are evaluated per seat.
@@ -353,4 +355,6 @@ Project data that decides how a game is shown. It never changes the rules, the e
   - A line or total shows, per player, a per-seat derived value (`valueId`) or a seat attribute (`attributeId`), never both; empty when it is null or the viewer may not see it. A heading shows its label only.
   - `previewId` is a per-seat derived value shown pale while the cell is empty; null shows nothing.
   - `actionId` is a core action. While the player who looks has exactly one offered move of it, a click on their cell in that row plays it.
+- `ZoneDefinition.sides?`: `{top?,bottom?,left?,right?}`, a colour for each side of a grid with a set size. It is drawn along the outer edge of the first or last row or column.
+- `ZoneDefinition.cellNames?`: `{rows,columns,fromBottom?}` with `rows` and `columns` `"numbers"` or `"letters"`, not both the same. The names stand along the left and the bottom edge, and a cell is called by them, column first ("D4"); without them it is "row 4, column 4". `fromBottom` counts the rows from the bottom.
 - A colour is `#rrggbb` or a CSS colour name.
