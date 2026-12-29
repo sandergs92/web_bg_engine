@@ -25,6 +25,7 @@ import type {
 import { tokens } from "../../theme/tokens.js";
 import { cardDrawing, defaultTokenAppearance } from "../../table/draw/defaults.js";
 import { PiecePicture } from "../PiecePicture.js";
+import { PictureField } from "../fields/PictureField.js";
 import { SymbolPicture } from "../cardFace/SymbolPicture.js";
 import { defaultCustomShape } from "../tokenShape.js";
 import { useDesign } from "../context.js";
@@ -46,6 +47,7 @@ import {
   updatePiece,
 } from "../edits/pieces.js";
 import { setCopiesOnTable } from "../edits/table.js";
+import { addCardPicture, addPiecePicture } from "../edits/pictures.js";
 import {
   Advanced,
   ColorField,
@@ -487,6 +489,12 @@ function CardLook({
     );
   }
 
+  function importImage(side: CardSide, picture: Parameters<typeof addCardPicture>[3]) {
+    return change("card-image-file", (current, currentPiece) =>
+      addCardPicture(current, currentPiece.id, side, picture),
+    );
+  }
+
   function changePaper(side: CardSide, style: Partial<CardFaceStyle> | null): string | null {
     return change("card-paper", (current, currentPiece) =>
       style === null
@@ -625,21 +633,19 @@ function CardLook({
           onEndEdit={endEdit}
           onChange={(value) => changeFace("back", value)}
         />
-        <TextField
+        <PictureField
           label="Front picture"
           value={frontImage.value ?? ""}
           mixed={frontImage.mixed}
-          placeholder="No picture"
-          onEndEdit={endEdit}
           onChange={(value) => changeImage("front", value)}
+          onFile={(picture) => importImage("front", picture)}
         />
-        <TextField
+        <PictureField
           label="Back picture"
           value={backImage.value ?? ""}
           mixed={backImage.mixed}
-          placeholder="No picture"
-          onEndEdit={endEdit}
           onChange={(value) => changeImage("back", value)}
+          onFile={(picture) => importImage("back", picture)}
         />
       </FieldGroup>
       <CardPaperChoice
@@ -701,26 +707,28 @@ function CardLook({
 function BoardLook({
   pieces,
   change,
-  endEdit,
 }: {
   pieces: readonly ComponentDefinition[];
   change: ReturnType<typeof usePieceEditor>["change"];
-  endEdit: () => void;
 }) {
   const image = commonValue(
     pieces.map((piece) => (piece.appearance?.kind === "board" ? piece.appearance.image : "")),
   );
   return (
     <FieldGroup title="Look">
-      <TextField
+      <PictureField
         label="Picture"
         value={image.value ?? ""}
         mixed={image.mixed}
-        onEndEdit={endEdit}
         onChange={(value) =>
           change("board-picture", () => ({
             appearance: { kind: "board", image: value },
           }))
+        }
+        onFile={(picture) =>
+          change("board-picture-file", (current, piece) =>
+            addPiecePicture(current, piece.id, picture),
+          )
         }
       />
     </FieldGroup>
@@ -1113,7 +1121,7 @@ function SinglePieceInspector({ piece }: { piece: ComponentDefinition }) {
         <CardLook pieces={pieceList} change={change} scheme={scheme} endEdit={endEdit} />
       ) : null}
       {piece.type === "board" ? (
-        <BoardLook pieces={pieceList} change={change} endEdit={endEdit} />
+        <BoardLook pieces={pieceList} change={change} />
       ) : null}
       <PieceSize pieces={pieceList} change={change} endEdit={endEdit} />
       <States pieces={pieceList} endEdit={endEdit} />
@@ -1146,7 +1154,7 @@ function MultiPieceInspector({ pieces }: { pieces: readonly ComponentDefinition[
         <CardLook pieces={pieces} change={change} scheme={scheme} endEdit={endEdit} />
       ) : null}
       {sameKind && pieces[0]!.type === "board" ? (
-        <BoardLook pieces={pieces} change={change} endEdit={endEdit} />
+        <BoardLook pieces={pieces} change={change} />
       ) : null}
       <PieceSize pieces={pieces} change={change} endEdit={endEdit} />
       <States pieces={pieces} endEdit={endEdit} />

@@ -108,7 +108,11 @@ describe("appearance model integration", () => {
     const updated = updateComponentAppearance(project, "board", { kind: "board", image: "maps/東京 café.png" });
     expect(appearance(updated, "board")).toEqual({ kind: "board", image: "maps/東京 café.png" });
     expect(project).toEqual(before);
-    expect(() => updateComponentAppearance(project, "board", { kind: "board", image: "" })).toThrow();
+    const cleared = updateComponentAppearance(project, "board", { kind: "board", image: "" });
+    expect(appearance(cleared, "board")).toEqual({ kind: "board", image: "" });
+    expect(() =>
+      updateComponentAppearance(project, "board", { kind: "board", image: null as unknown as string }),
+    ).toThrow();
     expect(project).toEqual(before);
   });
 });

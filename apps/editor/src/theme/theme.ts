@@ -191,6 +191,7 @@ export function cssVariablesResolver(): ConvertCSSVariablesInput {
       "--design-panel-header-height": tokens.design.panelHeaderHeight,
       "--design-surface-bar-height": tokens.design.surfaceBarHeight,
       "--design-piece-picture-size": `${tokens.design.piecePictureSize}px`,
+      "--design-picture-preview-height": tokens.design.picturePreviewHeight,
       "--design-divider-width": `${tokens.design.dividerWidth}px`,
       "--design-canvas-handle-size": tokens.design.canvasHandleSize,
       "--design-canvas-hit-size": tokens.design.canvasHandleHitSize,

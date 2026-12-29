@@ -110,7 +110,7 @@ describe("Design inspectors", () => {
       const html = renderWithTheme(<Workspace initialSelection={item.selection} />);
       const visible = text(html);
       for (const label of item.labels) {
-        if (label === "Name" || label === "Token free shape")
+        if (["Name", "Token free shape", "Picture", "Front picture", "Back picture"].includes(label))
           expect(html).toContain(`aria-label="${label}"`);
         else expect(visible).toContain(label);
       }

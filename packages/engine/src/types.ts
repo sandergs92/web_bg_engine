@@ -714,6 +714,12 @@ export interface GameState {
   endReason?: string | null;
 }
 
+export interface ProjectAsset {
+  id: EntityId;
+  name: string;
+  data: string;
+}
+
 export interface Project {
   id: EntityId;
   name: string;
@@ -735,6 +741,8 @@ export interface Project {
   vocabulary: VocabularyEntry[];
   scoring?: ScoringDefinition;
   ruleConfig?: RuleConfig;
+  /** Pictures used by the interface; never copied into a running game state. */
+  assets?: ProjectAsset[];
 }
 
 export interface ApplyResult {

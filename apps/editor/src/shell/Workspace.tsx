@@ -19,6 +19,7 @@ import {
   restoreWorkspace,
   SAVED_PROJECT_NOTICE,
 } from "../autosave.js";
+import { AssetProvider } from "../AssetProvider.js";
 import DesignScreen from "../design/DesignScreen.js";
 import type { PanelSelection } from "../design/OldDesign.js";
 import { projectSelection } from "../design/selection.js";
@@ -84,7 +85,9 @@ export function nextMode(mode: EditorMode): EditorMode {
   return mode === "design" ? "play" : "design";
 }
 
-type PendingProject = { kind: "project"; project: Project } | { kind: "default" };
+type PendingProject =
+  | { kind: "project"; project: Project; notices?: string[] }
+  | { kind: "default" };
 
 function errorMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);
@@ -151,7 +154,7 @@ export default function Workspace({
           return;
         }
         try {
-          const restored = restoreWorkspace(saved);
+          const restored = await restoreWorkspace(saved);
           setWorkspace(restored);
           setMode(saved.mode);
           setReady(true);
@@ -197,14 +200,14 @@ export default function Workspace({
     setWorkspace((current) => setSession(current, next));
   }, []);
 
-  function openLoadedProject(next: PendingProject): void {
+  async function openLoadedProject(next: PendingProject): Promise<void> {
     setPendingProject(null);
     setNewProjectOpen(false);
-    if (next.kind === "default") {
-      setWorkspace((current) => openProject(current, createDefaultProject()));
-    } else {
-      setWorkspace((current) => openProject(current, next.project));
-    }
+    const opened =
+      next.kind === "default"
+        ? await openProject(workspace, createDefaultProject())
+        : await openProject(workspace, next.project, next.notices);
+    setWorkspace(opened);
   }
 
   function requestProject(next: PendingProject): void {
@@ -213,7 +216,7 @@ export default function Workspace({
       setPendingProject(next);
       return;
     }
-    openLoadedProject(next);
+    void openLoadedProject(next);
   }
 
   function requestSample(id: string): void {
@@ -226,23 +229,23 @@ export default function Workspace({
     setWorkspace((current) => cancelSampleTransition(current));
   }
 
-  function confirmDiscard(): void {
+  async function confirmDiscard(): Promise<void> {
     if (pendingSampleId !== null) {
       setWorkspace((current) => confirmSample(current));
       setPendingProject(null);
       return;
     }
-    if (pendingProject !== null) openLoadedProject(pendingProject);
+    if (pendingProject !== null) await openLoadedProject(pendingProject);
   }
 
   async function importFile(file: File): Promise<void> {
     try {
-      const result = importProject(await file.text());
+      const result = await importProject(await file.text());
       if ("error" in result) {
         setImportError(result.error);
         return;
       }
-      requestProject({ kind: "project", project: result.project });
+      requestProject({ kind: "project", project: result.project, notices: result.notices });
     } catch (cause) {
       setImportError(errorMessage(cause));
     }
@@ -327,7 +330,8 @@ export default function Workspace({
   if (!ready) return <div className={styles.workspace} aria-label="Loading workspace" />;
 
   return (
-    <div className={`editor-shell ${styles.workspace}`}>
+    <AssetProvider project={project}>
+      <div className={`editor-shell ${styles.workspace}`}>
       <TopBar
         projectName={project.name}
         sampleId={sampleId}
@@ -498,6 +502,7 @@ export default function Workspace({
           <Button onClick={() => setImportError(null)}>Close</Button>
         </Group>
       </Modal>
-    </div>
+      </div>
+    </AssetProvider>
   );
 }

@@ -338,17 +338,19 @@ describe("workspace state transitions", () => {
     expect(refused.startError).toBe("Project name cannot be empty.");
   });
 
-  it("exports and imports every sample and opens an imported baseline", () => {
+  it("exports and imports every sample and opens an imported baseline", async () => {
     for (const sample of samples) {
       const project = sample.load();
       const text = exportProject(project);
       expect(text).toContain('\n  "id"');
-      const result = importProject(text);
-      expect(result).toEqual({ project });
+      const result = await importProject(text);
       if (!("project" in result)) throw new Error("Sample import failed.");
+      expect(result.project).toEqual(project);
 
-      const opened = openProject(createWorkspaceState(), result.project);
-      expect(opened.loadError).toBeNull();
+      const opened = await openProject(createWorkspaceState(), result.project);
+      expect(opened.loadError).toBe(
+        result.notices.length === 0 ? null : result.notices.join(" "),
+      );
       expect(opened.sampleId).toBeNull();
       expect(opened.edited).toBe(false);
       expect(opened.project).toEqual(project);
@@ -358,7 +360,7 @@ describe("workspace state transitions", () => {
     }
   });
 
-  it("reports damaged project files and projects that cannot start", () => {
+  it("reports damaged project files and projects that cannot start", async () => {
     const damaged = [
       "not JSON",
       "null",
@@ -368,12 +370,12 @@ describe("workspace state transitions", () => {
       JSON.stringify({ ...createDefaultProject(), layouts: [{}] }),
     ];
     for (const text of damaged) {
-      expect(importProject(text)).toEqual({ error: "This file is not a project." });
+      expect(await importProject(text)).toEqual({ error: "This file is not a project." });
     }
 
     const invalid = createDefaultProject();
     invalid.layouts = [];
-    const result = importProject(exportProject(invalid));
+    const result = await importProject(exportProject(invalid));
     if (!("error" in result)) throw new Error("Invalid project was accepted.");
     expect(result.error).toMatch(/^This project cannot start: /);
   });

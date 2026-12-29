@@ -99,7 +99,7 @@ function validateAppearance(definition: ComponentDefinition, layouts: CardFaceLa
   if (appearance.kind !== definition.type) throw new Error(`Component "${definition.id}" appearance kind "${appearance.kind}" does not match its type "${definition.type}".`);
   const label = `Component "${definition.id}" ${appearance.kind} appearance`;
   if (appearance.kind === "board") {
-    if (typeof appearance.image !== "string" || appearance.image.length === 0) throw new Error(`${label} image must be a non-empty string.`);
+    if (typeof appearance.image !== "string") throw new Error(`${label} image must be a string.`);
   } else if (appearance.kind === "card") {
     validateFace(appearance.front, definition, layouts, `${label} front`);
     validateFace(appearance.back, definition, layouts, `${label} back`);

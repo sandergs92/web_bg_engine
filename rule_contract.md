@@ -327,5 +327,5 @@ Project data that decides how a game is shown. It never changes the rules, the e
 - A region of kind `field` shows the face's `fields` entry of its attribute, else the component's own attribute.
 - `reference?` on core actions, standing rules, phases, derived values and effect templates: where the rule stands in its source, such as "5.1". Names stay free of such numbers.
 - `{valueId}` in a prompt's text stands for that derived value, which must not be per seat. Events keep the placeholder; the interface fills it in from the player's view.
-- `Project.assets?`: a list of `{id,name,data}`, `data` being an image as a data URL. An image field (`board` image, `CardFace.image`) is a URL or `asset:<id>` of an existing one. The editor gives the engine the project without its assets, because no rule reads them; exports hold them.
+- `Project.assets?`: a list of `{id,name,data}`, `data` being an image as a data URL. An image field (`board` image, `CardFace.image`) is `asset:<id>` of an existing one or a data URL of PNG, JPEG, WebP or SVG. Other URLs and file names remain in the project as text but are not loaded and show a missing picture. The editor gives the engine the project without its assets, because no rule reads them; exports hold them.
 - A colour is `#rrggbb` or a CSS colour name.

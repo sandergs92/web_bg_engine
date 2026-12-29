@@ -79,6 +79,7 @@ export const tokens = {
     panelHeaderHeight: "40px",
     surfaceBarHeight: "40px",
     piecePictureSize: 48,
+    picturePreviewHeight: "96px",
     piecePicturePadding: 2,
     dividerWidth: 1,
     canvasHandleSize: "10px",

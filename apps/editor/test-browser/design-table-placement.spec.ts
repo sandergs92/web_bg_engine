@@ -17,7 +17,7 @@ import {
 
 async function importProject(page: Page, project: Project): Promise<void> {
   await openProjectMenu(page);
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.locator('input[accept=".json"]').setInputFiles({
     name: "placement.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(project)),

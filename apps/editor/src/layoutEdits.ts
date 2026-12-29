@@ -1,4 +1,4 @@
-import { initializeGame } from "@web-bg/engine";
+import { initializeEditorGame } from "./game.js";
 import type { EntityId, LayoutDefinition, Project, Seat } from "@web-bg/engine";
 
 /** Return the smallest instance ID not used by any layout. */
@@ -41,6 +41,6 @@ export function updateLayout(
   const next = structuredClone(project) as Project;
   const index = next.layouts.findIndex((item) => item.id === layoutId);
   next.layouts[index] = structuredClone(layout);
-  initializeGame(next, layoutId, structuredClone(seats) as Seat[], 0);
+  initializeEditorGame(next, layoutId, structuredClone(seats) as Seat[], 0);
   return next;
 }

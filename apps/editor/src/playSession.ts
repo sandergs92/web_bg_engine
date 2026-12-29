@@ -1,10 +1,11 @@
 import {
   apply,
-  initializeGame,
   redactEventsFor,
   replayGame,
   viewFor,
+  withoutAssets,
 } from "@web-bg/engine";
+import { initializeEditorGame } from "./game.js";
 import type {
   EntityId,
   GameEvent,
@@ -42,11 +43,11 @@ export function createPlaySession(
   seats: readonly Seat[],
   seed: number,
 ): PlaySession {
-  const projectSnapshot = cloneJson(project);
+  const projectSnapshot = cloneJson(withoutAssets(project));
   const seatsSnapshot = cloneJson(seats).map((seat): Seat =>
     seat.kind === "open" ? { ...seat, kind: "bot" } : seat,
   );
-  const initialized = initializeGame(projectSnapshot, layoutId, seatsSnapshot, seed);
+  const initialized = initializeEditorGame(project, layoutId, seatsSnapshot, seed);
   return {
     project: projectSnapshot,
     layoutId,
@@ -63,11 +64,12 @@ export function createPlaySession(
 
 /** Replace presentation data without replaying or resetting the running game. */
 export function replaceProjectInSession(session: PlaySession, project: Project): PlaySession {
+  const gameProject = withoutAssets(project);
   return {
     ...session,
-    project,
-    state: { ...session.state, project },
-    states: session.states.map((state) => ({ ...state, project })),
+    project: gameProject,
+    state: { ...session.state, project: gameProject },
+    states: session.states.map((state) => ({ ...state, project: gameProject })),
   };
 }
 
@@ -140,7 +142,7 @@ export function playView(
 }
 
 export function replayPlaySession(session: PlaySession): PlaySession {
-  const project = cloneJson(session.project);
+  const project = cloneJson(withoutAssets(session.project));
   const seats = cloneJson(session.seats);
   const moves = cloneJson(session.moves);
   const events = cloneJson(session.events);

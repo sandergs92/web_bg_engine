@@ -22,7 +22,7 @@ import {
   symbolColour,
   symbolForValue,
 } from "./defaults.js";
-import { getImage } from "./images.js";
+import { drawImageCover, getImage } from "./images.js";
 import { drawSymbol, isSymbol } from "./symbols.js";
 
 export interface DrawCardInput {
@@ -491,7 +491,7 @@ function drawRegion(
     context.translate(-centerX, -centerY);
   }
   if (region.kind === "image") {
-    if (image !== null) context.drawImage(image, box.x, box.y, box.width, box.height);
+    if (image !== null) drawImageCover(context, image, box);
   } else if (region.kind === "icon") {
     drawIcon(
       context,
@@ -618,7 +618,7 @@ export function drawHiddenCard(
   drawPattern(context, face, box, box.width / 63.5, palette);
   if (face.image !== null && face.image.length > 0) {
     const image = getImage(face.image);
-    if (image !== null) context.drawImage(image, box.x, box.y, box.width, box.height);
+    if (image !== null) drawImageCover(context, image, box);
   }
   context.restore();
   drawEdge(context, box, radius);

@@ -1,7 +1,7 @@
 import { assertValidAttributeValue } from "./attributes.js";
 import { createGenerator } from "./random.js";
 import { validateVisualDefinitions } from "./visual.js";
-import { validatePresentation } from "./presentation.js";
+import { validatePresentation, withoutAssets } from "./presentation.js";
 import { validateRuleDefinitions } from "./rules-schema.js";
 import { guardResult } from "./immutability.js";
 import { runSetup, usesRuleRuntime } from "./transaction.js";
@@ -642,11 +642,12 @@ export function initializeGame(
   const reuseProject = initializedProjects.has(project);
   if (!reuseProject) {
     validateVisualDefinitions(project);
-    validatePresentation(project);
+    validatePresentation(project, true);
   }
   // Before copying: a JSON copy would silently repair invalid seat values.
   validateAttributeInputs(project, layoutId, seats, reuseProject);
-  const projectSnapshot = reuseProject ? project : cloneJson(project);
+  const projectSnapshot = reuseProject ? withoutAssets(project) : cloneJson(withoutAssets(project));
+  const gameProject = withoutAssets(projectSnapshot);
   const seatSnapshot = cloneJson(seats);
 
   if (!reuseProject) {
@@ -818,7 +819,7 @@ export function initializeGame(
     viewers: [],
   };
   const state: GameState = {
-    project: projectSnapshot,
+    project: gameProject,
     layoutId,
     seats: seatSnapshot,
     phasePointer: runSetupAtInitialization
@@ -848,6 +849,8 @@ export function initializeGame(
     result = { state, events: [event] };
   }
   initializedProjects.add(projectSnapshot);
+  initializedProjects.add(gameProject);
   initializedProjectSeatSignatures.set(projectSnapshot, seatSignature);
+  initializedProjectSeatSignatures.set(gameProject, seatSignature);
   return guardResult(result);
 }

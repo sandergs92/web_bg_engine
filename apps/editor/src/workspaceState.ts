@@ -1,6 +1,8 @@
-import { initializeGame } from "@web-bg/engine";
+import { withoutAssets } from "@web-bg/engine";
 import type { GameState, Project, Seat } from "@web-bg/engine";
 
+import { prepareProject, removeUnusedAssets } from "./assets.js";
+import { initializeEditorGame } from "./game.js";
 import { createDefaultSeats } from "./project.js";
 import { createPlaySession } from "./playSession.js";
 import type { PlaySession } from "./playSession.js";
@@ -84,7 +86,7 @@ export function loadSampleProject(id: string): LoadedProject {
   const project = sample.load();
   const layoutId = project.layouts[0]?.id ?? "";
   const seats = createDefaultSeats(sampleSeatCount(project));
-  const { state } = initializeGame(project, layoutId, seats, defaultSeed, {
+  const { state } = initializeEditorGame(project, layoutId, seats, defaultSeed, {
     setup: false,
   });
   const session = createPlaySession(project, layoutId, seats, defaultSeed);
@@ -134,8 +136,14 @@ export function createWorkspaceState(initialSampleId?: string): WorkspaceState {
   }
 }
 
+export function cloneEditorSnapshot(snapshot: EditorSnapshot): EditorSnapshot {
+  const project = structuredClone(withoutAssets(snapshot.project));
+  if (snapshot.project.assets !== undefined) project.assets = snapshot.project.assets;
+  return { project, layoutId: snapshot.layoutId };
+}
+
 export function snapshotEditor(project: Project, layoutId: string): EditorSnapshot {
-  return structuredClone({ project, layoutId });
+  return cloneEditorSnapshot({ project, layoutId });
 }
 
 /** Keep immutable project structure in history without cloning it per keystroke. */
@@ -148,7 +156,10 @@ export function undoEditorSnapshot(
 ): { snapshot: EditorSnapshot; history: EditorSnapshot[] } | null {
   const snapshot = history[history.length - 1];
   if (snapshot === undefined) return null;
-  return { snapshot: structuredClone(snapshot), history: structuredClone(history.slice(0, -1)) };
+  return {
+    snapshot: cloneEditorSnapshot(snapshot),
+    history: history.slice(0, -1).map(cloneEditorSnapshot),
+  };
 }
 
 export function sameJson(left: unknown, right: unknown): boolean {
@@ -212,7 +223,7 @@ export function startTransition(
     lastEdit: "lastEdit" in changes ? (changes.lastEdit ?? null) : null,
   };
   try {
-    const { state: canvasState } = initializeGame(project, layoutId, seats, next.seed, {
+    const { state: canvasState } = initializeEditorGame(project, layoutId, seats, next.seed, {
       setup: false,
     });
     const session = createPlaySession(project, layoutId, seats, next.seed);
@@ -407,7 +418,7 @@ export function canRedo(state: WorkspaceState, mode: WorkspaceMode): boolean {
 }
 
 export function exportProject(project: Project): string {
-  return JSON.stringify(project, null, 2);
+  return JSON.stringify(removeUnusedAssets(project), null, 2);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -461,6 +472,7 @@ export function isProjectShape(value: unknown): value is Project {
     isDefinitionArray(layout.setupScript)
   )) return false;
   if (value.cardLayouts !== undefined && !isDefinitionArray(value.cardLayouts)) return false;
+  if (value.assets !== undefined && !isDefinitionArray(value.assets)) return false;
   if (value.seatAttributes !== undefined && !isDefinitionArray(value.seatAttributes)) return false;
   if (value.seatRange !== undefined && !isRecord(value.seatRange)) return false;
   if (value.scoring !== undefined && !isRecord(value.scoring)) return false;
@@ -474,7 +486,9 @@ function smallestAllowedSeatCount(project: Project): number {
     : 2;
 }
 
-export function importProject(text: string): { project: Project } | { error: string } {
+export async function importProject(
+  text: string,
+): Promise<{ project: Project; notices: string[] } | { error: string }> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text) as unknown;
@@ -483,34 +497,42 @@ export function importProject(text: string): { project: Project } | { error: str
   }
   if (!isProjectShape(parsed)) return { error: "This file is not a project." };
   try {
-    const layoutId = parsed.layouts[0]?.id ?? "";
-    const seats = createDefaultSeats(smallestAllowedSeatCount(parsed));
-    initializeGame(parsed, layoutId, seats, defaultSeed);
+    const prepared = await prepareProject(parsed);
+    const layoutId = prepared.project.layouts[0]?.id ?? "";
+    const seats = createDefaultSeats(smallestAllowedSeatCount(prepared.project));
+    initializeEditorGame(prepared.project, layoutId, seats, defaultSeed);
+    return { project: prepared.project, notices: prepared.notices };
   } catch (cause) {
     return { error: `This project cannot start: ${errorMessage(cause)}` };
   }
-  return { project: parsed };
 }
 
-export function openProject(state: WorkspaceState, project: Project): WorkspaceState {
+export async function openProject(
+  state: WorkspaceState,
+  project: Project,
+  notices?: string[],
+): Promise<WorkspaceState> {
   try {
-    const layoutId = project.layouts[0]?.id ?? "";
-    const seats = createDefaultSeats(sampleSeatCount(project));
-    const { state: canvasState } = initializeGame(project, layoutId, seats, defaultSeed, {
+    const prepared = await prepareProject(project);
+    const nextProject = prepared.project;
+    const layoutId = nextProject.layouts[0]?.id ?? "";
+    const seats = createDefaultSeats(sampleSeatCount(nextProject));
+    const { state: canvasState } = initializeEditorGame(nextProject, layoutId, seats, defaultSeed, {
       setup: false,
     });
-    const session = createPlaySession(project, layoutId, seats, defaultSeed);
+    const session = createPlaySession(nextProject, layoutId, seats, defaultSeed);
     return {
       ...state,
-      project,
+      project: nextProject,
       layoutId,
       seats,
       sampleId: null,
       canvasState,
       startError: null,
-      loadError: null,
+      loadError:
+        (notices ?? prepared.notices).length === 0 ? null : (notices ?? prepared.notices).join(" "),
       pendingSampleId: null,
-      baseline: snapshotEditor(project, layoutId),
+      baseline: snapshotEditor(nextProject, layoutId),
       history: [],
       future: [],
       edited: false,

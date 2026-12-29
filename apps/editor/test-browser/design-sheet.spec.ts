@@ -291,12 +291,12 @@ test("external selections reshape the rectangle and limit fallback operations", 
     modifiers: ["Shift"],
   });
   await expect(cell(0, 0)).toHaveAttribute("aria-selected", "true");
-  await expect(cell(1, 9)).toHaveAttribute("aria-selected", "true");
+  await expect(cell(1, 10)).toHaveAttribute("aria-selected", "true");
   await cell(0, 0).focus();
   await page.keyboard.press("Control+c");
   const fullRectangle = parseTable(await page.evaluate(() => navigator.clipboard.readText()));
   expect(fullRectangle).toHaveLength(2);
-  expect(fullRectangle[0]).toHaveLength(10);
+  expect(fullRectangle[0]).toHaveLength(11);
 
   await cell(0, 1).click();
   await tree.getByRole("button", { name: "4 of Clubs", exact: true }).click({
@@ -329,7 +329,7 @@ test("keyboard reaches headers and add controls and the grid keeps one tab stop"
   await page.keyboard.press("Escape");
   await rankHeader.focus();
   for (let index = 0; index < 4; index += 1) await page.keyboard.press("ArrowRight");
-  const addColumn = grid.locator('[role="columnheader"][aria-colindex="11"]');
+  const addColumn = grid.locator('[role="columnheader"][aria-colindex="12"]');
   await expect(addColumn).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("columnheader", { name: "Column 1", exact: true })).toBeVisible();
@@ -432,7 +432,7 @@ test("Regicide rows are virtualized, shift selects rows, and a key reaches the n
   expect(nextIndex).toBeLessThan(54);
   await expect(grid.locator(`[role="row"][data-row-index="${nextIndex}"]`)).toHaveCount(0);
   const lastText = grid.locator(
-    `[role="gridcell"][data-row-index="${lastIndex}"][data-column-index="4"]`,
+    `[role="gridcell"][data-row-index="${lastIndex}"][data-column-index="5"]`,
   );
   await lastText.evaluate((element) => (element as HTMLElement).focus({ preventScroll: true }));
   const started = Date.now();

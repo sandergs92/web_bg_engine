@@ -185,7 +185,7 @@ test("starts an automatic face as real regions in one undo step", async ({ page 
   piece.appearance.front.fields = {};
   await openProjectMenu(page);
   await page.getByRole("menuitem", { name: "Import…", exact: true }).click();
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.locator('input[accept=".json"]').setInputFiles({
     name: "automatic.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(project)),

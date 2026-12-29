@@ -3,8 +3,11 @@ import type { CardRegionDefinition, CardRegionStyle } from "@web-bg/engine";
 
 import { regionStyle } from "../../table/draw/defaults.js";
 import { useDesign } from "../context.js";
+import { PictureField } from "../fields/PictureField.js";
 import { EditError } from "../edit.js";
 import { deleteRegion, moveRegion, updateRegion } from "../edits/cardFaces.js";
+import { addCardFacePicture, setCardFacePicture } from "../edits/pictures.js";
+import { faceUsers } from "../cardFace/data.js";
 import {
   ColorField,
   FieldGroup,
@@ -30,7 +33,7 @@ const shows: readonly PictureOption[] = [
 ];
 
 export function RegionInspector() {
-  const { project, selection, select, edit, endEdit, scheme } = useDesign();
+  const { project, selection, select, edit, endEdit, scheme, cardSide } = useDesign();
   if (selection.kind !== "region") return null;
   const face = (project.cardLayouts ?? []).find((candidate) => candidate.id === selection.faceId);
   const region = face?.regions.find((candidate) => candidate.id === selection.id);
@@ -44,6 +47,15 @@ export function RegionInspector() {
   const index = face.regions.findIndex((candidate) => candidate.id === regionId);
   const textStyleSet = (["size", "weight", "align", "valign", "rotate"] as const).some(
     (key) => region.style?.[key] !== undefined,
+  );
+  const users = faceUsers(project, faceId, cardSide);
+  const picture = users[0]?.appearance?.kind === "card"
+    ? (users[0].appearance[cardSide].image ?? "")
+    : "";
+  const pictureMixed = users.some(
+    (piece) =>
+      piece.appearance?.kind === "card" &&
+      (piece.appearance[cardSide].image ?? "") !== picture,
   );
 
   function change(patch: Partial<CardRegionDefinition>, key: string): string | null {
@@ -73,6 +85,20 @@ export function RegionInspector() {
       }
       return updateRegion(current, faceId, regionId, { style: next });
     }, "region-text-reset");
+  }
+
+  function changePicture(value: string): string | null {
+    return edit(
+      (current) => setCardFacePicture(current, faceId, cardSide, value),
+      "region-picture",
+    );
+  }
+
+  function importPicture(picture: Parameters<typeof addCardFacePicture>[3]): string | null {
+    return edit(
+      (current) => addCardFacePicture(current, faceId, cardSide, picture),
+      "region-picture-file",
+    );
   }
 
   function changeKind(kind: CardRegionDefinition["kind"]): string | null {
@@ -113,6 +139,15 @@ export function RegionInspector() {
             data={valueAttributes}
             onEndEdit={endEdit}
             onChange={(attribute) => change({ fieldAttributeId: attribute }, "region-attribute")}
+          />
+        ) : null}
+        {region.kind === "image" && users.length > 0 ? (
+          <PictureField
+            label="Picture"
+            value={picture}
+            mixed={pictureMixed}
+            onChange={changePicture}
+            onFile={importPicture}
           />
         ) : null}
       </FieldGroup>

@@ -1,7 +1,7 @@
 import type { ComponentAppearance } from "@web-bg/engine";
 import type { TablePalette } from "../../theme/palette.js";
 import type { Box } from "../layout.js";
-import { getImage } from "./images.js";
+import { drawImageCover, getImage } from "./images.js";
 import { roundedRect } from "./primitives.js";
 
 export interface DrawBoardInput {
@@ -38,7 +38,7 @@ export function drawBoard(context: CanvasRenderingContext2D, input: DrawBoardInp
   context.save();
   roundedRect(context, box, radius);
   context.clip();
-  context.drawImage(image, box.x, box.y, box.width, box.height);
+  drawImageCover(context, image, box);
   context.restore();
   context.strokeStyle = palette.border;
   context.lineWidth = 1;

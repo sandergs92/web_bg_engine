@@ -16,6 +16,7 @@ export type { InitializeOptions } from "./state.js";
 export { validateVisualDefinitions } from "./visual.js";
 export {
   validatePresentation,
+  withoutAssets,
   SYMBOL_NAMES,
   FACE_PATTERNS,
   TOKEN_SHAPES,

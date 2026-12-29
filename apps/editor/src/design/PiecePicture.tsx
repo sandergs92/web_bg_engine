@@ -15,6 +15,7 @@ import { drawBoard } from "../table/draw/board.js";
 import { drawCard } from "../table/draw/card.js";
 import { drawDie } from "../table/draw/die.js";
 import { drawToken } from "../table/draw/token.js";
+import { useImageRevision } from "../table/draw/useImageRevision.js";
 import styles from "./PiecePicture.module.css";
 
 type TokenAppearance = Extract<ComponentAppearance, { kind: "token" }>;
@@ -71,6 +72,7 @@ export function PiecePicture({
   size = tokens.design.piecePictureSize,
 }: PiecePictureProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const imageRevision = useImageRevision();
   useEffect(() => {
     const canvas = canvasRef.current;
     if (canvas === null) return;
@@ -144,7 +146,7 @@ export function PiecePicture({
         palette,
       });
     }
-  }, [definition, project, scheme, token, face, side, size]);
+  }, [definition, project, scheme, token, face, side, size, imageRevision]);
   return (
     <canvas
       ref={canvasRef}

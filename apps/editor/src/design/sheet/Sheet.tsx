@@ -9,21 +9,27 @@ import {
   ActionIcon,
   Alert,
   Button,
+  Popover,
   SegmentedControl,
   Text,
   TextInput,
   UnstyledButton,
 } from "@mantine/core";
+import { IconPhoto } from "@tabler/icons-react";
 import type { ComponentType, EntityId, Project } from "@web-bg/engine";
 
+import { assetSource } from "../../assets.js";
+import type { PictureInput } from "../../assets.js";
 import { useDesign } from "../context.js";
 import { EditError, plainError } from "../edit.js";
 import { addAttribute, addPiece } from "../edits/index.js";
 import { PiecePicture } from "../PiecePicture.js";
+import { PictureField } from "../fields/PictureField.js";
+import { piecePicture } from "../edits/pictures.js";
 import { CloseIcon, PlusIcon } from "../icons.js";
 import { defaultPieceName, pieceDisplayName } from "../tree/actions.js";
 import { ColumnMenu } from "./ColumnMenu.js";
-import { sheetColumns } from "./columns.js";
+import { pictureName, sheetColumns } from "./columns.js";
 import type { SheetColumn } from "./columns.js";
 import { formatTable, parseTable, planPaste } from "./paste.js";
 import type { PasteProblem, PastePosition } from "./paste.js";
@@ -74,6 +80,7 @@ function columnWidth(column: SheetColumn): number {
   if (column.kind === "copies") return 80;
   if (column.kind === "starts") return 180;
   if (column.kind === "face") return 150;
+  if (column.kind === "picture") return 280;
   if (column.kind === "text") return 220;
   return 140;
 }
@@ -241,11 +248,42 @@ function SheetCell({
   onCancel: () => void;
   cellRef: (element: HTMLDivElement | null) => void;
 }) {
-  const { project, scheme, select } = useDesign();
+  const { project, scheme, select, edit, layoutId } = useDesign();
   const position = { row, column: columnIndex };
   const label = `${column.name}, row ${row + 1}: ${value}`;
+  const [pictureOpen, setPictureOpen] = useState(false);
+  const pictureValue = column.kind === "picture" ? piecePicture(project, piece.id) : "";
+  const pictureSource = assetSource(project, pictureValue);
+  const pictureLabel = pictureName(project, pictureValue);
+
+  function changePicture(next: string): string | null {
+    return edit((current) => {
+      let value = next;
+      if (next.startsWith("asset:")) {
+        const id = next.slice("asset:".length);
+        const asset = current.assets?.find((candidate) => candidate.id === id);
+        if (asset === undefined) {
+          throw new EditError(`There is no picture called “${next}”. Import it first.`);
+        }
+        value = asset.name;
+      }
+      return column.write(current, layoutId, piece.id, value);
+    }, "sheet-picture");
+  }
+
+  function importPicture(picture: PictureInput): string | null {
+    if (column.writeFile === undefined) return "This piece does not have a picture.";
+    return edit(
+      (current) => column.writeFile!(current, layoutId, piece.id, picture),
+      "sheet-picture-file",
+    );
+  }
 
   function doubleClick(): void {
+    if (column.kind === "picture") {
+      setPictureOpen(true);
+      return;
+    }
     if (column.kind !== "name" || piece.type !== "card") return;
     const appearance = piece.appearance;
     if (appearance?.kind !== "card") return;
@@ -274,7 +312,15 @@ function SheetCell({
       onMouseDown={(event) => onMouseDown(event, position)}
       onMouseEnter={() => onMouseEnter(position)}
       onDoubleClick={doubleClick}
-      onKeyDown={(event) => onKeyDown(event, position)}
+      onKeyDown={(event) => {
+        if (column.kind === "picture" && event.key === "Enter") {
+          event.preventDefault();
+          event.stopPropagation();
+          setPictureOpen(true);
+          return;
+        }
+        onKeyDown(event, position);
+      }}
     >
       {editing ? (
         <CellEditor
@@ -288,6 +334,44 @@ function SheetCell({
           onCommit={onCommit}
           onCancel={onCancel}
         />
+      ) : column.kind === "picture" ? (
+        <Popover
+          opened={pictureOpen}
+          onChange={setPictureOpen}
+          position="bottom-start"
+          width={320}
+          withinPortal
+        >
+          <Popover.Target>
+            <UnstyledButton
+              className={styles.sheetPictureButton}
+              tabIndex={-1}
+              aria-label={`Picture, row ${row + 1}`}
+              onMouseDown={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                event.stopPropagation();
+                setPictureOpen(true);
+              }}
+            >
+              <span className={styles.sheetPicture}>
+                {pictureSource === "" ? <IconPhoto size={18} /> : (
+                  <img src={pictureSource} alt="" />
+                )}
+              </span>
+              <Text component="span" size="sm" truncate className={styles.cellText}>
+                {pictureLabel}
+              </Text>
+            </UnstyledButton>
+          </Popover.Target>
+          <Popover.Dropdown>
+            <PictureField
+              label={`Picture, row ${row + 1}`}
+              value={pictureValue}
+              onChange={changePicture}
+              onFile={importPicture}
+            />
+          </Popover.Dropdown>
+        </Popover>
       ) : column.kind === "name" ? (
         <>
           <span className={styles.picture}>

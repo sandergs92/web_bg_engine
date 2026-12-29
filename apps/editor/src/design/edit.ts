@@ -1,7 +1,8 @@
-import { initializeGame } from "@web-bg/engine";
+import { withoutAssets } from "@web-bg/engine";
 import type { Project, Seat } from "@web-bg/engine";
 
 import { validateCardReferences } from "../attributeEdits.js";
+import { initializeEditorGame } from "../game.js";
 import { replaceProjectInSession } from "../playSession.js";
 import { validateDefinition as validateZoneDefinition } from "../zoneEdits.js";
 import {
@@ -144,7 +145,13 @@ function validateZoneRules(project: Project): void {
   }
 }
 
-function validateLayouts(project: Project, layoutId: string, seats: Seat[], seed: number): void {
+function validateLayouts(
+  project: Project,
+  layoutId: string,
+  seats: Seat[],
+  seed: number,
+  assetsValidated = false,
+): void {
   validateZoneRules(project);
   for (const piece of project.componentDefinitions) {
     if (piece.appearance?.kind !== "card") continue;
@@ -157,14 +164,14 @@ function validateLayouts(project: Project, layoutId: string, seats: Seat[], seed
   if (project.layouts.length === 0) {
     // A shallow root makes the engine validate this project rather than reuse
     // its cache; the engine still makes its own JSON copy.
-    initializeGame({ ...project }, layoutId, seats, seed);
+    initializeEditorGame({ ...project }, layoutId, seats, seed, {}, assetsValidated);
     return;
   }
   for (const layout of project.layouts) {
-    initializeGame({ ...project }, layout.id, seats, seed);
+    initializeEditorGame({ ...project }, layout.id, seats, seed, {}, assetsValidated);
   }
   if (!project.layouts.some((layout) => layout.id === layoutId)) {
-    initializeGame({ ...project }, layoutId, seats, seed);
+    initializeEditorGame({ ...project }, layoutId, seats, seed, {}, assetsValidated);
   }
 }
 
@@ -202,7 +209,13 @@ export function applyEdit(
     const layoutId = project.layouts.some((layout) => layout.id === state.layoutId)
       ? state.layoutId
       : (project.layouts[0]?.id ?? state.layoutId);
-    validateLayouts(project, layoutId, seats, state.seed);
+    validateLayouts(
+      project,
+      layoutId,
+      seats,
+      state.seed,
+      project.assets === state.project.assets,
+    );
     if (sameJson(project, state.project)) return { state, error: null };
     const join = joinedEdit(state, options.key, now);
     const history = join
@@ -213,7 +226,7 @@ export function applyEdit(
       ? {
           ...state,
           project,
-          canvasState: { ...state.canvasState, project },
+          canvasState: { ...state.canvasState, project: withoutAssets(project) },
           session: state.session === null ? null : replaceProjectInSession(state.session, project),
           history,
           future: [],

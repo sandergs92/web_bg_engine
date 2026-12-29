@@ -1,4 +1,4 @@
-import { initializeGame } from "@web-bg/engine";
+import { initializeEditorGame } from "../../game.js";
 import type {
   EntityId,
   Point,
@@ -143,7 +143,7 @@ function geometrySeats(project: Project, seats: readonly Seat[]): Seat[] {
 }
 
 function tableFor(project: Project, layoutId: EntityId, zoneId: EntityId, seats: readonly Seat[]) {
-  const state = initializeGame(project, layoutId, geometrySeats(project, seats), 0).state;
+  const state = initializeEditorGame(project, layoutId, geometrySeats(project, seats), 0).state;
   const table = layoutTable(state, { viewer: null, view: null, play: false });
   const zone = table.zones.find((candidate) => candidate.definition.id === zoneId);
   if (zone === undefined) throw new EditError("Choose a zone that exists in this layout.");

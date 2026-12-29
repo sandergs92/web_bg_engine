@@ -1,4 +1,4 @@
-import { initializeGame } from "@web-bg/engine";
+import { initializeEditorGame } from "./game.js";
 import type { EntityId, Project, Seat, Visibility, ZoneDefinition, ZoneType } from "@web-bg/engine";
 
 const zoneTypes: readonly ZoneType[] = ["stack", "pool", "grid", "row", "track", "hand"];
@@ -97,7 +97,7 @@ export function updateZoneDefinition(
   const index = next.zoneDefinitions.findIndex((item) => item.id === zoneId);
   next.zoneDefinitions[index] = structuredClone(zone);
   for (const layout of next.layouts) {
-    initializeGame(next, layout.id, structuredClone(seats) as Seat[], 0);
+    initializeEditorGame(next, layout.id, structuredClone(seats) as Seat[], 0);
   }
   return next;
 }

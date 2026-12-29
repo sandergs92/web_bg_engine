@@ -4,6 +4,7 @@ import { useComputedColorScheme } from "@mantine/core";
 import type { EntityId, GameState, JsonValue, Move } from "@web-bg/engine";
 import { cardName, drawCard } from "../table/draw/card.js";
 import { tablePalette } from "../theme/palette.js";
+import { useImageRevision } from "../table/draw/useImageRevision.js";
 import { tokens } from "../theme/tokens.js";
 import styles from "./PlayScreen.module.css";
 
@@ -22,6 +23,7 @@ function OffTableCard({
   onMove(move: Move): void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const imageRevision = useImageRevision();
   const scheme = useComputedColorScheme("light");
   const palette = useMemo(() => tablePalette(scheme), [scheme]);
   const component = state.components.find((candidate) => candidate.id === choice.offTable);
@@ -55,7 +57,7 @@ function OffTableCard({
       box: { x: 0, y: 0, width, height },
       palette,
     });
-  }, [component, definition, palette, state.project]);
+  }, [component, definition, palette, state.project, imageRevision]);
   if (
     component === undefined ||
     definition === undefined ||

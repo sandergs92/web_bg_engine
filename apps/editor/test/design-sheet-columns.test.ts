@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { EditError } from "../src/design/edit.js";
 import { setStartZone } from "../src/design/edits/table.js";
+import { setPiecePicture } from "../src/design/edits/pictures.js";
 import { updateZone } from "../src/design/edits/zones.js";
 import { sheetColumns } from "../src/design/sheet/columns.js";
 import { createDefaultProject, createDefaultSeats } from "../src/project.js";
@@ -24,6 +25,7 @@ describe("Pieces sheet columns", () => {
       "Copies",
       "Starts in",
       "Face",
+      "Picture",
       "Text",
       "Rank",
       "Active",
@@ -75,6 +77,52 @@ describe("Pieces sheet columns", () => {
     expect(
       spacedPlayer.layouts[0]?.components.find((piece) => piece.definitionId === card.id)?.owner,
     ).toBe("s2");
+  });
+
+  it("reads picture names and writes picture references and files", () => {
+    const project = cardProject();
+    project.assets = [
+      { id: "pic", name: "Picture", data: "data:image/png;base64,iVBORw0KGgo=" },
+    ];
+    const card = project.componentDefinitions.find((piece) => piece.id === "card")!;
+    const columns = sheetColumns(project, "card", seats);
+    const picture = columns.find((column) => column.kind === "picture")!;
+    const withPicture = setPiecePicture(project, card.id, "asset:pic");
+    expect(picture.read(withPicture, layoutId, card)).toBe("Picture");
+    const byName = picture.write(project, layoutId, card.id, "Picture");
+    const byNameCard = byName.componentDefinitions.find((piece) => piece.id === card.id);
+    expect(
+      byNameCard?.appearance?.kind === "card" ? byNameCard.appearance.front.image : "missing",
+    ).toBe("asset:pic");
+    expect(() => picture.write(project, layoutId, card.id, "https://example.test/a.png")).toThrow(
+      "There is no picture called",
+    );
+    expect(() => picture.write(project, layoutId, card.id, "missing.png")).toThrow(
+      "There is no picture called “missing.png”. Import it first.",
+    );
+    const duplicate = {
+      ...project,
+      assets: [
+        ...project.assets!,
+        { id: "other", name: "Picture", data: "data:image/png;base64,iVBORw0KGgo=" },
+      ],
+    };
+    expect(() => picture.write(duplicate, layoutId, card.id, "Picture")).toThrow(
+      "Picture names must be unique",
+    );
+    const cleared = picture.write(withPicture, layoutId, card.id, "");
+    const clearedCard = cleared.componentDefinitions.find((piece) => piece.id === card.id);
+    expect(
+      clearedCard?.appearance?.kind === "card" ? clearedCard.appearance.front.image : "missing",
+    ).toBeNull();
+    const imported = picture.writeFile!(project, layoutId, card.id, {
+      name: "new.png",
+      data: "data:image/png;base64,iVBORw0KGgo=",
+    });
+    const importedCard = imported.componentDefinitions.find((piece) => piece.id === card.id);
+    expect(imported.assets).toHaveLength(2);
+    expect(importedCard?.appearance?.kind === "card" ? importedCard.appearance.front.image : "")
+      .toMatch(/^asset:/);
   });
 
   it("accepts comma or point numbers and all yes/no spellings", () => {

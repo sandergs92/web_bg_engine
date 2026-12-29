@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef } from "react";
+import { withoutAssets } from "@web-bg/engine";
 import type { EntityId, Point } from "@web-bg/engine";
 import { Button } from "@mantine/core";
 
@@ -89,7 +90,7 @@ export function DesignStage() {
   });
   const displayProject = gestures.displayProject;
   const displayState = useMemo(
-    () => ({ ...canvasState, project: displayProject }),
+    () => ({ ...canvasState, project: withoutAssets(displayProject) }),
     [canvasState, displayProject],
   );
   const { layout, scene } = useTableScene({

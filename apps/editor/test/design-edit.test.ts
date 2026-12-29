@@ -153,14 +153,14 @@ describe("design edit history", () => {
     expect(restarted.state.canvasState).not.toBe(canvasState);
   });
 
-  it("starts a new undo group after opening another project", () => {
+  it("starts a new undo group after opening another project", async () => {
     let state = createWorkspaceState();
     state = applyEdit(state, (project) => ({ ...project, name: "First" }), {
       key: "project-name",
       now: 1000,
     }).state;
     const other = samples.find((sample) => sample.id === "tic-tac-toe")!.load();
-    state = openProject(state, other);
+    state = await openProject(state, other);
     state = applyEdit(state, (project) => ({ ...project, name: "Second" }), {
       key: "project-name",
       now: 1100,

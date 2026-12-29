@@ -5,7 +5,9 @@ import type { CardFaceStyle } from "@web-bg/engine";
 import { useDesign } from "../context.js";
 import { moveRegion, renameCardFace, setPaper, setPaperForAll } from "../edits/cardFaces.js";
 import { majorityPaper, storedPaperKey } from "../cardFace/paper.js";
+import { addCardFacePicture, setCardFacePicture } from "../edits/pictures.js";
 import { FieldGroup, TextField } from "../fields/Fields.js";
+import { PictureField } from "../fields/PictureField.js";
 import { regionLabel } from "../cardFace/labels.js";
 import { regionIcons } from "../cardFace/icons.js";
 import { exampleCardDefinition, faceUsers } from "../cardFace/data.js";
@@ -33,6 +35,8 @@ export function CardFaceInspector() {
       piece.appearance?.kind === "card" &&
       storedPaperKey(piece.appearance[cardSide]) !== common?.key,
   ).length;
+  const picture = cardFace?.image ?? "";
+  const pictureMixed = faces.some((face) => (face.image ?? "") !== picture);
 
   function changePaper(patch: Partial<CardFaceStyle>): string | null {
     if (users.length === 0 || cardFace === undefined) return "No cards use this face on this side.";
@@ -40,6 +44,20 @@ export function CardFaceInspector() {
     return edit(
       (current) => setPaper(current, faceId, cardSide, patch, scheme),
       `card-paper-${key}`,
+    );
+  }
+
+  function changePicture(value: string): string | null {
+    return edit(
+      (current) => setCardFacePicture(current, faceId, cardSide, value),
+      "card-face-picture",
+    );
+  }
+
+  function importPicture(picture: Parameters<typeof addCardFacePicture>[3]): string | null {
+    return edit(
+      (current) => addCardFacePicture(current, faceId, cardSide, picture),
+      "card-face-picture-file",
     );
   }
 
@@ -66,7 +84,15 @@ export function CardFaceInspector() {
       {users.length === 0 || cardFace === undefined ? (
         <Text size="sm">No cards use this face on this side.</Text>
       ) : (
-        <CardPaperFields
+        <>
+          <PictureField
+            label="Picture"
+            value={picture}
+            mixed={pictureMixed}
+            onChange={changePicture}
+            onFile={importPicture}
+          />
+          <CardPaperFields
           definition={definition}
           project={project}
           side={cardSide}
@@ -85,7 +111,8 @@ export function CardFaceInspector() {
               </Group>
             ) : null
           }
-        />
+          />
+        </>
       )}
       <FieldGroup title="Regions">
         {face.regions.map((region, index) => {

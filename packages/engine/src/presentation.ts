@@ -235,8 +235,90 @@ function validateToken(definition: ComponentDefinition): void {
   }
 }
 
+function allowedAssetDataUrl(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const header = value.slice(0, 256);
+  const comma = header.indexOf(",");
+  if (comma < 0 || value.length <= comma + 1) return false;
+  return /^data:image\/(?:png|jpeg|webp|svg\+xml)(?:;[^,]*)?$/i.test(
+    header.slice(0, comma),
+  );
+}
+
+function validateImageReference(
+  value: unknown,
+  label: string,
+  assetIds: ReadonlySet<string>,
+): void {
+  if (typeof value !== "string") fail(label, "must be a URL or null.");
+  if (!value.startsWith("asset:")) return;
+  const id = value.slice("asset:".length);
+  if (!assetIds.has(id)) fail(label, `references unknown picture "${id}".`);
+}
+
+function validateAssets(project: Project, allowMissingAssets: boolean): void {
+  const assets: unknown = project.assets;
+  if (assets !== undefined && !Array.isArray(assets)) {
+    fail("Project pictures", "must be an array.");
+  }
+  const assetIds = new Set<string>();
+  for (const value of (assets ?? []) as unknown[]) {
+    const asset = object(value);
+    if (asset === null) fail("Project picture", "must be an object.");
+    const label = `Project picture "${String(asset.id)}"`;
+    nonEmpty(asset.id, label);
+    nonEmpty(asset.name, label);
+    nonEmpty(asset.data, label);
+    if (assetIds.has(asset.id as string)) fail(label, "has a duplicate ID.");
+    if (!allowedAssetDataUrl(asset.data)) {
+      fail(label, "data must be a PNG, JPEG, WebP or SVG data URL.");
+    }
+    assetIds.add(asset.id as string);
+  }
+  if (assets === undefined && allowMissingAssets) return;
+  for (const definition of project.componentDefinitions) {
+    const appearance = definition.appearance;
+    if (appearance?.kind === "board") {
+      validateImageReference(
+        appearance.image,
+        `Component "${definition.id}" board picture`,
+        assetIds,
+      );
+    }
+    if (appearance?.kind !== "card") continue;
+    for (const side of ["front", "back"] as const) {
+      const image = appearance[side].image;
+      if (image !== null) {
+        validateImageReference(
+          image,
+          `Component "${definition.id}" ${side} picture`,
+          assetIds,
+        );
+      }
+    }
+  }
+}
+
+const assetFreeProjects = new WeakMap<Project, Project>();
+
+/** Keep picture data in the editor, never in a running game state. */
+export function withoutAssets(project: Project): Project {
+  if (project.assets === undefined) return project;
+  const cached = assetFreeProjects.get(project);
+  if (cached !== undefined) return cached;
+  const next = { ...project };
+  delete next.assets;
+  assetFreeProjects.set(project, next);
+  return next;
+}
+
 /** Validate optional presentation JSON without changing or normalizing it. */
-export function validatePresentation(project: Project): void {
+export function validatePresentation(
+  project: Project,
+  allowMissingAssets = false,
+  skipAssets = false,
+): void {
+  if (!skipAssets) validateAssets(project, allowMissingAssets);
   for (const definition of project.componentDefinitions) {
     if (definition.name !== undefined) nonEmpty(definition.name, `Component "${definition.id}" name`);
     for (const state of definition.states) {

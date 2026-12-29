@@ -183,15 +183,15 @@ describe("sheet paste planning", () => {
         ["New", "1"],
         ["Next", "2"],
       ],
-      { row: 0, column: 7 },
+      { row: 0, column: 8 },
     );
     expect(plan.created).toBe(1);
-    expect(plan.newColumns).toEqual(["Column 8", "Column 9"]);
+    expect(plan.newColumns).toEqual(["Column 9", "Column 10"]);
     const next = plan.edit(project);
     expect(
       next.componentDefinitions
         .find((piece) => piece.type === "card")
-        ?.attributes.find((attribute) => attribute.name === "Column 9")?.type,
+        ?.attributes.find((attribute) => attribute.name === "Column 10")?.type,
     ).toBe("number");
     expect(next.componentDefinitions.filter((piece) => piece.type === "card")).toHaveLength(2);
   });

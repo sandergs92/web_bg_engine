@@ -75,7 +75,7 @@ describe("browser workspace persistence", () => {
     });
     expect(saved?.moves).toHaveLength(1);
     expect(saved).not.toHaveProperty("states");
-    const restored = restoreWorkspace(saved!);
+    const restored = await restoreWorkspace(saved!);
     expect(restored.project.name).toBe(state.project.name);
     expect(restored.session?.moves).toHaveLength(1);
     expect(restored.session?.state.components.find((piece) => piece.id === "token")?.zoneId).toBe(
@@ -91,7 +91,7 @@ describe("browser workspace persistence", () => {
     expect(store.data.get(BROKEN_WORKSPACE_KEY)).toBeNull();
   });
 
-  it("keeps the project and starts fresh when a saved move is refused", () => {
+  it("keeps the project and starts fresh when a saved move is refused", async () => {
     const saved = savedWithMoves([
       {
         id: "bad-move",
@@ -105,25 +105,25 @@ describe("browser workspace persistence", () => {
         },
       },
     ]);
-    const restored = restoreWorkspace(saved);
-    expect(restored.loadError).toBe(RUNNING_GAME_NOTICE);
+    const restored = await restoreWorkspace(saved);
+    expect(restored.loadError).toContain(RUNNING_GAME_NOTICE);
     expect(restored.project).toEqual(saved.project);
     expect(restored.session?.moves).toHaveLength(0);
     expect(restored.seed).toBe(saved.seed);
   });
 
-  it("keeps the project and starts fresh when replay throws", () => {
+  it("keeps the project and starts fresh when replay throws", async () => {
     const saved = savedWithMoves([null as unknown as Move]);
-    const restored = restoreWorkspace(saved);
-    expect(restored.loadError).toBe(RUNNING_GAME_NOTICE);
+    const restored = await restoreWorkspace(saved);
+    expect(restored.loadError).toContain(RUNNING_GAME_NOTICE);
     expect(restored.project).toEqual(saved.project);
     expect(restored.session?.moves).toHaveLength(0);
   });
 
-  it("still rejects an unreadable project", () => {
+  it("still rejects an unreadable project", async () => {
     const saved = savedWithMoves([]);
     saved.project = { ...saved.project, layouts: [] };
-    expect(() => restoreWorkspace(saved)).toThrow();
+    await expect(restoreWorkspace(saved)).rejects.toThrow();
   });
 
   it("returns null for an empty store and preserves damaged data", async () => {

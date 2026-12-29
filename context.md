@@ -118,3 +118,4 @@ npm run dev --workspace @web-bg/server
 - **Design shows the starting position, Play the game after setup.** `initializeGame(..., { setup: false })` gives the first.
 - **A card's paper lives on the card.** The paper of a card face is the one most of its cards have; changing it leaves cards with their own paper alone.
 - **`CardRegionStyle.color`** is new: a fixed colour for a region. It had no place in the data.
+- **Nothing is loaded from the network for a picture.** Only pictures stored in the project are shown; links in an opened project stay in its data and are reported.

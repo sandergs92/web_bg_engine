@@ -83,7 +83,7 @@ describe("visual definition validation", () => {
 
   const invalidCases: [string, (project: Project) => void, RegExp][] = [
     ["kind mismatch", (p) => { p.componentDefinitions[0]!.type = "card"; }, /does not match/],
-    ["empty board image", (p) => { (p.componentDefinitions[0]!.appearance as { image: string }).image = ""; }, /non-empty/],
+    ["non-string board image", (p) => { Reflect.set(p.componentDefinitions[0]!.appearance as object, "image", null); }, /image must be a string/],
     ["unknown layout", (p) => { cardFace(p).layoutId = "missing"; }, /unknown card layout/],
     ["missing fields", (p) => { Reflect.deleteProperty(cardFace(p), "fields"); }, /fields/],
     ["undefined fields", (p) => { Reflect.set(cardFace(p), "fields", undefined); }, /fields/],

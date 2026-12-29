@@ -1,10 +1,12 @@
 import { del, get, set } from "idb-keyval";
-import { initializeGame } from "@web-bg/engine";
 import type { Move } from "@web-bg/engine";
+
+import { initializeEditorGame } from "./game.js";
+import { prepareProject } from "./assets.js";
 
 import { applyPlayMove, createPlaySession, lastMoveRefused } from "./playSession.js";
 import { createDefaultSeats } from "./project.js";
-import { isProjectShape } from "./workspaceState.js";
+import { cloneEditorSnapshot, isProjectShape, sameJson } from "./workspaceState.js";
 import type { EditorSnapshot, WorkspaceMode, WorkspaceState } from "./workspaceState.js";
 
 export const WORKSPACE_KEY = "web-bg-editor.workspace";
@@ -151,14 +153,28 @@ export async function clearWorkspace(store: WorkspaceStore = browserStore): Prom
 }
 
 /** Recreate the running game, or keep a fresh game when continuation fails. */
-export function restoreWorkspace(saved: SavedWorkspace): WorkspaceState {
+export async function restoreWorkspace(saved: SavedWorkspace): Promise<WorkspaceState> {
   const current = parseSaved(saved);
-  const project = cloneJson(current.project);
+  const prepared = await prepareProject(current.project);
+  const baselinePrepared = await prepareProject(current.baseline.project);
+  const project = cloneEditorSnapshot({
+    project: prepared.project,
+    layoutId: current.layoutId,
+  }).project;
   const seats = createDefaultSeats(current.players);
-  const { state: canvasState } = initializeGame(project, current.layoutId, seats, current.seed, {
+  const { state: canvasState } = initializeEditorGame(project, current.layoutId, seats, current.seed, {
     setup: false,
   });
   const freshSession = createPlaySession(project, current.layoutId, seats, current.seed);
+  const baseline = cloneEditorSnapshot({
+    project: baselinePrepared.project,
+    layoutId: current.baseline.layoutId,
+  });
+  if (project.assets !== undefined && sameJson(project.assets, baseline.project.assets)) {
+    baseline.project.assets = project.assets;
+  }
+  const notices = [...new Set([...prepared.notices, ...baselinePrepared.notices])];
+  const loadError = notices.length === 0 ? null : notices.join(" ");
   const base: WorkspaceState = {
     project,
     layoutId: current.layoutId,
@@ -166,9 +182,9 @@ export function restoreWorkspace(saved: SavedWorkspace): WorkspaceState {
     sampleId: current.sampleId,
     canvasState,
     startError: null,
-    loadError: null,
+    loadError,
     pendingSampleId: null,
-    baseline: cloneJson(current.baseline),
+    baseline,
     history: [],
     future: [],
     edited: current.edited,
@@ -186,7 +202,7 @@ export function restoreWorkspace(saved: SavedWorkspace): WorkspaceState {
       session = next;
     }
   } catch {
-    return { ...base, loadError: RUNNING_GAME_NOTICE };
+    return { ...base, loadError: [...notices, RUNNING_GAME_NOTICE].join(" ") };
   }
   return { ...base, session };
 }

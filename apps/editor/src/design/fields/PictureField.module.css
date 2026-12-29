@@ -1,0 +1,70 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.preview {
+  position: relative;
+  width: 100%;
+  height: var(--design-picture-preview-height);
+  overflow: hidden;
+  border: var(--line);
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--surface-2);
+  background-image: repeating-conic-gradient(var(--surface) 0% 25%, var(--surface-2) 0% 50%);
+  background-size: var(--s4) var(--s4);
+}
+
+.preview > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.dropHint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s1);
+  height: 100%;
+  padding: var(--s2);
+  color: var(--text-2);
+  text-align: center;
+}
+
+.preview .removePreview {
+  position: absolute;
+  z-index: 1;
+  top: var(--s1);
+  right: var(--s1);
+}
+
+.file {
+  width: 100%;
+  min-width: 0;
+}
+
+.menuPicture {
+  display: inline-flex;
+  flex: 0 0 var(--s5);
+  align-items: center;
+  justify-content: center;
+  width: var(--s5);
+  height: var(--s5);
+  margin-right: var(--s2);
+}
+
+.menuPicture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.error {
+  color: var(--danger);
+}

@@ -24,6 +24,9 @@ import { defaultZoneName } from "../tree/actions.js";
 import { addZone } from "../edits/zones.js";
 import { moveOnTable, placeOnTable } from "../edits/table.js";
 import { readComponentDrag, COMPONENT_MIME } from "../../dragTypes.js";
+import { readPicture } from "../../assets.js";
+import type { PictureInput } from "../../assets.js";
+import { addCardPicture, addPiecePicture } from "../edits/pictures.js";
 import { selectedZoneIds } from "../selection.js";
 import {
   emptyZoneShape,
@@ -293,8 +296,71 @@ export function usePiecePlacement({ camera, setCamera }: PlacementOptions) {
     return true;
   }
 
+  function refuse(message: string): void {
+    edit(() => {
+      throw new EditError(message);
+    });
+  }
+
+  async function dropPicture(event: ReactDragEvent<HTMLCanvasElement>): Promise<void> {
+    const files = event.dataTransfer.files;
+    if (files.length !== 1) {
+      refuse("Drop one picture at a time.");
+      return;
+    }
+    const file = files[0];
+    if (file === undefined) return;
+    const item = hitTest(
+      currentScene(),
+      canvasPoint(event.currentTarget, event.clientX, event.clientY),
+    );
+    const componentId = item?.kind === "piece" ? item.piece.componentId : null;
+    if (componentId == null) {
+      refuse("Drop the picture on a visible board or card.");
+      return;
+    }
+    const component = canvasState.components.find((candidate) => candidate.id === componentId);
+    const definition = project.componentDefinitions.find(
+      (candidate) => candidate.id === component?.definitionId,
+    );
+    if (definition === undefined) {
+      refuse("Drop the picture on a visible board or card.");
+      return;
+    }
+    const side =
+      item?.kind === "piece" && item.piece.back !== null
+        ? "back"
+        : item?.kind === "piece"
+          ? item.piece.face
+          : "front";
+    let picture: PictureInput;
+    try {
+      picture = await readPicture(file);
+    } catch (cause) {
+      refuse(cause instanceof Error ? cause.message : "This picture could not be read.");
+      return;
+    }
+    edit((current) => {
+      const currentDefinition = current.componentDefinitions.find(
+        (candidate) => candidate.id === definition.id,
+      );
+      if (currentDefinition?.type === "card") {
+        return addCardPicture(current, currentDefinition.id, side, picture);
+      }
+      if (currentDefinition?.type === "board") {
+        return addPiecePicture(current, currentDefinition.id, picture);
+      }
+      throw new EditError("This piece does not have a picture.");
+    });
+  }
+
   function dragOver(event: ReactDragEvent<HTMLCanvasElement>): void {
     if (tableTool !== "select") return;
+    if (Array.from(event.dataTransfer.types).includes("Files")) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+      return;
+    }
     const hasComponent = Array.from(event.dataTransfer.types).includes(COMPONENT_MIME);
     if (!hasComponent && dragRef.current === null) return;
     event.preventDefault();
@@ -361,6 +427,10 @@ export function usePiecePlacement({ camera, setCamera }: PlacementOptions) {
   function drop(event: ReactDragEvent<HTMLCanvasElement>): void {
     if (tableTool !== "select") return;
     event.preventDefault();
+    if (Array.from(event.dataTransfer.types).includes("Files")) {
+      void dropPicture(event);
+      return;
+    }
     const definitionId = readComponentDrag(event.dataTransfer);
     if (definitionId === null) {
       clearDrag(true);

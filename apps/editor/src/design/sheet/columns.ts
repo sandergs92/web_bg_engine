@@ -9,15 +9,24 @@ import type {
   Seat,
 } from "@web-bg/engine";
 
+import type { PictureInput } from "../../assets.js";
 import { cardDrawing } from "../../table/draw/defaults.js";
 import { EditError } from "../edit.js";
 import { setCardFace, updateCardAppearance } from "../edits/cardFaces.js";
+import { addPiecePicture, piecePicture, setPiecePicture } from "../edits/pictures.js";
 import { setAttributeValue, updatePiece } from "../edits/pieces.js";
 import { setCopiesOnTable, setStartZone } from "../edits/table.js";
 import { pieceDisplayName, zoneDisplayName } from "../tree/actions.js";
 import { parseNumberText, valueFromText } from "./values.js";
 
-export type SheetColumnKind = "name" | "copies" | "starts" | "face" | "text" | "attribute";
+export type SheetColumnKind =
+  | "name"
+  | "copies"
+  | "starts"
+  | "face"
+  | "picture"
+  | "text"
+  | "attribute";
 
 export interface SheetColumn {
   id: string;
@@ -27,6 +36,12 @@ export interface SheetColumn {
   attributeType?: "string" | "number" | "boolean";
   read: (project: Project, layoutId: EntityId, piece: ComponentDefinition) => string;
   write: (project: Project, layoutId: EntityId, pieceId: EntityId, text: string) => Project;
+  writeFile?: (
+    project: Project,
+    layoutId: EntityId,
+    pieceId: EntityId,
+    picture: PictureInput,
+  ) => Project;
 }
 
 interface ZoneChoice {
@@ -165,6 +180,24 @@ function writeStartingPlace(
   });
 }
 
+export function pictureName(project: Project, image: string): string {
+  if (!image.startsWith("asset:")) return "";
+  const id = image.slice("asset:".length);
+  return project.assets?.find((asset) => asset.id === id)?.name ?? "";
+}
+
+function writePicture(project: Project, pieceId: EntityId, text: string): Project {
+  if (text.trim() === "") return setPiecePicture(project, pieceId, "");
+  const matches = project.assets?.filter((candidate) => candidate.name === text) ?? [];
+  if (matches.length === 0) {
+    throw new EditError(`There is no picture called “${text}”. Import it first.`);
+  }
+  if (matches.length > 1) {
+    throw new EditError("Picture names must be unique. Import the project again.");
+  }
+  return setPiecePicture(project, pieceId, `asset:${matches[0]!.id}`);
+}
+
 function faceName(project: Project, piece: ComponentDefinition): string {
   const appearance = piece.appearance;
   if (piece.type !== "card" || appearance?.kind !== "card") return "Automatic";
@@ -263,27 +296,38 @@ export function sheetColumns(
     },
   ];
   if (kind === "card") {
-    columns.push(
-      {
-        id: "face",
-        name: "Face",
-        kind: "face",
-        read: (current, _layoutId, piece) => faceName(current, piece),
-        write: (current, _layoutId, pieceId, text) => writeFace(current, pieceId, text),
-      },
-      {
-        id: "text",
-        name: "Text",
-        kind: "text",
-        read: (current, _layoutId, piece) =>
-          cardDrawing(piece, current, {}, "front")?.face.text ?? "",
-        write: (current, _layoutId, pieceId, text) =>
-          updateCardAppearance(current, pieceId, (appearance) => ({
-            ...appearance,
-            front: { ...appearance.front, text },
-          })),
-      },
-    );
+    columns.push({
+      id: "face",
+      name: "Face",
+      kind: "face",
+      read: (current, _layoutId, piece) => faceName(current, piece),
+      write: (current, _layoutId, pieceId, text) => writeFace(current, pieceId, text),
+    });
+  }
+  if (kind === "card" || kind === "board") {
+    columns.push({
+      id: "picture",
+      name: "Picture",
+      kind: "picture",
+      read: (current, _layoutId, piece) => pictureName(current, piecePicture(current, piece.id)),
+      write: (current, _layoutId, pieceId, text) => writePicture(current, pieceId, text),
+      writeFile: (current, _layoutId, pieceId, picture) =>
+        addPiecePicture(current, pieceId, picture),
+    });
+  }
+  if (kind === "card") {
+    columns.push({
+      id: "text",
+      name: "Text",
+      kind: "text",
+      read: (current, _layoutId, piece) =>
+        cardDrawing(piece, current, {}, "front")?.face.text ?? "",
+      write: (current, _layoutId, pieceId, text) =>
+        updateCardAppearance(current, pieceId, (appearance) => ({
+          ...appearance,
+          front: { ...appearance.front, text },
+        })),
+    });
   }
   for (const definition of attributeDefinitions(project, kind)) {
     columns.push({

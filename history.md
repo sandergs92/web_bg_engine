@@ -714,3 +714,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - Review of a to c: BLOCK with five findings, fixed by the worker with tests: attributes that only a card face has, own paper erased by editing the common one, arrows showing another face, values and colours by different attributes, regions outside the smallest card.
 - From the screenshots: one row per value with a popover instead of 14 pictures each.
+
+### B18, pictures
+
+- Review: BLOCK with six findings, fixed by the worker with tests: links were loaded from the network, opened projects were not checked, the engine still copied pictures, equal names, silent decode errors. A keystroke takes the same time with 5 MB of pictures as without.
