@@ -16,6 +16,7 @@ import { drawCard, drawHiddenCard } from "./card.js";
 import { defaultTokenAppearance } from "./defaults.js";
 import { drawDie } from "./die.js";
 import { drawLabel } from "./label.js";
+import { drawSheet, drawSheetCell, drawSheetText } from "./sheet.js";
 import { roundedPolygon, roundedRect, setFont } from "./primitives.js";
 import { drawToken } from "./token.js";
 import { drawCell, drawZone } from "./zone.js";
@@ -28,6 +29,9 @@ export interface Interaction {
   legalTargets: readonly { zoneId: EntityId; cell: CellAddress | null }[];
   choiceOptions?: ReadonlyMap<EntityId, { label: string; checked: boolean }>;
   quietTargets?: boolean;
+  actionableSheetCells?: ReadonlySet<string>;
+  sheetActionCandidates?: ReadonlySet<string>;
+  sheetHighlights?: ReadonlySet<string>;
 }
 export interface StageInteraction extends Interaction {
   drag?: { id: string; point: Point };
@@ -426,6 +430,15 @@ function canvasSize(
   return { width, height };
 }
 
+function hoveredSheetRow(scene: Scene, interaction: StageInteraction): string | undefined {
+  for (const id of [interaction.hovered, interaction.focused]) {
+    const item = scene.items.find((candidate) => candidate.id === id);
+    if (item?.kind === "sheetCell") return item.rowId;
+    if (item?.kind === "sheetText" && item.role === "row") return item.rowId;
+  }
+  return undefined;
+}
+
 /** Draw a complete table scene in its authored order. */
 export function drawScene(
   context: CanvasRenderingContext2D,
@@ -446,6 +459,7 @@ export function drawScene(
     interaction.quietTargets === true &&
     interaction.selected === null &&
     interaction.drag === undefined;
+  const hoveredRow = hoveredSheetRow(scene, interaction);
   for (const item of drawingOrder(scene.items, interaction)) {
     if (item.kind === "zone") {
       if (!tiled.has(item.zoneId) || item.helper === true) {
@@ -487,6 +501,17 @@ export function drawScene(
       }
     } else if (item.kind === "mark") {
       drawMark(context, item, palette);
+    } else if (item.kind === "sheet") {
+      drawSheet(context, item, palette, hoveredRow);
+    } else if (item.kind === "sheetText") {
+      drawSheetText(context, item, palette);
+    } else if (item.kind === "sheetCell") {
+      drawSheetCell(context, item, palette, {
+        hovered: interaction.hovered === item.id,
+        focused: interaction.focused === item.id,
+        actionable: interaction.actionableSheetCells?.has(item.id) === true,
+        changed: interaction.sheetHighlights?.has(item.id) === true,
+      });
     } else {
       drawLabel(context, { item, palette });
     }

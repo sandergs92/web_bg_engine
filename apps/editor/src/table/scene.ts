@@ -6,6 +6,7 @@ import type { Box, ZoneLayout } from "./layout.js";
 import { makeAnnotations, resolveAnnotations } from "./labels.js";
 import { makeMarks } from "./marks.js";
 import { makePins, placePinsDetailed } from "./pins.js";
+import { makeSheetItems } from "./sheets.js";
 import type { PinObstacle } from "./pins.js";
 import { makeTray } from "./tray.js";
 import type { BuildSceneInput, Scene, SceneItem, ScreenZone } from "./types.js";
@@ -157,6 +158,20 @@ export function buildScene(input: BuildSceneInput): Scene {
   const trayZoneIds = new Set(trayResult.zones.map((zone) => zone.layout.zoneId));
   const items: SceneItem[] = [];
   for (const zone of tableZones) items.push(...zoneItems(zone));
+  items.push(
+    ...makeSheetItems({
+      state: input.state,
+      layout: input.layout.sheets,
+      view: input.view,
+      viewer: input.viewer,
+      ...(input.actor === undefined ? {} : { actor: input.actor }),
+      values: input.values,
+      ...(input.sheetView === undefined ? {} : { sheetView: input.sheetView }),
+      ...(input.sheetValues === undefined ? {} : { sheetValues: input.sheetValues }),
+      camera,
+      measure: input.measure,
+    }),
+  );
   items.push(...makeMarks(input.state, zones, input.values));
   items.push(
     ...annotations.filter((item) => !trayZoneIds.has(item.zoneId) && item.kind === "label"),
@@ -207,9 +222,13 @@ export function hitTest(scene: Scene, point: Point): SceneItem | null {
   for (const piece of [...trayPieces, ...tablePieces]) {
     if (contains(piece.box, point)) return piece;
   }
+  const sheetCells = scene.items.filter((item) => item.kind === "sheetCell").reverse();
+  for (const cell of sheetCells) if (contains(cell.box, point)) return cell;
   const cells = scene.items.filter((item) => item.kind === "cell").reverse();
   for (const cell of cells) if (contains(cell.box, point)) return cell;
   const zones = scene.items.filter((item) => item.kind === "zone").reverse();
   for (const zone of zones) if (inside(point, zone.polygon)) return zone;
+  const sheets = scene.items.filter((item) => item.kind === "sheet").reverse();
+  for (const sheet of sheets) if (contains(sheet.box, point)) return sheet;
   return null;
 }

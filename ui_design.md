@@ -297,6 +297,7 @@ Fields of `rule_contract.md` section 7, in the words of the interface. Part B co
 | `valueStyles`, `colorBy` | Region › "Show values as": one row per value that occurs, with text or symbol and colour | B |
 | `ComponentStateDefinition.side` | Piece › Sides and states: "Shows its front / back" | B |
 | `ZoneDefinition.shownInPlay` | Zone › In play: "On the table: always / only when something is in it / never (a helper)" | B |
+| `Project.sheets` | Score sheets › place, size, in play, rows and actions | B |
 | `audience` of a piece's attribute | Sheet, column menu: "Players see this" | B |
 | `audience` of game and player attributes | Trackers: "Players see this" | E |
 | `audience`, `pins`, `highlight` of a named value | Named value › Show: in the Table tab, on a zone or piece, out of another value, marked on the table | E |
@@ -324,6 +325,9 @@ A project without any presentation data plays with the same finish. Nobody has t
 - **Draw a free shape:** click point by point; clicking the first point, or Enter, closes it. A selected free shape shows its points: drag to move, click the middle of an edge to add one, Delete removes the selected one (at least three stay).
 - **Zone › Holds:** pile, row, group, grid (rows and columns), track or hand, each with a picture. **Zone › Who sees it:** everybody, its player, nobody. **Per player** makes a copy for each. **Borders:** neighbouring zones, picked from a list or by clicking them.
 - **Starting pieces:** dragging from the tree places one; Zone › Starts with lists pieces and their number with plus and minus; a placed piece can be dragged to another zone or cell. Pressing a piece drags it, while pressing free space in a zone drags the zone. With Alt, or when the zone is already selected, a piece as large as its zone drags the zone instead.
+- **Score sheets:** select one in the tree or on the table, move and resize it with the same
+  handles and keyboard as a zone, and edit its rows in the inspector. A new sheet starts with
+  one heading and three lines; a row without a value or attribute is drawn with its label only.
 
 ### Pieces surface: the sheet
 

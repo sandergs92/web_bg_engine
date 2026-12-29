@@ -5,6 +5,7 @@ import type {
   JsonValue,
   Point,
   PlayerView,
+  SheetRow,
   SeatId,
   Size,
 } from "@web-bg/engine";
@@ -80,6 +81,44 @@ export interface SceneMarkItem {
   boxes: Box[];
   line: [Point, Point] | null;
 }
+export interface SceneSheetItem {
+  kind: "sheet";
+  id: string;
+  sheetId: EntityId;
+  box: Box;
+  rows: readonly { row: SheetRow; box: Box }[];
+  columns: readonly { seatId: EntityId; box: Box; colour: number }[];
+  actorSeatId: EntityId | null;
+}
+export interface SceneSheetTextItem {
+  kind: "sheetText";
+  id: string;
+  sheetId: EntityId;
+  text: string;
+  full: string;
+  box: Box;
+  role: "title" | "row" | "player";
+  size: number;
+  bold: boolean;
+  semibold?: boolean;
+  rowId?: EntityId;
+  colour?: number;
+}
+export interface SceneSheetCellItem {
+  kind: "sheetCell";
+  id: string;
+  sheetId: EntityId;
+  rowId: EntityId;
+  seatId: EntityId;
+  rowLabel: string;
+  text: string;
+  full: string;
+  box: Box;
+  preview: boolean;
+  value: JsonValue | null;
+  size: number;
+  bold: boolean;
+}
 export type SceneItem =
   | SceneZoneItem
   | SceneCellItem
@@ -87,7 +126,10 @@ export type SceneItem =
   | SceneLabelItem
   | SceneCountItem
   | ScenePinItem
-  | SceneMarkItem;
+  | SceneMarkItem
+  | SceneSheetItem
+  | SceneSheetTextItem
+  | SceneSheetCellItem;
 export interface Scene {
   items: SceneItem[];
   camera: Camera;
@@ -100,6 +142,11 @@ export interface BuildSceneInput {
   view: PlayerView | null;
   viewer: SeatId | null;
   values: Record<string, JsonValue>;
+  /** A frozen redacted view for sheet values during dice motion. */
+  sheetView?: PlayerView | null;
+  sheetValues?: Record<string, JsonValue>;
+  /** The seat whose column is lightly marked; defaults to the viewer. */
+  actor?: SeatId | null;
   size: Size;
   insets: Insets;
   camera: Camera | null;

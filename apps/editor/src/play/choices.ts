@@ -10,6 +10,7 @@ import type {
 } from "@web-bg/engine";
 import { manualLegalMoves } from "../manualMoves.js";
 import { pileZoneFromSelection } from "../table/types.js";
+import { sheetActionMap } from "./sheetChoices.js";
 import {
   declineMove,
   moveLabel,
@@ -425,7 +426,12 @@ function freePlayChoices(
 export function readChoices(
   state: GameState,
   seat: SeatId,
-  shown: { pieces: ReadonlySet<EntityId>; zones: ReadonlySet<EntityId> },
+  shown: {
+    pieces: ReadonlySet<EntityId>;
+    zones: ReadonlySet<EntityId>;
+    /** Play supplies false and applies the scene's visibility predicate itself. */
+    filterSheetActions?: boolean;
+  },
 ): Choices {
   if (!usesRuleRuntime(state.project) && state.pendingDecision === null) {
     return freePlayChoices(state, seat, shown);
@@ -578,6 +584,13 @@ export function readChoices(
     pending !== null && (pending.required === false || pending.canDecline)
       ? declineMove(seat)
       : null;
+  const sheetActions = sheetActionMap(
+    state,
+    view,
+    (state.project.sheets ?? []).filter((sheet) => sheet.shownInPlay !== false),
+    seat,
+  );
+  const sheetMoveIds = new Set([...sheetActions.values()].map((move) => move.id));
   const sources = new Map<EntityId, ChoiceTarget[]>(
     [...sourceEntries].map(([pieceId, group]) => [
       pieceId,
@@ -596,13 +609,21 @@ export function readChoices(
     targetMoves: [...targetMoves.values()]
       .sort((left, right) => left.index - right.index)
       .map(({ target }) => target),
-    buttons,
+    buttons:
+      shown.filterSheetActions === false
+        ? buttons
+        : buttons.filter((button) => !sheetMoveIds.has(button.move.id)),
     decline,
   };
 }
 
 /** The action-bar instruction for the seat, using only its redacted view. */
-export function instruction(state: GameState, seat: SeatId, choices: Choices): string {
+export function instruction(
+  state: GameState,
+  seat: SeatId,
+  choices: Choices,
+  visibleSheetActions?: ReadonlyMap<string, Move>,
+): string {
   const view = viewFor(state, seat);
   if (view.status === "ended" || state.status === "ended") return "";
   if (!usesRuleRuntime(state.project) && state.pendingDecision === null) {
@@ -617,7 +638,16 @@ export function instruction(state: GameState, seat: SeatId, choices: Choices): s
     choices.pieceMoves.size > 0 ||
     (choices.sources.size > 0 && !hasPlaces) ||
     choices.selections.length > 0;
-  const hasButtons = choices.buttons.length > 0 || choices.selections.length > 0;
+  const sheetActions =
+    visibleSheetActions ??
+    sheetActionMap(
+      state,
+      view,
+      (state.project.sheets ?? []).filter((sheet) => sheet.shownInPlay !== false),
+      seat,
+    );
+  const hasButtons =
+    choices.buttons.length > 0 || choices.selections.length > 0 || sheetActions.size > 0;
   if (!hasPieces && !hasPlaces && !hasButtons) return "Nothing to do.";
   if (hasPieces && !hasPlaces && !hasButtons) return "Choose a piece to play.";
   if (!hasPieces && hasPlaces && !hasButtons) return "Choose a place.";

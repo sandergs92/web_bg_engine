@@ -14,7 +14,7 @@ import type { DesignContextValue } from "./context.js";
 import { applyEdit, endEditGroup } from "./edit.js";
 import type { Edit } from "./edit.js";
 import { InspectorName } from "./inspectors/InspectorName.js";
-import { CardFaceIcon, LayoutIcon, PiecesIcon, pieceIcons, zoneIcons } from "./icons.js";
+import { CardFaceIcon, LayoutIcon, PiecesIcon, SheetIcon, pieceIcons, zoneIcons } from "./icons.js";
 import { DesignTree } from "./tree/DesignTree.js";
 import {
   deleteSelection,
@@ -56,6 +56,7 @@ function SelectionIcon({
     if (zone !== undefined) Icon = zoneIcons[zone.type];
   }
   if (selection.kind === "layout") Icon = LayoutIcon;
+  if (selection.kind === "sheet") Icon = SheetIcon;
   if (selection.kind === "cardFace" || selection.kind === "region") Icon = CardFaceIcon;
   let pieceId: string | undefined;
   if (selection.kind === "pieces") pieceId = selection.ids[0];

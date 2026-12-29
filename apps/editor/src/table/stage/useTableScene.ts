@@ -17,10 +17,13 @@ interface TableSceneOptions {
   state: GameState;
   view: PlayerView | null;
   viewer: SeatId | null;
+  actor?: SeatId | null;
   play: boolean;
   seat?: SeatId | null;
   includeTable?: boolean;
   values: Record<string, JsonValue>;
+  sheetView?: PlayerView | null;
+  sheetValues?: Record<string, JsonValue>;
   insets: Insets;
   trayBottom?: number;
   trayLabel?: (zone: ScreenZone) => string;
@@ -39,10 +42,13 @@ export function useTableScene({
   state,
   view,
   viewer,
+  actor,
   play,
   seat,
   includeTable,
   values,
+  sheetView,
+  sheetValues,
   insets,
   trayBottom,
   trayLabel,
@@ -95,7 +101,10 @@ export function useTableScene({
         layout,
         view,
         viewer,
+        ...(actor === undefined ? {} : { actor }),
         values,
+        ...(sheetView === undefined ? {} : { sheetView }),
+        ...(sheetValues === undefined ? {} : { sheetValues }),
         size,
         insets,
         ...(trayBottom === undefined ? {} : { trayBottom }),
@@ -113,7 +122,10 @@ export function useTableScene({
       layout,
       view,
       viewer,
+      actor,
       values,
+      sheetView,
+      sheetValues,
       size,
       insets,
       trayBottom,

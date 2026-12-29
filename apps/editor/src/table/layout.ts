@@ -8,6 +8,7 @@ import type {
   Point,
   PlayerView,
   SeatId,
+  SheetDefinition,
   ZoneDefinition,
   ZoneInstance,
 } from "@web-bg/engine";
@@ -41,8 +42,15 @@ export interface ZoneLayout {
   hidden: boolean;
   tray: boolean;
 }
+export interface SheetLayout {
+  id: EntityId;
+  name: string;
+  box: Box;
+  rows: SheetDefinition["rows"];
+}
 export interface TableLayout {
   zones: ZoneLayout[];
+  sheets: SheetLayout[];
   content: Box;
 }
 interface ComputedZone {
@@ -93,16 +101,18 @@ function hiddenBack(
 }
 function contentBox(
   zones: readonly ComputedZone[],
+  sheets: readonly SheetLayout[],
   state: GameState,
   includeTable: boolean,
 ): Box {
   const shown = zones.filter((zone) => !zone.tray);
   if (includeTable) {
     const table = { x: 0, y: 0, width: state.project.table.width, height: state.project.table.height };
-    if (shown.length === 0) return table;
+    if (shown.length === 0 && sheets.length === 0) return table;
     const boxes = [
       ...shown.map((zone) => zone.box),
       ...shown.flatMap((zone) => zone.pieces.map((piece) => piece.box)),
+      ...sheets.map((sheet) => sheet.box),
     ];
     const x = Math.min(table.x, ...boxes.map((box) => box.x));
     const y = Math.min(table.y, ...boxes.map((box) => box.y));
@@ -110,12 +120,18 @@ function contentBox(
     const bottom = Math.max(table.y + table.height, ...boxes.map((box) => box.y + box.height));
     return { x, y, width: right - x, height: bottom - y };
   }
-  if (shown.length === 0)
+  if (shown.length === 0 && sheets.length === 0)
     return { x: 0, y: 0, width: state.project.table.width, height: state.project.table.height };
-  const x = Math.min(...shown.map((zone) => zone.box.x)),
-    y = Math.min(...shown.map((zone) => zone.box.y)) - 10,
-    right = Math.max(...shown.map((zone) => zone.box.x + zone.box.width)),
-    bottom = Math.max(...shown.map((zone) => zone.box.y + zone.box.height));
+  const x = Math.min(...shown.map((zone) => zone.box.x), ...sheets.map((sheet) => sheet.box.x)),
+    y = Math.min(...shown.map((zone) => zone.box.y - 10), ...sheets.map((sheet) => sheet.box.y)),
+    right = Math.max(
+      ...shown.map((zone) => zone.box.x + zone.box.width),
+      ...sheets.map((sheet) => sheet.box.x + sheet.box.width),
+    ),
+    bottom = Math.max(
+      ...shown.map((zone) => zone.box.y + zone.box.height),
+      ...sheets.map((sheet) => sheet.box.y + sheet.box.height),
+    );
   return { x, y, width: right - x, height: bottom - y };
 }
 export function layoutTable(
@@ -300,6 +316,19 @@ export function layoutTable(
     return result;
   }
   const laidOut = ordered.map((zone) => compute(zone.id));
+  const sheets = (state.project.sheets ?? [])
+    .filter((sheet) => !options.play || sheet.shownInPlay !== false)
+    .map((sheet) => ({
+      id: sheet.id,
+      name: sheet.name,
+      box: {
+        x: sheet.shape.x,
+        y: sheet.shape.y,
+        width: sheet.shape.width,
+        height: sheet.shape.height,
+      },
+      rows: sheet.rows,
+    }));
   return {
     zones: laidOut.map((zone) => ({
       zoneId: zone.zone.id,
@@ -321,6 +350,7 @@ export function layoutTable(
       hidden: zone.hidden,
       tray: zone.tray,
     })),
-    content: contentBox(laidOut, state, options.includeTable === true),
+    sheets,
+    content: contentBox(laidOut, sheets, state, options.includeTable === true),
   };
 }

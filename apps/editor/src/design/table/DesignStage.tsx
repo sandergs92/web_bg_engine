@@ -140,6 +140,11 @@ export function DesignStage() {
     }),
     [selection, placement.hovered, placement.targets, placement.drag],
   );
+  const sheetOverlays = useMemo(
+    () =>
+      selection.kind === "sheet" ? layout.sheets.filter((sheet) => sheet.id === selection.id) : [],
+    [selection, layout],
+  );
   const render = useCallback(
     (context: CanvasRenderingContext2D): void => {
       drawScene(context, scene, displayState, interaction, palette);
@@ -172,11 +177,28 @@ export function DesignStage() {
         }
         context.restore();
       }
+      for (const sheet of sheetOverlays) {
+        context.save();
+        context.strokeStyle = palette.accent;
+        context.lineWidth = 3;
+        roundedRect(context, screenBox(sheet.box, scene.camera), 6);
+        context.stroke();
+        context.restore();
+      }
       if (placement.drag !== null && !placement.drag.placed) {
         drawMovingPiece(context, placement.drag.item, placement.drag.state, palette);
       }
     },
-    [canvasState, displayState, interaction, palette, scene, selectedZoneInstances, placement.drag],
+    [
+      canvasState,
+      displayState,
+      interaction,
+      palette,
+      scene,
+      selectedZoneInstances,
+      sheetOverlays,
+      placement.drag,
+    ],
   );
   useStageDrawing({
     canvasRef,
@@ -196,7 +218,7 @@ export function DesignStage() {
       ? layout.zones.filter((zone) => selectedZones.includes(zone.definition.id))
       : [];
   const draft = gestures.draft;
-  const empty = layout.zones.length === 0 && placement.drag === null;
+  const empty = layout.zones.length === 0 && layout.sheets.length === 0 && placement.drag === null;
   const showGuides =
     draft !== null && (draft.guides.vertical.length > 0 || draft.guides.horizontal.length > 0);
 
@@ -308,6 +330,23 @@ export function DesignStage() {
             onPointAdd={(edge, point) => gestures.addPointAt(zone.definition.id, edge, point)}
             onPointRemove={(index) => gestures.removePointAt(zone.definition.id, index)}
             onPointSelect={(index) => gestures.selectPoint(zone.definition.id, index)}
+          />
+        );
+      })}
+      {sheetOverlays.map((sheet) => {
+        const badge = draft?.badge?.zoneId === sheet.id ? draft.badge.text : undefined;
+        return (
+          <Overlay
+            key={sheet.id}
+            name={sheet.name}
+            size={size}
+            box={screenBox(sheet.box, scene.camera)}
+            {...(badge === undefined ? {} : { badge })}
+            bodyInteractive={false}
+            showPoints={false}
+            onResize={(handle, delta, phase, shift) =>
+              gestures.sheetOverlayResize(sheet.id, handle, delta, phase, shift)
+            }
           />
         );
       })}

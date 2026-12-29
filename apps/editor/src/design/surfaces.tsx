@@ -40,7 +40,7 @@ export const surfaces: SurfaceDefinition[] = [
     Main: TableMain,
     Bar: TableBar,
     Inspector,
-    accepts: accepts("project", "pieces", "zone", "placed", "layout"),
+    accepts: accepts("project", "pieces", "zone", "placed", "layout", "sheet"),
   },
   {
     kind: "pieces",

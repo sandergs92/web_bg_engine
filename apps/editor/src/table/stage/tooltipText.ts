@@ -57,9 +57,7 @@ function dieTooltipName(
   const sameDefinition = layout.zones.flatMap((zone) =>
     zone.pieces.flatMap((piece) => {
       if (piece.componentId === null) return [];
-      const visiblePiece = state.components.find(
-        (candidate) => candidate.id === piece.componentId,
-      );
+      const visiblePiece = state.components.find((candidate) => candidate.id === piece.componentId);
       return visiblePiece?.definitionId === component?.definitionId ? [piece.componentId] : [];
     }),
   );
@@ -120,6 +118,10 @@ export function sceneTooltipText(
   if ("zoneId" in item && hiddenZones.has(item.zoneId)) {
     const zone = layout.zones.find((candidate) => candidate.zoneId === item.zoneId);
     return zone === undefined ? null : withPinText(hiddenZoneText(state, zone, names), item, scene);
+  }
+  if (item.kind === "sheetText" || item.kind === "sheetCell") return item.full;
+  if (item.kind === "sheet") {
+    return layout.sheets.find((sheet) => sheet.id === item.sheetId)?.name ?? null;
   }
   if (item.kind === "label") {
     return withPinText(item.full || names.zone(item.zoneId), item, scene);

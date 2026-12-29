@@ -743,6 +743,24 @@ export interface ProjectAsset {
   data: string;
 }
 
+export interface SheetRow {
+  id: EntityId;
+  kind: "heading" | "line" | "total";
+  label: string;
+  valueId?: EntityId;
+  attributeId?: EntityId;
+  previewId?: EntityId;
+  actionId?: EntityId;
+}
+
+export interface SheetDefinition {
+  id: EntityId;
+  name: string;
+  shape: RectangleZoneShape;
+  rows: SheetRow[];
+  shownInPlay?: boolean;
+}
+
 export interface Project {
   id: EntityId;
   name: string;
@@ -766,6 +784,8 @@ export interface Project {
   ruleConfig?: RuleConfig;
   /** Pictures used by the interface; never copied into a running game state. */
   assets?: ProjectAsset[];
+  /** Score sheets drawn on the table, with one column per player. */
+  sheets?: SheetDefinition[];
 }
 
 export interface ApplyResult {

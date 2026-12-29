@@ -1,7 +1,7 @@
 import type { EntityId, GameState, Point, Project, Size, ZoneShape } from "@web-bg/engine";
 
 import { bounds } from "../../table/geometry.js";
-import type { Box, TableLayout, ZoneLayout } from "../../table/layout.js";
+import type { Box, SheetLayout, TableLayout, ZoneLayout } from "../../table/layout.js";
 import { movePoint, moveShape, resizeShape, snap, snapPoint, snapResize } from "./geometry.js";
 import type { ResizeHandle, SnapGuides, SnapTarget } from "./geometry.js";
 import { shapePointToTable, shapeToTable, tableToShape, zoneShapeSpace } from "./coordinates.js";
@@ -31,14 +31,23 @@ function requiredZone(layout: TableLayout, zoneId: EntityId): ZoneLayout {
   return zone;
 }
 
+function requiredSheet(layout: TableLayout, sheetId: EntityId): SheetLayout {
+  const sheet = layout.sheets.find((candidate) => candidate.id === sheetId);
+  if (sheet === undefined) throw new Error(`Missing score sheet "${sheetId}".`);
+  return sheet;
+}
+
 function tableFor(project: Project): Box {
   return { x: 0, y: 0, width: project.table.width, height: project.table.height };
 }
 
 function otherBoxes(layout: TableLayout, excluded: readonly EntityId[]): SnapTarget[] {
-  return layout.zones
-    .filter((zone) => !excluded.includes(zone.definition.id))
-    .map((zone) => zone.box);
+  return [
+    ...layout.zones
+      .filter((zone) => !excluded.includes(zone.definition.id))
+      .map((zone) => zone.box),
+    ...layout.sheets.filter((sheet) => !excluded.includes(sheet.id)).map((sheet) => sheet.box),
+  ];
 }
 
 function hostMovesWithSelection(
@@ -83,6 +92,14 @@ export function applyShapeChanges(project: Project, changes: readonly ShapeChang
       const shape = byId.get(zone.id);
       return shape === undefined ? zone : { ...zone, shape };
     }),
+    ...(project.sheets === undefined
+      ? {}
+      : {
+          sheets: project.sheets.map((sheet) => {
+            const shape = byId.get(sheet.id);
+            return shape === undefined || shape.kind !== "rectangle" ? sheet : { ...sheet, shape };
+          }),
+        }),
   };
 }
 
@@ -127,6 +144,69 @@ export function moveZones(
     ];
   });
   return { changes, guides };
+}
+
+/** Move score-sheet rectangles in table coordinates. */
+export function moveSheets(
+  project: Project,
+  layout: TableLayout,
+  sheetIds: readonly EntityId[],
+  delta: Point,
+  options: DraftOptions,
+): DraftResult {
+  const sheets = sheetIds.map((id) => requiredSheet(layout, id));
+  const outer = outerBox(sheets.map((sheet) => sheet.box));
+  let movement = delta;
+  let guides: SnapGuides = { vertical: [], horizontal: [] };
+  if (options.snap !== false) {
+    const result = snap(
+      moveShape({ kind: "rectangle", ...outer }, delta),
+      otherBoxes(layout, sheetIds),
+      tableFor(project),
+      options.step,
+      options.scale,
+    );
+    const snapped = bounds(result.shape);
+    movement = { x: snapped.x - outer.x, y: snapped.y - outer.y };
+    guides = result.guides;
+  }
+  return {
+    changes: sheets.map((sheet) => ({
+      zoneId: sheet.id,
+      shape: moveShape({ kind: "rectangle", ...sheet.box }, movement),
+    })),
+    guides,
+  };
+}
+
+/** Resize one score sheet while keeping its opposite edges fixed. */
+export function resizeSheet(
+  project: Project,
+  layout: TableLayout,
+  sheetId: EntityId,
+  handle: ResizeHandle,
+  delta: Point,
+  options: DraftOptions,
+): DraftResult {
+  const sheet = requiredSheet(layout, sheetId);
+  let next = { kind: "rectangle" as const, ...sheet.box };
+  let guides: SnapGuides = { vertical: [], horizontal: [] };
+  if (options.snap !== false) {
+    const result = snapResize(
+      next,
+      handle,
+      delta,
+      otherBoxes(layout, [sheetId]),
+      tableFor(project),
+      options.step,
+      options.scale,
+    );
+    next = result.shape as typeof next;
+    guides = result.guides;
+  } else {
+    next = resizeShape(next, handle, delta) as typeof next;
+  }
+  return { changes: [{ zoneId: sheetId, shape: next }], guides };
 }
 
 /** Resize one zone while keeping its opposite edges fixed in table coordinates. */

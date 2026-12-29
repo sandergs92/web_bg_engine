@@ -1034,7 +1034,18 @@ function canNameStatePiece(
 }
 
 function stateChangeLines(state: GameState, group: Group, view: PlayerView | null): StoryLine[] {
-  const rolls = group.events.filter((event) => event.type === "component.rolled");
+  const rolls = group.events.filter((event) => {
+    if (event.type !== "component.rolled") return false;
+    const componentId = textField(event, "componentId");
+    if (componentId === undefined || !canNameStatePiece(state, componentId, view)) return false;
+    const definition = componentDefinition(state, componentId);
+    const card = definition?.type === "card";
+    const previous = typeof event.payload.previous === "string" ? event.payload.previous : null;
+    const next = typeof event.payload.state === "string" ? event.payload.state : null;
+    const backBefore = card && isBackState(state, componentId, previous);
+    const backAfter = card && isBackState(state, componentId, next);
+    return !(card && backBefore && backAfter);
+  });
   const result: StoryLine[] = [];
   if (rolls.length > 0) {
     const values = rolls.map((event) => {

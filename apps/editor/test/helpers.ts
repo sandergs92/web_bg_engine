@@ -7,6 +7,7 @@ import type {
   ComponentDefinition,
   ComponentStateDefinition,
   Project,
+  SheetDefinition,
   ZoneDefinition,
 } from "@web-bg/engine";
 
@@ -70,12 +71,24 @@ function stripZone(zone: ZoneDefinition): ZoneDefinition {
   return copy;
 }
 
+function stripSheet(sheet: SheetDefinition): SheetDefinition {
+  const copy = { ...sheet };
+  delete copy.shownInPlay;
+  copy.rows = sheet.rows.map((row) => ({
+    id: row.id,
+    kind: row.kind,
+    label: row.label,
+  }));
+  return copy;
+}
+
 /** Remove only the presentation fields assigned to Part B; Part E data stays intact. */
 export function stripPresentation(project: Project): Project {
   const copy = structuredClone(project);
   copy.componentDefinitions = copy.componentDefinitions.map(stripComponent);
   copy.zoneDefinitions = copy.zoneDefinitions.map(stripZone);
   if (copy.cardLayouts !== undefined) copy.cardLayouts = copy.cardLayouts.map(stripFace);
+  if (copy.sheets !== undefined) copy.sheets = copy.sheets.map(stripSheet);
   return copy;
 }
 
@@ -122,6 +135,13 @@ export function presentationSnapshot(project: Project): unknown {
       id: face.id,
       regions: face.regions.map((region) => ({ id: region.id, style: region.style })),
       valueStyles: face.valueStyles,
+    })),
+    sheets: project.sheets?.map((sheet) => ({
+      id: sheet.id,
+      name: sheet.name,
+      shape: sheet.shape,
+      rows: sheet.rows,
+      shownInPlay: sheet.shownInPlay,
     })),
   };
 }

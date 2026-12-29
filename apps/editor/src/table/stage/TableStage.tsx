@@ -29,6 +29,7 @@ import { useStageTooltip } from "./useStageTooltip.js";
 import { stageMetrics } from "./stageMetrics.js";
 import { useFontsReady } from "./useFontsReady.js";
 import { useTableScene } from "./useTableScene.js";
+import { sheetCellVisible } from "../sheets.js";
 import styles from "./TableStage.module.css";
 import { itemIsVisible, targetAt } from "./utils.js";
 
@@ -46,8 +47,11 @@ export interface TableStageProps {
     | undefined;
   view: PlayerView | null;
   viewer: SeatId | null;
+  actor?: SeatId | null;
   play: boolean;
   values: Record<string, JsonValue>;
+  sheetView?: PlayerView | null;
+  sheetValues?: Record<string, JsonValue>;
   insets: Insets;
   /** Keep the tray at the canvas bottom while bars occupy the bottom inset. */
   trayBottom?: number;
@@ -61,6 +65,8 @@ export interface TableStageProps {
   describe?(item: SceneItem): string | null;
   onPiece?(id: EntityId): void;
   onPlace?(zoneId: EntityId, cell: CellAddress | null): void;
+  onSheetCell?(item: Extract<SceneItem, { kind: "sheetCell" }>): void;
+  onSheetActionVisibilityChange?(ids: ReadonlySet<string>): void;
   onDrop?(id: EntityId, zoneId: EntityId, cell: CellAddress | null): void;
   onPile?(zoneId: EntityId): void;
   onPileDrop?(pileZoneId: EntityId, zoneId: EntityId, cell: CellAddress | null): void;
@@ -81,8 +87,11 @@ export function TableStage({
   diceMotion,
   view,
   viewer,
+  actor,
   play,
   values,
+  sheetView,
+  sheetValues,
   insets,
   trayBottom,
   aboveTrayInset = 0,
@@ -94,6 +103,8 @@ export function TableStage({
   describe,
   onPiece,
   onPlace,
+  onSheetCell,
+  onSheetActionVisibilityChange,
   onDrop,
   onPile,
   onPileDrop,
@@ -122,8 +133,11 @@ export function TableStage({
     state,
     view,
     viewer,
+    ...(actor === undefined ? {} : { actor }),
     play,
     values,
+    ...(sheetView === undefined ? {} : { sheetView }),
+    ...(sheetValues === undefined ? {} : { sheetValues }),
     insets,
     ...(trayBottom === undefined ? {} : { trayBottom }),
     ...(trayLabel === undefined ? {} : { trayLabel }),
@@ -136,6 +150,24 @@ export function TableStage({
     fontsReady: fonts.ready,
     pileZones,
   });
+
+  const visibleSheetActionKey = useMemo(() => {
+    const candidates =
+      interaction.sheetActionCandidates ?? interaction.actionableSheetCells ?? new Set<string>();
+    const ids = scene.items
+      .filter(
+        (item) =>
+          item.kind === "sheetCell" && candidates.has(item.id) && sheetCellVisible(item.box, size),
+      )
+      .map((item) => item.id)
+      .sort();
+    return ids.join("\u0000");
+  }, [interaction.sheetActionCandidates, interaction.actionableSheetCells, scene, size]);
+  useEffect(() => {
+    if (onSheetActionVisibilityChange === undefined) return;
+    const ids = new Set(visibleSheetActionKey === "" ? [] : visibleSheetActionKey.split("\u0000"));
+    onSheetActionVisibilityChange(ids);
+  }, [onSheetActionVisibilityChange, visibleSheetActionKey]);
 
   const trayHeight = scene.tray?.height ?? 0;
   useEffect(() => {
@@ -163,6 +195,8 @@ export function TableStage({
         pileZones?.has(item.piece.zoneId) === true
       ) {
         onPile?.(item.piece.zoneId);
+      } else if (item.kind === "sheetCell") {
+        onSheetCell?.(item);
       } else if (item.kind === "cell") {
         onPlace?.(item.zoneId, item.cell);
       } else if (item.kind === "zone") {
@@ -173,7 +207,7 @@ export function TableStage({
         }
       }
     },
-    [hiddenZones, itemIsUsable, onClear, onPiece, onPile, onPlace, pileZones],
+    [hiddenZones, itemIsUsable, onClear, onPiece, onPile, onPlace, onSheetCell, pileZones],
   );
   const activateScene = useStagePublisher(sceneRef, motion.drawnSceneRef);
   const pointer = useStagePointer({

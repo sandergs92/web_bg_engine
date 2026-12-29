@@ -7,6 +7,7 @@ export type Selection =
   | { kind: "placed"; id: EntityId }
   | { kind: "zone"; id: EntityId; zones?: EntityId[] }
   | { kind: "layout"; id: EntityId }
+  | { kind: "sheet"; id: EntityId }
   | { kind: "cardFace"; id: EntityId }
   | { kind: "region"; faceId: EntityId; id: EntityId };
 
@@ -94,6 +95,10 @@ export function validSelection(
     }
     case "layout":
       return project.layouts.some((layout) => layout.id === selection.id)
+        ? selection
+        : projectSelection;
+    case "sheet":
+      return (project.sheets ?? []).some((sheet) => sheet.id === selection.id)
         ? selection
         : projectSelection;
     case "cardFace":

@@ -58,14 +58,14 @@ export function PlayScreen({
   const ended = play.displayState.status === "ended" || play.displayPlayerView.status === "ended";
   const offTableChoices: OffTableChoice[] = ended
     ? []
-    : play.choices.buttons.flatMap((button) =>
+    : play.barChoices.buttons.flatMap((button) =>
         button.offTable !== null && play.canSeePiece(button.offTable)
           ? [{ move: button.move, offTable: button.offTable }]
           : [],
       );
   const actionCount =
-    play.choices.buttons.filter((button) => button.offTable === null).length +
-    play.selectionButtons.length +
+    play.barChoices.buttons.filter((button) => button.offTable === null).length +
+    play.barSelectionButtons.length +
     (play.choices.decline === null ? 0 : 1);
   const wrapped = actionCount > 4;
   const actionHeight = numberValue(tokens.play.actionBarHeight);
@@ -115,8 +115,11 @@ export function PlayScreen({
           diceMotion={play.rollMotion}
           view={play.tableView}
           viewer={play.viewer}
+          actor={play.actor}
           play={true}
           values={play.playerView.derivedValues ?? {}}
+          sheetView={play.displayPlayerView}
+          sheetValues={play.displayPlayerView.derivedValues ?? {}}
           insets={insets}
           trayBottom={0}
           aboveTrayInset={actionInset + dockGap}
@@ -128,6 +131,8 @@ export function PlayScreen({
           describe={play.displayDescribe}
           onPiece={play.onPiece}
           onPlace={play.onPlace}
+          onSheetCell={play.onSheetCell}
+          onSheetActionVisibilityChange={play.onSheetActionVisibilityChange}
           onDrop={play.onDrop}
           onPile={play.onPile}
           onPileDrop={play.onPileDrop}
@@ -193,8 +198,8 @@ export function PlayScreen({
           />
         ) : (
           <ActionBar
-            choices={play.choices}
-            selections={play.selectionButtons}
+            choices={play.barChoices}
+            selections={play.barSelectionButtons}
             labelFor={labelFor}
             declineLabel={declineLabel}
             instruction={play.displayInstruction}

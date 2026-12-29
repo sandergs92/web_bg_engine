@@ -753,3 +753,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### Y3a, dice and choices in Play
 
 - Review: BLOCK with six findings, fixed by the worker with tests: a choice not yet sent showed in another player's view, overlapping choices, the result of a roll in the page before the dice came to rest, face-down cards named in the log, a second roll during the first, numbers that gave away hidden dice.
+
+### Y3b to Y3e, score sheets
+
+- Review: BLOCK with five findings; four fixed by the worker with tests: values of the sheet before the dice rest, a click that played the proposed instead of the chosen pieces, no button while the cell is out of sight, hidden pieces in the log of a roll. Names of hidden zones are public, so that one stands.

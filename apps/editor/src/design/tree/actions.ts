@@ -6,14 +6,17 @@ import {
   deleteLayout,
   deletePiece,
   deleteRegion,
+  deleteSheet,
   deleteZone,
   duplicateLayout,
+  duplicateSheet,
   duplicatePiece,
   duplicateZone,
   newId,
   placePiece,
   removeFromTable,
   updatePiece,
+  updateSheet,
   setZoneHost,
   usedBy,
 } from "../edits/index.js";
@@ -21,7 +24,7 @@ import { regionLabel } from "../cardFace/labels.js";
 import type { Selection } from "../selection.js";
 import { projectSelection, selectedZoneIds } from "../selection.js";
 
-export type TreeKind = "piece" | "zone" | "layout" | "cardFace";
+export type TreeKind = "piece" | "zone" | "layout" | "sheet" | "cardFace";
 
 const pieceLabels: Record<ComponentType, string> = {
   card: "Card",
@@ -110,6 +113,13 @@ export function defaultCardFaceName(project: Project): string {
   );
 }
 
+export function defaultSheetName(project: Project): string {
+  return uniqueName(
+    `Score sheet ${(project.sheets ?? []).length + 1}`,
+    (project.sheets ?? []).map((sheet) => sheet.name),
+  );
+}
+
 export function selectionName(project: Project, selection: Selection): string {
   switch (selection.kind) {
     case "project":
@@ -135,6 +145,10 @@ export function selectionName(project: Project, selection: Selection): string {
       if (layout.name.trim() !== "") return layout.name;
       const index = project.layouts.findIndex((candidate) => candidate.id === layout.id);
       return `Layout ${index + 1}`;
+    }
+    case "sheet": {
+      const sheet = (project.sheets ?? []).find((candidate) => candidate.id === selection.id);
+      return sheet === undefined ? "Score sheet" : sheet.name;
     }
     case "cardFace": {
       const face = (project.cardLayouts ?? []).find((candidate) => candidate.id === selection.id);
@@ -163,6 +177,7 @@ export function selectionUsedBy(project: Project, selection: Selection): string[
     ].sort();
   }
   if (selection.kind === "cardFace") return usedBy(project, "cardFace", selection.id);
+  if (selection.kind === "sheet") return [];
   return [];
 }
 
@@ -274,6 +289,10 @@ export function duplicateSelection(
       const next = duplicateLayout(project, selection.id);
       return { project: next, selection: { kind: "layout", id: next.layouts.at(-1)!.id } };
     }
+    case "sheet": {
+      const next = duplicateSheet(project, selection.id);
+      return { project: next, selection: { kind: "sheet", id: next.sheets!.at(-1)!.id } };
+    }
     case "cardFace": {
       const duplicated = duplicateFace(project, selection.id);
       return { project: duplicated.project, selection: { kind: "cardFace", id: duplicated.id } };
@@ -307,6 +326,8 @@ export function deleteSelection(
       return selectedZoneIds(selection).reduce((next, id) => deleteZone(next, id), project);
     case "layout":
       return deleteLayout(project, selection.id);
+    case "sheet":
+      return deleteSheet(project, selection.id);
     case "cardFace":
       return deleteCardFace(project, selection.id);
     case "region":
@@ -341,6 +362,8 @@ export function renameSelection(project: Project, selection: Selection, name: st
           layout.id === selection.id ? { ...layout, name } : layout,
         ),
       };
+    case "sheet":
+      return updateSheet(project, selection.id, { name });
     case "cardFace":
       return {
         ...project,

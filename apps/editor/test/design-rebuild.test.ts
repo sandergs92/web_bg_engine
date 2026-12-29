@@ -241,6 +241,7 @@ const projectFields = {
   scoring: "E",
   ruleConfig: "none",
   assets: "none",
+  sheets: "B",
 } satisfies Fields<Project>;
 
 type Probe =

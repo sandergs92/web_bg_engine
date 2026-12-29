@@ -3,20 +3,23 @@ import type {
   CardFaceLayoutDefinition,
   ComponentDefinition,
   ComponentType,
+  DerivedValueDefinition,
   EntityId,
   Project,
   ZoneDefinition,
 } from "@web-bg/engine";
 
-export type UsedKind = "zone" | "piece" | "attribute" | "cardFace";
+export type UsedKind = "zone" | "piece" | "attribute" | "derived" | "cardFace";
 export type UsedThing =
   | { kind: "zone"; id: EntityId }
   | { kind: "piece"; id: EntityId }
   | { kind: "attribute"; id: EntityId; pieceType?: ComponentType }
+  | { kind: "derived"; id: EntityId }
   | { kind: "cardFace"; id: EntityId }
   | ZoneDefinition
   | ComponentDefinition
   | AttributeDefinition
+  | DerivedValueDefinition
   | CardFaceLayoutDefinition;
 
 function isReference(thing: UsedThing): thing is Extract<UsedThing, { kind: UsedKind }> {
@@ -25,6 +28,7 @@ function isReference(thing: UsedThing): thing is Extract<UsedThing, { kind: Used
     (thing.kind === "zone" ||
       thing.kind === "piece" ||
       thing.kind === "attribute" ||
+      thing.kind === "derived" ||
       thing.kind === "cardFace")
   );
 }
@@ -32,6 +36,7 @@ function isReference(thing: UsedThing): thing is Extract<UsedThing, { kind: Used
 function normalizeThing(thing: UsedThing): Extract<UsedThing, { kind: UsedKind }> {
   if (isReference(thing)) return thing;
   if ("regions" in thing) return { kind: "cardFace", id: thing.id };
+  if ("formula" in thing) return { kind: "derived", id: thing.id };
   if ("shape" in thing) return { kind: "zone", id: thing.id };
   if ("size" in thing) return { kind: "piece", id: thing.id };
   return { kind: "attribute", id: thing.id };
@@ -51,6 +56,7 @@ const referenceKeys: Record<UsedKind, ReadonlySet<string>> = {
   zone: new Set(["zoneId", "toZoneId", "targetZoneId", "zoneDefinitionId", "childZoneIds"]),
   piece: new Set(["componentId", "componentDefinitionId", "pieceId"]),
   attribute: new Set(["attributeId", "fieldAttributeId", "colorBy"]),
+  derived: new Set(["valueId", "previewId", "derivedValueId"]),
   cardFace: new Set(["layoutId", "cardLayoutId", "faceLayoutId"]),
 };
 
@@ -210,7 +216,7 @@ export function usedBy(
         add(layout?.name ?? face.title);
       }
     }
-  } else {
+  } else if (thing.kind === "cardFace") {
     for (const piece of project.componentDefinitions) {
       if (
         piece.appearance?.kind === "card" &&
@@ -222,6 +228,7 @@ export function usedBy(
     }
   }
 
+  addNamedUses(project.sheets ?? [], thing.kind, thing.id, add);
   addLayoutUses(project, thing, add);
   addRuleUses(project, thing.kind, thing.id, add);
   return [...names];

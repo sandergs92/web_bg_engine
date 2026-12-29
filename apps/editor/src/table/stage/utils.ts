@@ -71,7 +71,9 @@ export function canvasPoint(canvas: HTMLCanvasElement, clientX: number, clientY:
 
 export function hoverItem(scene: Scene, point: Point): SceneItem | null {
   const annotation = scene.items.find(
-    (item) => (item.kind === "label" || item.kind === "count") && contains(item.box, point),
+    (item) =>
+      (item.kind === "label" || item.kind === "count" || item.kind === "sheetText") &&
+      contains(item.box, point),
   );
   return annotation ?? hitTest(scene, point);
 }

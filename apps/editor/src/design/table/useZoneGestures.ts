@@ -23,7 +23,9 @@ import {
   applyShapeChanges,
   gridStepForZone,
   moveZonePoint,
+  moveSheets,
   moveZones,
+  resizeSheet,
   resizeZone,
 } from "./draft.js";
 import type { DraftResult, ShapeChange } from "./draft.js";
@@ -31,7 +33,9 @@ import type { DraftResult, ShapeChange } from "./draft.js";
 type Operation =
   | { kind: "move"; zoneIds: EntityId[] }
   | { kind: "resize"; zoneId: EntityId; handle: CanvasHandle }
-  | { kind: "point"; zoneId: EntityId; index: number };
+  | { kind: "point"; zoneId: EntityId; index: number }
+  | { kind: "sheetMove"; sheetId: EntityId }
+  | { kind: "sheetResize"; sheetId: EntityId; handle: CanvasHandle };
 
 interface DraftSession extends GestureSession {
   operation: Operation;
@@ -155,7 +159,9 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
     const layout = currentLayout();
     const scene = currentScene();
     if (operation.kind === "move" && operation.zoneIds.length === 0) return null;
-    if (operation.kind !== "move") {
+    if (operation.kind === "sheetMove" || operation.kind === "sheetResize") {
+      if (!layout.sheets.some((sheet) => sheet.id === operation.sheetId)) return null;
+    } else if (operation.kind !== "move") {
       const zone = layout.zones.find((candidate) => candidate.definition.id === operation.zoneId);
       if (zone === undefined) return null;
       if (operation.kind === "point" && zone.definition.shape.kind !== "polygon") return null;
@@ -182,6 +188,9 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
   }
 
   function stepFor(session: DraftSession) {
+    if (session.operation.kind === "sheetMove" || session.operation.kind === "sheetResize") {
+      return session.state.project.table.snapGrid ?? { width: 1, height: 1 };
+    }
     const zoneId =
       session.operation.kind === "move" ? session.operation.zoneIds[0] : session.operation.zoneId;
     const zone = session.layout.zones.find((candidate) => candidate.definition.id === zoneId);
@@ -211,6 +220,17 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
   }
 
   function updateMove(session: DraftSession, delta: Point): void {
+    if (session.operation.kind === "sheetMove") {
+      const result = moveSheets(
+        session.project,
+        session.layout,
+        [session.operation.sheetId],
+        tableDelta(session, delta),
+        { step: stepFor(session), scale: session.camera.scale },
+      );
+      updateSession(session, result, null);
+      return;
+    }
     if (session.operation.kind !== "move") return;
     const result = moveZones(
       session.project,
@@ -223,6 +243,25 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
   }
 
   function updateResize(session: DraftSession, delta: Point): void {
+    if (session.operation.kind === "sheetResize") {
+      const result = resizeSheet(
+        session.project,
+        session.layout,
+        session.operation.sheetId,
+        session.operation.handle,
+        tableDelta(session, delta),
+        { step: stepFor(session), scale: session.camera.scale },
+      );
+      const change = result.changes[0];
+      updateSession(
+        session,
+        result,
+        change === undefined
+          ? null
+          : { zoneId: session.operation.sheetId, text: sizeBadge(change.shape) },
+      );
+      return;
+    }
     if (session.operation.kind !== "resize") return;
     const result = resizeZone(
       session.project,
@@ -284,6 +323,10 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
       select({ kind: "placed", id: item.piece.componentId }, shift);
       return;
     }
+    if ("sheetId" in item) {
+      select({ kind: "sheet", id: item.sheetId }, shift);
+      return;
+    }
     if (!("zoneId" in item)) return;
     const zone = currentLayout().zones.find((candidate) => candidate.zoneId === item.zoneId);
     if (zone !== undefined) select({ kind: "zone", id: zone.definition.id }, shift);
@@ -318,6 +361,15 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
     }
     let session: DraftSession | null = null;
     let selectedOnDown = false;
+    if (item !== null && "sheetId" in item) {
+      const sheetId = item.sheetId;
+      const requested: Selection = { kind: "sheet", id: sheetId };
+      selectedOnDown = selection.kind === "sheet" && selection.id === sheetId;
+      if (!selectedOnDown) {
+        select(event.shiftKey ? toggle(selection, requested) : requested);
+      }
+      session = beginSession({ kind: "sheetMove", sheetId });
+    }
     if (item !== null && "zoneId" in item) {
       const zone = layout.zones.find((candidate) => candidate.zoneId === item.zoneId);
       if (zone !== undefined) {
@@ -399,7 +451,56 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
     if (pressRef.current === null) setHovered(null);
   }
 
+  function keyboardSheetMove(delta: Point, shift: boolean): void {
+    if (selection.kind !== "sheet" || dragRef.current !== null) return;
+    const layout = currentLayout();
+    const scene = currentScene();
+    const sheet = layout.sheets.find((candidate) => candidate.id === selection.id);
+    if (sheet === undefined) return;
+    const step = canvasState.project.table.snapGrid ?? { width: 1, height: 1 };
+    const result = moveSheets(
+      project,
+      layout,
+      [sheet.id],
+      { x: delta.x * (shift ? 1 : step.width), y: delta.y * (shift ? 1 : step.height) },
+      { step, scale: scene.camera.scale, snap: false },
+    );
+    edit((current) => applyShapeChanges(current, result.changes), "table-sheet-arrows");
+  }
+
+  function keyboardSheetResize(
+    sheetId: EntityId,
+    handle: CanvasHandle,
+    delta: Point,
+    shift: boolean,
+  ): void {
+    if (dragRef.current !== null) return;
+    const layout = currentLayout();
+    const scene = currentScene();
+    if (!layout.sheets.some((sheet) => sheet.id === sheetId)) return;
+    const step = canvasState.project.table.snapGrid ?? { width: 1, height: 1 };
+    const result = resizeSheet(
+      project,
+      layout,
+      sheetId,
+      handle,
+      {
+        x: Math.sign(delta.x) * (shift ? 1 : step.width),
+        y: Math.sign(delta.y) * (shift ? 1 : step.height),
+      },
+      { step, scale: scene.camera.scale, snap: false },
+    );
+    edit(
+      (current) => applyShapeChanges(current, result.changes),
+      `table-sheet-resize-${sheetId}-${handle}-arrows`,
+    );
+  }
+
   function keyboardMove(delta: Point, shift: boolean): void {
+    if (selection.kind === "sheet") {
+      keyboardSheetMove(delta, shift);
+      return;
+    }
     if (selection.kind !== "zone" || dragRef.current !== null) return;
     const layout = currentLayout();
     const scene = currentScene();
@@ -487,6 +588,34 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
     const session = dragRef.current;
     if (session?.operation.kind !== "resize" || session.operation.zoneId !== zoneId) return;
     if (session.operation.handle !== handle) return;
+    if (phase === "draft") updateResize(session, delta);
+    if (phase === "commit") commitSession(session);
+    if (phase === "cancel") cancelSession();
+  }
+
+  function sheetOverlayResize(
+    sheetId: EntityId,
+    handle: CanvasHandle,
+    delta: Point,
+    phase: OverlayPhase,
+    shift = false,
+  ): void {
+    if (phase === "start") {
+      beginSession({ kind: "sheetResize", sheetId, handle });
+      return;
+    }
+    if (phase === "key") {
+      keyboardSheetResize(sheetId, handle, delta, shift);
+      return;
+    }
+    const session = dragRef.current;
+    if (
+      session?.operation.kind !== "sheetResize" ||
+      session.operation.sheetId !== sheetId ||
+      session.operation.handle !== handle
+    ) {
+      return;
+    }
     if (phase === "draft") updateResize(session, delta);
     if (phase === "commit") commitSession(session);
     if (phase === "cancel") cancelSession();
@@ -608,6 +737,10 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
         panByPoints(delta.x * 20, delta.y * 20);
         return true;
       }
+      if (selection.kind === "sheet") {
+        keyboardSheetMove(delta, event.shiftKey);
+        return true;
+      }
       if (selection.kind !== "zone" && selectedPoint === null) return false;
       if (selectedPoint !== null) {
         keyboardPoint(selectedPoint.zoneId, selectedPoint.index, delta, event.shiftKey);
@@ -660,6 +793,7 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
     pointerLeave,
     keyDown,
     overlayResize,
+    sheetOverlayResize,
     overlayPointMove,
     addPointAt,
     removePointAt,

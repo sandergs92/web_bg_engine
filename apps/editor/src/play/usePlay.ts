@@ -16,10 +16,18 @@ import { playView } from "../playSession.js";
 import { shownName, moveLabel, seatToAct, zoneName } from "../playMoves.js";
 import { layoutTable } from "../table/layout.js";
 import { pileSelectionKey } from "../table/types.js";
-import type { Choices, SelectionChoice } from "./choices.js";
+import type { Choices } from "./choices.js";
 import { instruction, legalTargetsFor, readChoices } from "./choices.js";
-import { describeItem, moveForPiece, moveForPlace, resolveSelection } from "./resolve.js";
+import { describeItem, moveForPiece, moveForPlace } from "./resolve.js";
 import type { ResolveNames } from "./resolve.js";
+import { useSelections } from "./useSelections.js";
+import type { SelectionButton } from "./useSelections.js";
+import {
+  changedSheetCells,
+  sheetActionDescription,
+  sheetActionMap,
+  withoutSheetActions,
+} from "./sheetChoices.js";
 import type { SceneItem } from "../table/scene.js";
 import { moveTemplate, parsePlayMove, validatePlayMoveText } from "./moveText.js";
 import type { DebugMoveControls } from "../shell/DebugDrawer.js";
@@ -28,6 +36,7 @@ import { useDiceMotion } from "../table/stage/useDiceMotion.js";
 const FOLLOW_DELAY_MS = 700;
 const REFUSAL_MS = 4000;
 const REFUSAL_TEXT = "That move is not possible now.";
+const SHEET_HIGHLIGHT_MS = 900;
 
 export interface UsePlayOptions {
   session: PlaySession;
@@ -47,13 +56,9 @@ export interface PlayController {
   playerView: PlayerView;
   tableView: PlayerView | null;
   choices: Choices;
-  selectionButtons: readonly {
-    move: Move;
-    label: string;
-    disabled: boolean;
-    pressed?: boolean;
-    activates?: boolean;
-  }[];
+  barChoices: Choices;
+  selectionButtons: readonly SelectionButton[];
+  barSelectionButtons: readonly SelectionButton[];
   rollMotion: ReturnType<typeof useDiceMotion>;
   motionEvents: readonly GameEvent[];
   displayState: GameState;
@@ -72,6 +77,9 @@ export interface PlayController {
     legalPieces: ReadonlySet<EntityId>;
     legalTargets: ReturnType<typeof legalTargetsFor>;
     choiceOptions: ReadonlyMap<EntityId, { label: string; checked: boolean }>;
+    actionableSheetCells: ReadonlySet<string>;
+    sheetActionCandidates: ReadonlySet<string>;
+    sheetHighlights: ReadonlySet<string>;
   };
   names: ResolveNames;
   labelFor(move: Move): string | null;
@@ -79,6 +87,8 @@ export interface PlayController {
   describe(item: SceneItem): string | null;
   onPiece(id: EntityId): void;
   onPlace(zoneId: EntityId, cell: CellAddress | null): void;
+  onSheetCell(item: Extract<SceneItem, { kind: "sheetCell" }>): void;
+  onSheetActionVisibilityChange(ids: ReadonlySet<string>): void;
   onDrop(id: EntityId, zoneId: EntityId, cell: CellAddress | null): void;
   onPile(zoneId: EntityId): void;
   onPileDrop(pileZoneId: EntityId, zoneId: EntityId, cell: CellAddress | null): void;
@@ -115,19 +125,9 @@ function shownFor(state: GameState, viewer: SeatId, seeEverything: boolean) {
       ),
     ),
     zones: new Set(layout.zones.filter((zone) => !zone.hidden).map((zone) => zone.zoneId)),
+    sheets: layout.sheets,
+    filterSheetActions: false,
   };
-}
-
-interface SelectionDraft {
-  state: GameState;
-  seat: SeatId;
-  values: ReadonlyMap<EntityId, readonly EntityId[]>;
-}
-
-interface ActiveSelectionDraft {
-  state: GameState;
-  seat: SeatId;
-  values: ReadonlyMap<string, EntityId>;
 }
 
 interface DisplaySnapshot {
@@ -136,43 +136,6 @@ interface DisplaySnapshot {
   events: readonly GameEvent[];
   instruction: string;
   names: ResolveNames;
-}
-
-interface SelectionGroup {
-  key: string;
-  choices: readonly SelectionChoice[];
-  overlapping: boolean;
-}
-
-function proposedValues(choice: SelectionChoice): readonly EntityId[] {
-  const value = choice.move.payload[choice.select.field];
-  if (!Array.isArray(value)) return [];
-  const ids = value.filter(
-    (item): item is EntityId => typeof item === "string" && choice.select.of.includes(item),
-  );
-  return ids.filter((id, index) => ids.indexOf(id) === index);
-}
-
-function sharesPieces(left: SelectionChoice, right: SelectionChoice): boolean {
-  return left.select.of.some((id) => right.select.of.includes(id));
-}
-
-function makeSelectionGroups(selections: readonly SelectionChoice[]): readonly SelectionGroup[] {
-  const groups: SelectionChoice[][] = [];
-  for (const choice of selections) {
-    const matching = groups.filter((group) => group.some((other) => sharesPieces(choice, other)));
-    const merged = [...matching.flat(), choice];
-    for (const group of matching) groups.splice(groups.indexOf(group), 1);
-    groups.push(merged);
-  }
-  return groups.map((choices) => ({
-    key: choices
-      .map((choice) => choice.move.id)
-      .sort()
-      .join("\u0000"),
-    choices,
-    overlapping: choices.length > 1,
-  }));
 }
 
 function playPieceName(
@@ -218,11 +181,10 @@ export function usePlay({
     : actorFor(session.state, fallback);
   const [follow, setFollow] = useState(true);
   const [selected, setSelected] = useState<EntityId | null>(null);
-  const [selectionDraft, setSelectionDraft] = useState<SelectionDraft | null>(null);
-  const [activeSelectionDraft, setActiveSelectionDraft] = useState<ActiveSelectionDraft | null>(
-    null,
-  );
   const displayRef = useRef<DisplaySnapshot | null>(null);
+  const sheetViewRef = useRef<{ view: PlayerView; viewer: SeatId } | null>(null);
+  const [sheetHighlights, setSheetHighlights] = useState<ReadonlySet<string>>(new Set());
+  const [visibleSheetCells, setVisibleSheetCells] = useState<ReadonlySet<string> | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const template = moveTemplate(actor, session.moves.length + 1);
   // What was typed belongs to the position it was typed in; every other position has its template.
@@ -275,58 +237,20 @@ export function usePlay({
     () => readChoices(session.state, validViewer, shown),
     [session.state, validViewer, shown],
   );
+  useEffect(() => {
+    const previous = sheetViewRef.current;
+    sheetViewRef.current = { view: playerView, viewer: validViewer };
+    if (previous === null || previous.viewer !== validViewer) {
+      setSheetHighlights(new Set());
+      return;
+    }
+    const changed = changedSheetCells(session.state, previous.view, playerView, shown.sheets);
+    setSheetHighlights(changed);
+    if (changed.size === 0) return;
+    const timer = window.setTimeout(() => setSheetHighlights(new Set()), SHEET_HIGHLIGHT_MS);
+    return () => window.clearTimeout(timer);
+  }, [playerView, session.state, shown.sheets, validViewer]);
   const pileZones = useMemo(() => new Set(choices.piles.keys()), [choices.piles]);
-  const selectionValues = useMemo(() => {
-    if (selectionDraft?.state === session.state && selectionDraft.seat === validViewer) {
-      return selectionDraft.values;
-    }
-    return new Map(choices.selections.map((choice) => [choice.move.id, proposedValues(choice)]));
-  }, [choices.selections, selectionDraft, session.state, validViewer]);
-  const selectionGroups = useMemo(
-    () => makeSelectionGroups(choices.selections),
-    [choices.selections],
-  );
-  const activeSelectionIds = useMemo(() => {
-    if (
-      activeSelectionDraft?.state === session.state &&
-      activeSelectionDraft.seat === validViewer
-    ) {
-      return activeSelectionDraft.values;
-    }
-    return new Map(
-      selectionGroups
-        .filter((group) => group.overlapping)
-        .map((group) => [group.key, group.choices[0]!.move.id]),
-    );
-  }, [activeSelectionDraft, selectionGroups, session.state, validViewer]);
-  const selectionIsActive = useCallback(
-    (choice: SelectionChoice): boolean => {
-      const group = selectionGroups.find((candidate) =>
-        candidate.choices.some((item) => item.move.id === choice.move.id),
-      );
-      return (
-        group === undefined ||
-        !group.overlapping ||
-        activeSelectionIds.get(group.key) === choice.move.id
-      );
-    },
-    [activeSelectionIds, selectionGroups],
-  );
-  const choiceOptions = useMemo(() => {
-    const result = new Map<EntityId, { label: string; checked: boolean }>();
-    for (const choice of choices.selections) {
-      if (!selectionIsActive(choice)) continue;
-      const chosen = selectionValues.get(choice.move.id) ?? [];
-      for (const id of choice.select.of) {
-        if (!shown.pieces.has(id)) continue;
-        result.set(id, {
-          label: choice.select.label ?? "Choose",
-          checked: chosen.includes(id),
-        });
-      }
-    }
-    return result;
-  }, [choices.selections, selectionIsActive, selectionValues, shown.pieces]);
   const pendingForViewer = playerView.pendingDecision?.seatId === validViewer;
   const labelView = pendingForViewer || seeEverything ? undefined : playerView;
   const labelFor = useCallback(
@@ -334,34 +258,50 @@ export function usePlay({
       move.label === undefined ? null : moveLabel(session.state, move, labelView),
     [labelView, session.state],
   );
-  const selectionButtons = useMemo(
-    () =>
-      choices.selections.map((choice) => {
-        const chosen = selectionValues.get(choice.move.id) ?? [];
-        const move = resolveSelection(choice, chosen);
-        const group = selectionGroups.find((candidate) =>
-          candidate.choices.some((item) => item.move.id === choice.move.id),
-        );
-        const overlapping = group?.overlapping === true;
-        const active = !overlapping || activeSelectionIds.get(group.key) === choice.move.id;
-        const invalidChoice =
-          chosen.length < choice.select.minimum || chosen.length > choice.select.maximum;
-        return {
-          move,
-          label: moveLabel(session.state, move, labelView),
-          disabled: overlapping && !active ? false : invalidChoice,
-          ...(overlapping ? { pressed: active, activates: !active } : {}),
-        };
-      }),
-    [
-      activeSelectionIds,
-      choices.selections,
-      labelView,
-      selectionGroups,
-      session.state,
-      selectionValues,
-    ],
+  const {
+    selectionButtons,
+    choiceOptions,
+    selectionIsActive,
+    onActivateSelection,
+    onToggleChoice,
+    clearSelections,
+  } = useSelections({
+    state: session.state,
+    viewer: validViewer,
+    choices,
+    visiblePieces: shown.pieces,
+    labelView,
+    finishMotion: diceMotion.finish,
+    onRefusal: () => setRefusal(REFUSAL_TEXT),
+  });
+  const offeredSheetActions = useMemo(
+    () => sheetActionMap(session.state, playerView, shown.sheets, validViewer, selectionButtons),
+    [playerView, session.state, shown.sheets, validViewer, selectionButtons],
   );
+  const sheetActions = useMemo(() => {
+    if (visibleSheetCells === null) return offeredSheetActions;
+    return new Map([...offeredSheetActions].filter(([id]) => visibleSheetCells.has(id)));
+  }, [offeredSheetActions, visibleSheetCells]);
+  const barChoices = useMemo(
+    () => withoutSheetActions(choices, sheetActions),
+    [choices, sheetActions],
+  );
+  const barSelectionButtons = useMemo(() => {
+    const ids = new Set([...sheetActions.values()].map((move) => move.id));
+    return selectionButtons.filter((button) => !ids.has(button.move.id));
+  }, [selectionButtons, sheetActions]);
+  const onSheetActionVisibilityChange = useCallback((ids: ReadonlySet<string>): void => {
+    setVisibleSheetCells((current) => {
+      if (
+        current !== null &&
+        current.size === ids.size &&
+        [...current].every((id) => ids.has(id))
+      ) {
+        return current;
+      }
+      return ids;
+    });
+  }, []);
   const canSeePiece = useCallback(
     (id: EntityId): boolean =>
       seeEverything ||
@@ -386,40 +326,24 @@ export function usePlay({
     [choices, selectionIsActive],
   );
   const describe = useCallback(
-    (item: SceneItem): string | null =>
-      describeItem(item, descriptionChoices, selected, names, labelFor),
-    [descriptionChoices, labelFor, names, selected],
+    (item: SceneItem): string | null => {
+      const ordinary = describeItem(item, descriptionChoices, selected, names, labelFor);
+      if (ordinary !== null) return ordinary;
+      if (item.kind === "sheetCell" && sheetActions.has(item.id)) {
+        return sheetActionDescription(item);
+      }
+      return null;
+    },
+    [descriptionChoices, labelFor, names, selected, sheetActions],
   );
 
-  const onActivateSelection = useCallback(
-    (move: Move): void => {
-      const choice = choices.selections.find((candidate) => candidate.move.id === move.id);
-      if (choice === undefined || selectionIsActive(choice)) return;
-      const group = selectionGroups.find((candidate) =>
-        candidate.choices.some((item) => item.move.id === choice.move.id),
-      );
-      if (group === undefined || !group.overlapping) return;
-      const values = new Map(activeSelectionIds);
-      values.set(group.key, choice.move.id);
-      setActiveSelectionDraft({ state: session.state, seat: validViewer, values });
-    },
-    [
-      activeSelectionIds,
-      choices.selections,
-      selectionGroups,
-      selectionIsActive,
-      session.state,
-      validViewer,
-    ],
-  );
   const play = useCallback(
     (move: Move | undefined): void => {
       if (move === undefined) {
         setRefusal(REFUSAL_TEXT);
         return;
       }
-      setSelectionDraft(null);
-      setActiveSelectionDraft(null);
+      clearSelections();
       diceMotion.finish();
       try {
         const next = applyPlayMove(session, move);
@@ -437,35 +361,15 @@ export function usePlay({
         setRefusal(REFUSAL_TEXT);
       }
     },
-    [diceMotion.finish, onSessionChange, session],
+    [clearSelections, diceMotion.finish, onSessionChange, session],
   );
 
-  const onToggleChoice = useCallback(
-    (moveId: EntityId, pieceId: EntityId): void => {
-      const choice = choices.selections.find((candidate) => candidate.move.id === moveId);
-      if (choice === undefined || !choice.select.of.includes(pieceId)) return;
-      if (!selectionIsActive(choice) || !shown.pieces.has(pieceId)) return;
-      diceMotion.finish();
-      const current = selectionValues.get(moveId) ?? [];
-      const choosing = !current.includes(pieceId);
-      if (choosing && current.length >= choice.select.maximum) {
-        setRefusal(REFUSAL_TEXT);
-        return;
-      }
-      const next = choosing ? [...current, pieceId] : current.filter((id) => id !== pieceId);
-      const values = new Map(selectionValues);
-      values.set(moveId, next);
-      setSelectionDraft({ state: session.state, seat: validViewer, values });
+  const onSheetCell = useCallback(
+    (item: Extract<SceneItem, { kind: "sheetCell" }>): void => {
+      const move = sheetActions.get(item.id);
+      if (move !== undefined) play(move);
     },
-    [
-      choices.selections,
-      diceMotion.finish,
-      selectionIsActive,
-      selectionValues,
-      session.state,
-      shown.pieces,
-      validViewer,
-    ],
+    [play, sheetActions],
   );
   const onPiece = useCallback(
     (id: EntityId): void => {
@@ -565,8 +469,19 @@ export function usePlay({
           ]),
       legalTargets: legalTargetsFor(choices, selected),
       choiceOptions,
+      actionableSheetCells: new Set(sheetActions.keys()),
+      sheetActionCandidates: new Set(offeredSheetActions.keys()),
+      sheetHighlights,
     }),
-    [choices, choiceOptions, freePlay, selected],
+    [
+      choices,
+      choiceOptions,
+      freePlay,
+      selected,
+      sheetActions,
+      offeredSheetActions,
+      sheetHighlights,
+    ],
   );
   const validationError = validatePlayMoveText(moveText);
   const debugEvents = motionEvents;
@@ -588,7 +503,7 @@ export function usePlay({
     showInternalNames,
   };
 
-  const currentInstruction = instruction(session.state, validViewer, choices);
+  const currentInstruction = instruction(session.state, validViewer, choices, sheetActions);
   const currentSnapshot: DisplaySnapshot = {
     state: session.state,
     playerView,
@@ -600,9 +515,15 @@ export function usePlay({
   if (!pending) displayRef.current = currentSnapshot;
   const display = pending && displayRef.current !== null ? displayRef.current : currentSnapshot;
   const displayDescribe = useCallback(
-    (item: SceneItem): string | null =>
-      describeItem(item, descriptionChoices, selected, display.names, labelFor),
-    [descriptionChoices, display.names, labelFor, selected],
+    (item: SceneItem): string | null => {
+      const ordinary = describeItem(item, descriptionChoices, selected, display.names, labelFor);
+      if (ordinary !== null) return ordinary;
+      if (item.kind === "sheetCell" && sheetActions.has(item.id)) {
+        return sheetActionDescription(item);
+      }
+      return null;
+    },
+    [descriptionChoices, display.names, labelFor, selected, sheetActions],
   );
 
   return {
@@ -616,7 +537,9 @@ export function usePlay({
     playerView,
     tableView,
     choices,
+    barChoices,
     selectionButtons,
+    barSelectionButtons,
     rollMotion: diceMotion,
     motionEvents,
     displayState: display.state,
@@ -637,6 +560,8 @@ export function usePlay({
     describe,
     onPiece,
     onPlace,
+    onSheetCell,
+    onSheetActionVisibilityChange,
     onDrop,
     onPile,
     onPileDrop,

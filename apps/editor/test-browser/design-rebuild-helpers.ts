@@ -69,7 +69,9 @@ async function openSheetKind(page: Page, kind: string): Promise<Locator> {
 
 async function restoreNames(page: Page, original: Project): Promise<void> {
   for (const { type, label: kind } of kindLabels) {
-    const pieces = original.componentDefinitions.filter((piece) => piece.type === type);
+    const pieces = original.componentDefinitions.filter(
+      (piece) => piece.type === type && piece.name !== undefined,
+    );
     if (pieces.length === 0) continue;
     const grid = await openSheetKind(page, kind);
     const text = formatTable([["Name"], ...pieces.map((piece) => [piece.name ?? ""])]);
@@ -344,6 +346,74 @@ async function restoreValueStyles(page: Page, original: Project): Promise<void> 
   }
 }
 
+function derivedName(project: Project, id: string): string {
+  const value = project.derivedValues.find((candidate) => candidate.id === id);
+  if (value === undefined) throw new Error(`Unknown derived value ${id}.`);
+  return value.name;
+}
+
+function actionName(project: Project, id: string): string {
+  const action = project.coreActions.find((candidate) => candidate.id === id);
+  if (action === undefined) throw new Error(`Unknown action ${id}.`);
+  return action.name;
+}
+
+async function chooseSheetOption(
+  page: Page,
+  label: string,
+  option: string,
+  optionValue: string,
+): Promise<void> {
+  const field = properties(page).getByRole("combobox", { name: label, exact: true }).first();
+  await field.click();
+  await page.locator(`[role="option"][value="${optionValue}"]:visible`).last().click();
+  await expect(field).toHaveValue(option);
+}
+
+async function restoreSheets(page: Page, original: Project): Promise<void> {
+  for (const sheet of original.sheets ?? []) {
+    await selectTree(page, sheet.name);
+    if (sheet.shownInPlay === false) await choose(page, "In play", "Never");
+    if (sheet.shownInPlay === true) await choose(page, "In play", "Always");
+    for (const [index, row] of sheet.rows.entries()) {
+      const number = index + 1;
+      await fill(page, `Row ${number} label`, row.label);
+      await choose(page, `Row ${number} kind`, label(row.kind));
+      if (row.valueId !== undefined) {
+        await chooseSheetOption(
+          page,
+          `Row ${number} Shows`,
+          `${derivedName(original, row.valueId)} (value)`,
+          `value:${row.valueId}`,
+        );
+      } else if (row.attributeId !== undefined) {
+        await chooseSheetOption(
+          page,
+          `Row ${number} Shows`,
+          `${attributeName(original, row.attributeId)} (player attribute)`,
+          `attribute:${row.attributeId}`,
+        );
+      }
+      if (row.previewId !== undefined) {
+        await chooseSheetOption(
+          page,
+          `Row ${number} While empty shows`,
+          derivedName(original, row.previewId),
+          row.previewId,
+        );
+      }
+      if (row.actionId !== undefined) {
+        await chooseSheetOption(
+          page,
+          `Row ${number} A click plays`,
+          actionName(original, row.actionId),
+          row.actionId,
+        );
+      }
+    }
+  }
+}
+
 export async function rebuildPresentation(page: Page, original: Project): Promise<void> {
   await restoreNames(page, original);
   await restoreTokenLooks(page, original);
@@ -354,4 +424,5 @@ export async function rebuildPresentation(page: Page, original: Project): Promis
   await restorePaper(page, original);
   await restoreRegions(page, original);
   await restoreValueStyles(page, original);
+  await restoreSheets(page, original);
 }

@@ -299,6 +299,94 @@ function validateAssets(project: Project, allowMissingAssets: boolean): void {
   }
 }
 
+function finiteNumber(value: unknown): boolean {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function optionalReference(value: unknown, label: string): void {
+  if (value !== undefined) nonEmpty(value, label);
+}
+
+function validateSheets(project: Project): void {
+  const sheets: unknown = project.sheets;
+  if (sheets === undefined) return;
+  if (!Array.isArray(sheets)) fail("Project score sheets", "must be an array.");
+  const sheetIds = new Set<string>();
+  const derived = new Map(project.derivedValues.map((value) => [value.id, value]));
+  const attributes = new Set((project.seatAttributes ?? []).map((value) => value.id));
+  const actions = new Set(project.coreActions.map((value) => value.id));
+  for (const value of sheets) {
+    const sheet = object(value);
+    if (sheet === null) fail("Project score sheet", "must be an object.");
+    const label = `Score sheet "${String(sheet.id)}"`;
+    nonEmpty(sheet.id, `${label} id`);
+    nonEmpty(sheet.name, `${label} name`);
+    if (sheetIds.has(sheet.id as string)) fail(label, "has a duplicate ID.");
+    sheetIds.add(sheet.id as string);
+    boolean(sheet.shownInPlay, `${label} shownInPlay`);
+    const shape = object(sheet.shape);
+    if (shape === null || shape.kind !== "rectangle") {
+      fail(`${label} shape`, "must be a rectangle.");
+    }
+    if (
+      !finiteNumber(shape.x) ||
+      !finiteNumber(shape.y) ||
+      !finiteNumber(shape.width) ||
+      !finiteNumber(shape.height) ||
+      (shape.width as number) <= 0 ||
+      (shape.height as number) <= 0
+    ) {
+      fail(`${label} shape`, "must have finite coordinates and positive finite size.");
+    }
+    if (!Array.isArray(sheet.rows)) fail(`${label} rows`, "must be an array.");
+    const rowIds = new Set<string>();
+    for (const value of sheet.rows) {
+      const row = object(value);
+      if (row === null) fail(`${label} row`, "must be an object.");
+      const rowLabel = `Row "${String(row.id)}" in score sheet "${String(sheet.id)}"`;
+      nonEmpty(row.id, `${rowLabel} id`);
+      nonEmpty(row.label, `${rowLabel} label`);
+      if (rowIds.has(row.id as string)) fail(rowLabel, "has a duplicate ID.");
+      rowIds.add(row.id as string);
+      enumeration(row.kind, ["heading", "line", "total"], `${rowLabel} kind`);
+      optionalReference(row.valueId, `${rowLabel} valueId`);
+      optionalReference(row.attributeId, `${rowLabel} attributeId`);
+      optionalReference(row.previewId, `${rowLabel} previewId`);
+      optionalReference(row.actionId, `${rowLabel} actionId`);
+      if (
+        row.kind === "heading" &&
+        (row.valueId !== undefined ||
+          row.attributeId !== undefined ||
+          row.previewId !== undefined ||
+          row.actionId !== undefined)
+      ) {
+        fail(rowLabel, "heading rows show only a label.");
+      }
+      if (row.valueId !== undefined && row.attributeId !== undefined) {
+        fail(rowLabel, "cannot name both valueId and attributeId.");
+      }
+      if (row.valueId !== undefined) {
+        const definition = derived.get(row.valueId as string);
+        if (definition === undefined || definition.perSeat !== true) {
+          fail(rowLabel, "valueId must name a per-seat derived value.");
+        }
+      }
+      if (row.attributeId !== undefined && !attributes.has(row.attributeId as string)) {
+        fail(rowLabel, "attributeId must name a seat attribute.");
+      }
+      if (row.previewId !== undefined) {
+        const definition = derived.get(row.previewId as string);
+        if (definition === undefined || definition.perSeat !== true) {
+          fail(rowLabel, "previewId must name a per-seat derived value.");
+        }
+      }
+      if (row.actionId !== undefined && !actions.has(row.actionId as string)) {
+        fail(rowLabel, "actionId must name a core action.");
+      }
+    }
+  }
+}
+
 const assetFreeProjects = new WeakMap<Project, Project>();
 
 /** Keep picture data in the editor, never in a running game state. */
@@ -319,6 +407,7 @@ export function validatePresentation(
   skipAssets = false,
 ): void {
   if (!skipAssets) validateAssets(project, allowMissingAssets);
+  validateSheets(project);
   for (const definition of project.componentDefinitions) {
     if (definition.name !== undefined) nonEmpty(definition.name, `Component "${definition.id}" name`);
     for (const state of definition.states) {

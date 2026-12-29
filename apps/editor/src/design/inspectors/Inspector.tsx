@@ -9,6 +9,7 @@ import { PieceInspector } from "./PieceInspector.js";
 import { PlacedInspector } from "./PlacedInspector.js";
 import { ProjectInspector } from "./ProjectInspector.js";
 import { ZoneInspector } from "./ZoneInspector.js";
+import { SheetInspector } from "./SheetInspector.js";
 import styles from "./Inspector.module.css";
 
 export function Inspector() {
@@ -34,6 +35,7 @@ export function Inspector() {
   }
   if (selection.kind === "placed") content = <PlacedInspector />;
   if (selection.kind === "layout") content = <LayoutInspector />;
+  if (selection.kind === "sheet") content = <SheetInspector />;
   const selectionKey =
     selection.kind === "pieces"
       ? `pieces:${selection.ids.join(",")}`

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import type { Point, Project } from "@web-bg/engine";
 import { samples } from "../src/samples/index.js";
+import { createDiceProject } from "../test/fixtures/diceProject.js";
 import { templates } from "../src/templates/index.js";
 import { hitTest } from "../src/table/scene.js";
 import type { Scene, SceneItem } from "../src/table/scene.js";
@@ -524,3 +525,56 @@ for (const item of designCases) {
     await auditDesignCase(page, item);
   });
 }
+
+async function openDiceFixture(page: Page, project: Project): Promise<void> {
+  await loadEditor(page, { fixture: false });
+  await page.waitForFunction(() => typeof window.__openTestProject === "function");
+  await page.evaluate(async (value) => {
+    await window.__openTestProject!(value);
+  }, project);
+  const dialog = page.getByRole("dialog", { name: "New project" });
+  if (await dialog.isVisible()) {
+    await dialog.getByRole("button", { name: "Close", exact: true }).click({ force: true });
+  }
+  await expect(
+    page.getByRole("button", { name: "Project: Dice fixture", exact: true }),
+  ).toBeVisible();
+}
+
+test("Dice fixture sheets and choices hide internal IDs", async ({ page }) => {
+  const project = createDiceProject();
+  const rule = auditRule(project, 2);
+  await openDiceFixture(page, project);
+  await openPlay(page);
+  await audit(page, rule, "Dice fixture, Play start");
+  const point = await page.evaluate(() => {
+    const item = window
+      .__tableScene?.()
+      .items.find(
+        (candidate) =>
+          candidate.kind === "sheetCell" &&
+          candidate.rowId === "fours" &&
+          candidate.seatId === "s1",
+      );
+    const canvas = document.querySelector<HTMLCanvasElement>('canvas[aria-label="Game table"]');
+    if (item?.kind !== "sheetCell" || canvas === null) return null;
+    const bounds = canvas.getBoundingClientRect();
+    return {
+      x: bounds.x + item.box.x + item.box.width / 2,
+      y: bounds.y + item.box.y + item.box.height / 2,
+    };
+  });
+  if (point !== null) {
+    await page.mouse.move(point.x, point.y);
+    await page.waitForTimeout(450);
+    if ((await page.getByRole("tooltip").count()) > 0) {
+      await audit(page, rule, "Dice fixture, sheet tooltip");
+    }
+  }
+  await auditMenus(page, rule, "Dice fixture, Play menus");
+  await openDesign(page);
+  await selectTree(page, "Score sheet");
+  await audit(page, rule, "Dice fixture, sheet selection");
+  await auditMenus(page, rule, "Dice fixture, Design menus");
+  await expectNoDocumentScrolling(page);
+});

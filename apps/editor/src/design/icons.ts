@@ -51,6 +51,7 @@ export const zoneIcons: Record<ZoneType, Icon> = {
 
 export const PiecesIcon: Icon = IconCards;
 export const LayoutIcon: Icon = IconTable;
+export const SheetIcon: Icon = IconTable;
 export const CardFaceIcon: Icon = IconNotebook;
 export const HelperZoneIcon: Icon = IconEyeOff;
 export const SelectToolIcon: Icon = IconPointer;

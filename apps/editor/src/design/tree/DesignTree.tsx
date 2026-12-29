@@ -30,9 +30,23 @@ import {
 import type { ComponentType, EntityId, Project, ZoneType } from "@web-bg/engine";
 
 import { writeComponentDrag } from "../../dragTypes.js";
-import { addCardFace, addLayout, addPiece, addZone, renameLayout } from "../edits/index.js";
+import {
+  addCardFace,
+  addLayout,
+  addPiece,
+  addSheet,
+  addZone,
+  renameLayout,
+} from "../edits/index.js";
 import { useDesign } from "../context.js";
-import { CardFaceIcon, LayoutIcon, PiecesIcon, pieceIcons, zoneIcons } from "../icons.js";
+import {
+  CardFaceIcon,
+  LayoutIcon,
+  PiecesIcon,
+  SheetIcon,
+  pieceIcons,
+  zoneIcons,
+} from "../icons.js";
 import { selectionIncludes } from "../selection.js";
 import type { Selection } from "../selection.js";
 import { projectSelection } from "../selection.js";
@@ -40,6 +54,7 @@ import {
   defaultCardFaceName,
   defaultLayoutName,
   defaultPieceName,
+  defaultSheetName,
   defaultZoneName,
   pieceDisplayName,
   renameSelection,
@@ -543,6 +558,24 @@ export function DesignTree({ onHide }: { onHide: () => void }) {
     },
   ];
 
+  const sheetItems: AddItem[] = [
+    {
+      key: "sheet",
+      label: "Score sheet",
+      description: "Per-player values, previews and actions on the table.",
+      icon: <SheetIcon size={16} />,
+      run: () => {
+        let id: EntityId | null = null;
+        const message = edit((current) => {
+          const next = addSheet(current, defaultSheetName(current));
+          id = next.sheets!.at(-1)!.id;
+          return next;
+        });
+        if (message === null && id !== null) select({ kind: "sheet", id });
+      },
+    },
+  ];
+
   const rows = useMemo<RowData[]>(() => {
     const projectRow: RowData = {
       key: "project",
@@ -561,6 +594,12 @@ export function DesignTree({ onHide }: { onHide: () => void }) {
       selection: { kind: "zone", id: zone.id },
       icon: zoneIcon(zone.type),
     }));
+    const sheets: RowData[] = (project.sheets ?? []).map((sheet) => ({
+      key: `sheet:${sheet.id}`,
+      label: selectionName(project, { kind: "sheet", id: sheet.id }),
+      selection: { kind: "sheet", id: sheet.id },
+      icon: <SheetIcon size={16} />,
+    }));
     const layouts: RowData[] = project.layouts.map((layout) => ({
       key: `layout:${layout.id}`,
       label: selectionName(project, { kind: "layout", id: layout.id }),
@@ -573,7 +612,7 @@ export function DesignTree({ onHide }: { onHide: () => void }) {
       selection: { kind: "cardFace", id: face.id },
       icon: <CardFaceIcon size={16} />,
     }));
-    return [projectRow, ...pieces, ...zones, ...layouts, ...faces].filter((row) =>
+    return [projectRow, ...pieces, ...zones, ...sheets, ...layouts, ...faces].filter((row) =>
       matches(row, normalizedQuery, project),
     );
   }, [project, expanded, normalizedQuery]);
@@ -674,6 +713,7 @@ export function DesignTree({ onHide }: { onHide: () => void }) {
     (row) => row.key === "project" || row.key.startsWith("piece:") || row.group === true,
   );
   const zoneRows = rows.filter((row) => row.key.startsWith("zone:"));
+  const sheetRows = rows.filter((row) => row.key.startsWith("sheet:"));
   const layoutRows = rows.filter((row) => row.key.startsWith("layout:"));
   const faceRows = rows.filter((row) => row.key.startsWith("face:") && row.group !== true);
 
@@ -717,6 +757,14 @@ export function DesignTree({ onHide }: { onHide: () => void }) {
           items={zoneItems}
         />
         {zoneRows.map(renderRow)}
+        <GroupHeader
+          title="Score sheets"
+          icon={<SheetIcon size={16} />}
+          count={(project.sheets ?? []).length}
+          addLabel="Add score sheet"
+          items={sheetItems}
+        />
+        {sheetRows.map(renderRow)}
         <GroupHeader
           title="Table layouts"
           icon={<LayoutIcon size={16} />}
