@@ -175,8 +175,8 @@ export function ValueStylesEditor({
   faceId: string;
   attributeId: string;
 }) {
-  const { project, edit, endEdit, scheme, cardSide } = useDesign();
-  const values = valuesForAttribute(project, faceId, attributeId, cardSide);
+  const { project, layoutId, edit, endEdit, scheme, cardSide } = useDesign();
+  const values = valuesForAttribute(project, faceId, attributeId, cardSide, layoutId);
   const here = values.filter((value) => value.elsewhere !== true);
   const elsewhere = values.filter((value) => value.elsewhere === true);
 

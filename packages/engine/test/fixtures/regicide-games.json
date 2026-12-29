@@ -4,7 +4,7 @@
     "seed": 4,
     "moves": [
       {
-        "id": "play:generated:4",
+        "id": "play-card:generated:4",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -22,7 +22,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "clubs-2",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -34,13 +34,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "diamonds-8",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:5",
+        "id": "play-card:generated:5",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s2",
@@ -58,13 +58,13 @@
         "actor": "s2",
         "payload": {
           "componentId": "spades-3",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:1",
+        "id": "play-card:generated:1",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -76,7 +76,7 @@
         }
       },
       {
-        "id": "play:generated:0",
+        "id": "play-card:generated:0",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -94,13 +94,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "spades-10",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:4",
+        "id": "play-card:generated:4",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s2",
@@ -112,7 +112,7 @@
         }
       },
       {
-        "id": "play:generated:3",
+        "id": "play-card:generated:3",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s2",
@@ -130,7 +130,7 @@
         "actor": "s2",
         "payload": {
           "componentId": "hearts-4",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -142,13 +142,13 @@
         "actor": "s2",
         "payload": {
           "componentId": "diamonds-6",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:0",
+        "id": "play-card:generated:0",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -160,7 +160,7 @@
         }
       },
       {
-        "id": "play:generated:0",
+        "id": "play-card:generated:0",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -178,13 +178,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "clubs-jack",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:3",
+        "id": "play-card:generated:3",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s2",
@@ -196,7 +196,7 @@
         }
       },
       {
-        "id": "play:generated:2",
+        "id": "play-card:generated:2",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s2",
@@ -214,7 +214,7 @@
         "actor": "s2",
         "payload": {
           "componentId": "clubs-5",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -226,7 +226,7 @@
         "actor": "s2",
         "payload": {
           "componentId": "spades-4",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -238,13 +238,13 @@
         "actor": "s2",
         "payload": {
           "componentId": "hearts-6",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:0",
+        "id": "play-card:generated:0",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -262,7 +262,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "hearts-8",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -274,7 +274,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "clubs-3",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -286,13 +286,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "clubs-4",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:1",
+        "id": "play-card:generated:1",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s2",
@@ -313,7 +313,7 @@
         }
       },
       {
-        "id": "play:generated:1",
+        "id": "play-card:generated:1",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s2",
@@ -343,7 +343,7 @@
         "actor": "s2",
         "payload": {
           "componentId": "diamonds-7",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -355,7 +355,7 @@
         "actor": "s2",
         "payload": {
           "componentId": "spades-ace",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -367,7 +367,7 @@
         "actor": "s2",
         "payload": {
           "componentId": "diamonds-5",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -379,13 +379,13 @@
         "actor": "s2",
         "payload": {
           "componentId": "spades-2",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:2",
+        "id": "play-card:generated:2",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -409,7 +409,7 @@
         }
       },
       {
-        "id": "play:generated:4",
+        "id": "play-card:generated:4",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -439,7 +439,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "hearts-2",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -451,7 +451,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "spades-5",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -463,7 +463,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "hearts-5",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -475,13 +475,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "hearts-3",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:2",
+        "id": "play-card:generated:2",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s2",
@@ -493,7 +493,7 @@
         }
       },
       {
-        "id": "play:generated:0",
+        "id": "play-card:generated:0",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s2",
@@ -505,7 +505,7 @@
         }
       },
       {
-        "id": "play:generated:2",
+        "id": "play-card:generated:2",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s2",
@@ -523,7 +523,7 @@
         "actor": "s2",
         "payload": {
           "componentId": "spades-7",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -535,7 +535,7 @@
         "actor": "s2",
         "payload": {
           "componentId": "hearts-7",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -547,13 +547,13 @@
         "actor": "s2",
         "payload": {
           "componentId": "clubs-6",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:1",
+        "id": "play-card:generated:1",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -571,7 +571,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "clubs-7",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -583,7 +583,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "spades-9",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -595,7 +595,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "clubs-2",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -607,13 +607,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "spades-2",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:0",
+        "id": "play-card:generated:0",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s2",
@@ -631,13 +631,13 @@
         "actor": "s2",
         "payload": {
           "componentId": "clubs-5",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:2",
+        "id": "play-card:generated:2",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -649,7 +649,7 @@
         }
       },
       {
-        "id": "play:generated:4",
+        "id": "play-card:generated:4",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -667,7 +667,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "hearts-10",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -679,13 +679,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "hearts-jack",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:0",
+        "id": "play-card:generated:0",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s2",
@@ -703,7 +703,7 @@
         "actor": "s2",
         "payload": {
           "componentId": "hearts-9",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -715,7 +715,7 @@
         "actor": "s2",
         "payload": {
           "componentId": "diamonds-4",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -727,7 +727,7 @@
         "actor": "s2",
         "payload": {
           "componentId": "spades-4",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -739,13 +739,13 @@
         "actor": "s2",
         "payload": {
           "componentId": "diamonds-3",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:1",
+        "id": "play-card:generated:1",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -757,7 +757,7 @@
         }
       },
       {
-        "id": "play:generated:2",
+        "id": "play-card:generated:2",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -775,7 +775,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "spades-6",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -787,7 +787,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "hearts-4",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -799,13 +799,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "diamonds-jack",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:3",
+        "id": "play-card:generated:3",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s2",
@@ -823,7 +823,7 @@
         "actor": "s2",
         "payload": {
           "componentId": "diamonds-2",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -835,7 +835,7 @@
         "actor": "s2",
         "payload": {
           "componentId": "hearts-8",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -847,13 +847,13 @@
         "actor": "s2",
         "payload": {
           "componentId": "spades-10",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:1",
+        "id": "play-card:generated:1",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -865,7 +865,7 @@
         }
       },
       {
-        "id": "play:generated:1",
+        "id": "play-card:generated:1",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -883,7 +883,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "spades-8",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -895,7 +895,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "clubs-4",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -907,7 +907,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "clubs-5",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -919,13 +919,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "clubs-3",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:1",
+        "id": "play-card:generated:1",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s2",
@@ -955,7 +955,7 @@
         "actor": "s2",
         "payload": {
           "componentId": "diamonds-6",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -967,7 +967,7 @@
         "actor": "s2",
         "payload": {
           "componentId": "spades-9",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -979,13 +979,13 @@
         "actor": "s2",
         "payload": {
           "componentId": "diamonds-5",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:5",
+        "id": "play-card:generated:5",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1003,7 +1003,7 @@
     "seed": 1,
     "moves": [
       {
-        "id": "play:generated:0",
+        "id": "play-card:generated:0",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1030,7 +1030,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "hearts-8",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -1042,7 +1042,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "diamonds-8",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -1061,13 +1061,13 @@
         "actor": "s2",
         "payload": {
           "componentId": "hearts-10",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:0",
+        "id": "play-card:generated:0",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1094,7 +1094,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "hearts-7",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -1106,7 +1106,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "hearts-6",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -1125,13 +1125,13 @@
         "actor": "s2",
         "payload": {
           "componentId": "spades-10",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:0",
+        "id": "play-card:generated:0",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1158,7 +1158,7 @@
     "seed": 3,
     "moves": [
       {
-        "id": "play:generated:0",
+        "id": "play-card:generated:0",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1185,7 +1185,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "clubs-10",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -1204,13 +1204,13 @@
         "actor": "s2",
         "payload": {
           "componentId": "hearts-9",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:0",
+        "id": "play-card:generated:0",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1237,7 +1237,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "diamonds-9",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -1256,13 +1256,13 @@
         "actor": "s2",
         "payload": {
           "componentId": "hearts-8",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:0",
+        "id": "play-card:generated:0",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1280,7 +1280,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "hearts-7",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -1299,13 +1299,13 @@
         "actor": "s2",
         "payload": {
           "componentId": "clubs-6",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:0",
+        "id": "play-card:generated:0",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1323,7 +1323,7 @@
     "seed": 9,
     "moves": [
       {
-        "id": "play:generated:1",
+        "id": "play-card:generated:1",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1356,13 +1356,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "hearts-8",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:0",
+        "id": "play-card:generated:0",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1386,7 +1386,7 @@
         }
       },
       {
-        "id": "play:generated:2",
+        "id": "play-card:generated:2",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1398,7 +1398,7 @@
         }
       },
       {
-        "id": "play:generated:2",
+        "id": "play-card:generated:2",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1410,7 +1410,7 @@
         }
       },
       {
-        "id": "play:generated:0",
+        "id": "play-card:generated:0",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1434,20 +1434,20 @@
         "actor": "s1",
         "payload": {
           "componentId": "diamonds-6",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "flip:0",
+        "id": "flip-jester:0",
         "type": "jester.flip",
         "label": "Flip a Jester",
         "actor": "s1",
         "payload": {}
       },
       {
-        "id": "play:generated:5",
+        "id": "play-card:generated:5",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1471,7 +1471,7 @@
         }
       },
       {
-        "id": "play:generated:1",
+        "id": "play-card:generated:1",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1483,7 +1483,7 @@
         }
       },
       {
-        "id": "play:generated:2",
+        "id": "play-card:generated:2",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1519,7 +1519,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "diamonds-2",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -1531,13 +1531,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "diamonds-7",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:2",
+        "id": "play-card:generated:2",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1561,7 +1561,7 @@
         }
       },
       {
-        "id": "play:generated:5",
+        "id": "play-card:generated:5",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1585,14 +1585,14 @@
         }
       },
       {
-        "id": "flip:0",
+        "id": "flip-jester:0",
         "type": "jester.flip",
         "label": "Flip a Jester",
         "actor": "s1",
         "payload": {}
       },
       {
-        "id": "play:generated:6",
+        "id": "play-card:generated:6",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1622,13 +1622,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "diamonds-8",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:3",
+        "id": "play-card:generated:3",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1655,13 +1655,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "clubs-8",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:2",
+        "id": "play-card:generated:2",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1679,13 +1679,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "spades-9",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:0",
+        "id": "play-card:generated:0",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1703,13 +1703,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "hearts-5",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:5",
+        "id": "play-card:generated:5",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1727,13 +1727,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "clubs-3",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:4",
+        "id": "play-card:generated:4",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1745,7 +1745,7 @@
         }
       },
       {
-        "id": "play:generated:6",
+        "id": "play-card:generated:6",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1763,7 +1763,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "clubs-6",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -1775,13 +1775,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "spades-5",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:1",
+        "id": "play-card:generated:1",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1799,13 +1799,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "hearts-8",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:0",
+        "id": "play-card:generated:0",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1817,7 +1817,7 @@
         }
       },
       {
-        "id": "play:generated:1",
+        "id": "play-card:generated:1",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1847,7 +1847,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "hearts-10",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -1859,13 +1859,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "clubs-jack",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:2",
+        "id": "play-card:generated:2",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1877,7 +1877,7 @@
         }
       },
       {
-        "id": "play:generated:2",
+        "id": "play-card:generated:2",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1895,13 +1895,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "clubs-queen",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:2",
+        "id": "play-card:generated:2",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1919,13 +1919,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "diamonds-jack",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:1",
+        "id": "play-card:generated:1",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1943,7 +1943,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "diamonds-3",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -1955,13 +1955,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "hearts-jack",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:3",
+        "id": "play-card:generated:3",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -1979,7 +1979,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "diamonds-2",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -1991,13 +1991,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "spades-4",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:0",
+        "id": "play-card:generated:0",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -2015,13 +2015,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "clubs-8",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:3",
+        "id": "play-card:generated:3",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -2033,7 +2033,7 @@
         }
       },
       {
-        "id": "play:generated:3",
+        "id": "play-card:generated:3",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -2063,7 +2063,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "clubs-4",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -2075,7 +2075,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "clubs-5",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -2087,7 +2087,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "spades-8",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -2099,7 +2099,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "diamonds-2",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -2111,13 +2111,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "spades-9",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:0",
+        "id": "play-card:generated:0",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -2135,7 +2135,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "clubs-10",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -2147,7 +2147,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "spades-3",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -2159,13 +2159,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "diamonds-8",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:2",
+        "id": "play-card:generated:2",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -2177,7 +2177,7 @@
         }
       },
       {
-        "id": "play:generated:3",
+        "id": "play-card:generated:3",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -2195,7 +2195,7 @@
         "actor": "s1",
         "payload": {
           "componentId": "clubs-3",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
@@ -2207,13 +2207,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "clubs-7",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:0",
+        "id": "play-card:generated:0",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -2231,13 +2231,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "hearts-7",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:2",
+        "id": "play-card:generated:2",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -2267,13 +2267,13 @@
         "actor": "s1",
         "payload": {
           "componentId": "diamonds-jack",
-          "toZoneId": "discard",
+          "toZoneId": "discard-pile",
           "position": null,
           "cell": null
         }
       },
       {
-        "id": "play:generated:1",
+        "id": "play-card:generated:1",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",
@@ -2297,7 +2297,7 @@
         }
       },
       {
-        "id": "play:generated:1",
+        "id": "play-card:generated:1",
         "type": "component.move",
         "label": "Play {componentId}",
         "actor": "s1",

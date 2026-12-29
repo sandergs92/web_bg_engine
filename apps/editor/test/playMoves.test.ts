@@ -86,7 +86,7 @@ describe("Play move providers", () => {
   it("uses Regicide's runtime moves and follows prompts and active seats", () => {
     const state = sample("regicide", "regicide-layout");
     const moves = offeredMoves(state, "s1");
-    expect(moves.some((move) => move.id.startsWith("play:"))).toBe(true);
+    expect(moves.some((move) => move.id.startsWith("play-card:"))).toBe(true);
     expect(offeredMoves(state, "s2")).toEqual([]);
     expect(seatToAct(state, "s1")).toBe("s1");
     expect(seatToAct(state, "s2")).toBe("s1");
@@ -114,24 +114,26 @@ describe("Play move providers", () => {
 
     const initial = sample("regicide", "regicide-layout");
     const initialMoves = offeredMoves(initial, "s1");
-    const play = initialMoves.find((move) => move.id.startsWith("play:"))!;
+    const play = initialMoves.find((move) => move.id.startsWith("play-card:"))!;
     expect(moveLabel(initial, play)).toBe("Play 7 of Hearts");
     const yieldMove = initialMoves.find((move) => move.type === "turn.yield")!;
     expect(moveLabel(initial, yieldMove)).toBe("Yield");
 
     const paid = apply(initial, play).state;
-    const discard = offeredMoves(paid, "s1").find((move) => move.payload.toZoneId === "discard")!;
-    expect(moveLabel(paid, discard)).toBe("Discard 7 of Clubs");
+    const discardPile = offeredMoves(paid, "s1").find(
+      (move) => move.payload.toZoneId === "discard-pile",
+    )!;
+    expect(moveLabel(paid, discardPile)).toBe("Discard 7 of Clubs");
 
     const pair = regicideScenario({
       enemy: ["clubs-king"],
-      castle: ["spades-king"],
+      "castle-deck": ["spades-king"],
       "hand::s1": ["clubs-2", "spades-2", "hearts-2", "hearts-king"],
       "hand::s2": [],
       attack: [],
-      played: [],
-      discard: [],
-      tavern: [],
+      "played-cards": [],
+      "discard-pile": [],
+      "tavern-deck": [],
     });
     const firstPlay = offeredMoves(pair, "s1").find(
       (move) => move.payload.componentId === "clubs-2",
@@ -145,13 +147,13 @@ describe("Play move providers", () => {
 
     const jester = regicideScenario({
       enemy: ["clubs-king"],
-      castle: ["spades-king"],
+      "castle-deck": ["spades-king"],
       "hand::s1": ["jester-1"],
       "hand::s2": [],
       attack: [],
-      played: [],
-      discard: [],
-      tavern: [],
+      "played-cards": [],
+      "discard-pile": [],
+      "tavern-deck": [],
     });
     const jesterPlay = offeredMoves(jester, "s1").find(
       (move) => move.payload.componentId === "jester-1",
@@ -164,17 +166,17 @@ describe("Play move providers", () => {
 
     const flipping = regicideScenario({
       enemy: ["clubs-king"],
-      castle: ["spades-king"],
+      "castle-deck": ["spades-king"],
       "hand::s1": ["clubs-2"],
       "hand::s2": [],
       attack: [],
-      played: [],
-      discard: [],
-      tavern: [],
-      jesters: ["jester-1"],
+      "played-cards": [],
+      "discard-pile": [],
+      "tavern-deck": [],
+      "jester-pool": ["jester-1"],
     });
-    const flip = offeredMoves(flipping, "s1").find((move) => move.type === "jester.flip")!;
-    expect(moveLabel(flipping, flip)).toBe("Flip a Jester");
+    const flipJester = offeredMoves(flipping, "s1").find((move) => move.type === "jester.flip")!;
+    expect(moveLabel(flipping, flipJester)).toBe("Flip a Jester");
   });
 
   it("fills prompt values from the viewer and uses a question mark when hidden", () => {

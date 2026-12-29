@@ -118,10 +118,7 @@ function freePlayPileState(): GameState {
     },
   );
   layout.zones.find((zone) => zone.id === "hand")!.componentIds = [];
-  layout.zones.find((zone) => zone.id === "stack")!.componentIds = [
-    "hidden-bottom",
-    "hidden-top",
-  ];
+  layout.zones.find((zone) => zone.id === "stack")!.componentIds = ["hidden-bottom", "hidden-top"];
   const stack = project.zoneDefinitions.find((zone) => zone.id === "stack")!;
   stack.visibility = "hidden-from-all";
   stack.name = "Draw pile";
@@ -301,13 +298,13 @@ describe("readChoices", () => {
   it("uses buttons for seat choices and Skip for an optional prompt", () => {
     const jester = regicideScenario({
       enemy: ["clubs-king"],
-      castle: ["spades-king"],
+      "castle-deck": ["spades-king"],
       "hand::s1": ["jester-1"],
       "hand::s2": [],
       attack: [],
-      played: [],
-      discard: [],
-      tavern: [],
+      "played-cards": [],
+      "discard-pile": [],
+      "tavern-deck": [],
     });
     const play = offeredMoves(jester, "s1").find(
       (move) => move.payload.componentId === "jester-1",
@@ -319,14 +316,14 @@ describe("readChoices", () => {
 
     const flipping = regicideScenario({
       enemy: ["clubs-king"],
-      castle: ["spades-king"],
+      "castle-deck": ["spades-king"],
       "hand::s1": ["clubs-2"],
       "hand::s2": [],
       attack: [],
-      played: [],
-      discard: [],
-      tavern: [],
-      jesters: ["jester-1"],
+      "played-cards": [],
+      "discard-pile": [],
+      "tavern-deck": [],
+      "jester-pool": ["jester-1"],
     });
     const flipPlay = offeredMoves(flipping, "s1").find(
       (move) => move.payload.componentId === "clubs-2",

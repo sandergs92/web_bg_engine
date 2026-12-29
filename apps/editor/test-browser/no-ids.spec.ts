@@ -7,6 +7,7 @@ import { hitTest } from "../src/table/scene.js";
 import type { Scene, SceneItem } from "../src/table/scene.js";
 import type { Box } from "../src/table/layout.js";
 import { autoplay } from "./autoplay.js";
+import { clearCanvasTexts, installCanvasTextRecorder } from "./canvasText.js";
 import {
   canvasGeometry,
   clickCanvasPoint,
@@ -30,14 +31,21 @@ import {
 test.use({ reducedMotion: "reduce" });
 test.setTimeout(180_000);
 
+test.beforeEach(async ({ page }) => {
+  await installCanvasTextRecorder(page);
+});
+
 interface AuditRule {
   ids: string[];
-  names: string[];
+  names: Readonly<Record<string, readonly string[]>>;
 }
+
+type NameMap = Map<string, Set<string>>;
 
 interface VisibleEntry {
   text: string;
   kind: string;
+  exact: boolean;
 }
 
 const engineWords = [
@@ -65,52 +73,85 @@ function collectIds(value: unknown, ids: Set<string>): void {
   for (const child of Object.values(value)) collectIds(child, ids);
 }
 
-function collectNames(value: unknown, names: Set<string>): void {
+function addName(names: NameMap, id: string, name: string): void {
+  const current = names.get(id) ?? new Set<string>();
+  current.add(name);
+  names.set(id, current);
+}
+
+function collectNames(value: unknown, names: NameMap): void {
   if (Array.isArray(value)) {
     for (const item of value) collectNames(item, names);
     return;
   }
   if (!record(value)) return;
-  for (const key of ["name", "title", "label"] as const) {
-    if (typeof value[key] === "string") names.add(value[key]);
+  if (typeof value.id === "string" && value.id.length > 0) {
+    for (const key of ["name", "title", "label"] as const) {
+      if (typeof value[key] === "string") addName(names, value.id, value[key]);
+    }
   }
   for (const child of Object.values(value)) collectNames(child, names);
 }
 
 function auditRule(project: Project, seatCount: number): AuditRule {
   const ids = new Set<string>();
-  const names = new Set<string>(["Board", "Card", "Token", "Die"]);
+  const names: NameMap = new Map();
   collectIds(project, ids);
   collectNames(project, names);
+  const typeNames = { board: "Board", card: "Card", token: "Token", die: "Die" } as const;
+  for (const piece of project.componentDefinitions) {
+    addName(names, piece.id, typeNames[piece.type]);
+    if (piece.appearance?.kind === "card") addName(names, piece.id, piece.appearance.front.title);
+  }
+  for (const layout of project.layouts) {
+    for (const zone of layout.zones) {
+      const definition = project.zoneDefinitions.find(
+        (candidate) => candidate.id === zone.definitionId,
+      );
+      if (definition !== undefined) addName(names, zone.id, definition.name);
+    }
+    for (const component of layout.components) {
+      const definition = project.componentDefinitions.find(
+        (candidate) => candidate.id === component.definitionId,
+      );
+      if (definition?.name !== undefined) addName(names, component.id, definition.name);
+    }
+  }
   const seatIds = Array.from({ length: seatCount }, (_, index) => `s${index + 1}`);
   for (const seatId of seatIds) ids.add(seatId);
   for (const id of [...ids]) {
     if (id.includes("::")) continue;
     for (const seatId of seatIds) ids.add(`${id}::${seatId}`);
   }
-  return { ids: [...ids], names: [...names] };
+  const named: Record<string, readonly string[]> = {};
+  for (const [id, values] of names) {
+    named[id] = [...values];
+    for (const seatId of seatIds) named[`${id}::${seatId}`] = [...values];
+  }
+  return { ids: [...ids], names: named };
 }
 
 function escaped(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function wholeWord(text: string, word: string): boolean {
-  const pattern = new RegExp(`(?<![\\p{L}\\p{N}_])${escaped(word)}(?![\\p{L}\\p{N}_])`, "iu");
+function wholeWord(text: string, word: string, ignoreCase = false): boolean {
+  const pattern = new RegExp(
+    `(?<![\\p{L}\\p{N}_])${escaped(word)}(?![\\p{L}\\p{N}_])`,
+    ignoreCase ? "iu" : "u",
+  );
   return pattern.test(text);
 }
 
-function allowedId(id: string, names: readonly string[]): boolean {
-  const ordinaryWord = /^[A-Za-z]+$/.test(id);
-  return names.some(
-    (name) => wholeWord(name, id) && (ordinaryWord || name.toLowerCase() === id.toLowerCase()),
-  );
+/** Only the complete name registered for this ID excuses a match, never another name containing it. */
+function allowedId(id: string, rule: AuditRule, text: string): boolean {
+  return rule.names[id]?.some((name) => wholeWord(text, name, true)) ?? false;
 }
 
 async function visibleEntries(page: Page): Promise<VisibleEntry[]> {
   return page.evaluate(() => {
-    const entries: { text: string; kind: string }[] = [
-      { text: document.body.innerText, kind: "visible text" },
+    const entries: { text: string; kind: string; exact: boolean }[] = [
+      { text: document.body.innerText, kind: "visible text", exact: false },
     ];
     for (const element of document.querySelectorAll("*")) {
       if (element.getClientRects().length === 0) continue;
@@ -118,11 +159,24 @@ async function visibleEntries(page: Page): Promise<VisibleEntry[]> {
       if (style.display === "none" || style.visibility === "hidden") continue;
       for (const attribute of ["aria-label", "title", "alt"] as const) {
         const value = element.getAttribute(attribute);
-        if (value !== null && value.length > 0) entries.push({ text: value, kind: attribute });
+        if (value !== null && value.length > 0) {
+          entries.push({ text: value, kind: attribute, exact: true });
+        }
       }
       if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
-        if (element.value.length > 0) entries.push({ text: element.value, kind: "input value" });
+        if (element.value.length > 0) {
+          entries.push({ text: element.value, kind: "input value", exact: true });
+        }
       }
+      if (element.children.length === 0) {
+        const text = element.textContent?.trim();
+        if (text !== undefined && text.length > 0) {
+          entries.push({ text, kind: "element text", exact: true });
+        }
+      }
+    }
+    for (const text of window.__canvasTexts ?? []) {
+      if (text.length > 0) entries.push({ text, kind: "canvas text", exact: true });
     }
     return entries;
   });
@@ -130,15 +184,18 @@ async function visibleEntries(page: Page): Promise<VisibleEntry[]> {
 
 async function audit(page: Page, rule: AuditRule, place: string): Promise<void> {
   const entries = await visibleEntries(page);
+  await clearCanvasTexts(page);
   for (const entry of entries) {
-    for (const id of rule.ids) {
-      if (!wholeWord(entry.text, id) || allowedId(id, rule.names)) continue;
-      throw new Error(
-        `ID ${JSON.stringify(id)} in ${entry.kind} ${JSON.stringify(entry.text)} at ${place}.`,
-      );
+    if (entry.exact) {
+      for (const id of rule.ids) {
+        if (!wholeWord(entry.text, id) || allowedId(id, rule, entry.text)) continue;
+        throw new Error(
+          `ID ${JSON.stringify(id)} in ${entry.kind} ${JSON.stringify(entry.text)} at ${place}.`,
+        );
+      }
     }
     for (const word of engineWords) {
-      if (!wholeWord(entry.text, word)) continue;
+      if (!wholeWord(entry.text, word, true)) continue;
       throw new Error(
         `Engine word ${JSON.stringify(word)} in ${entry.kind} ` +
           `${JSON.stringify(entry.text)} at ${place}.`,
@@ -276,11 +333,6 @@ const designCases: DesignCase[] = [
     })),
 ];
 
-const dialogRules = [
-  ...samples.map((sample) => auditRule(sample.load(), 4)),
-  ...templates.map((template) => auditRule(template.load(), 4)),
-];
-
 async function openDesignCase(page: Page, item: DesignCase): Promise<void> {
   await loadEditor(page, { fixture: false });
   const dialog = page.getByRole("dialog", { name: "New project", exact: true });
@@ -331,7 +383,7 @@ async function auditDialogs(
   await page.getByRole("menuitem", { name: "New project…", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "New project", exact: true });
   await dialog.waitFor({ state: "visible" });
-  for (const current of dialogRules) await audit(page, current, `${place}, New project dialog`);
+  await audit(page, rule, `${place}, New project dialog`);
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
 
   const zoneName = project.zoneDefinitions[0]?.name;

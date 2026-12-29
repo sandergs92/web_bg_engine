@@ -4442,7 +4442,7 @@
   ],
   "zoneDefinitions": [
     {
-      "id": "castle",
+      "id": "castle-deck",
       "name": "Castle deck",
       "type": "stack",
       "shape": {
@@ -4462,7 +4462,7 @@
       "adjacency": []
     },
     {
-      "id": "tavern",
+      "id": "tavern-deck",
       "name": "Tavern deck",
       "type": "stack",
       "shape": {
@@ -4587,7 +4587,7 @@
       "shownInPlay": false
     },
     {
-      "id": "discard",
+      "id": "discard-pile",
       "name": "Discard pile",
       "type": "stack",
       "shape": {
@@ -4607,7 +4607,7 @@
       "adjacency": []
     },
     {
-      "id": "jesters",
+      "id": "jester-pool",
       "name": "Jesters to flip",
       "type": "pool",
       "shape": {
@@ -4668,7 +4668,7 @@
       "adjacency": []
     },
     {
-      "id": "played",
+      "id": "played-cards",
       "name": "Played against this enemy",
       "type": "row",
       "shape": {
@@ -4714,14 +4714,14 @@
       "name": "Regicide table",
       "zones": [
         {
-          "id": "castle",
-          "definitionId": "castle",
+          "id": "castle-deck",
+          "definitionId": "castle-deck",
           "seatId": null,
           "componentIds": []
         },
         {
-          "id": "tavern",
-          "definitionId": "tavern",
+          "id": "tavern-deck",
+          "definitionId": "tavern-deck",
           "seatId": null,
           "componentIds": [
             "clubs-2",
@@ -4815,14 +4815,14 @@
           "componentIds": []
         },
         {
-          "id": "discard",
-          "definitionId": "discard",
+          "id": "discard-pile",
+          "definitionId": "discard-pile",
           "seatId": null,
           "componentIds": []
         },
         {
-          "id": "jesters",
-          "definitionId": "jesters",
+          "id": "jester-pool",
+          "definitionId": "jester-pool",
           "seatId": null,
           "componentIds": []
         },
@@ -4839,8 +4839,8 @@
           "componentIds": []
         },
         {
-          "id": "played",
-          "definitionId": "played",
+          "id": "played-cards",
+          "definitionId": "played-cards",
           "seatId": null,
           "componentIds": []
         },
@@ -4855,7 +4855,7 @@
         {
           "id": "clubs-2",
           "definitionId": "clubs-2",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 0,
           "cell": null,
           "state": null,
@@ -4866,7 +4866,7 @@
         {
           "id": "clubs-3",
           "definitionId": "clubs-3",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 1,
           "cell": null,
           "state": null,
@@ -4877,7 +4877,7 @@
         {
           "id": "clubs-4",
           "definitionId": "clubs-4",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 2,
           "cell": null,
           "state": null,
@@ -4888,7 +4888,7 @@
         {
           "id": "clubs-5",
           "definitionId": "clubs-5",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 3,
           "cell": null,
           "state": null,
@@ -4899,7 +4899,7 @@
         {
           "id": "clubs-6",
           "definitionId": "clubs-6",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 4,
           "cell": null,
           "state": null,
@@ -4910,7 +4910,7 @@
         {
           "id": "clubs-7",
           "definitionId": "clubs-7",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 5,
           "cell": null,
           "state": null,
@@ -4921,7 +4921,7 @@
         {
           "id": "clubs-8",
           "definitionId": "clubs-8",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 6,
           "cell": null,
           "state": null,
@@ -4932,7 +4932,7 @@
         {
           "id": "clubs-9",
           "definitionId": "clubs-9",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 7,
           "cell": null,
           "state": null,
@@ -4943,7 +4943,7 @@
         {
           "id": "clubs-10",
           "definitionId": "clubs-10",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 8,
           "cell": null,
           "state": null,
@@ -4954,7 +4954,7 @@
         {
           "id": "clubs-ace",
           "definitionId": "clubs-ace",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 9,
           "cell": null,
           "state": null,
@@ -4998,7 +4998,7 @@
         {
           "id": "diamonds-2",
           "definitionId": "diamonds-2",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 10,
           "cell": null,
           "state": null,
@@ -5009,7 +5009,7 @@
         {
           "id": "diamonds-3",
           "definitionId": "diamonds-3",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 11,
           "cell": null,
           "state": null,
@@ -5020,7 +5020,7 @@
         {
           "id": "diamonds-4",
           "definitionId": "diamonds-4",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 12,
           "cell": null,
           "state": null,
@@ -5031,7 +5031,7 @@
         {
           "id": "diamonds-5",
           "definitionId": "diamonds-5",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 13,
           "cell": null,
           "state": null,
@@ -5042,7 +5042,7 @@
         {
           "id": "diamonds-6",
           "definitionId": "diamonds-6",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 14,
           "cell": null,
           "state": null,
@@ -5053,7 +5053,7 @@
         {
           "id": "diamonds-7",
           "definitionId": "diamonds-7",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 15,
           "cell": null,
           "state": null,
@@ -5064,7 +5064,7 @@
         {
           "id": "diamonds-8",
           "definitionId": "diamonds-8",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 16,
           "cell": null,
           "state": null,
@@ -5075,7 +5075,7 @@
         {
           "id": "diamonds-9",
           "definitionId": "diamonds-9",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 17,
           "cell": null,
           "state": null,
@@ -5086,7 +5086,7 @@
         {
           "id": "diamonds-10",
           "definitionId": "diamonds-10",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 18,
           "cell": null,
           "state": null,
@@ -5097,7 +5097,7 @@
         {
           "id": "diamonds-ace",
           "definitionId": "diamonds-ace",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 19,
           "cell": null,
           "state": null,
@@ -5141,7 +5141,7 @@
         {
           "id": "hearts-2",
           "definitionId": "hearts-2",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 20,
           "cell": null,
           "state": null,
@@ -5152,7 +5152,7 @@
         {
           "id": "hearts-3",
           "definitionId": "hearts-3",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 21,
           "cell": null,
           "state": null,
@@ -5163,7 +5163,7 @@
         {
           "id": "hearts-4",
           "definitionId": "hearts-4",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 22,
           "cell": null,
           "state": null,
@@ -5174,7 +5174,7 @@
         {
           "id": "hearts-5",
           "definitionId": "hearts-5",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 23,
           "cell": null,
           "state": null,
@@ -5185,7 +5185,7 @@
         {
           "id": "hearts-6",
           "definitionId": "hearts-6",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 24,
           "cell": null,
           "state": null,
@@ -5196,7 +5196,7 @@
         {
           "id": "hearts-7",
           "definitionId": "hearts-7",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 25,
           "cell": null,
           "state": null,
@@ -5207,7 +5207,7 @@
         {
           "id": "hearts-8",
           "definitionId": "hearts-8",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 26,
           "cell": null,
           "state": null,
@@ -5218,7 +5218,7 @@
         {
           "id": "hearts-9",
           "definitionId": "hearts-9",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 27,
           "cell": null,
           "state": null,
@@ -5229,7 +5229,7 @@
         {
           "id": "hearts-10",
           "definitionId": "hearts-10",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 28,
           "cell": null,
           "state": null,
@@ -5240,7 +5240,7 @@
         {
           "id": "hearts-ace",
           "definitionId": "hearts-ace",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 29,
           "cell": null,
           "state": null,
@@ -5284,7 +5284,7 @@
         {
           "id": "spades-2",
           "definitionId": "spades-2",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 30,
           "cell": null,
           "state": null,
@@ -5295,7 +5295,7 @@
         {
           "id": "spades-3",
           "definitionId": "spades-3",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 31,
           "cell": null,
           "state": null,
@@ -5306,7 +5306,7 @@
         {
           "id": "spades-4",
           "definitionId": "spades-4",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 32,
           "cell": null,
           "state": null,
@@ -5317,7 +5317,7 @@
         {
           "id": "spades-5",
           "definitionId": "spades-5",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 33,
           "cell": null,
           "state": null,
@@ -5328,7 +5328,7 @@
         {
           "id": "spades-6",
           "definitionId": "spades-6",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 34,
           "cell": null,
           "state": null,
@@ -5339,7 +5339,7 @@
         {
           "id": "spades-7",
           "definitionId": "spades-7",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 35,
           "cell": null,
           "state": null,
@@ -5350,7 +5350,7 @@
         {
           "id": "spades-8",
           "definitionId": "spades-8",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 36,
           "cell": null,
           "state": null,
@@ -5361,7 +5361,7 @@
         {
           "id": "spades-9",
           "definitionId": "spades-9",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 37,
           "cell": null,
           "state": null,
@@ -5372,7 +5372,7 @@
         {
           "id": "spades-10",
           "definitionId": "spades-10",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 38,
           "cell": null,
           "state": null,
@@ -5383,7 +5383,7 @@
         {
           "id": "spades-ace",
           "definitionId": "spades-ace",
-          "zoneId": "tavern",
+          "zoneId": "tavern-deck",
           "position": 39,
           "cell": null,
           "state": null,
@@ -6849,7 +6849,7 @@
               },
               {
                 "kind": "derived",
-                "derivedValueId": "shields"
+                "derivedValueId": "activeShields"
               }
             ]
           },
@@ -6869,7 +6869,7 @@
               },
               {
                 "kind": "derived",
-                "derivedValueId": "shields"
+                "derivedValueId": "activeShields"
               }
             ]
           },
@@ -6883,7 +6883,7 @@
       "audience": "helper"
     },
     {
-      "id": "shields",
+      "id": "activeShields",
       "name": "Active shields",
       "formula": {
         "kind": "if",
@@ -7029,7 +7029,7 @@
         },
         "else": {
           "kind": "derived",
-          "derivedValueId": "shields"
+          "derivedValueId": "activeShields"
         }
       },
       "pins": [
@@ -7154,7 +7154,7 @@
   ],
   "coreActions": [
     {
-      "id": "play",
+      "id": "play-card",
       "name": "Play a card",
       "condition": {
         "kind": "literal",
@@ -7325,7 +7325,7 @@
       "reference": "10.1"
     },
     {
-      "id": "flip",
+      "id": "flip-jester",
       "name": "Flip a Jester",
       "condition": {
         "kind": "gt",
@@ -7336,7 +7336,7 @@
               "kind": "components",
               "zoneId": {
                 "kind": "literal",
-                "value": "jesters"
+                "value": "jester-pool"
               }
             }
           },
@@ -7420,17 +7420,17 @@
         "attributeId": "currentSeat"
       },
       "legalMoveIds": [
-        "play",
+        "play-card",
         "yield",
-        "flip"
+        "flip-jester"
       ],
       "endCondition": null,
       "sourceId": "regicide-rulebook",
-      "nextPhaseId": "suffer",
+      "nextPhaseId": "suffer-damage",
       "reference": "5.1"
     },
     {
-      "id": "suffer",
+      "id": "suffer-damage",
       "name": "Suffer damage",
       "kind": "step",
       "parentId": "turn",
@@ -7531,7 +7531,7 @@
           },
           "toZoneId": {
             "kind": "literal",
-            "value": "castle"
+            "value": "castle-deck"
           },
           "position": "top",
           "cell": null
@@ -7562,7 +7562,7 @@
           },
           "toZoneId": {
             "kind": "literal",
-            "value": "castle"
+            "value": "castle-deck"
           },
           "position": "top",
           "cell": null
@@ -7593,7 +7593,7 @@
           },
           "toZoneId": {
             "kind": "literal",
-            "value": "castle"
+            "value": "castle-deck"
           },
           "position": "top",
           "cell": null
@@ -7632,7 +7632,7 @@
           },
           "toZoneId": {
             "kind": "literal",
-            "value": "tavern"
+            "value": "tavern-deck"
           },
           "position": "top",
           "cell": null
@@ -7680,7 +7680,7 @@
             },
             "toZoneId": {
               "kind": "literal",
-              "value": "jesters"
+              "value": "jester-pool"
             },
             "position": "top",
             "cell": null
@@ -7700,7 +7700,7 @@
         "kind": "shuffle",
         "zoneId": {
           "kind": "literal",
-          "value": "tavern"
+          "value": "tavern-deck"
         }
       },
       "sourceId": "regicide-rulebook",
@@ -7741,7 +7741,7 @@
                 "kind": "components",
                 "zoneId": {
                   "kind": "literal",
-                  "value": "tavern"
+                  "value": "tavern-deck"
                 }
               },
               "index": {
@@ -7781,7 +7781,7 @@
             "kind": "components",
             "zoneId": {
               "kind": "literal",
-              "value": "castle"
+              "value": "castle-deck"
             }
           },
           "index": {
@@ -8016,7 +8016,7 @@
                     },
                     "toZoneId": {
                       "kind": "literal",
-                      "value": "played"
+                      "value": "played-cards"
                     },
                     "position": null,
                     "cell": null
@@ -8158,7 +8158,7 @@
                     },
                     "toZoneId": {
                       "kind": "literal",
-                      "value": "played"
+                      "value": "played-cards"
                     },
                     "position": null,
                     "cell": null
@@ -8232,7 +8232,7 @@
               "kind": "components",
               "zoneId": {
                 "kind": "literal",
-                "value": "discard"
+                "value": "discard-pile"
               }
             },
             "do": {
@@ -8318,7 +8318,7 @@
                   },
                   "toZoneId": {
                     "kind": "literal",
-                    "value": "tavern"
+                    "value": "tavern-deck"
                   },
                   "position": "bottom",
                   "cell": null
@@ -8365,7 +8365,7 @@
               },
               "toZoneId": {
                 "kind": "literal",
-                "value": "discard"
+                "value": "discard-pile"
               },
               "position": null,
               "cell": null
@@ -8440,7 +8440,7 @@
                         "kind": "components",
                         "zoneId": {
                           "kind": "literal",
-                          "value": "tavern"
+                          "value": "tavern-deck"
                         }
                       }
                     },
@@ -8522,7 +8522,7 @@
                             "kind": "components",
                             "zoneId": {
                               "kind": "literal",
-                              "value": "tavern"
+                              "value": "tavern-deck"
                             }
                           },
                           "index": {
@@ -8613,7 +8613,7 @@
               "kind": "components",
               "zoneId": {
                 "kind": "literal",
-                "value": "played"
+                "value": "played-cards"
               }
             },
             "do": {
@@ -8623,7 +8623,7 @@
               },
               "toZoneId": {
                 "kind": "literal",
-                "value": "discard"
+                "value": "discard-pile"
               },
               "position": null,
               "cell": null
@@ -8645,7 +8645,7 @@
               },
               "toZoneId": {
                 "kind": "literal",
-                "value": "discard"
+                "value": "discard-pile"
               },
               "position": null,
               "cell": null
@@ -8734,7 +8734,7 @@
                   },
                   "toZoneId": {
                     "kind": "literal",
-                    "value": "tavern"
+                    "value": "tavern-deck"
                   },
                   "position": null,
                   "cell": null
@@ -8752,7 +8752,7 @@
                   },
                   "toZoneId": {
                     "kind": "literal",
-                    "value": "discard"
+                    "value": "discard-pile"
                   },
                   "position": null,
                   "cell": null
@@ -8775,7 +8775,7 @@
                     "kind": "components",
                     "zoneId": {
                       "kind": "literal",
-                      "value": "castle"
+                      "value": "castle-deck"
                     }
                   }
                 },
@@ -8884,7 +8884,7 @@
                       "kind": "components",
                       "zoneId": {
                         "kind": "literal",
-                        "value": "castle"
+                        "value": "castle-deck"
                       }
                     },
                     "index": {
@@ -9023,7 +9023,7 @@
                         "kind": "components",
                         "zoneId": {
                           "kind": "literal",
-                          "value": "jesters"
+                          "value": "jester-pool"
                         }
                       }
                     },
@@ -9173,7 +9173,7 @@
                     },
                     "toZoneId": {
                       "kind": "literal",
-                      "value": "discard"
+                      "value": "discard-pile"
                     },
                     "position": {
                       "kind": "literal",
@@ -9285,7 +9285,7 @@
             },
             {
               "kind": "literal",
-              "value": "suffer"
+              "value": "suffer-damage"
             }
           ]
         }
@@ -9340,7 +9340,7 @@
                 "kind": "components",
                 "zoneId": {
                   "kind": "literal",
-                  "value": "jesters"
+                  "value": "jester-pool"
                 }
               },
               "index": {
@@ -9404,7 +9404,7 @@
               },
               "toZoneId": {
                 "kind": "literal",
-                "value": "discard"
+                "value": "discard-pile"
               },
               "position": null,
               "cell": null
@@ -9453,7 +9453,7 @@
                         "kind": "components",
                         "zoneId": {
                           "kind": "literal",
-                          "value": "tavern"
+                          "value": "tavern-deck"
                         }
                       }
                     },
@@ -9473,7 +9473,7 @@
                   "kind": "components",
                   "zoneId": {
                     "kind": "literal",
-                    "value": "tavern"
+                    "value": "tavern-deck"
                   }
                 },
                 "index": {

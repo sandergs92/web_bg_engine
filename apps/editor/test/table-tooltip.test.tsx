@@ -55,9 +55,9 @@ describe("public hidden-zone annotations", () => {
     const hiddenZones = new Set(
       layout.zones.filter((zone) => zone.hidden).map((zone) => zone.zoneId),
     );
-    const zone = scene.items.find((item) => item.kind === "zone" && item.zoneId === "tavern");
+    const zone = scene.items.find((item) => item.kind === "zone" && item.zoneId === "tavern-deck");
     const hiddenPiece = scene.items.find(
-      (item) => item.kind === "piece" && item.piece.zoneId === "tavern",
+      (item) => item.kind === "piece" && item.piece.zoneId === "tavern-deck",
     );
     if (zone?.kind !== "zone" || hiddenPiece?.kind !== "piece") {
       throw new Error("Missing hidden deck items");
@@ -114,7 +114,7 @@ describe("public hidden-zone annotations", () => {
         interaction={{ selected: null, legalPieces: new Set(), legalTargets: [] }}
         names={names(proxyState)}
         describe={(candidate) =>
-          candidate.kind === "zone" && candidate.zoneId === "tavern" ? "Tavern deck" : null
+          candidate.kind === "zone" && candidate.zoneId === "tavern-deck" ? "Tavern deck" : null
         }
       />,
     );

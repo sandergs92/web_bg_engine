@@ -64,6 +64,68 @@ describe("card face presentation values", () => {
     ]);
   });
 
+  it("includes fields from both sides of other cards", () => {
+    let project = createDefaultProject();
+    project = duplicatePiece(project, "card");
+    const copy = project.componentDefinitions.at(-1)!;
+    if (copy.appearance?.kind !== "card") throw new Error("Missing copy");
+    copy.appearance.front.layoutId = "other-face";
+    copy.appearance.front.fields = { rank: 8 };
+    copy.appearance.back.fields = { rank: 9 };
+    project.cardLayouts?.push({ id: "other-face", name: "Other face", regions: [] });
+    const values = valuesForAttribute(project, faceId, "rank", "front");
+    expect(values.map((value) => [value.key, value.elsewhere ?? false])).toEqual([
+      ["7", false],
+      ["8", true],
+      ["9", true],
+    ]);
+  });
+
+  it("includes the other side of a card using this face", () => {
+    const project = createDefaultProject();
+    const piece = card(project);
+    if (piece.appearance?.kind !== "card") throw new Error("Missing appearance");
+    piece.appearance.back.layoutId = "other-face";
+    piece.appearance.back.fields = { rank: 8 };
+    project.cardLayouts?.push({ id: "other-face", name: "Other face", regions: [] });
+    const values = valuesForAttribute(project, faceId, "rank", "front");
+    expect(values.map((value) => [value.key, value.elsewhere ?? false])).toEqual([
+      ["7", false],
+      ["8", true],
+    ]);
+  });
+
+  it("includes own values from placed copies in the chosen layout", () => {
+    const project = createDefaultProject();
+    const layout = project.layouts[0]!;
+    const original = layout.components.find((copy) => copy.definitionId === "card")!;
+    const placed = structuredClone(original);
+    placed.id = "placed-card";
+    placed.attributes = [
+      {
+        id: "placed-rank",
+        definitionId: "rank",
+        name: "Rank",
+        type: "number",
+        value: 9,
+      },
+    ];
+    layout.components.push(placed);
+    layout.zones.find((zone) => zone.id === placed.zoneId)!.componentIds.push(placed.id);
+    const second = structuredClone(layout);
+    second.id = "second-layout";
+    second.components = second.components.filter((copy) => copy.id !== placed.id);
+    for (const zone of second.zones) {
+      zone.componentIds = zone.componentIds.filter((id) => id !== placed.id);
+    }
+    project.layouts.push(second);
+
+    const chosen = valuesForAttribute(project, faceId, "rank", "front", "layout-default");
+    expect(chosen.map((value) => value.key)).toContain("9");
+    const other = valuesForAttribute(project, faceId, "rank", "front", "second-layout");
+    expect(other.map((value) => value.key)).not.toContain("9");
+  });
+
   it("uses face fields before component defaults", () => {
     const project = createDefaultProject();
     const values = valuesForAttribute(project, faceId, "rank", "front");

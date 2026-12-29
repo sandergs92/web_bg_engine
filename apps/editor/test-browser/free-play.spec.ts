@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 import type { Project } from "@web-bg/engine";
 import { createDefaultProject } from "../test/fixtures/defaultProject.js";
 import { loadEditor, openPlay, openProjectMenu } from "./helpers.js";
+import { canvasTexts, clearCanvasTexts, installCanvasTextRecorder } from "./canvasText.js";
 
 test.use({ reducedMotion: "reduce" });
 test.setTimeout(180_000);
@@ -64,6 +65,7 @@ async function importProject(page: Page, project: Project): Promise<void> {
 }
 
 test("free play keeps hidden pile identities private and bundles Inter", async ({ page }) => {
+  await installCanvasTextRecorder(page);
   const externalRequests: string[] = [];
   page.on("request", (request) => {
     const url = request.url();
@@ -73,6 +75,7 @@ test("free play keeps hidden pile identities private and bundles Inter", async (
   await loadEditor(page);
   await importProject(page, freePlayProject());
   await openPlay(page);
+  await clearCanvasTexts(page);
   await expect(page.getByText("Free play", { exact: true })).toBeVisible();
   await expect(page.getByText("Move any piece.", { exact: true })).toBeVisible();
   await expect(page.getByText("to act", { exact: true })).toHaveCount(0);
@@ -89,6 +92,7 @@ test("free play keeps hidden pile identities private and bundles Inter", async (
     expect(privateData.dom).not.toContain(hidden);
     expect(privateData.scene).not.toContain(hidden);
   }
+  for (const text of await canvasTexts(page)) expect(text).not.toContain("Hidden card name");
 
   const draw = page.getByRole("button", { name: "Draw from Draw pile", exact: true });
   await expect(draw).toBeVisible();
@@ -101,9 +105,7 @@ test("free play keeps hidden pile identities private and bundles Inter", async (
   const poolBox = await page.evaluate(() => {
     const getScene = window.__tableScene;
     if (getScene === undefined) throw new Error("The table scene is unavailable.");
-    const zone = getScene().items.find(
-      (item) => item.kind === "zone" && item.zoneId === "pool",
-    );
+    const zone = getScene().items.find((item) => item.kind === "zone" && item.zoneId === "pool");
     if (zone?.kind !== "zone") throw new Error("The pool zone is unavailable.");
     return zone.box;
   });

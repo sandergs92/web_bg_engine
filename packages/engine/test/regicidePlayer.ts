@@ -42,9 +42,9 @@ function incomingDamage(state: GameState): number {
   if (id === undefined) return 0;
   const attack = cardAttribute(state, id, "attack");
   if (typeof attack !== "number") throw new Error(`Missing attack for ${id}.`);
-  const shields = numberAttribute(state, "spadesPlayed");
+  const activeShields = numberAttribute(state, "spadesPlayed");
   const immune = cardSuit(state, id) === "spades" && attribute(state, "immunityCancelled") !== true;
-  return Math.max(0, attack - (immune ? 0 : shields));
+  return Math.max(0, attack - (immune ? 0 : activeShields));
 }
 
 function sameMove(left: Move, right: Move): boolean {
@@ -60,8 +60,13 @@ function offeredMove(offered: readonly Move[], move: Move | undefined): Move {
 
 function isDamagePrompt(state: GameState): boolean {
   const pending = state.pendingDecision;
-  return pending?.required === true && pending.options.length > 0 && pending.options.every((move) =>
-    move.type === "component.move" && move.payload.toZoneId === "discard");
+  return (
+    pending?.required === true &&
+    pending.options.length > 0 &&
+    pending.options.every(
+      (move) => move.type === "component.move" && move.payload.toZoneId === "discard-pile",
+    )
+  );
 }
 
 function isAttackPrompt(state: GameState): boolean {
@@ -78,28 +83,41 @@ function paymentSubset(state: GameState): string[] {
     const sum = selected.reduce((total, id) => total + cardValue(state, id), 0);
     if (sum < owed) continue;
     const maximum = Math.max(...selected.map((id) => cardValue(state, id)));
-    if (best === null || sum < best.sum ||
-        (sum === best.sum && maximum < best.maximum) ||
-        (sum === best.sum && maximum === best.maximum && selected.length < best.ids.length) ||
-        (sum === best.sum && maximum === best.maximum && selected.length === best.ids.length &&
-          JSON.stringify(selected) < JSON.stringify(best.ids))) {
+    if (
+      best === null ||
+      sum < best.sum ||
+      (sum === best.sum && maximum < best.maximum) ||
+      (sum === best.sum && maximum === best.maximum && selected.length < best.ids.length) ||
+      (sum === best.sum &&
+        maximum === best.maximum &&
+        selected.length === best.ids.length &&
+        JSON.stringify(selected) < JSON.stringify(best.ids))
+    ) {
       best = { ids: selected, sum, maximum };
     }
   }
-  return best?.ids ?? [...ids].sort((left, right) => cardValue(state, right) - cardValue(state, left));
+  return (
+    best?.ids ?? [...ids].sort((left, right) => cardValue(state, right) - cardValue(state, left))
+  );
 }
 
 function choosePayment(state: GameState, offered: readonly Move[]): Move {
   const subset = new Set(paymentSubset(state));
-  const chosen = offered.find((move) => move.type === "component.move" &&
-    typeof move.payload.componentId === "string" && subset.has(move.payload.componentId));
+  const chosen = offered.find(
+    (move) =>
+      move.type === "component.move" &&
+      typeof move.payload.componentId === "string" &&
+      subset.has(move.payload.componentId),
+  );
   return offeredMove(offered, chosen ?? offered[0]);
 }
 
 function shouldFlip(state: GameState): boolean {
   const pending = state.pendingDecision;
-  const owed = pending !== null && typeof attribute(state, "owed") === "number"
-    ? numberAttribute(state, "owed") : incomingDamage(state);
+  const owed =
+    pending !== null && typeof attribute(state, "owed") === "number"
+      ? numberAttribute(state, "owed")
+      : incomingDamage(state);
   return handValue(state, actor(state)) < owed;
 }
 
@@ -114,7 +132,8 @@ function settle(state: GameState, moves: Move[]): { state: GameState; moves: Mov
     let move: Move | undefined;
     if (isDamagePrompt(current)) move = choosePayment(current, offered);
     else if (offered.some((candidate) => candidate.type === "jester.flip")) {
-      move = shouldFlip(current) ? offered.find((candidate) => candidate.type === "jester.flip")
+      move = shouldFlip(current)
+        ? offered.find((candidate) => candidate.type === "jester.flip")
         : offered.find((candidate) => candidate.type === "decision.decline");
     } else if (offered.some((candidate) => candidate.type === "decision.decline")) {
       move = offered.find((candidate) => candidate.type === "decision.decline");
@@ -130,8 +149,12 @@ function settle(state: GameState, moves: Move[]): { state: GameState; moves: Mov
 function attackCards(state: GameState, moves: readonly Move[]): string[] {
   const ids = [...zone(state, "attack").componentIds];
   for (const move of moves) {
-    if (move.type === "component.move" && move.payload.toZoneId === "attack" &&
-        typeof move.payload.componentId === "string") ids.push(move.payload.componentId);
+    if (
+      move.type === "component.move" &&
+      move.payload.toZoneId === "attack" &&
+      typeof move.payload.componentId === "string"
+    )
+      ids.push(move.payload.componentId);
   }
   return ids;
 }
@@ -141,12 +164,15 @@ function positionScore(before: GameState, after: GameState, moves: readonly Move
   const oldEnemy = enemyId(before);
   const newEnemy = enemyId(after);
   const defeated = oldEnemy !== undefined && oldEnemy !== newEnemy;
-  const oldHealth = oldEnemy === undefined ? 0 : cardAttribute(before, oldEnemy, "health") as number;
+  const oldHealth =
+    oldEnemy === undefined ? 0 : (cardAttribute(before, oldEnemy, "health") as number);
   const oldDamage = numberAttribute(before, "damageDealt");
   const newDamage = numberAttribute(after, "damageDealt");
   const damage = defeated ? oldHealth : Math.max(0, newDamage - oldDamage);
-  const oldRemaining = zone(before, "castle").componentIds.length + (oldEnemy === undefined ? 0 : 1);
-  const newRemaining = zone(after, "castle").componentIds.length + (newEnemy === undefined ? 0 : 1);
+  const oldRemaining =
+    zone(before, "castle-deck").componentIds.length + (oldEnemy === undefined ? 0 : 1);
+  const newRemaining =
+    zone(after, "castle-deck").componentIds.length + (newEnemy === undefined ? 0 : 1);
   const current = String(attribute(after, "currentSeat"));
   const currentHand = handValue(after, current);
   const owed = incomingDamage(after);
@@ -158,16 +184,25 @@ function positionScore(before: GameState, after: GameState, moves: readonly Move
   score += currentHand * 2 + hand(after, current).length * 4;
   score -= Math.max(0, owed - currentHand) * 80;
   score += numberAttribute(after, "spadesPlayed") * 3;
-  score += zone(after, "tavern").componentIds.length * 0.2;
-  score += zone(after, "discard").componentIds.length * 0.1;
-  if (defeated && oldEnemy !== undefined && zone(after, "tavern").componentIds.includes(oldEnemy)) {
+  score += zone(after, "tavern-deck").componentIds.length * 0.2;
+  score += zone(after, "discard-pile").componentIds.length * 0.1;
+  if (
+    defeated &&
+    oldEnemy !== undefined &&
+    zone(after, "tavern-deck").componentIds.includes(oldEnemy)
+  ) {
     score += 500;
   }
   if (enemySuit !== "clubs" || cancelled) score += attack * 2;
   if (enemySuit !== "spades" || cancelled) score += attack * 3;
-  if (enemySuit !== "diamonds" || cancelled) score += attack * (hand(after, current).length < 5 ? 2 : 0.5);
-  if ((enemySuit !== "hearts" || cancelled) && zone(before, "discard").componentIds.length >
-      zone(before, "tavern").componentIds.length) score += attack * 2;
+  if (enemySuit !== "diamonds" || cancelled)
+    score += attack * (hand(after, current).length < 5 ? 2 : 0.5);
+  if (
+    (enemySuit !== "hearts" || cancelled) &&
+    zone(before, "discard-pile").componentIds.length >
+      zone(before, "tavern-deck").componentIds.length
+  )
+    score += attack * 2;
   return score;
 }
 
@@ -176,11 +211,19 @@ function candidate(before: GameState, settled: { state: GameState; moves: Move[]
 }
 
 function bestOf(candidates: Candidate[]): Candidate | undefined {
-  return [...candidates].sort((left, right) => right.score - left.score ||
-    JSON.stringify(left.moves).localeCompare(JSON.stringify(right.moves)))[0];
+  return [...candidates].sort(
+    (left, right) =>
+      right.score - left.score ||
+      JSON.stringify(left.moves).localeCompare(JSON.stringify(right.moves)),
+  )[0];
 }
 
-function completeAttacks(before: GameState, state: GameState, moves: Move[], output: Candidate[]): void {
+function completeAttacks(
+  before: GameState,
+  state: GameState,
+  moves: Move[],
+  output: Candidate[],
+): void {
   const pending = state.pendingDecision;
   if (pending === null || !isAttackPrompt(state)) {
     output.push(candidate(before, settle(state, moves)));
@@ -223,7 +266,9 @@ function chooseSeat(state: GameState, offered: readonly Move[]): Move {
   const ranked = [...choices].sort((left, right) => {
     const leftSeat = String(left.payload.seatId);
     const rightSeat = String(right.payload.seatId);
-    return handValue(state, rightSeat) - handValue(state, leftSeat) || leftSeat.localeCompare(rightSeat);
+    return (
+      handValue(state, rightSeat) - handValue(state, leftSeat) || leftSeat.localeCompare(rightSeat)
+    );
   });
   return offeredMove(offered, ranked[0]);
 }
@@ -240,12 +285,20 @@ export function chooseRegicideMove(state: GameState): Move {
   }
   if (offered.some((move) => move.type === "seat.choose")) return chooseSeat(state, offered);
   if (offered.some((move) => move.type === "jester.flip")) {
-    if (shouldFlip(state)) return offeredMove(offered, offered.find((move) => move.type === "jester.flip"));
+    if (shouldFlip(state))
+      return offeredMove(
+        offered,
+        offered.find((move) => move.type === "jester.flip"),
+      );
     const decline = offered.find((move) => move.type === "decision.decline");
     if (decline !== undefined) return decline;
   }
-  if (state.pendingDecision === null && offered.some((move) => move.type === "jester.flip") &&
-      shouldFlip(state)) return offered.find((move) => move.type === "jester.flip")!;
+  if (
+    state.pendingDecision === null &&
+    offered.some((move) => move.type === "jester.flip") &&
+    shouldFlip(state)
+  )
+    return offered.find((move) => move.type === "jester.flip")!;
   const best = bestAttack(state);
   if (best !== undefined && best.moves[0] !== undefined) return offeredMove(offered, best.moves[0]);
   return offered.find((move) => move.type !== "turn.yield") ?? offered[0]!;
@@ -257,11 +310,17 @@ export function chooseStuckMove(state: GameState): Move {
   const offered = legalMoves(state, seat);
   if (isDamagePrompt(state)) {
     const options = offered.filter((move) => move.type === "component.move");
-    return [...options].sort((left, right) =>
-      cardValue(state, String(right.payload.componentId)) -
-      cardValue(state, String(left.payload.componentId)))[0]!;
+    return [...options].sort(
+      (left, right) =>
+        cardValue(state, String(right.payload.componentId)) -
+        cardValue(state, String(left.payload.componentId)),
+    )[0]!;
   }
-  if (isAttackPrompt(state)) return offeredMove(offered, offered.find((move) => move.type === "attack.done"));
+  if (isAttackPrompt(state))
+    return offeredMove(
+      offered,
+      offered.find((move) => move.type === "attack.done"),
+    );
   if (seat === "s1") {
     const play = offered.find((move) => move.type === "component.move");
     if (play !== undefined) return play;
@@ -285,7 +344,11 @@ export function playRegicide(
     if (moves.length >= 1000) throw new Error(`Regicide game exceeded 1000 moves (seed ${seed}).`);
     const move = choose(state);
     const result = apply(state, move);
-    if (result.events.some((event) => event.type === "move.rejected" || event.type === "move.cancelled")) {
+    if (
+      result.events.some(
+        (event) => event.type === "move.rejected" || event.type === "move.cancelled",
+      )
+    ) {
       throw new Error(`Regicide chooser returned an illegal move (seed ${seed}).`);
     }
     moves.push(move);

@@ -138,7 +138,7 @@ describe("tellStory", () => {
         "component.moved",
         {
           componentId: "hearts-9",
-          fromZoneId: "discard",
+          fromZoneId: "discard-pile",
           toZoneId: "healing",
         },
         "s1",
@@ -150,7 +150,7 @@ describe("tellStory", () => {
         "component.moved",
         {
           componentId: "clubs-2",
-          fromZoneId: "played",
+          fromZoneId: "played-cards",
           toZoneId: "healing",
         },
         "s1",
@@ -162,7 +162,7 @@ describe("tellStory", () => {
         "component.moved",
         {
           componentId: "diamonds-8",
-          fromZoneId: "played",
+          fromZoneId: "played-cards",
           toZoneId: "healing",
         },
         "s1",
@@ -176,7 +176,7 @@ describe("tellStory", () => {
           {
             componentId: null,
             fromZoneId: "healing",
-            toZoneId: "tavern",
+            toZoneId: "tavern-deck",
           },
           null,
           null,
@@ -207,7 +207,7 @@ describe("tellStory", () => {
         storyEvent(
           index + 2,
           "component.moved",
-          { componentId: null, fromZoneId: "discard", toZoneId: "tavern" },
+          { componentId: null, fromZoneId: "discard-pile", toZoneId: "tavern-deck" },
           "s1",
           "m1",
           "effect-6-hearts",
@@ -217,7 +217,7 @@ describe("tellStory", () => {
         storyEvent(
           index + 16,
           "component.moved",
-          { componentId: null, fromZoneId: "tavern", toZoneId: "hand::s1" },
+          { componentId: null, fromZoneId: "tavern-deck", toZoneId: "hand::s1" },
           "s1",
           "m1",
           "effect-6-diamonds",
@@ -238,7 +238,7 @@ describe("tellStory", () => {
       storyEvent(
         2,
         "component.moved",
-        { componentId: null, fromZoneId: "healing", toZoneId: "tavern" },
+        { componentId: null, fromZoneId: "healing", toZoneId: "tavern-deck" },
         "s1",
         "m1",
         "effect-6-hearts",
@@ -246,7 +246,7 @@ describe("tellStory", () => {
       storyEvent(
         3,
         "component.moved",
-        { componentId: "hearts-9", fromZoneId: "discard", toZoneId: "healing" },
+        { componentId: "hearts-9", fromZoneId: "discard-pile", toZoneId: "healing" },
         "s1",
         "m1",
         "effect-6-hearts",
@@ -254,7 +254,7 @@ describe("tellStory", () => {
       storyEvent(
         4,
         "component.moved",
-        { componentId: null, fromZoneId: "healing", toZoneId: "discard" },
+        { componentId: null, fromZoneId: "healing", toZoneId: "discard-pile" },
         "s1",
         "m1",
         "effect-6-hearts",
@@ -303,8 +303,8 @@ describe("tellStory", () => {
       storyEvent(sequence, "component.moved", { componentId: "hearts-9", fromZoneId, toZoneId });
     const events = [
       storyEvent(1, "move.applied", { moveType: "component.move" }),
-      moved(2, "discard", "tavern"),
-      moved(3, "tavern", "hand::s1"),
+      moved(2, "discard-pile", "tavern-deck"),
+      moved(3, "tavern-deck", "hand::s1"),
     ];
     const lines = texts(tellStory(session.state, events, view));
     expect(lines).toHaveLength(2);
@@ -318,7 +318,7 @@ describe("tellStory", () => {
       storyEvent(sequence, "component.moved", { componentId: "hearts-9", fromZoneId, toZoneId });
     const events = [
       storyEvent(1, "move.applied", { moveType: "component.move" }),
-      moved(2, "discard", "healing"),
+      moved(2, "discard-pile", "healing"),
       moved(3, "healing", "enemy"),
     ];
     const lines = texts(tellStory(session.state, events, null));

@@ -119,7 +119,7 @@ describe("Play side panel", () => {
       payload: {
         componentId: "hearts-9",
         fromZoneId: "hand::s1",
-        toZoneId: "discard",
+        toZoneId: "discard-pile",
         position: null,
         cell: null,
       },
@@ -160,7 +160,7 @@ describe("Play side panel", () => {
         payload: {
           componentId: null,
           fromZoneId: "hand::s1",
-          toZoneId: "discard",
+          toZoneId: "discard-pile",
           position: null,
           cell: null,
         },

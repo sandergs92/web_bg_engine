@@ -10,7 +10,8 @@ import type {
 } from "@web-bg/engine";
 
 import { formatTable } from "../src/design/sheet/paste.js";
-import { clickDesignPiece, designScene } from "./helpers.js";
+import { clickDesignPiece, designScene, loadEditor } from "./helpers.js";
+import { captureProject, compareProjects } from "./design-acceptance-proof.js";
 import {
   addCardFace,
   addZone,
@@ -19,6 +20,7 @@ import {
   chooseRadio,
   drag,
   exportProject,
+  importProject,
   fill,
   loadEmptyTable,
   properties,
@@ -419,4 +421,68 @@ export async function buildRegicide(page: Page): Promise<Project> {
     await setValueStyles(page, face);
   }
   return exportProject(page);
+}
+
+function escaped(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Compare a face-down card made in Design with the same state prepared in the sample. */
+export async function checkFaceDownPicture(page: Page): Promise<void> {
+  await loadEditor(page);
+  await importProject(page, regicideSample);
+  const layout = regicideSample.layouts[0];
+  if (layout === undefined) throw new Error("The Regicide layout is missing.");
+  const tavern = layout.zones.find(
+    (zone) =>
+      regicideSample.zoneDefinitions.find((definition) => definition.id === zone.definitionId)
+        ?.name === "Tavern deck",
+  );
+  const instanceId = tavern?.componentIds.at(-1);
+  if (instanceId === undefined) throw new Error("The Tavern deck has no top card.");
+  const instance = layout.components.find((component) => component.id === instanceId);
+  const definition = regicideSample.componentDefinitions.find(
+    (candidate) => candidate.id === instance?.definitionId,
+  );
+  if (definition?.name === undefined) throw new Error("The top card has no name.");
+
+  const grid = await openSheet(page);
+  const scroller = grid.locator("..");
+  await scroller.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  await grid
+    .getByRole("gridcell", {
+      name: new RegExp(`^Name, row \\d+: ${escaped(definition.name)}$`),
+    })
+    .click();
+  await properties(page).getByRole("button", { name: "Add a state", exact: true }).click();
+  await fill(page, "State 1", "Face down");
+  await choose(page, "Shows", "Back");
+  await page.getByRole("tab", { name: "Table", exact: true }).click();
+  await clickDesignPiece(page, instanceId);
+  await choose(page, "State", "Face down");
+  const built = await exportProject(page);
+  const builtDefinition = built.componentDefinitions.find(
+    (candidate) => candidate.name === definition.name,
+  );
+  const builtState = builtDefinition?.states.find((state) => state.name === "Face down");
+  if (builtState === undefined) throw new Error("The face-down state was not created.");
+
+  const reference = structuredClone(regicideSample);
+  const referenceDefinition = reference.componentDefinitions.find(
+    (candidate) => candidate.name === definition.name,
+  );
+  if (referenceDefinition === undefined) throw new Error("The sample card is missing.");
+  referenceDefinition.states.push(structuredClone(builtState));
+  const referenceInstance = reference.layouts[0]?.components.find(
+    (component) => component.id === instanceId,
+  );
+  if (referenceInstance === undefined) throw new Error("The sample placed card is missing.");
+  referenceInstance.state = builtState.id;
+
+  const builtPictures = await captureProject(page);
+  await importProject(page, reference);
+  const referencePictures = await captureProject(page);
+  await compareProjects(page, builtPictures, referencePictures, "design-face-down");
 }

@@ -74,6 +74,7 @@ export function valuesForAttribute(
   faceId: string,
   attributeId: string,
   side: CardSide,
+  layoutId?: string,
 ): CardValue[] {
   const face = (project.cardLayouts ?? []).find((candidate) => candidate.id === faceId);
   if (face === undefined) return [];
@@ -81,23 +82,10 @@ export function valuesForAttribute(
   const definitions = users.length > 0 ? users : [exampleCardDefinition(project, face, side)];
   const values: CardValue[] = [];
   const seen = new Set<string>();
-  const others = project.componentDefinitions.filter(
-    (piece) => piece.type === "card" && !definitions.includes(piece),
-  );
-  for (const definition of [...definitions, ...others]) {
-    const elsewhere = !definitions.includes(definition);
-    const cardFace =
-      !elsewhere && definition.appearance?.kind === "card"
-        ? definition.appearance[side]
-        : undefined;
-    const attribute = definition.attributes.find((candidate) => candidate.id === attributeId);
-    const value =
-      cardFace !== undefined && Object.hasOwn(cardFace.fields, attributeId)
-        ? cardFace.fields[attributeId]
-        : attribute?.defaultValue;
-    if (value === undefined) continue;
+  const add = (value: JsonValue | undefined, elsewhere: boolean): void => {
+    if (value === undefined) return;
     const key = valueKey(value);
-    if (seen.has(key)) continue;
+    if (seen.has(key)) return;
     seen.add(key);
     const style = face.valueStyles?.[attributeId]?.[key];
     values.push({
@@ -106,6 +94,53 @@ export function valuesForAttribute(
       ...(style === undefined ? {} : { style }),
       ...(elsewhere ? { elsewhere: true as const } : {}),
     });
+  };
+  const addDefinition = (
+    definition: (typeof project.componentDefinitions)[number],
+    elsewhere: boolean,
+    sides: readonly CardSide[],
+  ): void => {
+    const attribute = definition.attributes.find((candidate) => candidate.id === attributeId);
+    if (definition.appearance?.kind !== "card") {
+      add(attribute?.defaultValue, elsewhere);
+      return;
+    }
+    for (const currentSide of sides) {
+      const cardFace = definition.appearance[currentSide];
+      add(
+        Object.hasOwn(cardFace.fields, attributeId)
+          ? cardFace.fields[attributeId]
+          : attribute?.defaultValue,
+        elsewhere,
+      );
+    }
+  };
+  for (const definition of definitions) {
+    addDefinition(definition, false, [side]);
+    if (definition.appearance?.kind !== "card") continue;
+    const otherSide = side === "front" ? "back" : "front";
+    if (definition.appearance[otherSide].layoutId !== faceId) {
+      addDefinition(definition, true, [otherSide]);
+    }
+  }
+  const others = project.componentDefinitions.filter(
+    (piece) => piece.type === "card" && !definitions.includes(piece),
+  );
+  for (const definition of others) addDefinition(definition, true, ["front", "back"]);
+
+  const layout =
+    layoutId === undefined
+      ? project.layouts[0]
+      : project.layouts.find((candidate) => candidate.id === layoutId);
+  for (const copy of layout?.components ?? []) {
+    const definition = project.componentDefinitions.find(
+      (candidate) => candidate.id === copy.definitionId,
+    );
+    if (definition?.type !== "card") continue;
+    const own = copy.attributes.find(
+      (attribute) => attribute.definitionId === attributeId || attribute.id === attributeId,
+    )?.value;
+    add(own, !definitions.includes(definition));
   }
   for (const [key, style] of Object.entries(face.valueStyles?.[attributeId] ?? {})) {
     if (seen.has(key)) continue;

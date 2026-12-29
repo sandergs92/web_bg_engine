@@ -68,9 +68,9 @@ function fixture(): Project {
   firstCard.appearance.front.image = "asset:card-front";
   firstCard.appearance.back.image = "asset:card-back";
 
-  const castle = project.zoneDefinitions.find((zone) => zone.id === "castle");
-  if (castle === undefined) throw new Error("Missing castle fixture.");
-  castle.shownInPlay = true;
+  const castleDeck = project.zoneDefinitions.find((zone) => zone.id === "castle-deck");
+  if (castleDeck === undefined) throw new Error("Missing castle-deck fixture.");
+  castleDeck.shownInPlay = true;
   const gameAttribute = project.attributes[0];
   const seatAttribute = project.seatAttributes?.[0];
   const derived = project.derivedValues[0];
@@ -80,8 +80,8 @@ function fixture(): Project {
   gameAttribute.audience = "helper";
   seatAttribute.audience = "players";
   derived.audience = "players";
-  derived.pins = [{ target: { kind: "zone", zoneId: "castle" }, label: "Castle" }];
-  derived.highlight = { zoneId: "castle" };
+  derived.pins = [{ target: { kind: "zone", zoneId: "castle-deck" }, label: "Castle" }];
+  derived.highlight = { zoneId: "castle-deck" };
   if (project.scoring === undefined) throw new Error("Missing scoring fixture.");
   project.scoring = { ...project.scoring, showScores: true, shared: true };
   const effect = project.effectTemplates[0];

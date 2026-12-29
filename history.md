@@ -732,3 +732,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Every presentation field of Part B, stripped from both samples and set again through Design, gives the same data and the same pictures. No gaps.
 - 23 old source files and 19 test files removed; the worker's report lists where each subject is tested now. 418 editor tests, 153 browser tests.
 - By the orchestrator from the screenshots: names of zones widen to the right only, with icon and count behind them; names above the two pictures of a card; a way on from an empty Card faces surface.
+
+### Last review of Design mode
+
+- BLOCK with five findings, no lost work and no leak: values of other cards, a too forgiving check for IDs, hidden cards proved by the scene but not by the picture, sample names in css, labels of automatic cards. Fixed by the worker with tests. 17 IDs of the Regicide sample were renamed for the stricter check; apart from the names the sample and its pinned games are the same.

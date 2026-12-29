@@ -9,7 +9,7 @@ Steps 1 to 3 are done, except the rule editors 3.11a to 3.11c, which Part E repl
 
 - A1a, A1b `a335fcf`; A2a, A2b1 `e95344c`; A2b2 to A2b4 `cdf73aa`; A2b5 `1f24075`; A1c, A1d (see `history.md`)
 
-## Part B: rebuild the interface — current
+## Part B: rebuild the interface — done
 
 Read `ui_design.md` before every task here. Presentation data: `rule_contract.md` section 7.
 
@@ -41,11 +41,20 @@ Design mode (task texts in `docs/tasks/`):
 
 Before Part C:
 
-- S1 values that only the interface shows cost a playout nothing, with exact replay; benchmark again
+- S1 values that only the interface shows cost a playout nothing, with exact replay; benchmark again (`docs/tasks/s1.md`)
+
+## Part Y: Yacht dice, between S1 and Part C — no stop
+
+- Y1 rules in our own words and mapping (orchestrator)
+- Y2 contract and engine: general additions, each its own task
+- Y3 presentation: general additions, editable in Design
+- Y4 the table built in Design by a browser test, the rules by hand, the sample
+- Y5 tests per rule section, whole games for 1, 2 and 4 players, a game by clicking, bench
+- Y6 report: every addition to the contract, every change to `apps/editor/src`, every presentation need the data could not express
 
 ## Later parts
 
-- Part C: The King is Dead, second edition, as project JSON. At its end: a report of every change to `apps/editor/src` it needed, and every presentation need the data could not express, each solved generally.
-- Part D: second paper test, then update `design_doc.md` (orchestrator only).
-- Part E: the rule editors from `authoring_design.md`, as surfaces of `ui_design.md` section 6, with the presentation fields listed there for Part E and the rebuild test extended to them. **Stop for the user** once tic-tac-toe is authored in the editor.
-- Step 6 of the design document (bots), later: once a game has bot seats, the view stays on the human seat by default.
+- Part C: The King is Dead, second edition, as project JSON. At its end: a report of every change to `apps/editor/src` it needed, and every presentation need the data could not express, each solved generally. The user confirmed the 13 borders.
+- Part D: second paper test, for The King is Dead and Yacht dice, then update `design_doc.md` (orchestrator only).
+- Part E: the rule editors from `authoring_design.md`, as surfaces of `ui_design.md` section 6, with the presentation fields listed there for Part E and the rebuild test extended to them. **Stop for the user** once tic-tac-toe is authored in the editor. After the reply: Yacht dice, then Regicide, then The King is Dead, each move for move the same as its sample.
+- Step 6 of the design document (bots), later: once a game has bot seats, the view stays on the human seat by default. The generator is re-seeded for each iteration, so that a playout does not know future rolls.

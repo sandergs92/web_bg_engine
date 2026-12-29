@@ -16,7 +16,7 @@
 - Tests: Vitest. Typecheck: TypeScript project references. Lint: ESLint.
 - Editor: React + Vite with Mantine 9 and Tabler icons for all controls, and a 2D canvas for the table. Design and Play share one view without a rebuild between them.
 - Online sync: WebSocket, planned for step 7.
-- Editor source: `src/shell` (top bar, menus, debug drawer; `Workspace.tsx` is the root), `src/play` (Play screen, choices, log), `src/table` (layout, scene, drawing, stage), `src/theme` (all colours and sizes), `src/design/OldDesign.tsx` (old design screen, to be rebuilt), `workspaceState.ts` and `playSession.ts` (pure state).
+- Editor source: `src/shell` (top bar, menus, debug drawer; `Workspace.tsx` is the root), `src/play` (Play screen, choices, log), `src/table` (layout, scene, drawing, stage), `src/theme` (all colours and sizes), `src/design` (Design mode: `DesignScreen.tsx` with `surfaces.tsx`, `selection.ts`, `context.ts`; `edit.ts` and `edits/` for every change of a project; `tree/`, `inspectors/`, `fields/`; the surfaces `table/`, `sheet/`, `cardFace/`; `canvas/` for handles), `src/templates` (new projects), `src/samples`, `workspaceState.ts` and `playSession.ts` (pure state), `autosave.ts`, `assets.ts` (pictures).
 - Existing workspaces: `packages/engine` (standalone deterministic engine, no UI/network) and `apps/editor` (React/Vite Design and local Play).
 - Planned workspaces from the architecture: `packages/parser`, `packages/bot`, and `apps/server`.
 
@@ -38,7 +38,7 @@
 
 - **Never delete, move, clean or revert a file or folder you did not create in your own task**, even if it is untracked and looks generated. Other people work in this repository at the same time. Report it instead.
 - Never run `git clean`, `git stash`, `git checkout`/`git restore` on files outside your task, or `rm -rf` in the repository.
-- `example_rulebooks/` holds the user's rulebooks. Read `example_rulebooks/regicide_rules.md`; never open, change or remove the PDFs.
+- `example_rulebooks/` holds the user's rulebooks. Read the `.md` files there; never open, change or remove the PDFs.
 
 ## Commands
 
@@ -60,11 +60,12 @@ npm run dev --workspace @web-bg/server
 ## User requirements that still apply
 
 - `replaceEvent` applies only to moves in a direct `when` trigger, never to phase changes.
-- **The stop after step 3 and the hold on the rule editors are lifted (user, 26 December).** Work continues in Parts A to E of `plan.md`, in order. The rule editors are built in Part E from `authoring_design.md`; they replace tasks 3.11a to 3.11c. There are two stops for the user: in Part B after the shell and both Play screens are rebuilt, and in Part E once tic-tac-toe is authored entirely in the editor.
+- **The stop after step 3 and the hold on the rule editors are lifted (user, 26 December).** Work continues in Parts A to E of `plan.md`, in order. The rule editors are built in Part E from `authoring_design.md`; they replace tasks 3.11a to 3.11c. One stop for the user is left: in Part E, once tic-tac-toe is authored entirely in the editor.
 - `authoring_design.md` is no longer on hold, but only Part E tasks build from it.
 - Step 3.13 ships a complete tic-tac-toe game as project JSON only: two seats alternate on a 3x3 grid, three in a row wins and ranks first. If something is inexpressible, extend the contract, never the engine with game-specific rules.
+- **A five-dice game, "Yacht dice" in the app** (user, 29 December), between S1 and Part C, as project JSON only. Rules: `example_rulebooks/yacht_rules.md`, mapping: `yacht_mapping.md`. No trademarked name, text or artwork from its rulebook anywhere in the repository.
 - After tic-tac-toe, step 3 also ships Regicide for 1 to 4 seats as project JSON only, loadable as a sample. Rules: `example_rulebooks/regicide_rules.md`. How each rule is expressed: `example_rulebooks/regicide_mapping.md`. Nothing Regicide-specific in the engine. Table talk limits are not enforced.
-- Interface: one screen without page scrolling, canvas dominant, raw JSON only in the collapsed debug drawer, errors beside their control. Playwright covers real drag, resize and play, and `no-ids.spec.ts` fails when an internal ID or engine word shows in Play; the orchestrator inspects screenshots.
+- Interface: one screen without page scrolling, canvas dominant, raw JSON only in the collapsed debug drawer, errors beside their control. Playwright covers real drag, resize and play, and `no-ids.spec.ts` fails when an internal ID or engine word shows in Play or in Design outside Advanced; `no-sample-names.test.ts` fails when the source names a sample or one of its IDs; the orchestrator inspects screenshots.
 - `AGENTS.md`, `design_doc.md` and `authoring_design.md` belong to the user. Workers never change them; the orchestrator edits them only where the user's instructions say so.
 - Rules are restated in our own words. No rulebook text or artwork in the repository or the app. Workers never open the PDFs.
 
@@ -113,6 +114,7 @@ npm run dev --workspace @web-bg/server
 - **Pictures stay out of the engine.** `Project.assets` is saved and exported, but the engine gets the project without it, because every edit copies the project.
 - **No rules yet means free play.** A template can be tried at once: pieces are dragged freely, and the top card of a hidden pile can be drawn.
 - **Bots, step 6:** once a game has bot seats, the view stays on the human seat by default instead of following the seat to act. The user asked for this; build it with the bots.
+- **Bots, step 6:** a playout must not know future rolls or shuffles. The generator is re-seeded for every iteration, from the bot's own generator, so that the search stays repeatable without knowing the game's. The user asked for this.
 - **Two pieces in one grid cell are allowed.** `design_doc.md` says a cell holds a component or a stack, so Design does not refuse it.
 - **Task texts live in `docs/tasks/`,** with `common.md` as the general rules for interface tasks; finished ones in `docs/tasks/done/`. Drafts for Part C are in `example_rulebooks/`.
 - **Design shows the starting position, Play the game after setup.** `initializeGame(..., { setup: false })` gives the first.

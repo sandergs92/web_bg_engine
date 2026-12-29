@@ -58,22 +58,50 @@ function projectIds(project: Project): Set<string> {
   return ids;
 }
 
-function sourceFiles(directory: string): string[] {
+export function sourceFiles(directory: string): string[] {
   const result: string[] = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const file = path.join(directory, entry.name);
     if (entry.isDirectory()) {
       if (file === path.join(editorDirectory, "src/samples")) continue;
       result.push(...sourceFiles(file));
-    } else if (/\.tsx?$/.test(entry.name)) {
+    } else {
       result.push(file);
     }
   }
   return result.sort();
 }
 
-function stringLiterals(file: string): { value: string; line: number }[] {
-  const text = readFileSync(file, "utf8");
+function textFile(file: string): string | null {
+  const data = readFileSync(file);
+  if (data.includes(0)) return null;
+  return data.toString("utf8");
+}
+
+function quotedLiterals(text: string): { value: string; line: number }[] {
+  const result: { value: string; line: number }[] = [];
+  const pattern = /"((?:\\[\s\S]|[^"\\])*)"|'((?:\\[\s\S]|[^'\\])*)'/g;
+  for (const match of text.matchAll(pattern)) {
+    const raw = match[1] ?? match[2] ?? "";
+    result.push({
+      value: raw.replace(/\\(["'\\])/g, "$1"),
+      line: text.slice(0, match.index).split("\n").length,
+    });
+  }
+  return result;
+}
+
+export function stringLiterals(file: string, text: string): { value: string; line: number }[] {
+  if (!/\.tsx?$/.test(file)) {
+    const result = quotedLiterals(text);
+    if (!/\.html?$/.test(file)) return result;
+    const withoutTags = text.replace(/<[^>]*>/g, "\n");
+    for (const [index, segment] of withoutTags.split("\n").entries()) {
+      const value = segment.trim();
+      if (value.length > 0) result.push({ value, line: index + 1 });
+    }
+    return result;
+  }
   const source = ts.createSourceFile(
     file,
     text,
@@ -94,6 +122,18 @@ function stringLiterals(file: string): { value: string; line: number }[] {
 }
 
 describe("sample independence", () => {
+  it("reads CSS, JSON and HTML text as well as TypeScript", () => {
+    const files = sourceFiles(path.join(editorDirectory, "src"));
+    expect(files.some((file) => file.endsWith(".css"))).toBe(true);
+    for (const [file, text] of [
+      ["style.css", '.example::after { content: "regicide"; }'],
+      ["project.json", '{"id":"regicide"}'],
+      ["page.html", "<div>regicide</div>"],
+    ] as const) {
+      expect(stringLiterals(file, text).some((literal) => literal.value === "regicide")).toBe(true);
+    }
+  });
+
   it("keeps sample names and project IDs out of generic source", () => {
     const sampleData = samples.map((sample) => ({
       name: sample.name,
@@ -104,12 +144,13 @@ describe("sample independence", () => {
     for (const directory of sourceDirectories) {
       for (const file of sourceFiles(directory)) {
         const relative = path.relative(rootDirectory, file);
-        const text = readFileSync(file, "utf8");
+        const text = textFile(file);
+        if (text === null) continue;
         for (const sample of sampleData) {
           if (text.includes(sample.name) || text.includes(sample.id)) {
             problems.push(`${relative}: names ${sample.name} (${sample.id})`);
           }
-          for (const literal of stringLiterals(file)) {
+          for (const literal of stringLiterals(file, text)) {
             if (!sample.ids.has(literal.value) || allowedWords[literal.value] !== undefined)
               continue;
             problems.push(`${relative}:${literal.line}: contains sample ID ${literal.value}`);

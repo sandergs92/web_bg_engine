@@ -12,6 +12,7 @@ import {
   buildRegicide,
   buildRegicideCards,
   buildRegicideZones,
+  checkFaceDownPicture,
   regicideSample,
 } from "./design-acceptance-regicide.js";
 
@@ -139,6 +140,11 @@ test("B0: Regicide cards and zones are pasted and placed through Design", async 
       expect(zone?.shape).toMatchObject(sampleZone.shape);
     }
   }
+  await expectNoForbiddenPanels(page);
+});
+
+test("face-down cards keep the same hidden picture as the prepared sample", async ({ page }) => {
+  await checkFaceDownPicture(page);
   await expectNoForbiddenPanels(page);
 });
 

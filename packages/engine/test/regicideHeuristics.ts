@@ -19,25 +19,37 @@ function handValue(state: GameState, seatId: SeatId): number {
 
 /** The scratch search's Regicide position score, parameterized by the evaluated seat. */
 export function evaluateRegicide(state: GameState, seatId: SeatId): number {
-  const castle = zone(state, "castle").componentIds.length;
+  const castleDeck = zone(state, "castle-deck").componentIds.length;
   if (state.status === "ended") {
-    return state.results?.[seatId] === "win" ? 1_000_000 : (12 - castle) * 100;
+    return state.results?.[seatId] === "win" ? 1_000_000 : (12 - castleDeck) * 100;
   }
-  return (12 - castle) * 100 + numberAttribute(state, "damageDealt") +
-    handValue(state, seatId) * 0.8 + Math.min(20, zone(state, "tavern").componentIds.length) * 0.6 +
-    zone(state, "jesters").componentIds.length * 25;
+  return (
+    (12 - castleDeck) * 100 +
+    numberAttribute(state, "damageDealt") +
+    handValue(state, seatId) * 0.8 +
+    Math.min(20, zone(state, "tavern-deck").componentIds.length) * 0.6 +
+    zone(state, "jester-pool").componentIds.length * 25
+  );
 }
 
 /** Pay with the smallest single card that covers the damage, or the largest card. */
 export function regicidePayment(state: GameState, moves: readonly Move[]): Move | null {
   const pending = state.pendingDecision;
-  const damagePrompt = pending?.required === true && pending.options.length > 0 &&
-    pending.options.every((move) => move.type === "component.move" &&
-      move.payload.toZoneId === "discard");
+  const damagePrompt =
+    pending?.required === true &&
+    pending.options.length > 0 &&
+    pending.options.every(
+      (move) => move.type === "component.move" && move.payload.toZoneId === "discard-pile",
+    );
   if (!damagePrompt) return null;
   const owed = numberAttribute(state, "owed");
-  const cards = moves.filter((move) => move.type === "component.move" &&
-    move.payload.toZoneId === "discard" && typeof move.payload.componentId === "string")
+  const cards = moves
+    .filter(
+      (move) =>
+        move.type === "component.move" &&
+        move.payload.toZoneId === "discard-pile" &&
+        typeof move.payload.componentId === "string",
+    )
     .map((move) => ({ move, value: cardValue(state, String(move.payload.componentId)) }))
     .sort((left, right) => left.value - right.value);
   if (cards.length === 0) return null;

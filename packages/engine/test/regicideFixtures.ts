@@ -3,15 +3,24 @@ import { readFileSync } from "node:fs";
 
 import { apply, initializeGame, legalMoves, viewFor } from "../src/index.js";
 import type {
-  ApplyResult, GameEvent, GameState, JsonValue, Move, Project, Seat, ZoneInstance,
+  ApplyResult,
+  GameEvent,
+  GameState,
+  JsonValue,
+  Move,
+  Project,
+  Seat,
+  ZoneInstance,
 } from "../src/index.js";
 import { cloneState } from "./cloneState.js";
 
-export const project = JSON.parse(readFileSync(
-  // @ts-expect-error URL and import.meta.url are supplied by the test runtime.
-  new URL("../../../apps/editor/src/samples/regicide.json", import.meta.url),
-  "utf8",
-)) as Project;
+export const project = JSON.parse(
+  readFileSync(
+    // @ts-expect-error URL and import.meta.url are supplied by the test runtime.
+    new URL("../../../apps/editor/src/samples/regicide.json", import.meta.url),
+    "utf8",
+  ),
+) as Project;
 export const layoutId = "regicide-layout";
 
 export function seats(count = 2): Seat[] {
@@ -38,23 +47,22 @@ export function attribute(state: GameState, id: string): unknown {
 }
 
 export function seatAttribute(state: GameState, seatId: string, id: string): unknown {
-  return state.seats.find((seat) => seat.id === seatId)?.attributes
-    .find((entry) => entry.definitionId === id)?.value;
+  return state.seats
+    .find((seat) => seat.id === seatId)
+    ?.attributes.find((entry) => entry.definitionId === id)?.value;
 }
 
 export function cardAttribute(state: GameState, componentId: string, id: string): unknown {
-  return state.components.find((entry) => entry.id === componentId)?.attributes
-    .find((entry) => entry.definitionId === id)?.value;
+  return state.components
+    .find((entry) => entry.id === componentId)
+    ?.attributes.find((entry) => entry.definitionId === id)?.value;
 }
 
 export function hand(state: GameState, seatId: string): string[] {
   return zone(state, `hand::${seatId}`).componentIds;
 }
 
-export function setGameAttributes(
-  state: GameState,
-  values: Record<string, JsonValue>,
-): GameState {
+export function setGameAttributes(state: GameState, values: Record<string, JsonValue>): GameState {
   const next = cloneState(state);
   for (const [id, value] of Object.entries(values)) {
     const found = next.attributes.find((entry) => entry.definitionId === id);
@@ -117,8 +125,10 @@ export function putCards(
 }
 
 export function playCard(state: GameState, componentId: string, actor = "s1"): ApplyResult {
-  const move = legalMoves(state, actor).find((candidate) =>
-    candidate.type === "component.move" && candidate.payload.componentId === componentId);
+  const move = legalMoves(state, actor).find(
+    (candidate) =>
+      candidate.type === "component.move" && candidate.payload.componentId === componentId,
+  );
   if (move === undefined) throw new Error(`No legal play for ${componentId} by ${actor}.`);
   return apply(state, move);
 }
@@ -131,9 +141,13 @@ export function answer(
 ): ApplyResult {
   const pending = state.pendingDecision;
   if (pending === null) throw new Error("There is no pending prompt.");
-  const move = pending.options.find((candidate) =>
-    candidate.type === type && Object.entries(payload).every(([key, value]) =>
-      JSON.stringify(candidate.payload[key]) === JSON.stringify(value)));
+  const move = pending.options.find(
+    (candidate) =>
+      candidate.type === type &&
+      Object.entries(payload).every(
+        ([key, value]) => JSON.stringify(candidate.payload[key]) === JSON.stringify(value),
+      ),
+  );
   if (move === undefined) throw new Error(`No ${type} answer with ${JSON.stringify(payload)}.`);
   return apply(state, move);
 }
@@ -144,8 +158,13 @@ export function finishAttack(state: GameState): ApplyResult {
 
 function isDamagePrompt(state: GameState): boolean {
   const pending = state.pendingDecision;
-  return pending?.required === true && pending.options.length > 0 && pending.options.every((move) =>
-    move.type === "component.move" && move.payload.toZoneId === "discard");
+  return (
+    pending?.required === true &&
+    pending.options.length > 0 &&
+    pending.options.every(
+      (move) => move.type === "component.move" && move.payload.toZoneId === "discard-pile",
+    )
+  );
 }
 
 /** Pay a pending damage prompt with real card answers, highest value first. */
@@ -174,7 +193,11 @@ export function playSingle(state: GameState, componentId: string, actor = "s1"):
   return result;
 }
 
-export function playCombo(state: GameState, componentIds: readonly string[], actor = "s1"): ApplyResult {
+export function playCombo(
+  state: GameState,
+  componentIds: readonly string[],
+  actor = "s1",
+): ApplyResult {
   let result = playCard(state, componentIds[0]!, actor);
   for (const componentId of componentIds.slice(1)) {
     if (result.state.pendingDecision === null) {
@@ -193,7 +216,9 @@ export function playSingleAndPay(state: GameState, componentId: string, actor = 
 }
 
 export function playComboAndPay(
-  state: GameState, componentIds: readonly string[], actor = "s1",
+  state: GameState,
+  componentIds: readonly string[],
+  actor = "s1",
 ): ApplyResult {
   return payPendingDamage(playCombo(state, componentIds, actor));
 }
@@ -223,9 +248,13 @@ export function driver(initial: GameState) {
   const take = (actor: string, type: string, payload: Record<string, unknown> = {}) => {
     const pending = state.pendingDecision;
     const candidates = pending === null ? legalMoves(state, actor) : pending.options;
-    const move = candidates.find((candidate) => candidate.type === type &&
-      Object.entries(payload).every(([key, value]) =>
-        JSON.stringify(candidate.payload[key]) === JSON.stringify(value)));
+    const move = candidates.find(
+      (candidate) =>
+        candidate.type === type &&
+        Object.entries(payload).every(
+          ([key, value]) => JSON.stringify(candidate.payload[key]) === JSON.stringify(value),
+        ),
+    );
     if (move === undefined) throw new Error(`No ${type} move for ${actor}.`);
     const result = apply(state, move);
     moves.push(move);
@@ -235,17 +264,30 @@ export function driver(initial: GameState) {
   const pay = (componentId?: string) => {
     const pending = state.pendingDecision;
     if (pending === null) throw new Error("There is no pending damage prompt.");
-    const options = pending.options.filter((candidate) => candidate.type === "component.move" &&
-      candidate.payload.toZoneId === "discard");
-    const option = componentId === undefined
-      ? [...options].sort((left, right) =>
-        (cardAttribute(state, String(right.payload.componentId), "value") as number) -
-        (cardAttribute(state, String(left.payload.componentId), "value") as number))[0]
-      : options.find((candidate) => candidate.payload.componentId === componentId);
+    const options = pending.options.filter(
+      (candidate) =>
+        candidate.type === "component.move" && candidate.payload.toZoneId === "discard-pile",
+    );
+    const option =
+      componentId === undefined
+        ? [...options].sort(
+            (left, right) =>
+              (cardAttribute(state, String(right.payload.componentId), "value") as number) -
+              (cardAttribute(state, String(left.payload.componentId), "value") as number),
+          )[0]
+        : options.find((candidate) => candidate.payload.componentId === componentId);
     if (option === undefined) throw new Error(`No damage payment for ${componentId ?? "a card"}.`);
     take(pending.seatId, option.type, option.payload);
   };
-  return { take, pay, moves, events, get state() { return state; } };
+  return {
+    take,
+    pay,
+    moves,
+    events,
+    get state() {
+      return state;
+    },
+  };
 }
 
 export function derivedValue(state: GameState, id: string, seatId = "s1"): unknown {
@@ -256,6 +298,9 @@ export function decline(state: GameState): ApplyResult {
   const pending = state.pendingDecision;
   if (pending === null) throw new Error("There is no pending prompt.");
   return apply(state, {
-    id: "decline-required-choice", type: "decision.decline", actor: pending.seatId, payload: {},
+    id: "decline-required-choice",
+    type: "decision.decline",
+    actor: pending.seatId,
+    payload: {},
   });
 }

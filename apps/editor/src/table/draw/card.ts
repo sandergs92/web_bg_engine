@@ -414,6 +414,48 @@ function drawEdge(context: CanvasRenderingContext2D, box: Box, radius: number): 
   context.restore();
 }
 
+function drawLabelAndValue(
+  context: CanvasRenderingContext2D,
+  label: string,
+  value: string,
+  box: Box,
+  options: TextOptions,
+): void {
+  setFont(context, options.size, options.weight);
+  const space = context.measureText(" ").width;
+  if (context.measureText(`${label} ${value}`).width <= box.width) {
+    const labelWidth = context.measureText(`${label} `).width;
+    drawText(context, label, { ...box, width: labelWidth }, { ...options, align: "left" });
+    drawText(
+      context,
+      value,
+      { ...box, x: box.x + labelWidth, width: box.width - labelWidth },
+      { ...options, align: "left" },
+    );
+    return;
+  }
+  const valueFits = context.measureText(value).width <= box.width;
+  const valueText = valueFits ? value : ellipsize(context, value, box.width);
+  const valueWidth = context.measureText(valueText).width;
+  const labelWidth = box.width - valueWidth - space;
+  if (labelWidth <= 0) {
+    drawText(context, valueText, box, options);
+    return;
+  }
+  const labelText = ellipsize(context, label, labelWidth);
+  if (labelText.length === 0) {
+    drawText(context, valueText, box, options);
+    return;
+  }
+  drawText(context, labelText, { ...box, width: labelWidth }, { ...options, align: "left" });
+  drawText(
+    context,
+    valueText,
+    { ...box, x: box.x + labelWidth + space, width: valueWidth },
+    { ...options, align: "left" },
+  );
+}
+
 function drawField(
   context: CanvasRenderingContext2D,
   layout: CardFaceLayoutDefinition,
@@ -435,25 +477,10 @@ function drawField(
     const label = automaticRegionLabel(layout, region);
     const options = textOptions(region, scale, value.color, true);
     if (label !== null) {
-      setFont(context, options.size, options.weight);
-      const labelWidth = context.measureText(`${label} `).width;
-      if (labelWidth < box.width) {
-        drawText(context, label, { ...box, width: labelWidth }, { ...options, align: "left" });
-        drawText(
-          context,
-          value.text,
-          {
-            ...box,
-            x: box.x + labelWidth,
-            width: box.width - labelWidth,
-          },
-          { ...options, align: "left" },
-        );
-        return;
-      }
+      drawLabelAndValue(context, label, value.text, box, options);
+      return;
     }
-    const text = label === null ? value.text : `${label} ${value.text}`;
-    drawText(context, text, box, options);
+    drawText(context, value.text, box, options);
   }
 }
 

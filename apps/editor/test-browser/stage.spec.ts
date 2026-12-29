@@ -95,7 +95,7 @@ test("clicking a draggable hand card plays its move", async ({ page }) => {
   await expect(stage).toContainText("Discard a card.");
 });
 
-test("a tic-tac-toe move can be played with only the keyboard", async ({ page }) => {
+test("a tic-tac-toe move can be played-cards with only the keyboard", async ({ page }) => {
   const stage = page.locator('[data-stage="tic-tac-toe"]');
   const first = stage.getByRole("button", { name: "Row 1, column 1", exact: true });
   const second = stage.getByRole("button", { name: "Row 1, column 2", exact: true });
@@ -197,7 +197,7 @@ test("a second click during movement still works", async ({ page }) => {
   await page.mouse.click(firstPoint.x, firstPoint.y);
   await expect
     .poll(async () => piece(await currentScene(page), "hearts-7").piece.zoneId)
-    .toBe("played");
+    .toBe("played-cards");
   const current = await currentScene(page);
   const during = piece(await drawnScene(page), "hearts-7");
   expect(during.box).not.toEqual(piece(current, "hearts-7").box);
@@ -205,7 +205,7 @@ test("a second click during movement still works", async ({ page }) => {
   await page.mouse.click(secondPoint.x, secondPoint.y);
   await expect
     .poll(async () => piece(await currentScene(page), "clubs-7").piece.zoneId)
-    .toBe("discard");
+    .toBe("discard-pile");
 });
 
 test("a selected piece can be placed on a shared cell by keyboard", async ({ page }) => {
@@ -265,7 +265,7 @@ test("redaction changes replace the published scenes without the old viewer", as
   await page.mouse.click(from.x, from.y);
   await expect
     .poll(async () => piece(await currentScene(page), "hearts-7").piece.zoneId)
-    .toBe("played");
+    .toBe("played-cards");
   const during = piece(await drawnScene(page), "hearts-7");
   expect(during.box).not.toEqual(piece(await currentScene(page), "hearts-7").box);
   const toggle = stage.locator('[data-view-toggle="regicide"]');

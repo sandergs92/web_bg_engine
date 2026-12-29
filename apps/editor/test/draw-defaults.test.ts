@@ -226,6 +226,55 @@ describe("automatic drawing defaults", () => {
     expect(drawing?.layout.regions.some((region) => region.fieldAttributeId === "suit")).toBe(true);
   });
 
+  it("keeps an automatic value whole and cuts its label when they do not fit", () => {
+    const base = cardDefinition();
+    const definition: ComponentDefinition = {
+      ...base,
+      size: { width: 20, height: 20 },
+      attributes: [
+        { id: "primary", name: "Primary", type: "number", defaultValue: 1 },
+        { id: "defence", name: "Defence", type: "number", defaultValue: 12 },
+      ],
+    };
+    const fake = fakeContext();
+    drawCard(fake.context, {
+      definition,
+      attributes: {},
+      project: projectWith(definition),
+      side: "front",
+      box: { x: 0, y: 0, width: 48, height: 48 },
+      palette,
+    });
+    const texts = fake.texts.map((entry) => entry.text);
+    expect(texts).toContain("12");
+    expect(texts).not.toContain("Defence");
+    expect(texts.some((text) => text.endsWith("…"))).toBe(true);
+  });
+
+  it("cuts an automatic value at its end when the value alone is too wide", () => {
+    const base = cardDefinition();
+    const definition: ComponentDefinition = {
+      ...base,
+      size: { width: 20, height: 20 },
+      attributes: [
+        { id: "primary", name: "Primary", type: "number", defaultValue: 1 },
+        { id: "defence", name: "Defence", type: "string", defaultValue: "ZZZZZZZZZZZZ" },
+      ],
+    };
+    const fake = fakeContext();
+    drawCard(fake.context, {
+      definition,
+      attributes: {},
+      project: projectWith(definition),
+      side: "front",
+      box: { x: 0, y: 0, width: 48, height: 48 },
+      palette,
+    });
+    const texts = fake.texts.map((entry) => entry.text);
+    expect(texts).not.toContain("ZZZZZZZZZZZZ");
+    expect(texts.some((text) => text.startsWith("ZZZZ") && text.endsWith("…"))).toBe(true);
+  });
+
   it("uses instance attributes before definition defaults", () => {
     const definition = cardDefinition();
     const project = projectWith(definition);
