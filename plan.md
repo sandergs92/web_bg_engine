@@ -37,7 +37,7 @@ Design mode (task texts in `docs/tasks/`):
 - B20 proofs:
   - a done: `test-browser/design-acceptance*.spec.ts`, both tables built by hand and equal to the samples pixel by pixel. Gaps found and solved: exact text sizes; value styles for values that only other cards have; text size of symbol regions
   - b done: `test-browser/design-rebuild.spec.ts`, no gaps
-  - c no IDs in Design, no sample names in the source, old Design code removed, helper zones of the Regicide sample moved aside, screenshots in `docs/ui/` (`docs/tasks/b20c.md`)
+  - c done: no IDs in Design, `test/no-sample-names.test.ts`, 7,400 lines of old Design code removed, screenshots in `docs/ui/after`
 
 Before Part C:
 

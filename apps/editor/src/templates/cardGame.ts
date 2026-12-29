@@ -50,6 +50,8 @@ export function cardGame(): Project {
   project = addZone(project, "hand", "Hand", rectangle(40, 480, 820, 100));
 
   let columns = false;
+  let rankAttributeId: string | undefined;
+  let suitAttributeId: string | undefined;
   for (const suit of suits) {
     for (const rank of ranks) {
       const name = `${rank.name} of ${suit.name}`;
@@ -57,11 +59,17 @@ export function cardGame(): Project {
       if (!columns) {
         project = addAttribute(project, "card", "Rank", "string");
         project = addAttribute(project, "card", "Suit", "string");
+        const first = project.componentDefinitions.at(-1)!;
+        rankAttributeId = first.attributes.find((attribute) => attribute.name === "Rank")?.id;
+        suitAttributeId = first.attributes.find((attribute) => attribute.name === "Suit")?.id;
         columns = true;
       }
       const piece = project.componentDefinitions.at(-1)!;
-      project = setAttributeValue(project, piece.id, "rank", rank.value);
-      project = setAttributeValue(project, piece.id, "suit", suit.value);
+      if (rankAttributeId === undefined || suitAttributeId === undefined) {
+        throw new Error("The card attributes were not created.");
+      }
+      project = setAttributeValue(project, piece.id, rankAttributeId, rank.value);
+      project = setAttributeValue(project, piece.id, suitAttributeId, suit.value);
       project = placeOnTable(project, project.layouts[0]!.id, piece.id, {
         zoneId: "draw-pile",
       });

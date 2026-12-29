@@ -6,7 +6,7 @@ import Workspace from "../src/shell/Workspace.js";
 import { moveTemplate } from "../src/play/moveText.js";
 import { applyPlayMove, createPlaySession, replayPlaySession } from "../src/playSession.js";
 import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
-import { updateProjectMetadata } from "../src/projectEdits.js";
+import { setProjectField } from "../src/design/edits/project.js";
 
 function renderToStaticMarkup(children: ReactNode): string {
   return renderWithTheme(children);
@@ -31,7 +31,7 @@ describe("editor and local Play integration", () => {
     const seats = createDefaultSeats();
     const name = "Café 東京 é 🃏";
     const description = "Décrire é — 保持\nSecond line";
-    const project = updateProjectMetadata(original, { name, description });
+    const project = setProjectField(original, { name, description });
 
     expect(project.name).toBe(name);
     expect(project.description).toBe(description);

@@ -2,17 +2,30 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import type { Point, Project } from "@web-bg/engine";
 import { samples } from "../src/samples/index.js";
+import { templates } from "../src/templates/index.js";
 import { hitTest } from "../src/table/scene.js";
 import type { Scene, SceneItem } from "../src/table/scene.js";
 import type { Box } from "../src/table/layout.js";
 import { autoplay } from "./autoplay.js";
 import {
+  canvasGeometry,
+  clickCanvasPoint,
+  designScene,
   expectNoDocumentScrolling,
+  exposedDesignPoint,
   loadEditor,
+  openDesign,
   openPlay,
+  openProjectMenu,
   openSample,
   setPlayers,
 } from "./helpers.js";
+import {
+  expectNoForbiddenPanels,
+  properties,
+  selectTree,
+  tree,
+} from "./design-acceptance-helpers.js";
 
 test.use({ reducedMotion: "reduce" });
 test.setTimeout(180_000);
@@ -106,6 +119,9 @@ async function visibleEntries(page: Page): Promise<VisibleEntry[]> {
       for (const attribute of ["aria-label", "title", "alt"] as const) {
         const value = element.getAttribute(attribute);
         if (value !== null && value.length > 0) entries.push({ text: value, kind: attribute });
+      }
+      if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
+        if (element.value.length > 0) entries.push({ text: element.value, kind: "input value" });
       }
     }
     return entries;
@@ -240,4 +256,219 @@ for (const sample of samples) {
       await expectNoDocumentScrolling(page);
     });
   }
+}
+
+interface DesignCase {
+  name: string;
+  project: Project;
+}
+
+const designCases: DesignCase[] = [
+  ...samples.map((sample) => ({
+    name: sample.name,
+    project: sample.load(),
+  })),
+  ...templates
+    .filter((template) => template.id !== "empty-table")
+    .map((template) => ({
+      name: template.name,
+      project: template.load(),
+    })),
+];
+
+const dialogRules = [
+  ...samples.map((sample) => auditRule(sample.load(), 4)),
+  ...templates.map((template) => auditRule(template.load(), 4)),
+];
+
+async function openDesignCase(page: Page, item: DesignCase): Promise<void> {
+  await loadEditor(page, { fixture: false });
+  const dialog = page.getByRole("dialog", { name: "New project", exact: true });
+  await dialog.waitFor({ state: "visible", timeout: 3000 });
+  await dialog.getByRole("button", { name: item.name, exact: true }).click();
+  const discard = page.getByRole("dialog", { name: "Discard your changes?", exact: true });
+  if ((await discard.count()) > 0) {
+    await discard.getByRole("button", { name: "Discard and open", exact: true }).click();
+  }
+  await expect(
+    page.getByRole("button", { name: `Project: ${item.name}`, exact: true }),
+  ).toBeVisible();
+  await openDesign(page);
+}
+
+async function closeTransient(page: Page): Promise<void> {
+  await page.keyboard.press("Escape");
+  const dialog = page.getByRole("dialog").last();
+  if ((await dialog.count()) === 0 || !(await dialog.isVisible())) return;
+  const close = dialog.getByRole("button", { name: "Close", exact: true });
+  const cancel = dialog.getByRole("button", { name: "Cancel", exact: true });
+  if ((await close.count()) > 0) await close.click();
+  else if ((await cancel.count()) > 0) await cancel.click();
+}
+
+async function auditMenus(page: Page, rule: AuditRule, place: string): Promise<void> {
+  const selector =
+    'button[aria-haspopup="menu"]:visible, [role="combobox"]:visible, ' +
+    '[aria-haspopup="listbox"]:visible';
+  const count = await page.locator(selector).count();
+  for (let index = 0; index < count; index += 1) {
+    const target = page.locator(selector).nth(index);
+    if (!(await target.isVisible())) continue;
+    await target.click({ force: true, timeout: 5000 });
+    await page.waitForTimeout(40);
+    await audit(page, rule, `${place}, menu ${index + 1}`);
+    await closeTransient(page);
+  }
+}
+
+async function auditDialogs(
+  page: Page,
+  project: Project,
+  rule: AuditRule,
+  place: string,
+): Promise<void> {
+  await openProjectMenu(page);
+  await page.getByRole("menuitem", { name: "New project…", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "New project", exact: true });
+  await dialog.waitFor({ state: "visible" });
+  for (const current of dialogRules) await audit(page, current, `${place}, New project dialog`);
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+
+  const zoneName = project.zoneDefinitions[0]?.name;
+  if (zoneName !== undefined) {
+    await selectTree(page, zoneName);
+    const row = tree(page).getByRole("button", { name: zoneName, exact: true });
+    await row.dblclick();
+    await audit(page, rule, `${place}, rename dialog`);
+    await page.keyboard.press("Escape");
+  }
+}
+
+const kindLabels = {
+  card: "Cards",
+  token: "Tokens",
+  die: "Dice",
+  board: "Boards",
+} as const;
+
+async function selectSheetPiece(
+  page: Page,
+  project: Project,
+  rowIndex: number,
+  shift: boolean,
+  rule: AuditRule,
+  place: string,
+): Promise<void> {
+  const type = project.componentDefinitions.some((piece) => piece.type === "card")
+    ? "card"
+    : project.componentDefinitions[0]!.type;
+  const pieces = project.componentDefinitions.filter((piece) => piece.type === type);
+  if (pieces[rowIndex] === undefined) return;
+  await page.getByRole("tab", { name: "Pieces", exact: true }).click();
+  const kinds = page.getByRole("radiogroup", { name: "Piece kind", exact: true });
+  await kinds.getByText(new RegExp(`^${kindLabels[type]} \\(`)).click();
+  const grid = page.getByRole("grid", { name: "Pieces", exact: true });
+  const cell = grid.getByRole("gridcell", {
+    name: new RegExp(`^Name, row ${rowIndex + 1}:`),
+  });
+  await cell.click(shift ? { modifiers: ["Shift"] } : {});
+  await audit(page, rule, `${place}, ${shift ? "several" : "one"} piece selection`);
+}
+
+async function selectPlaced(page: Page, rule: AuditRule, place: string): Promise<void> {
+  await page.getByRole("tab", { name: "Table", exact: true }).click();
+  await page.getByRole("img", { name: "Game table", exact: true }).waitFor();
+  const scene = await designScene(page);
+  const candidates = scene.items.filter((item) => item.kind === "piece").reverse();
+  for (const candidate of candidates) {
+    if (candidate.kind !== "piece" || candidate.piece.componentId === null) continue;
+    const id = candidate.piece.componentId;
+    let point: Point | null = null;
+    try {
+      point = exposedDesignPoint(
+        scene,
+        candidate.box,
+        (item) => item?.kind === "piece" && item.piece.componentId === id,
+      );
+    } catch {
+      continue;
+    }
+    await clickCanvasPoint(page, await canvasGeometry(page), point);
+    await audit(page, rule, `${place}, placed piece selection`);
+    return;
+  }
+  throw new Error(`${place}: no exposed placed piece was available.`);
+}
+
+async function selectCardFaceAndRegion(
+  page: Page,
+  project: Project,
+  rule: AuditRule,
+  place: string,
+): Promise<void> {
+  const face = project.cardLayouts?.[0];
+  if (face === undefined) return;
+  await selectTree(page, face.name);
+  await audit(page, rule, `${place}, card face selection`);
+  const region = properties(page).locator("[class*='regionButton']").first();
+  if ((await region.count()) === 0) return;
+  await region.click();
+  await audit(page, rule, `${place}, region selection`);
+}
+
+async function auditDesignTooltips(page: Page, rule: AuditRule, place: string): Promise<void> {
+  for (const name of ["Select (V)", "Draw a zone (R)", "Draw a free shape (P)"]) {
+    const button = page.getByRole("button", { name, exact: true });
+    await button.hover();
+    await page.waitForTimeout(450);
+    if ((await page.getByRole("tooltip").count()) > 0) {
+      await audit(page, rule, `${place}, ${name} tooltip`);
+    }
+  }
+}
+
+async function auditDesignCase(page: Page, item: DesignCase): Promise<void> {
+  const project = item.project;
+  const seatCount = Math.max(2, project.seatRange?.maximum ?? 2);
+  const rule = auditRule(project, seatCount);
+  const place = `${item.name}, Design`;
+  await openDesignCase(page, item);
+  await audit(page, rule, `${place}, start`);
+  await auditMenus(page, rule, place);
+  await auditDialogs(page, project, rule, place);
+
+  await selectTree(page, "Project");
+  await audit(page, rule, `${place}, project selection`);
+  await selectSheetPiece(page, project, 0, false, rule, place);
+  await auditMenus(page, rule, place);
+  await selectSheetPiece(page, project, 1, true, rule, place);
+
+  const zone = project.zoneDefinitions[0];
+  if (zone !== undefined) {
+    await selectTree(page, zone.name);
+    await audit(page, rule, `${place}, zone selection`);
+  }
+  const layout = project.layouts[0];
+  if (layout !== undefined) {
+    await selectTree(page, layout.name);
+    await audit(page, rule, `${place}, layout selection`);
+  }
+  await selectPlaced(page, rule, place);
+  await selectCardFaceAndRegion(page, project, rule, place);
+
+  for (const surface of ["Table", "Pieces", "Card faces"]) {
+    await page.getByRole("tab", { name: surface, exact: true }).click();
+    await audit(page, rule, `${place}, ${surface} surface`);
+    await auditMenus(page, rule, `${place}, ${surface} surface`);
+  }
+  await page.getByRole("tab", { name: "Table", exact: true }).click();
+  await auditDesignTooltips(page, rule, place);
+  await expectNoDocumentScrolling(page);
+  await expectNoForbiddenPanels(page);
+}
+
+for (const item of designCases) {
+  test(`${item.name}: Design hides IDs in every surface and selection`, async ({ page }) => {
+    await auditDesignCase(page, item);
+  });
 }

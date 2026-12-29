@@ -17,7 +17,6 @@
   margin: var(--s2);
 }
 
-.main > :global(.design-workspace),
 .main > :global(.play-workspace) {
   flex: 1;
   min-height: 0;

@@ -17,9 +17,10 @@ import { useStageSize } from "../../table/stage/useStageSize.js";
 import { Overlay } from "../canvas/Overlay.js";
 import type { ScreenBox, ScreenGuides } from "../canvas/types.js";
 import { useDesign } from "../context.js";
-import { addRegion, startAutomaticRegions } from "../edits/cardFaces.js";
+import { addCardFace, addRegion, startAutomaticRegions } from "../edits/cardFaces.js";
 import type { Selection } from "../selection.js";
-import { pieceDisplayName } from "../tree/actions.js";
+import { defaultCardFaceName, pieceDisplayName } from "../tree/actions.js";
+import { CardFaceIcon } from "../icons.js";
 import { exampleCardDefinition, faceCardSize, faceUsers } from "./data.js";
 import { fitRegion, REGION_LABELS, replaceCardRegion } from "./geometry.js";
 import { regionIcons } from "./icons.js";
@@ -78,7 +79,7 @@ function cardGeometry(size: Size, card: Size): { box: ScreenBox; scale: number }
 }
 
 export function CardFaceStage() {
-  const { project, selection } = useDesign();
+  const { project, selection, select, edit } = useDesign();
   const faceId =
     selection.kind === "cardFace"
       ? selection.id
@@ -86,10 +87,28 @@ export function CardFaceStage() {
         ? selection.faceId
         : (project.cardLayouts ?? [])[0]?.id;
   const face = (project.cardLayouts ?? []).find((candidate) => candidate.id === faceId);
+
+  function addFirst(): void {
+    let id: EntityId | null = null;
+    const message = edit((current) => {
+      const next = addCardFace(current, defaultCardFaceName(current));
+      id = next.cardLayouts?.at(-1)?.id ?? null;
+      return next;
+    });
+    if (message === null && id !== null) select({ kind: "cardFace", id });
+  }
+
   if (faceId === undefined || face === undefined) {
     return (
       <div className={`design-canvas ${styles.empty}`} aria-label="Card faces surface">
-        <Text>Choose a card face.</Text>
+        <div className={styles.emptyContent}>
+          <Text>
+            This project has no card faces. Cards get an automatic look until you design one.
+          </Text>
+          <Button leftSection={<CardFaceIcon size={18} />} onClick={addFirst}>
+            Add a card face
+          </Button>
+        </div>
       </div>
     );
   }

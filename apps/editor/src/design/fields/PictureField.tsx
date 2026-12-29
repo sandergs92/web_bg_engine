@@ -6,18 +6,28 @@ import { IconPhoto, IconUpload, IconX } from "@tabler/icons-react";
 import { assetSource, readPicture } from "../../assets.js";
 import type { PictureInput } from "../../assets.js";
 import { useDesign } from "../context.js";
+import { FieldLabel } from "./Fields.js";
 import styles from "./PictureField.module.css";
 
 export interface PictureFieldProps {
   label: string;
   value: string;
   mixed?: boolean;
+  /** Show the label, where a piece has more than one picture. */
+  showLabel?: boolean;
   onChange: (value: string) => string | null;
   onFile: (picture: PictureInput) => string | null;
 }
 
 /** Choose, drop, reuse, or remove a project picture without exposing asset IDs. */
-export function PictureField({ label, value, mixed = false, onChange, onFile }: PictureFieldProps) {
+export function PictureField({
+  label,
+  value,
+  mixed = false,
+  showLabel = false,
+  onChange,
+  onFile,
+}: PictureFieldProps) {
   const { project, endEdit } = useDesign();
   const [error, setError] = useState<string | null>(null);
   const [failedSource, setFailedSource] = useState<string | null>(null);
@@ -67,6 +77,7 @@ export function PictureField({ label, value, mixed = false, onChange, onFile }: 
       }}
       onDrop={drop}
     >
+      {showLabel ? <FieldLabel>{label}</FieldLabel> : null}
       <div className={styles.preview}>
         {source === "" || failedSource === source ? (
           <div className={styles.dropHint}>

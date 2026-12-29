@@ -20,7 +20,6 @@ import {
 } from "../autosave.js";
 import { AssetProvider } from "../AssetProvider.js";
 import DesignScreen from "../design/DesignScreen.js";
-import type { PanelSelection } from "../design/OldDesign.js";
 import { projectSelection } from "../design/selection.js";
 import type { Selection } from "../design/selection.js";
 import PlayScreen from "../play/PlayScreen.js";
@@ -59,6 +58,8 @@ import { installTestProjectHook } from "./testProjectHook.js";
 import styles from "./Workspace.module.css";
 
 export type EditorMode = WorkspaceMode;
+
+type PanelSelection = "project" | "component" | "zone" | "gameLayout" | "cardLayout";
 
 function designSelection(
   selection: PanelSelection | Selection,

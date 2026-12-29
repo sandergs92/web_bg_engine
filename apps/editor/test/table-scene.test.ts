@@ -136,6 +136,48 @@ function rectangle(x: number, y: number, width: number, height: number): Box {
 }
 
 describe("table scene", () => {
+  it("shows a cut name in full to the right of its zone, with its icon and count behind it", () => {
+    const state = game(cardGame());
+    const pile = required(
+      state.project.zoneDefinitions.find((zone) => zone.name === "Draw pile"),
+      "draw pile",
+    );
+    const discard = required(
+      state.project.zoneDefinitions.find((zone) => zone.name === "Discard pile"),
+      "discard pile",
+    );
+    if (pile.shape.kind !== "rectangle" || discard.shape.kind !== "rectangle") {
+      throw new Error("Expected rectangles.");
+    }
+    pile.name = "A pile with a long name";
+    pile.shownInPlay = false;
+    discard.shape.x = 600;
+    const scene = sceneFor(state, null, largeSize, {}, true);
+    const label = required(
+      ofKind(scene, "label").find((item) => item.full === pile.name),
+      "label",
+    );
+    const zone = required(
+      ofKind(scene, "zone").find((item) => item.zoneId === label.zoneId),
+      "zone",
+    );
+    const count = required(
+      ofKind(scene, "count").find((item) => item.zoneId === label.zoneId),
+      "count",
+    );
+    const icon = required(label.iconBox, "icon");
+    expect(label.text).toBe(pile.name);
+    expect(label.box.x).toBeCloseTo(zone.box.x);
+    expect(icon.x).toBeGreaterThanOrEqual(label.box.x + label.box.width);
+    expect(count.box.x).toBeGreaterThanOrEqual(icon.x + icon.width);
+
+    discard.shape.x = 125;
+    const close = ofKind(sceneFor(state, null, largeSize, {}, true), "label").find(
+      (item) => item.full === pile.name,
+    );
+    expect(close?.text.endsWith("…")).toBe(true);
+  });
+
   it("keeps drawing order and IDs stable", () => {
     const project = createDefaultProject();
     const grid = required(

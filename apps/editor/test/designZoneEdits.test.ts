@@ -14,7 +14,7 @@ import {
   setZoneShape,
   updateZone,
 } from "../src/design/edits/zones.js";
-import { moveComponentInLayout } from "../src/layoutDraft.js";
+import { movePlaced } from "../src/design/edits/placing.js";
 import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 import { placeOnTable } from "../src/design/edits/table.js";
 import { layoutTable } from "../src/table/layout.js";
@@ -98,7 +98,7 @@ describe("zone edits", () => {
 
   it("does not remove same-named copies from other layouts", () => {
     const project = createDefaultProject();
-    const second = moveComponentInLayout(structuredClone(project.layouts[0]!), "board", "stack");
+    const second = movePlaced(structuredClone(project.layouts[0]!), "board", "stack");
     project.layouts.push({ ...second, id: "second-layout" });
     const deleted = deleteZone(project, "pool");
     expect(deleted.layouts[0]?.components.some((piece) => piece.id === "board")).toBe(false);

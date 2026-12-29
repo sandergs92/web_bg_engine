@@ -109,6 +109,19 @@ async function capture(page, output, screen, sample, width, scheme) {
   await page.screenshot({ path: file, fullPage: true });
 }
 
+async function captureDesignSurfaces(page, output, prefix, sample, width, scheme) {
+  const surfaces = [
+    ["Table", prefix],
+    ["Pieces", `${prefix}-pieces`],
+    ["Card faces", `${prefix}-card-faces`],
+  ];
+  for (const [surface, screen] of surfaces) {
+    await page.getByRole("tab", { name: surface, exact: true }).click();
+    await page.waitForTimeout(100);
+    await capture(page, output, screen, sample, width, scheme);
+  }
+}
+
 async function openTemplate(page, base, name) {
   await page.goto(base);
   await dismissNewProject(page);
@@ -190,7 +203,7 @@ async function captureTemplates(page, base, output, name, width, scheme) {
   await openTemplate(page, base, name);
   await setScheme(page, scheme);
   await setMode(page, "design");
-  await capture(page, output, "template-design", sample, width, scheme);
+  await captureDesignSurfaces(page, output, "template-design", sample, width, scheme);
   await setMode(page, "play");
   await capture(page, output, "template-play-start", sample, width, scheme);
   await fewFreeMoves(page, name);
@@ -279,7 +292,7 @@ async function run() {
             await setMode(page, "play");
             await capture(page, outputDirectory, "play-start", sample, width, scheme);
             await setMode(page, "design");
-            await capture(page, outputDirectory, "design", sample, width, scheme);
+            await captureDesignSurfaces(page, outputDirectory, "design", sample, width, scheme);
             await setMode(page, "play");
             let promptCaptured = false;
             const result = await autoplay(page, {

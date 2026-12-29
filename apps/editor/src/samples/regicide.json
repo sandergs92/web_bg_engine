@@ -4215,7 +4215,7 @@
           }
         },
         {
-          "id": "middle",
+          "id": "region-middle",
           "kind": "field",
           "x": 16,
           "y": 26,
@@ -4334,7 +4334,7 @@
           }
         },
         {
-          "id": "middle",
+          "id": "region-middle",
           "kind": "field",
           "x": 18,
           "y": 16,
@@ -4349,7 +4349,7 @@
           }
         },
         {
-          "id": "values",
+          "id": "region-values",
           "kind": "text",
           "x": 8,
           "y": 47,
@@ -4404,7 +4404,7 @@
       "name": "Jester card",
       "regions": [
         {
-          "id": "star",
+          "id": "region-star",
           "kind": "icon",
           "x": 14,
           "y": 20,
@@ -4418,7 +4418,7 @@
           }
         },
         {
-          "id": "title",
+          "id": "region-title",
           "kind": "title",
           "x": 4,
           "y": 62,
@@ -4487,8 +4487,8 @@
       "type": "stack",
       "shape": {
         "kind": "rectangle",
-        "x": 530,
-        "y": 20,
+        "x": 20,
+        "y": 300,
         "width": 66,
         "height": 92
       },
@@ -4508,8 +4508,8 @@
       "type": "stack",
       "shape": {
         "kind": "rectangle",
-        "x": 601,
-        "y": 20,
+        "x": 180,
+        "y": 300,
         "width": 66,
         "height": 92
       },
@@ -4529,8 +4529,8 @@
       "type": "stack",
       "shape": {
         "kind": "rectangle",
-        "x": 672,
-        "y": 20,
+        "x": 340,
+        "y": 300,
         "width": 66,
         "height": 92
       },
@@ -4550,8 +4550,8 @@
       "type": "stack",
       "shape": {
         "kind": "rectangle",
-        "x": 743,
-        "y": 20,
+        "x": 500,
+        "y": 300,
         "width": 66,
         "height": 92
       },
@@ -4571,8 +4571,8 @@
       "type": "stack",
       "shape": {
         "kind": "rectangle",
-        "x": 814,
-        "y": 20,
+        "x": 660,
+        "y": 300,
         "width": 66,
         "height": 92
       },

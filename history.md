@@ -726,3 +726,9 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### B20a, acceptance
 
 - The Regicide table is built from an empty one by pasting 54 cards and by hand, and drawn the same as the sample. The test found two gaps in Design, solved generally by the orchestrator: text sizes only in steps of 0.5 mm (now an exact number beside the slider), and "Show values as" without values that only cards with another face have. The worker fixed a third: symbol regions had no text size.
+
+### B20b and c, last checks of Design
+
+- Every presentation field of Part B, stripped from both samples and set again through Design, gives the same data and the same pictures. No gaps.
+- 23 old source files and 19 test files removed; the worker's report lists where each subject is tested now. 418 editor tests, 153 browser tests.
+- By the orchestrator from the screenshots: names of zones widen to the right only, with icon and count behind them; names above the two pictures of a card; a way on from an empty Card faces surface.

@@ -15,6 +15,8 @@ const MIN_NAME_WIDTH = 24;
 const COUNT_PADDING = 16;
 const NAME_GAP = 8;
 const EXPAND_GAP = 2;
+/** Room between a widened name with its count and the next name. */
+const STRIP_GAP = 8;
 const HELPER_ICON_WIDTH = 18;
 const TRAY_INSET = 12;
 
@@ -126,79 +128,66 @@ interface ResolveOptions {
   bounds?: { left: number; right: number };
 }
 
-function annotationCollision(
-  box: Box,
-  candidate: Annotation,
-  annotations: readonly Annotation[],
-): boolean {
-  const padded = {
-    ...box,
-    x: box.x - EXPAND_GAP,
-    width: box.width + EXPAND_GAP * 2,
-  };
-  return annotations.some(
-    (other) => other.item.id !== candidate.item.id && intersects(padded, other.item.box),
-  );
-}
-
-function pieceCollision(box: Box, candidate: Annotation, zones: readonly ScreenZone[]): boolean {
-  return zones.some(
-    (zone) =>
-      zone.layout.zoneId !== candidate.zoneId &&
-      zone.pieces.some((piece) => intersects(box, piece.box)),
-  );
-}
-
-function zoneCollision(box: Box, candidate: Annotation, zones: readonly ScreenZone[]): boolean {
-  return zones.some((zone) => zone.layout.zoneId !== candidate.zoneId && intersects(box, zone.box));
-}
-
-function expandLabel(
-  candidate: Annotation,
+/**
+ * Give a name that is cut off its full width, when there is room to the right of its zone. It
+ * starts where it did, and the icon and the count move along behind it.
+ */
+function widenNames(
   annotations: readonly Annotation[],
   zones: readonly ScreenZone[],
   options: ResolveOptions,
-): Annotation {
-  const item = candidate.item;
-  if (item.kind !== "label" || item.text === item.full || options.measure === undefined) {
-    return candidate;
-  }
-  const width = options.measure(item.full, 13, false);
-  if (width <= item.box.width) return candidate;
-  const original = item.box;
-  const bases = [
-    original.x,
-    original.x + original.width - width,
-    original.x + (original.width - width) / 2,
-    original.x + original.width + width,
-  ];
-  const tried = new Set<number>();
-  const maxOffset = width + original.width;
-  for (const base of bases) {
-    for (let offset = 0; offset <= maxOffset; offset += 1) {
-      const positions = offset === 0 ? [base] : [base + offset, base - offset];
-      for (const x of positions) {
-        if (tried.has(x)) continue;
-        tried.add(x);
-        if (
-          options.bounds !== undefined &&
-          (x < options.bounds.left || x + width > options.bounds.right)
-        ) {
-          continue;
-        }
-        const box = { ...original, x, width };
-        if (
-          annotationCollision(box, candidate, annotations) ||
-          pieceCollision(box, candidate, zones) ||
-          zoneCollision(box, candidate, zones)
-        ) {
-          continue;
-        }
-        return { ...candidate, item: { ...item, text: item.full, box } };
-      }
+): Annotation[] {
+  const result = [...annotations];
+  const { measure, bounds } = options;
+  if (measure === undefined) return result;
+  for (const [index, annotation] of annotations.entries()) {
+    const item = annotation.item;
+    if (item.kind !== "label" || item.text === item.full) continue;
+    const width = Math.ceil(measure(item.full, 13, false)) + 1;
+    const iconWidth = item.iconBox === undefined ? 0 : HELPER_ICON_WIDTH;
+    const countIndex = result.findIndex(
+      (other) => other.item.kind === "count" && other.zoneId === annotation.zoneId,
+    );
+    const count = countIndex < 0 ? undefined : result[countIndex]!;
+    const countWidth = count === undefined ? 0 : NAME_GAP + count.item.box.width;
+    const strip = {
+      ...item.box,
+      width: width + iconWidth + countWidth + STRIP_GAP,
+    };
+    const blocked =
+      (bounds !== undefined && strip.x + strip.width > bounds.right) ||
+      result.some(
+        (other) => other.zoneId !== annotation.zoneId && intersects(strip, other.item.box),
+      ) ||
+      zones.some(
+        (zone) =>
+          zone.layout.zoneId !== annotation.zoneId &&
+          (intersects(strip, zone.box) || zone.pieces.some((piece) => intersects(strip, piece.box))),
+      );
+    if (blocked) continue;
+    const { iconBox } = item;
+    result[index] = {
+      ...annotation,
+      item: {
+        ...item,
+        text: item.full,
+        box: { ...item.box, width },
+        ...(iconBox === undefined
+          ? {}
+          : { iconBox: { ...iconBox, x: item.box.x + width + EXPAND_GAP } }),
+      },
+    };
+    if (count !== undefined) {
+      result[countIndex] = {
+        ...count,
+        item: {
+          ...count.item,
+          box: { ...count.item.box, x: item.box.x + width + iconWidth + NAME_GAP },
+        },
+      };
     }
   }
-  return candidate;
+  return result;
 }
 
 /** Keep larger zones' annotations and remove frames that collide with earlier ones. */
@@ -207,10 +196,9 @@ export function resolveAnnotations(
   zones: readonly ScreenZone[],
   options: ResolveOptions = {},
 ): AnnotationItem[] {
-  const priority = [...annotations].sort((a, b) => b.area - a.area || a.order - b.order);
+  const priority = widenNames(annotations, zones, options).sort((a, b) => b.area - a.area || a.order - b.order);
   const kept: Annotation[] = [];
-  for (const original of priority) {
-    const candidate = expandLabel(original, annotations, zones, options);
+  for (const candidate of priority) {
     const box = candidate.item.box;
     const annotationCollision = kept.some((other) => intersects(box, other.item.box));
     const pieceCollision = zones.some(

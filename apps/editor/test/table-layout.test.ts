@@ -445,6 +445,29 @@ describe("table layout", () => {
     });
   });
 
+  it("keeps every Design zone separate", () => {
+    for (const sample of samples) {
+      const state = game(sample.load(), 2);
+      const result = layoutTable(state, {
+        viewer: null,
+        view: null,
+        play: false,
+        seat: state.seats[0]!.id,
+      });
+      const zones = result.zones.filter((zone) => !zone.tray);
+      for (let left = 0; left < zones.length; left += 1) {
+        for (let right = left + 1; right < zones.length; right += 1) {
+          const a = zones[left]!;
+          const b = zones[right]!;
+          expect(
+            intersects(a.box, b.box),
+            `${sample.id}: ${a.zoneId} overlaps ${b.zoneId}`,
+          ).toBe(false);
+        }
+      }
+    }
+  });
+
   it("checks every sample, seat count, and viewer for containment and grid separation", () => {
     for (const sample of samples) {
       const project = sample.load();

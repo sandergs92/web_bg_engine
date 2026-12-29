@@ -630,6 +630,7 @@ function CardLook({
         />
         <PictureField
           label="Picture on the front"
+          showLabel
           value={frontImage.value ?? ""}
           mixed={frontImage.mixed}
           onChange={(value) => changeImage("front", value)}
@@ -637,6 +638,7 @@ function CardLook({
         />
         <PictureField
           label="Picture on the back"
+          showLabel
           value={backImage.value ?? ""}
           mixed={backImage.mixed}
           onChange={(value) => changeImage("back", value)}
