@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CardFace, ComponentDefinition, Project } from "@web-bg/engine";
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultProject } from "./fixtures/defaultProject.js";
 import {
   automaticRegionLabel,
   cardDrawing,
@@ -66,9 +66,142 @@ describe("automatic drawing defaults", () => {
     expect(texts.some((text) => text.includes("Rank"))).toBe(false);
     expect(
       drawing?.layout.regions.some(
-        (region) => automaticRegionLabel(drawing.layout, region) === "Suit",
+        (region) => automaticRegionLabel(drawing.layout, region) === "Note",
       ),
     ).toBe(true);
+    expect(drawing?.layout.regions.some((region) => region.id === "automatic-symbol")).toBe(true);
+  });
+
+  it("keeps secondary lines small and draws their labels before their values", () => {
+    const base = cardDefinition();
+    const definition: ComponentDefinition = {
+      ...base,
+      attributes: [
+        ...base.attributes,
+        { id: "attack", name: "Attack", type: "number", defaultValue: 10 },
+        { id: "health", name: "Health", type: "number", defaultValue: 20 },
+      ],
+    };
+    const project = projectWith(definition);
+    const drawing = cardDrawing(definition, project, {}, "front");
+    const labelled = (drawing?.layout.regions ?? []).filter(
+      (region) => automaticRegionLabel(drawing!.layout, region) !== null,
+    );
+    expect(labelled.length).toBeGreaterThan(1);
+    for (const region of labelled) expect(region.height).toBeLessThanOrEqual(3.4);
+    const regions = drawing?.layout.regions ?? [];
+    for (const [index, first] of regions.entries()) {
+      for (const second of regions.slice(index + 1)) {
+        const overlaps =
+          first.x < second.x + second.width &&
+          first.x + first.width > second.x &&
+          first.y < second.y + second.height &&
+          first.y + first.height > second.y;
+        expect(overlaps).toBe(false);
+      }
+    }
+    const fake = fakeContext();
+    drawCard(fake.context, {
+      definition,
+      attributes: {},
+      project,
+      side: "front",
+      box,
+      palette,
+    });
+    expect(fake.texts.map((entry) => entry.text)).toContain("Note");
+    expect(fake.texts.map((entry) => entry.text)).toContain("A short note");
+  });
+
+  it("puts a secondary symbol under the large value and colours both by that symbol", () => {
+    const definition = cardDefinition();
+    const project = projectWith(definition);
+    const drawing = cardDrawing(definition, project, {}, "front");
+    const value = drawing?.layout.regions.find((region) => region.id === "automatic-value");
+    const symbol = drawing?.layout.regions.find((region) => region.id === "automatic-symbol");
+    expect(value?.style?.colorBy).toBe("suit");
+    expect(symbol?.style?.colorBy).toBe("suit");
+    expect(symbol!.y).toBeGreaterThan(value!.y);
+    const fake = fakeContext();
+    drawCard(fake.context, {
+      definition,
+      attributes: {},
+      project,
+      side: "front",
+      box,
+      palette,
+    });
+    expect(fake.texts.map((entry) => entry.text)).toContain("7");
+    expect(
+      fake.writes.some(
+        (write) => write.name === "fillStyle" && write.value === tokens.card.symbolRed,
+      ),
+    ).toBe(true);
+  });
+
+  it("fills the free card space with a bold value and symbol pair", () => {
+    const base = cardDefinition();
+    const definition = { ...base, attributes: base.attributes.slice(0, 2) };
+    const drawing = cardDrawing(definition, projectWith(definition), {}, "front");
+    const value = drawing?.layout.regions.find((region) => region.id === "automatic-value");
+    const symbol = drawing?.layout.regions.find((region) => region.id === "automatic-symbol");
+    expect(value?.height).toBeCloseTo(88 * 0.32);
+    expect(symbol?.height).toBeCloseTo(88 * 0.26);
+    expect(value?.style?.weight).toBe("bold");
+    const pairCentre = ((value?.y ?? 0) + (symbol?.y ?? 0) + (symbol?.height ?? 0)) / 2;
+    expect(pairCentre).toBeCloseTo((18.56 + 84) / 2);
+  });
+
+  it("keeps a number-only value large and centred", () => {
+    const base = cardDefinition();
+    const definition = { ...base, attributes: base.attributes.slice(0, 1) };
+    const drawing = cardDrawing(definition, projectWith(definition), {}, "front");
+    const value = drawing?.layout.regions.find((region) => region.id === "automatic-value");
+    expect(value?.height).toBeCloseTo(88 * 0.34);
+    expect((value?.y ?? 0) + (value?.height ?? 0) / 2).toBeCloseTo((18.56 + 84) / 2);
+  });
+
+  it("uses the free space for long text without making it huge", () => {
+    const base = cardDefinition();
+    const face: CardFace = {
+      layoutId: "empty",
+      title: "Plain card",
+      text: "A long explanation that should wrap rather than disappear",
+      image: null,
+      icons: [],
+      fields: {},
+    };
+    const definition: ComponentDefinition = {
+      ...base,
+      attributes: [
+        {
+          id: "description",
+          name: "Description",
+          type: "string",
+          defaultValue: "a very long description",
+        },
+      ],
+      appearance: { kind: "card", front: face, back: face },
+    };
+    const project = {
+      ...projectWith(definition),
+      cardLayouts: [{ id: "empty", name: "Empty", regions: [] }],
+    };
+    const drawing = cardDrawing(definition, project, {}, "front");
+    const text = drawing?.layout.regions.find((region) => region.id === "automatic-text");
+    expect(text).toBeDefined();
+    expect(text?.style?.size).toBeLessThanOrEqual(6);
+    const regions = drawing?.layout.regions ?? [];
+    for (const [index, first] of regions.entries()) {
+      for (const second of regions.slice(index + 1)) {
+        const overlaps =
+          first.x < second.x + second.width &&
+          first.x + first.width > second.x &&
+          first.y < second.y + second.height &&
+          first.y + first.height > second.y;
+        expect(overlaps).toBe(false);
+      }
+    }
   });
 
   it("keeps automatic regions separate on a short card", () => {
@@ -85,6 +218,12 @@ describe("automatic drawing defaults", () => {
         expect(overlaps).toBe(false);
       }
     }
+  });
+
+  it("retains a symbol when a short card has no middle room", () => {
+    const definition = { ...cardDefinition(), size: { width: 63.5, height: 5 } };
+    const drawing = cardDrawing(definition, projectWith(definition), {}, "front");
+    expect(drawing?.layout.regions.some((region) => region.fieldAttributeId === "suit")).toBe(true);
   });
 
   it("uses instance attributes before definition defaults", () => {

@@ -318,29 +318,50 @@ function zoneIcon(type: ZoneType): ReactNode {
   return <Icon size={16} />;
 }
 
+const AUTOMATIC_GROUP = "automatic";
+
+function cardGroupKey(project: Project, piece: Project["componentDefinitions"][number]): string {
+  if (piece.appearance?.kind !== "card") return AUTOMATIC_GROUP;
+  const faceId = piece.appearance.front.layoutId;
+  const face = (project.cardLayouts ?? []).find((candidate) => candidate.id === faceId);
+  if (
+    face === undefined ||
+    face.regions.length === 0 ||
+    (face as { automatic?: boolean }).automatic === true
+  ) {
+    return AUTOMATIC_GROUP;
+  }
+  return `face:${faceId}`;
+}
+
 function makePieceRows(project: Project, expanded: ReadonlySet<string>): RowData[] {
   const rows: RowData[] = [];
   const groups = new Map<string, typeof project.componentDefinitions>();
   for (const piece of project.componentDefinitions) {
-    if (piece.appearance?.kind !== "card") continue;
-    const faceId = piece.appearance.front.layoutId;
-    const group = groups.get(faceId) ?? [];
+    if (piece.type !== "card") continue;
+    const key = cardGroupKey(project, piece);
+    const group = groups.get(key) ?? [];
     group.push(piece);
-    groups.set(faceId, group);
+    groups.set(key, group);
   }
   const emitted = new Set<string>();
   for (const piece of project.componentDefinitions) {
-    if (piece.appearance?.kind === "card") {
-      const faceId = piece.appearance.front.layoutId;
-      const group = groups.get(faceId) ?? [];
+    if (piece.type === "card") {
+      const key = cardGroupKey(project, piece);
+      const group = groups.get(key) ?? [];
       if (group.length > 1) {
-        if (!emitted.has(faceId)) {
-          emitted.add(faceId);
-          const isExpanded = expanded.has(faceId);
+        if (!emitted.has(key)) {
+          emitted.add(key);
+          const automatic = key === AUTOMATIC_GROUP;
+          const faceId = piece.appearance?.kind === "card" ? piece.appearance.front.layoutId : "";
+          const label = automatic
+            ? "Automatic"
+            : selectionName(project, { kind: "cardFace", id: faceId });
+          const isExpanded = expanded.has(key);
           rows.push({
-            key: `${GROUP_KEY}${faceId}`,
-            label: selectionName(project, { kind: "cardFace", id: faceId }),
-            ariaLabel: `${selectionName(project, { kind: "cardFace", id: faceId })}, ${group.length} cards`,
+            key: `${GROUP_KEY}${key}`,
+            label,
+            ariaLabel: `${label}, ${group.length} cards`,
             selection: { kind: "pieces", ids: group.map((candidate) => candidate.id) },
             icon: <CardFaceIcon size={16} />,
             group: true,

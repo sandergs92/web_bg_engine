@@ -4,6 +4,7 @@ import type { Locator, Page } from "@playwright/test";
 import { hitTest } from "../src/table/scene.js";
 import type { Scene, SceneItem } from "../src/table/scene.js";
 import type { Box } from "../src/table/layout.js";
+import { createDefaultProject } from "../test/fixtures/defaultProject.js";
 
 export interface CanvasGeometry {
   canvas: Locator;
@@ -21,10 +22,20 @@ export async function expectNoDocumentScrolling(page: Page): Promise<void> {
   expect(dimensions.scrollHeight).toBeLessThanOrEqual(dimensions.height);
 }
 
-export async function loadEditor(page: Page): Promise<void> {
+export async function loadEditor(page: Page, options: { fixture?: boolean } = {}): Promise<void> {
   await page.goto("http://127.0.0.1:4173");
   await expect(page.getByRole("banner", { name: "Editor top bar" })).toBeVisible();
   await expectNoDocumentScrolling(page);
+  if (options.fixture === false) return;
+  await expect.poll(() => page.evaluate(() => typeof window.__openTestProject)).toBe("function");
+  await page.evaluate(async (project) => {
+    await window.__openTestProject!(project);
+  }, createDefaultProject());
+  await expect(page.getByRole("dialog", { name: "New project" })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Project: Untitled project", exact: true }),
+  ).toBeVisible();
+  await expectPopoversClosed(page);
 }
 
 async function expectPopoversClosed(page: Page): Promise<void> {

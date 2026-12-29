@@ -5,7 +5,7 @@ import type { GameEvent, Move, PlayerView, SeatId } from "@web-bg/engine";
 import { viewFor } from "@web-bg/engine";
 import { applyPlayMove, createPlaySession, playView } from "../src/playSession.js";
 import type { PlaySession } from "../src/playSession.js";
-import { createDefaultSeats } from "../src/project.js";
+import { createDefaultSeats } from "./fixtures/defaultProject.js";
 import { samples } from "../src/samples/index.js";
 import { offeredMoves, seatToAct, shownName } from "../src/playMoves.js";
 import { tellStory } from "../src/play/story.js";

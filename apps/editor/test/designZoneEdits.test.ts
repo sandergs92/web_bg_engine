@@ -15,7 +15,7 @@ import {
   updateZone,
 } from "../src/design/edits/zones.js";
 import { moveComponentInLayout } from "../src/layoutDraft.js";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 import { placeOnTable } from "../src/design/edits/table.js";
 import { layoutTable } from "../src/table/layout.js";
 

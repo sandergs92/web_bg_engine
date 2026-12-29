@@ -1,3 +1,4 @@
+import { createDefaultWorkspaceState } from "./fixtures/defaultProject.js";
 import { describe, expect, it, vi } from "vitest";
 
 import { applyEdit, endEditGroup, plainError } from "../src/design/edit.js";
@@ -15,7 +16,7 @@ import {
 
 describe("design edit history", () => {
   it("joins keyed edits for 600 ms and separates them after a group ends", () => {
-    let state = createWorkspaceState();
+    let state = createDefaultWorkspaceState();
     const original = state;
     const rename = (name: string) => (project: typeof state.project) => ({
       ...project,
@@ -39,7 +40,7 @@ describe("design edit history", () => {
   });
 
   it("does not add a step for a JSON no-op or share a deep project clone", () => {
-    const state = createWorkspaceState();
+    const state = createDefaultWorkspaceState();
     const unchanged = applyEdit(state, (project) => ({ ...project }));
     expect(unchanged.state).toBe(state);
     expect(unchanged.state.history).toHaveLength(0);
@@ -50,7 +51,7 @@ describe("design edit history", () => {
   });
 
   it("returns plain errors without internal IDs and leaves the state intact", () => {
-    let state = createWorkspaceState();
+    let state = createDefaultWorkspaceState();
     state = {
       ...state,
       project: {
@@ -96,7 +97,7 @@ describe("design edit history", () => {
   });
 
   it("translates card-face and supply diagnostics without IDs", () => {
-    const state = createWorkspaceState();
+    const state = createDefaultWorkspaceState();
     const badCard = structuredClone(state.project);
     const card = badCard.componentDefinitions.find((piece) => piece.id === "card")!;
     if (card.appearance?.kind !== "card") throw new Error("Missing card appearance.");
@@ -113,7 +114,7 @@ describe("design edit history", () => {
   });
 
   it("keeps the running game for presentation-only edits", () => {
-    let state = createWorkspaceState();
+    let state = createDefaultWorkspaceState();
     const move = {
       id: "move-1",
       type: "component.move" as const,
@@ -154,7 +155,7 @@ describe("design edit history", () => {
   });
 
   it("starts a new undo group after opening another project", async () => {
-    let state = createWorkspaceState();
+    let state = createDefaultWorkspaceState();
     state = applyEdit(state, (project) => ({ ...project, name: "First" }), {
       key: "project-name",
       now: 1000,
@@ -192,7 +193,7 @@ describe("design edit history", () => {
   });
 
   it("uses the generic sentence and logs unknown engine diagnostics", () => {
-    const state = createWorkspaceState();
+    const state = createDefaultWorkspaceState();
     const debug = vi.spyOn(console, "debug").mockImplementation(() => undefined);
     try {
       const result = applyEdit(state, () => {

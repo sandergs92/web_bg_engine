@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 import { createPlaySession } from "../src/playSession.js";
 import { DebugDrawer } from "../src/shell/DebugDrawer.js";
 import type { DebugMoveControls } from "../src/shell/DebugDrawer.js";

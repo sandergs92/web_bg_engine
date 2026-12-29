@@ -3,7 +3,7 @@ import type { GameState, Seat } from "@web-bg/engine";
 import { describe, expect, it } from "vitest";
 import { componentName, zoneName } from "../src/playMoves.js";
 import { samples } from "../src/samples/index.js";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 import { layoutTable } from "../src/table/layout.js";
 import type { TableLayout } from "../src/table/layout.js";
 import { buildScene } from "../src/table/scene.js";

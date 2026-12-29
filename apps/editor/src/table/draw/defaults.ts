@@ -123,6 +123,8 @@ export function defaultBackFace(face: CardFace, project: Project): CardFace {
   };
 }
 
+const MAX_AUTOMATIC_LINE_HEIGHT = 3.4;
+
 function automaticLayout(
   definition: ComponentDefinition,
   face: CardFace,
@@ -131,10 +133,7 @@ function automaticLayout(
   const width = definition.size.width;
   const height = definition.size.height;
   const padding = Math.min(4, width / 8, height / 8);
-  const titleHeight = Math.min(
-    Math.max(6, height * 0.12),
-    Math.max(1, height * 0.25),
-  );
+  const titleHeight = Math.min(Math.max(6, height * 0.12), Math.max(1, height * 0.25));
   const title: AutomaticCardRegion = {
     id: "automatic-title",
     kind: "title",
@@ -154,44 +153,107 @@ function automaticLayout(
     return text.length > 0 && text.length <= 12;
   });
   const primary = candidates[0];
-  const others = definition.attributes.filter(
+  const symbolAttribute = candidates.find(
     (attribute) =>
       attribute.id !== primary?.id &&
+      symbolForValue(definitionValue(definition, face, attributes, attribute.id)) !== null,
+  );
+  let others = definition.attributes.filter(
+    (attribute) =>
+      attribute.id !== primary?.id &&
+      attribute.id !== symbolAttribute?.id &&
       definitionValue(definition, face, attributes, attribute.id) !== undefined &&
       definitionValue(definition, face, attributes, attribute.id) !== null,
   );
-  const bottomHeight = others.length === 0 ? 0 : Math.min(height * 0.28, others.length * 8);
   const middleY = padding + titleHeight + padding;
-  const bottomY = height - padding - bottomHeight;
-  const middleHeight = Math.min(
-    Math.max(0, height * 0.34),
-    Math.max(0, bottomY - middleY - (others.length > 0 ? padding : 0)),
-  );
-  if (middleHeight > 0 && primary !== undefined) {
+  let bottomHeight =
+    others.length === 0 ? 0 : Math.min(height * 0.28, others.length * MAX_AUTOMATIC_LINE_HEIGHT);
+  let bottomY = height - padding - bottomHeight;
+  let available = Math.max(0, bottomY - middleY - (others.length > 0 ? padding : 0));
+  if (available <= 0 && symbolAttribute !== undefined) {
+    others = definition.attributes.filter(
+      (attribute) =>
+        attribute.id !== primary?.id &&
+        definitionValue(definition, face, attributes, attribute.id) !== undefined &&
+        definitionValue(definition, face, attributes, attribute.id) !== null,
+    );
+    bottomHeight = Math.min(height * 0.28, others.length * MAX_AUTOMATIC_LINE_HEIGHT);
+    bottomY = height - padding - bottomHeight;
+    available = Math.max(0, bottomY - middleY - (others.length > 0 ? padding : 0));
+  }
+
+  const symbolPair = primary !== undefined && symbolAttribute !== undefined && available > 0;
+  if (symbolPair) {
+    const desiredValue = height * 0.32;
+    const desiredSymbol = height * 0.26;
+    const desiredGap = Math.min(padding, height * 0.03);
+    const desiredTotal = desiredValue + desiredSymbol + desiredGap;
+    const scale = Math.min(1, available / desiredTotal);
+    const valueHeight = desiredValue * scale;
+    const symbolHeight = desiredSymbol * scale;
+    const gap = desiredGap * scale;
+    const pairHeight = valueHeight + symbolHeight + gap;
+    const pairY = middleY + (available - pairHeight) / 2;
     regions.push({
       id: "automatic-value",
       kind: "field",
       x: padding,
-      y: middleY,
+      y: pairY,
       width: Math.max(0, width - padding * 2),
-      height: middleHeight,
+      height: valueHeight,
       fieldAttributeId: primary.id,
-      style: { size: middleHeight, align: "center", valign: "middle" },
+      style: {
+        size: valueHeight,
+        weight: "bold",
+        align: "center",
+        valign: "middle",
+        colorBy: symbolAttribute.id,
+      },
     });
-  } else if (middleHeight > 0 && face.text.length > 0) {
+    regions.push({
+      id: "automatic-symbol",
+      kind: "field",
+      x: padding,
+      y: pairY + valueHeight + gap,
+      width: Math.max(0, width - padding * 2),
+      height: symbolHeight,
+      fieldAttributeId: symbolAttribute.id,
+      style: {
+        size: symbolHeight,
+        align: "center",
+        valign: "middle",
+        colorBy: symbolAttribute.id,
+      },
+    });
+  } else if (available > 0 && primary !== undefined) {
+    const valueHeight = Math.min(height * 0.34, available);
+    const valueY = middleY + (available - valueHeight) / 2;
+    regions.push({
+      id: "automatic-value",
+      kind: "field",
+      x: padding,
+      y: valueY,
+      width: Math.max(0, width - padding * 2),
+      height: valueHeight,
+      fieldAttributeId: primary.id,
+      style: { size: valueHeight, align: "center", valign: "middle" },
+    });
+  } else if (available > 0 && face.text.length > 0) {
     regions.push({
       id: "automatic-text",
       kind: "text",
       x: padding,
       y: middleY,
       width: Math.max(0, width - padding * 2),
-      height: middleHeight,
+      height: available,
       fieldAttributeId: null,
-      style: { size: Math.min(6, middleHeight), align: "center", valign: "middle" },
+      style: { size: Math.min(6, available), align: "center", valign: "middle" },
     });
   }
+
   if (others.length > 0) {
     const lineHeight = bottomHeight / others.length;
+    const regionHeight = Math.max(0, lineHeight - 0.000001);
     others.forEach((attribute, index) => {
       regions.push({
         id: `automatic-attribute-${index}`,
@@ -199,10 +261,10 @@ function automaticLayout(
         x: padding,
         y: bottomY + index * lineHeight,
         width: Math.max(0, width - padding * 2),
-        height: lineHeight,
+        height: regionHeight,
         fieldAttributeId: attribute.id,
         label: attribute.name,
-        style: { size: lineHeight, align: "left", valign: "middle" },
+        style: { size: regionHeight, align: "left", valign: "middle" },
       });
     });
   }

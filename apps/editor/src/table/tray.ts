@@ -85,9 +85,10 @@ export function makeTray(
   size: Size,
   insets: Insets,
   maxWidth?: number,
+  maxHeight?: number,
 ): { tray: Box | null; zones: ScreenZone[] } {
   if (zones.length === 0) return { tray: null, zones: [] };
-  const height = size.height < 700 ? 116 : 148;
+  const height = Math.min(maxHeight ?? Number.POSITIVE_INFINITY, size.height < 700 ? 116 : 148);
   const availableWidth = Math.max(0, size.width - insets.left - insets.right - 2 * SIDE_MARGIN);
   const width = Math.min(availableWidth, maxWidth ?? availableWidth);
   const tray: Box = {

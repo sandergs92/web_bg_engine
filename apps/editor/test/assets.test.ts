@@ -11,10 +11,9 @@ import {
   removeUnusedAssets,
 } from "../src/assets.js";
 import { applyEdit } from "../src/design/edit.js";
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultWorkspaceState, createDefaultProject } from "./fixtures/defaultProject.js";
 import {
   changeProject,
-  createWorkspaceState,
   exportProject,
   importProject,
   undoDesign,
@@ -256,7 +255,7 @@ describe("picture project data", () => {
   });
 
   it("keeps assets out of presentation-only game states", () => {
-    const initial = createWorkspaceState();
+    const initial = createDefaultWorkspaceState();
     const changed = changeProject(initial, pictureProject());
     const result = applyEdit(changed, (project) => ({
       ...project,
@@ -270,7 +269,7 @@ describe("picture project data", () => {
 
   it("keeps assets through export, import, and undo but not in game states", async () => {
     useMockImage();
-    const initial = createWorkspaceState();
+    const initial = createDefaultWorkspaceState();
     const edited = pictureProject();
     edited.assets!.push({
       id: "unused",

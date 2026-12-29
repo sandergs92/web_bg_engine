@@ -9,7 +9,7 @@ import {
   nextRegionAt,
   resizeRegion,
 } from "../src/design/cardFace/geometry.js";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 
 const card = { width: 63.5, height: 88 };
 

@@ -8,7 +8,7 @@ import {
   validSelection,
 } from "../src/design/selection.js";
 import type { Selection } from "../src/design/selection.js";
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultProject } from "./fixtures/defaultProject.js";
 
 const piece = (id: string): Selection => ({ kind: "pieces", ids: [id] });
 

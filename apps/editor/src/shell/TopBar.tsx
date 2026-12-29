@@ -47,6 +47,9 @@ export interface TopBarProps extends Omit<ProjectMenuProps, "projectName" | "sam
   seeEverything: boolean;
   onSeeEverythingOff: () => void;
   onDebug: () => void;
+  layouts?: readonly { id: string; name: string }[];
+  layoutId?: string;
+  onLayoutChange?: (id: string) => void;
 }
 
 function ModeLabel({ mode }: { mode: WorkspaceMode }) {
@@ -82,6 +85,9 @@ export function TopBar({
   seeEverything,
   onSeeEverythingOff,
   onDebug,
+  layouts = [],
+  layoutId = "",
+  onLayoutChange,
   onNewProject,
   onSample,
   onImport,
@@ -106,6 +112,19 @@ export function TopBar({
           onRename={onRename}
           saveStatus={saveStatus}
         />
+        {layouts.length > 1 && (
+          <Select
+            className={styles.layoutSelect}
+            aria-label="Layout"
+            size="sm"
+            data={layouts.map((layout) => ({ value: layout.id, label: layout.name }))}
+            value={layoutId}
+            onChange={(value) => {
+              if (value !== null) onLayoutChange?.(value);
+            }}
+            allowDeselect={false}
+          />
+        )}
         {seeEverything && (
           <Badge
             color="primary"
@@ -158,6 +177,7 @@ export function TopBar({
             <Select
               className={styles.playersSelect}
               aria-label="Players"
+              size="sm"
               data={seatOptions.map(String)}
               value={String(seatCount)}
               onChange={(value) => {

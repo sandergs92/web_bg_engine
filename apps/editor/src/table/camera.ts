@@ -14,10 +14,17 @@ export interface Insets {
 }
 
 const MARGIN = 24;
+const MAX_CARD_HEIGHT_PX = 240;
 
-export function fitCamera(content: Box, size: Size, insets: Insets): Camera {
-  const availableWidth = size.width - insets.left - insets.right - 2 * MARGIN;
-  const availableHeight = size.height - insets.top - insets.bottom - 2 * MARGIN;
+export function fitCamera(
+  content: Box,
+  size: Size,
+  insets: Insets,
+  cardHeight?: number,
+  margin = MARGIN,
+): Camera {
+  const availableWidth = size.width - insets.left - insets.right - 2 * margin;
+  const availableHeight = size.height - insets.top - insets.bottom - 2 * margin;
   const widthScale = content.width > 0 ? availableWidth / content.width : Number.POSITIVE_INFINITY;
   const heightScale =
     content.height > 0 ? availableHeight / content.height : Number.POSITIVE_INFINITY;
@@ -30,6 +37,9 @@ export function fitCamera(content: Box, size: Size, insets: Insets): Camera {
         ? size.height / content.height
         : Number.POSITIVE_INFINITY;
     scale = Math.min(fallbackWidth, fallbackHeight);
+  }
+  if (cardHeight !== undefined && cardHeight > 0) {
+    scale = Math.min(scale, MAX_CARD_HEIGHT_PX / cardHeight);
   }
   if (!Number.isFinite(scale) || scale <= 0) scale = Number.MIN_VALUE;
   const centerX = insets.left + (size.width - insets.left - insets.right) / 2;

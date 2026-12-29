@@ -8,7 +8,7 @@ import type {
   GameState,
   TokenShape,
 } from "@web-bg/engine";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "../test/fixtures/defaultProject.js";
 import { samples } from "../src/samples/index.js";
 import { drawBoard } from "../src/table/draw/board.js";
 import { drawCard, drawHiddenCard } from "../src/table/draw/card.js";

@@ -718,3 +718,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### B18, pictures
 
 - Review: BLOCK with six findings, fixed by the worker with tests: links were loaded from the network, opened projects were not checked, the engine still copied pictures, equal names, silent decode errors. A keystroke takes the same time with 5 MB of pictures as without.
+
+### B19, templates
+
+- First look by the orchestrator: nine points, above all the automatic card face was far too small, few zones became enormous in Play, and the pictures in the dialog said nothing. Fixed by the worker. The samples in Play stayed equal pixel by pixel.

@@ -14,6 +14,7 @@ const STRIP_HEIGHT = 18;
 const MIN_NAME_WIDTH = 24;
 const COUNT_PADDING = 16;
 const NAME_GAP = 8;
+const EXPAND_GAP = 2;
 const HELPER_ICON_WIDTH = 18;
 const TRAY_INSET = 12;
 
@@ -120,14 +121,96 @@ export function makeAnnotations(
   return result;
 }
 
+interface ResolveOptions {
+  measure?: (text: string, size: number, bold: boolean) => number;
+  bounds?: { left: number; right: number };
+}
+
+function annotationCollision(
+  box: Box,
+  candidate: Annotation,
+  annotations: readonly Annotation[],
+): boolean {
+  const padded = {
+    ...box,
+    x: box.x - EXPAND_GAP,
+    width: box.width + EXPAND_GAP * 2,
+  };
+  return annotations.some(
+    (other) => other.item.id !== candidate.item.id && intersects(padded, other.item.box),
+  );
+}
+
+function pieceCollision(box: Box, candidate: Annotation, zones: readonly ScreenZone[]): boolean {
+  return zones.some(
+    (zone) =>
+      zone.layout.zoneId !== candidate.zoneId &&
+      zone.pieces.some((piece) => intersects(box, piece.box)),
+  );
+}
+
+function zoneCollision(box: Box, candidate: Annotation, zones: readonly ScreenZone[]): boolean {
+  return zones.some((zone) => zone.layout.zoneId !== candidate.zoneId && intersects(box, zone.box));
+}
+
+function expandLabel(
+  candidate: Annotation,
+  annotations: readonly Annotation[],
+  zones: readonly ScreenZone[],
+  options: ResolveOptions,
+): Annotation {
+  const item = candidate.item;
+  if (item.kind !== "label" || item.text === item.full || options.measure === undefined) {
+    return candidate;
+  }
+  const width = options.measure(item.full, 13, false);
+  if (width <= item.box.width) return candidate;
+  const original = item.box;
+  const bases = [
+    original.x,
+    original.x + original.width - width,
+    original.x + (original.width - width) / 2,
+    original.x + original.width + width,
+  ];
+  const tried = new Set<number>();
+  const maxOffset = width + original.width;
+  for (const base of bases) {
+    for (let offset = 0; offset <= maxOffset; offset += 1) {
+      const positions = offset === 0 ? [base] : [base + offset, base - offset];
+      for (const x of positions) {
+        if (tried.has(x)) continue;
+        tried.add(x);
+        if (
+          options.bounds !== undefined &&
+          (x < options.bounds.left || x + width > options.bounds.right)
+        ) {
+          continue;
+        }
+        const box = { ...original, x, width };
+        if (
+          annotationCollision(box, candidate, annotations) ||
+          pieceCollision(box, candidate, zones) ||
+          zoneCollision(box, candidate, zones)
+        ) {
+          continue;
+        }
+        return { ...candidate, item: { ...item, text: item.full, box } };
+      }
+    }
+  }
+  return candidate;
+}
+
 /** Keep larger zones' annotations and remove frames that collide with earlier ones. */
 export function resolveAnnotations(
   annotations: readonly Annotation[],
   zones: readonly ScreenZone[],
+  options: ResolveOptions = {},
 ): AnnotationItem[] {
   const priority = [...annotations].sort((a, b) => b.area - a.area || a.order - b.order);
   const kept: Annotation[] = [];
-  for (const candidate of priority) {
+  for (const original of priority) {
+    const candidate = expandLabel(original, annotations, zones, options);
     const box = candidate.item.box;
     const annotationCollision = kept.some((other) => intersects(box, other.item.box));
     const pieceCollision = zones.some(

@@ -41,6 +41,16 @@
   flex-wrap: nowrap;
 }
 
+.layoutSelect {
+  width: var(--shell-layout-width);
+  flex: 0 1 var(--shell-layout-width);
+}
+
+.playersSelect :global(.mantine-Select-input),
+.layoutSelect :global(.mantine-Select-input) {
+  font-size: var(--mantine-font-size-sm);
+}
+
 .appMark {
   display: grid;
   flex: 0 0 var(--s5);
@@ -64,6 +74,7 @@
 .modeLabel,
 .playersLabel {
   display: inline-flex;
+  font-size: var(--mantine-font-size-sm);
   align-items: center;
   gap: var(--s1);
   white-space: nowrap;
@@ -116,8 +127,13 @@
     max-width: var(--shell-project-name-narrow-width);
   }
 
-  .playersSelect {
+  .playersSelect,
+  .layoutSelect {
     width: var(--shell-players-narrow-width);
+  }
+
+  .layoutSelect {
+    width: var(--shell-layout-narrow-width);
   }
 
   .playersLabel > span {

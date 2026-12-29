@@ -8,7 +8,7 @@ import {
   parseAttributeDefault,
 } from "../src/ComponentAttributesEditor.js";
 import { nextAttributeId, updateComponentAttributes } from "../src/attributeEdits.js";
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultProject } from "./fixtures/defaultProject.js";
 
 function definition(project: Project, id = "card") {
   const item = project.componentDefinitions.find((candidate) => candidate.id === id);

@@ -78,19 +78,47 @@ function contains(box: Box, point: Point): boolean {
   );
 }
 
+function tableCardHeight(input: BuildSceneInput): number {
+  let height = 0;
+  for (const zone of input.layout.zones) {
+    if (zone.tray) continue;
+    for (const piece of zone.pieces) {
+      const definition = input.state.project.componentDefinitions.find(
+        (candidate) => candidate.id === piece.componentId,
+      );
+      if (piece.back === null && definition?.type !== "card") continue;
+      height = Math.max(height, piece.box.height);
+    }
+  }
+  return height;
+}
+
 /** Fit the table, and once more above the corner controls when it would touch them. */
 function clearFit(input: BuildSceneInput, insets: Insets): Camera {
-  const fit = fitCamera(input.layout.content, input.size, insets);
+  const cardHeight = tableCardHeight(input);
+  const fit = fitCamera(
+    input.layout.content,
+    input.size,
+    insets,
+    cardHeight > 0 ? cardHeight : undefined,
+    input.fitMargin,
+  );
   const corner = input.keepClear;
   if (corner === undefined) return fit;
   const content = toScreen(fit, input.layout.content);
   const right = insets.left + corner.width;
   const top = input.size.height - insets.bottom - corner.height;
   if (content.x >= right || content.y + content.height <= top) return fit;
-  return fitCamera(input.layout.content, input.size, {
-    ...insets,
-    bottom: insets.bottom + corner.height,
-  });
+  return fitCamera(
+    input.layout.content,
+    input.size,
+    {
+      ...insets,
+      bottom: insets.bottom + corner.height,
+    },
+    cardHeight > 0 ? cardHeight : undefined,
+    input.fitMargin,
+  );
 }
 
 /** Build all canvas geometry in pixels while retaining the public layout DTOs. */
@@ -100,6 +128,7 @@ export function buildScene(input: BuildSceneInput): Scene {
     input.size,
     input.trayBottom === undefined ? input.insets : { ...input.insets, bottom: input.trayBottom },
     input.trayMaxWidth,
+    input.trayMaxHeight,
   );
   const fitInsets =
     trayResult.tray === null
@@ -117,6 +146,13 @@ export function buildScene(input: BuildSceneInput): Scene {
   const annotations = resolveAnnotations(
     makeAnnotations(zones, input.measure, input.trayLabel),
     zones,
+    {
+      measure: input.measure,
+      bounds: {
+        left: input.insets.left,
+        right: input.size.width - input.insets.right,
+      },
+    },
   );
   const trayZoneIds = new Set(trayResult.zones.map((zone) => zone.layout.zoneId));
   const items: SceneItem[] = [];

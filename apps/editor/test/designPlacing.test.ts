@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { movePlaced, placePiece, removePlaced } from "../src/design/edits/placing.js";
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultProject } from "./fixtures/defaultProject.js";
 
 describe("starting-piece placement edits", () => {
   it("places, moves, and removes a copy with atomic zone membership", () => {

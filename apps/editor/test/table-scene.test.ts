@@ -8,8 +8,9 @@ import type {
   Size,
 } from "@web-bg/engine";
 import { describe, expect, it } from "vitest";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 import { samples } from "../src/samples/index.js";
+import { cardGame } from "../src/templates/index.js";
 import { layoutTable } from "../src/table/layout.js";
 import type { Box } from "../src/table/layout.js";
 import { buildScene, hitTest } from "../src/table/scene.js";
@@ -38,9 +39,10 @@ function sceneFor(
   viewer: SeatId | null,
   size: Size,
   values?: Record<string, JsonValue>,
+  includeTable = false,
 ): Scene {
   const view = viewer === null ? null : viewFor(state, viewer);
-  const layout = layoutTable(state, { viewer, view, play: viewer !== null });
+  const layout = layoutTable(state, { viewer, view, play: viewer !== null, includeTable });
   return buildScene({
     state,
     layout,
@@ -176,6 +178,25 @@ describe("table scene", () => {
     expect(ofKind(scene, "label").some((item) => item.zoneId === "stack")).toBe(false);
   });
 
+  it("never fits a table card taller than 240 pixels", () => {
+    const scene = sceneFor(game(cardGame()), null, largeSize);
+    for (const piece of ofKind(scene, "piece")) {
+      expect(piece.box.height).toBeLessThanOrEqual(240);
+    }
+  });
+
+  it("lets zone names use free space without reaching another annotation", () => {
+    const scene = sceneFor(game(cardGame()), null, largeSize, undefined, true);
+    const labels = ofKind(scene, "label");
+    expect(labels.find((item) => item.zoneId === "draw-pile")?.text).toBe("Draw pile");
+    expect(labels.find((item) => item.zoneId === "discard-pile")?.text).toBe("Discard pile");
+    for (const [index, first] of labels.entries()) {
+      for (const second of labels.slice(index + 1)) {
+        expect(intersects(first.box, second.box)).toBe(false);
+      }
+    }
+  });
+
   it("omits a name when its strip has less than 24 pixels", () => {
     const project = createDefaultProject();
     const stack = required(
@@ -276,8 +297,15 @@ describe("table scene", () => {
       ],
       components: ["die", "unknown"],
       plainCells: [
-        [{ row: 0, column: 0 }, { row: 0, column: 1 }, { row: 0, column: 2 }],
-        [{ row: 1, column: 0 }, { row: 2, column: 2 }],
+        [
+          { row: 0, column: 0 },
+          { row: 0, column: 1 },
+          { row: 0, column: 2 },
+        ],
+        [
+          { row: 1, column: 0 },
+          { row: 2, column: 2 },
+        ],
       ],
     };
     const scene = sceneFor(state, null, largeSize, values);

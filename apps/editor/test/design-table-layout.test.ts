@@ -1,7 +1,7 @@
 import { initializeGame } from "@web-bg/engine";
 import { describe, expect, it } from "vitest";
 
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 import { buildScene } from "../src/table/scene.js";
 import { layoutTable } from "../src/table/layout.js";
 

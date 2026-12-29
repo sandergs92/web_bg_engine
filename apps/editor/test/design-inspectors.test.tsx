@@ -1,3 +1,4 @@
+import { createDefaultProject } from "./fixtures/defaultProject.js";
 import { describe, expect, it } from "vitest";
 
 import Workspace from "../src/shell/Workspace.js";
@@ -68,8 +69,8 @@ const cases: { name: string; selection: Selection; labels: string[] }[] = [
       "Look",
       "Card face",
       "Back card face",
-      "Front picture",
-      "Back picture",
+      "Picture on the front",
+      "Picture on the back",
       "Size",
       "Sides and states",
       "Details",
@@ -107,10 +108,20 @@ const cases: { name: string; selection: Selection; labels: string[] }[] = [
 describe("Design inspectors", () => {
   for (const item of cases) {
     it(`server renders the ${item.name} inspector with its fields`, () => {
-      const html = renderWithTheme(<Workspace initialSelection={item.selection} />);
+      const html = renderWithTheme(
+        <Workspace initialProject={createDefaultProject()} initialSelection={item.selection} />,
+      );
       const visible = text(html);
       for (const label of item.labels) {
-        if (["Name", "Token free shape", "Picture", "Front picture", "Back picture"].includes(label))
+        if (
+          [
+            "Name",
+            "Token free shape",
+            "Picture",
+            "Picture on the front",
+            "Picture on the back",
+          ].includes(label)
+        )
           expect(html).toContain(`aria-label="${label}"`);
         else expect(visible).toContain(label);
       }
@@ -124,22 +135,34 @@ describe("Design inspectors", () => {
 
   it("omits No player only for per-player placed zones", () => {
     const perPlayer = renderWithTheme(
-      <Workspace initialSelection={{ kind: "placed", id: "card" }} />,
+      <Workspace
+        initialProject={createDefaultProject()}
+        initialSelection={{ kind: "placed", id: "card" }}
+      />,
     );
     expect(perPlayer).not.toContain("No player");
     const shared = renderWithTheme(
-      <Workspace initialSelection={{ kind: "placed", id: "token" }} />,
+      <Workspace
+        initialProject={createDefaultProject()}
+        initialSelection={{ kind: "placed", id: "token" }}
+      />,
     );
     expect(shared).toContain("No player");
   });
 
   it("renders token shapes and card symbol choices as picture canvases", () => {
     const token = renderWithTheme(
-      <Workspace initialSelection={{ kind: "pieces", ids: ["token"] }} />,
+      <Workspace
+        initialProject={createDefaultProject()}
+        initialSelection={{ kind: "pieces", ids: ["token"] }}
+      />,
     );
     expect(token.match(/data-piece-picture=/g)).toHaveLength(11);
     const card = renderWithTheme(
-      <Workspace initialSelection={{ kind: "pieces", ids: ["card"] }} />,
+      <Workspace
+        initialProject={createDefaultProject()}
+        initialSelection={{ kind: "pieces", ids: ["card"] }}
+      />,
     );
     expect(card.match(/data-symbol-picture=/g)).toHaveLength(28);
     expect(card).not.toContain("Second colour");
@@ -147,7 +170,10 @@ describe("Design inspectors", () => {
 
   it("shows Mixed for differing values of several pieces", () => {
     const html = renderWithTheme(
-      <Workspace initialSelection={{ kind: "pieces", ids: ["card", "token"] }} />,
+      <Workspace
+        initialProject={createDefaultProject()}
+        initialSelection={{ kind: "pieces", ids: ["card", "token"] }}
+      />,
     );
     expect(text(html)).toContain("Mixed");
   });

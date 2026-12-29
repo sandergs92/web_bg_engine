@@ -98,6 +98,10 @@ export interface BuildSceneInput {
   camera: Camera | null;
   /** Distance from the canvas bottom to the tray; defaults to the bottom inset. */
   trayBottom?: number;
+  /** Optional tray height cap for small previews. */
+  trayMaxHeight?: number;
+  /** Optional fit margin for small previews. */
+  fitMargin?: number;
   trayLabel?: (zone: ScreenZone) => string;
   trayMaxWidth?: number;
   /** Room for controls in the lower left corner, which the fitted table must not touch. */

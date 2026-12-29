@@ -3,7 +3,7 @@ import { Buffer } from "node:buffer";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import type { Project } from "@web-bg/engine";
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultProject } from "../test/fixtures/defaultProject.js";
 import { loadEditor, openPlay, openProjectMenu } from "./helpers.js";
 
 test.use({ reducedMotion: "reduce" });

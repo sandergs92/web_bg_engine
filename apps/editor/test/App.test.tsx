@@ -12,7 +12,7 @@ describe("editor shell", () => {
   it("renders the default design mode", () => {
     const html = renderToStaticMarkup(<App />);
 
-    expect(html).toContain("Untitled project");
+    expect(html).toContain("Empty table");
     expect(html).toContain("Design or Play");
     expect(html).toContain("Design items");
   });

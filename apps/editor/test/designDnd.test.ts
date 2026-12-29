@@ -3,7 +3,7 @@ import type { LayoutDefinition } from "@web-bg/engine";
 import { describe, expect, it } from "vitest";
 import { createDroppedInstance, moveDroppedComponent } from "../src/designDnd.js";
 import { updateLayout } from "../src/layoutEdits.js";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 
 const clone = <T,>(value: T): T => structuredClone(value);
 const component = (layout: LayoutDefinition, id: string) =>

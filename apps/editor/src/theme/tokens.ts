@@ -50,6 +50,8 @@ export const tokens = {
   focus: { ring: "2px", offset: "2px" },
   tableStage: {
     previewHeight: 240,
+    templatePreviewWidth: 240,
+    templatePreviewHeight: 140,
     zoomFontSize: "13px",
     zoomWidth: "60px",
     tooltipWidth: "260px",
@@ -94,6 +96,8 @@ export const tokens = {
     projectNameNarrowWidth: "160px",
     playersWidth: "144px",
     playersNarrowWidth: "64px",
+    layoutWidth: "160px",
+    layoutNarrowWidth: "120px",
     narrowWidth: "75rem",
   },
   elevation: {

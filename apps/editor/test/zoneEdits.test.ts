@@ -2,7 +2,7 @@ import { initializeGame } from "@web-bg/engine";
 import type { Project, Visibility, ZoneDefinition, ZoneType } from "@web-bg/engine";
 import { describe, expect, it } from "vitest";
 import { nextAdjacencyId, nextZoneId, updateZoneDefinition } from "../src/zoneEdits.js";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 
 function zone(project: Project, id = "stack"): ZoneDefinition {
   const value = project.zoneDefinitions.find((candidate) => candidate.id === id);

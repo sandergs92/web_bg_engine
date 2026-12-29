@@ -5,7 +5,7 @@ import { renderWithTheme } from "./render.js";
 import Workspace from "../src/shell/Workspace.js";
 import { moveTemplate } from "../src/play/moveText.js";
 import { applyPlayMove, createPlaySession, replayPlaySession } from "../src/playSession.js";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 import { updateProjectMetadata } from "../src/projectEdits.js";
 
 function renderToStaticMarkup(children: ReactNode): string {
@@ -90,11 +90,11 @@ describe("editor and local Play integration", () => {
     replayed.moves[0]!.payload.toZoneId = "changed";
     expect(played.moves[0]?.payload.toZoneId).toBe("pool");
 
-    const designHtml = renderToStaticMarkup(<Workspace />);
+    const designHtml = renderToStaticMarkup(<Workspace initialProject={createDefaultProject()} />);
     for (const text of ["Design or Play", "Project", "Design items", "Game table"]) {
       expect(designHtml).toContain(text);
     }
-    const playHtml = renderToStaticMarkup(<Workspace initialMode="play" />);
+    const playHtml = renderToStaticMarkup(<Workspace initialProject={createDefaultProject()} initialMode="play" />);
     for (const text of ["Design or Play", "Player 2", "Log", "Debug", "Play table"]) {
       expect(playHtml).toContain(text);
     }

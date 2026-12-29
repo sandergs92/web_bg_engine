@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { ComponentEditor } from "../src/ComponentEditor.js";
 import { updateComponentBasics } from "../src/componentEdits.js";
 import type { ComponentBasicsPatch } from "../src/componentEdits.js";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 
 function definition(project: Project, id: string) {
   const item = project.componentDefinitions.find((candidate) => candidate.id === id);

@@ -1,3 +1,4 @@
+import { createDefaultProject } from "./fixtures/defaultProject.js";
 import { describe, expect, it } from "vitest";
 
 import Workspace from "../src/shell/Workspace.js";
@@ -30,7 +31,7 @@ describe("Design surfaces", () => {
     try {
       expect(surfaceForSelection(projectSelection, "table")).toBe("table");
       expect(surfaceForSelection({ kind: "pieces", ids: ["card"] }, "cardFaces")).toBe("fake");
-      const html = renderWithTheme(<Workspace />);
+      const html = renderWithTheme(<Workspace initialProject={createDefaultProject()} />);
       expect(html).toContain("Fake surface");
     } finally {
       surfaces.splice(surfaces.indexOf(fake), 1);

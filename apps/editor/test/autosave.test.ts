@@ -1,3 +1,4 @@
+import { createDefaultWorkspaceState } from "./fixtures/defaultProject.js";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -14,7 +15,7 @@ import {
 import type { SavedWorkspace, WorkspaceStore } from "../src/autosave.js";
 import type { Move } from "@web-bg/engine";
 import { applyPlayMove, undoPlayMove } from "../src/playSession.js";
-import { createWorkspaceState, setSession } from "../src/workspaceState.js";
+import { setSession } from "../src/workspaceState.js";
 
 function fakeStore(initial?: Record<string, unknown>): WorkspaceStore & {
   data: Map<string, unknown>;
@@ -33,7 +34,7 @@ function fakeStore(initial?: Record<string, unknown>): WorkspaceStore & {
 }
 
 function savedWithMoves(moves: Move[]): SavedWorkspace {
-  const state = createWorkspaceState();
+  const state = createDefaultWorkspaceState();
   return {
     version: 1,
     project: state.project,
@@ -51,7 +52,7 @@ function savedWithMoves(moves: Move[]): SavedWorkspace {
 describe("browser workspace persistence", () => {
   it("saves portable data and replays moves instead of states", async () => {
     const store = fakeStore();
-    let state = createWorkspaceState();
+    let state = createDefaultWorkspaceState();
     const move = {
       id: "move-1",
       type: "component.move" as const,

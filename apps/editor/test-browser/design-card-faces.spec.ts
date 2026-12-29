@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultProject } from "../test/fixtures/defaultProject.js";
 import { loadEditor, openProjectMenu } from "./helpers.js";
 
 function properties(page: Page) {

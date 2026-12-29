@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import Workspace from "../src/shell/Workspace.js";
 import { applyPlayMove, undoPlayMove } from "../src/playSession.js";
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultWorkspaceState, createDefaultProject } from "./fixtures/defaultProject.js";
 import { samples } from "../src/samples/index.js";
 import {
   canRedo,
@@ -52,7 +52,7 @@ describe("workspace state transitions", () => {
   });
 
   it("loads each sample with its first layout, canvas, and session", () => {
-    let state = createWorkspaceState();
+    let state = createDefaultWorkspaceState();
     for (const sample of samples) {
       state = requestSample(state, sample.id);
       expect(state.sampleId).toBe(sample.id);
@@ -68,7 +68,7 @@ describe("workspace state transitions", () => {
   });
 
   it("requests, cancels, and confirms a sample only when project edits exist", () => {
-    let state = createWorkspaceState();
+    let state = createDefaultWorkspaceState();
     state = changeProject(state, { ...state.project, name: "Edited project" });
     expect(state.edited).toBe(true);
 
@@ -107,7 +107,7 @@ describe("workspace state transitions", () => {
     samples.push(invalid);
     const index = samples.length - 1;
     try {
-      const initial = createWorkspaceState();
+      const initial = createDefaultWorkspaceState();
       const unknown = requestSample(initial, "unknown-workspace-sample");
       expect({ ...unknown, loadError: null }).toEqual(initial);
       expect(unknown.loadError).toMatch(/unknown project sample/i);
@@ -129,7 +129,7 @@ describe("workspace state transitions", () => {
   });
 
   it("retains the last canvas and session after a failed edit and recovers", () => {
-    let state = createWorkspaceState();
+    let state = createDefaultWorkspaceState();
     const lastCanvas = state.canvasState;
     const lastSession = state.session;
     const invalid = createDefaultProject();
@@ -199,7 +199,7 @@ describe("workspace state transitions", () => {
     secondLayout.id = "layout-two";
     secondLayout.name = "Second layout";
     project.layouts.push(secondLayout);
-    let state = changeProject(createWorkspaceState(), project);
+    let state = changeProject(createDefaultWorkspaceState(), project);
     state = changeLayout(state, "layout-two");
     expect(state.layoutId).toBe("layout-two");
     expect(state.startError).toBeNull();
@@ -221,7 +221,7 @@ describe("workspace state transitions", () => {
   });
 
   it("keeps edited after Reset clears history and clears it only at the loaded project", () => {
-    let state = createWorkspaceState();
+    let state = createDefaultWorkspaceState();
     state = changeProject(state, { ...state.project, name: "First edit" });
     state = changeProject(state, { ...state.project, name: "Second edit" });
     expect(state.history).toHaveLength(2);
@@ -267,7 +267,7 @@ describe("workspace state transitions", () => {
   });
 
   it("counts loads apart from resets, so undo and reset keep the selection", () => {
-    const loaded = createWorkspaceState();
+    const loaded = createDefaultWorkspaceState();
     const edited = changeProject(loaded, { ...loaded.project, name: "Edited" });
     expect(undoDesign(edited).loadVersion).toBe(loaded.loadVersion);
     expect(resetWorkspace(edited).loadVersion).toBe(loaded.loadVersion);
@@ -295,7 +295,7 @@ describe("workspace state transitions", () => {
   });
 
   it("undoes and redoes design edits and clears redo after a new edit", () => {
-    let state = createWorkspaceState();
+    let state = createDefaultWorkspaceState();
     const original = state.project;
     expect(canUndo(state, "design")).toBe(false);
     expect(canRedo(state, "design")).toBe(false);
@@ -325,7 +325,7 @@ describe("workspace state transitions", () => {
   });
 
   it("renames as an ordinary edit and refuses an empty name", () => {
-    const state = createWorkspaceState();
+    const state = createDefaultWorkspaceState();
     const renamed = renameProject(state, "Café 東京");
     expect(renamed.project.name).toBe("Café 東京");
     expect(renamed.history).toHaveLength(1);
@@ -347,7 +347,7 @@ describe("workspace state transitions", () => {
       if (!("project" in result)) throw new Error("Sample import failed.");
       expect(result.project).toEqual(project);
 
-      const opened = await openProject(createWorkspaceState(), result.project);
+      const opened = await openProject(createDefaultWorkspaceState(), result.project);
       expect(opened.loadError).toBe(
         result.notices.length === 0 ? null : result.notices.join(" "),
       );
@@ -381,7 +381,7 @@ describe("workspace state transitions", () => {
   });
 
   it("derives Play undo and redo availability from the session", () => {
-    let state = createWorkspaceState();
+    let state = createDefaultWorkspaceState();
     const session = state.session!;
     const move = {
       id: "move-1",

@@ -6,7 +6,7 @@ import {
   manualLegalMoves,
   manualLegalZones,
 } from "../src/manualMoves.js";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 
 function game(change?: (project: Project) => void): GameState {
   const project = createDefaultProject();

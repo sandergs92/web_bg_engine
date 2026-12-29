@@ -2,7 +2,7 @@ import { initializeGame } from "@web-bg/engine";
 import type { Project } from "@web-bg/engine";
 import { describe, expect, it } from "vitest";
 
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 
 function card(project: Project) {
   const appearance = project.componentDefinitions.find((item) => item.type === "card")?.appearance;

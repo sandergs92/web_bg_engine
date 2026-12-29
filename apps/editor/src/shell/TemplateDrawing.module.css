@@ -1,0 +1,6 @@
+.canvas {
+  display: block;
+  width: var(--template-preview-width);
+  height: var(--template-preview-height);
+  max-width: 100%;
+}

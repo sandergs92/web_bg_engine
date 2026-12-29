@@ -67,12 +67,7 @@ import type { PictureOption } from "../fields/Fields.js";
 import { CardPaperChoice } from "./CardPaperChoice.js";
 import { TokenShapeEditor } from "./TokenShapeEditor.js";
 import { PieceStartZone } from "./StartingPieces.js";
-import {
-  AdvancedId,
-  AttributeValueField,
-  commonValue,
-  iconDisplayName,
-} from "./shared.js";
+import { AdvancedId, AttributeValueField, commonValue, iconDisplayName } from "./shared.js";
 
 type TokenAppearance = Extract<ComponentAppearance, { kind: "token" }>;
 type DieAppearance = Extract<ComponentAppearance, { kind: "die" }>;
@@ -634,14 +629,14 @@ function CardLook({
           onChange={(value) => changeFace("back", value)}
         />
         <PictureField
-          label="Front picture"
+          label="Picture on the front"
           value={frontImage.value ?? ""}
           mixed={frontImage.mixed}
           onChange={(value) => changeImage("front", value)}
           onFile={(picture) => importImage("front", picture)}
         />
         <PictureField
-          label="Back picture"
+          label="Picture on the back"
           value={backImage.value ?? ""}
           mixed={backImage.mixed}
           onChange={(value) => changeImage("back", value)}
@@ -1120,9 +1115,7 @@ function SinglePieceInspector({ piece }: { piece: ComponentDefinition }) {
       {piece.type === "card" ? (
         <CardLook pieces={pieceList} change={change} scheme={scheme} endEdit={endEdit} />
       ) : null}
-      {piece.type === "board" ? (
-        <BoardLook pieces={pieceList} change={change} />
-      ) : null}
+      {piece.type === "board" ? <BoardLook pieces={pieceList} change={change} /> : null}
       <PieceSize pieces={pieceList} change={change} endEdit={endEdit} />
       <States pieces={pieceList} endEdit={endEdit} />
       <Details pieces={pieceList} change={change} endEdit={endEdit} />

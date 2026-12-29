@@ -6,7 +6,7 @@ import {
   duplicateLayout,
   renameLayout,
 } from "../src/design/edits/layouts.js";
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultProject } from "./fixtures/defaultProject.js";
 
 describe("table layout edits", () => {
   it("copies or empties a layout and renames it", () => {

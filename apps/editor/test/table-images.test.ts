@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultProject } from "./fixtures/defaultProject.js";
 import { getImage, onImageLoaded, setAssetSource } from "../src/table/draw/images.js";
 
 class MockImage {

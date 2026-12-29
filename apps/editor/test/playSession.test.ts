@@ -2,7 +2,7 @@ import type { Move } from "@web-bg/engine";
 import { describe, expect, it } from "vitest";
 
 import { offeredMoves, seatToAct } from "../src/playMoves.js";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 import { samples } from "../src/samples/index.js";
 import {
   applyPlayMove,

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { CardFaceEditor, parseIconIds } from "../src/CardFaceEditor.js";
 import { updateCardFace } from "../src/cardEdits.js";
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultProject } from "./fixtures/defaultProject.js";
 
 function card(project: Project) {
   const appearance = project.componentDefinitions.find((item) => item.id === "card")?.appearance;

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { addZone } from "../src/design/edits/zones.js";
 import { usedBy } from "../src/design/edits/usedBy.js";
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultProject } from "./fixtures/defaultProject.js";
 import { createWorkspaceState } from "../src/workspaceState.js";
 
 describe("delete usage questions", () => {

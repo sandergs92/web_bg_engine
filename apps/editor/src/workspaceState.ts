@@ -7,6 +7,7 @@ import { createDefaultSeats } from "./project.js";
 import { createPlaySession } from "./playSession.js";
 import type { PlaySession } from "./playSession.js";
 import { samples } from "./samples/index.js";
+import { emptyTable } from "./templates/emptyTable.js";
 
 export const defaultSeed = 42;
 
@@ -80,10 +81,7 @@ export function sampleSeatCount(project: Project): number {
   return count <= range.maximum ? count : range.minimum;
 }
 
-export function loadSampleProject(id: string): LoadedProject {
-  const sample = samples.find((candidate) => candidate.id === id);
-  if (sample === undefined) throw new Error(`Unknown project sample "${id}".`);
-  const project = sample.load();
+function loadProject(project: Project): LoadedProject {
   const layoutId = project.layouts[0]?.id ?? "";
   const seats = createDefaultSeats(sampleSeatCount(project));
   const { state } = initializeEditorGame(project, layoutId, seats, defaultSeed, {
@@ -91,6 +89,21 @@ export function loadSampleProject(id: string): LoadedProject {
   });
   const session = createPlaySession(project, layoutId, seats, defaultSeed);
   return { project, layoutId, seats, state, session };
+}
+
+export function loadSampleProject(id: string): LoadedProject {
+  const sample = samples.find((candidate) => candidate.id === id);
+  if (sample === undefined) throw new Error(`Unknown project sample "${id}".`);
+  return loadProject(sample.load());
+}
+
+function loadEmptyTableProject(): LoadedProject {
+  return loadProject(emptyTable());
+}
+
+/** Start a workspace from a project supplied by a template or a test fixture. */
+export function createWorkspaceStateFromProject(project: Project): WorkspaceState {
+  return fromLoaded(null, loadProject(project));
 }
 
 function fromLoaded(
@@ -120,17 +133,15 @@ function fromLoaded(
 }
 
 export function createWorkspaceState(initialSampleId?: string): WorkspaceState {
-  const fallbackId = samples[0]?.id;
-  if (fallbackId === undefined) throw new Error("No project samples are available.");
   if (initialSampleId === undefined) {
-    return fromLoaded(fallbackId, loadSampleProject(fallbackId));
+    return fromLoaded(null, loadEmptyTableProject());
   }
   try {
     return fromLoaded(initialSampleId, loadSampleProject(initialSampleId));
   } catch (cause) {
     return fromLoaded(
-      fallbackId,
-      loadSampleProject(fallbackId),
+      null,
+      loadEmptyTableProject(),
       `Could not load project: ${errorMessage(cause)}`,
     );
   }
@@ -175,18 +186,16 @@ export function sameJson(left: unknown, right: unknown): boolean {
   const rightRecord = right as Record<string, unknown>;
   const leftKeys = Object.keys(leftRecord);
   const rightKeys = Object.keys(rightRecord);
-  return leftKeys.length === rightKeys.length && leftKeys.every((key) =>
-    Object.hasOwn(rightRecord, key) && sameJson(leftRecord[key], rightRecord[key]),
+  return (
+    leftKeys.length === rightKeys.length &&
+    leftKeys.every(
+      (key) => Object.hasOwn(rightRecord, key) && sameJson(leftRecord[key], rightRecord[key]),
+    )
   );
 }
 
-export function editedFor(
-  state: WorkspaceState,
-  project: Project,
-  layoutId: string,
-): boolean {
-  return layoutId !== state.baseline.layoutId ||
-    !sameJson(project, state.baseline.project);
+export function editedFor(state: WorkspaceState, project: Project, layoutId: string): boolean {
+  return layoutId !== state.baseline.layoutId || !sameJson(project, state.baseline.project);
 }
 
 /** Choose the seat count that fits the project being restored or edited. */
@@ -332,14 +341,7 @@ export function changeSeatCount(state: WorkspaceState, count: number): Workspace
     return { ...state, startError: `Seat count ${count} is outside the allowed seatRange.` };
   }
   if (count === state.seats.length) return state;
-  return startTransition(
-    state,
-    state.project,
-    state.layoutId,
-    createDefaultSeats(count),
-    {},
-    true,
-  );
+  return startTransition(state, state.project, state.layoutId, createDefaultSeats(count), {}, true);
 }
 
 export function undoDesign(state: WorkspaceState): WorkspaceState {
@@ -382,9 +384,7 @@ export function redoDesign(state: WorkspaceState): WorkspaceState {
 
 /** Restart the current deal without changing the design or its history. */
 export function restartDeal(state: WorkspaceState): WorkspaceState {
-  return startTransition(
-    state, state.project, state.layoutId, state.seats, {}, true,
-  );
+  return startTransition(state, state.project, state.layoutId, state.seats, {}, true);
 }
 
 export function resetWorkspace(state: WorkspaceState): WorkspaceState {
@@ -400,9 +400,7 @@ export function resetWorkspace(state: WorkspaceState): WorkspaceState {
 
 /** Starts the same project again with another shuffle; the design is untouched. */
 export function newGame(state: WorkspaceState, seed: number): WorkspaceState {
-  return startTransition(
-    state, state.project, state.layoutId, state.seats, { seed }, true,
-  );
+  return startTransition(state, state.project, state.layoutId, state.seats, { seed }, true);
 }
 
 export type WorkspaceMode = "design" | "play";
@@ -449,8 +447,10 @@ const projectArrays = [
 export function isProjectShape(value: unknown): value is Project {
   if (!isRecord(value)) return false;
   if (
-    typeof value.id !== "string" || typeof value.name !== "string" ||
-    typeof value.description !== "string" || !isRecord(value.table) ||
+    typeof value.id !== "string" ||
+    typeof value.name !== "string" ||
+    typeof value.description !== "string" ||
+    !isRecord(value.table) ||
     !isRecord(value.rulebook)
   ) {
     return false;
@@ -458,19 +458,26 @@ export function isProjectShape(value: unknown): value is Project {
   const table = value.table;
   const rulebook = value.rulebook;
   if (
-    typeof table.width !== "number" || typeof table.height !== "number" ||
+    typeof table.width !== "number" ||
+    typeof table.height !== "number" ||
     (table.snapGrid !== null && !isRecord(table.snapGrid)) ||
-    typeof rulebook.markdown !== "string" || typeof rulebook.version !== "string" ||
+    typeof rulebook.markdown !== "string" ||
+    typeof rulebook.version !== "string" ||
     !isDefinitionArray(rulebook.sources)
   ) {
     return false;
   }
   if (!projectArrays.every((key) => isDefinitionArray(value[key]))) return false;
   if (!isRecordArray(value.layouts)) return false;
-  if (!value.layouts.every((layout) =>
-    isDefinitionArray(layout.zones) && isDefinitionArray(layout.components) &&
-    isDefinitionArray(layout.setupScript)
-  )) return false;
+  if (
+    !value.layouts.every(
+      (layout) =>
+        isDefinitionArray(layout.zones) &&
+        isDefinitionArray(layout.components) &&
+        isDefinitionArray(layout.setupScript),
+    )
+  )
+    return false;
   if (value.cardLayouts !== undefined && !isDefinitionArray(value.cardLayouts)) return false;
   if (value.assets !== undefined && !isDefinitionArray(value.assets)) return false;
   if (value.seatAttributes !== undefined && !isDefinitionArray(value.seatAttributes)) return false;
@@ -481,9 +488,7 @@ export function isProjectShape(value: unknown): value is Project {
 
 function smallestAllowedSeatCount(project: Project): number {
   const minimum = project.seatRange?.minimum;
-  return typeof minimum === "number" && Number.isSafeInteger(minimum) && minimum > 0
-    ? minimum
-    : 2;
+  return typeof minimum === "number" && Number.isSafeInteger(minimum) && minimum > 0 ? minimum : 2;
 }
 
 export async function importProject(

@@ -8,7 +8,7 @@ import type {
   Size,
 } from "@web-bg/engine";
 import { describe, expect, it } from "vitest";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 import { samples } from "../src/samples/index.js";
 import { drawDie } from "../src/table/draw/die.js";
 import { drawScene, measureWith } from "../src/table/draw/index.js";

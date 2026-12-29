@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { setProjectField } from "../src/design/edits/project.js";
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultProject } from "./fixtures/defaultProject.js";
 
 describe("project edit fields", () => {
   it("updates metadata, table, rulebook, and player range without cloning other paths", () => {

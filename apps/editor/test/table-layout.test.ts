@@ -1,7 +1,7 @@
 import { initializeGame, viewFor } from "@web-bg/engine";
 import type { ComponentInstance, GameState, Project, Seat } from "@web-bg/engine";
 import { describe, expect, it } from "vitest";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 import { samples } from "../src/samples/index.js";
 import { layoutTable } from "../src/table/layout.js";
 import type { Box } from "../src/table/layout.js";

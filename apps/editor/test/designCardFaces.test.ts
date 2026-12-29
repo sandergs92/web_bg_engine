@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { applyEdit } from "../src/design/edit.js";
-import { createWorkspaceState } from "../src/workspaceState.js";
 
 import {
   addCardFace,
@@ -19,7 +18,7 @@ import {
   updateRegion,
 } from "../src/design/edits/cardFaces.js";
 import { duplicatePiece, updatePiece } from "../src/design/edits/pieces.js";
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultWorkspaceState, createDefaultProject } from "./fixtures/defaultProject.js";
 
 const paper = { background: "white", accent: "navy", pattern: "plain" } as const;
 
@@ -146,7 +145,7 @@ describe("card face edits", () => {
       automaticCard.appearance?.kind === "card" && automaticCard.appearance.front.fields,
     ).toEqual({});
     expect(automaticCard.attributes).toEqual(original.attributes);
-    const result = applyEdit(createWorkspaceState(), (current) => {
+    const result = applyEdit(createDefaultWorkspaceState(), (current) => {
       const withFace = addCardFace(current, "Sparse");
       const withRegion = addRegion(withFace, "sparse", "field");
       return setCardFace(withRegion, "card", "front", "sparse");

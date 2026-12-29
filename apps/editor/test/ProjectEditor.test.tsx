@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { ProjectEditor } from "../src/ProjectEditor.js";
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultProject } from "./fixtures/defaultProject.js";
 import { updateProjectMetadata } from "../src/projectEdits.js";
 import type { ProjectMetadataPatch } from "../src/projectEdits.js";
 

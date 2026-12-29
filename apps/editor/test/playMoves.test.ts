@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { apply, initializeGame, viewFor } from "@web-bg/engine";
 import type { GameState, Move, Project, Seat } from "@web-bg/engine";
 import { describe, expect, it } from "vitest";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 import {
   declineMove,
   moveLabel,

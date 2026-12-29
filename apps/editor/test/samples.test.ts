@@ -4,14 +4,12 @@ import { describe, expect, it } from "vitest";
 import { loadSampleProject, sampleSeatCount } from "../src/workspaceState.js";
 import { offeredMoves } from "../src/playMoves.js";
 import { createPlaySession } from "../src/playSession.js";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 import { samples } from "../src/samples/index.js";
 
 describe("project samples", () => {
   it("loads every sample into a fresh, independent project", () => {
-    expect(samples.map((sample) => sample.name)).toEqual([
-      "Untitled project", "Tic-tac-toe", "Regicide",
-    ]);
+    expect(samples.map((sample) => sample.name)).toEqual(["Tic-tac-toe", "Regicide"]);
     for (const sample of samples) {
       const first = sample.load();
       const second = sample.load();

@@ -1,7 +1,7 @@
 import type { GameEvent, RuleReference } from "@web-bg/engine";
 import { describe, expect, it } from "vitest";
 import { eventSentence } from "../src/eventSentences.js";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 import { createPlaySession } from "../src/playSession.js";
 
 const literal = (value: string | number | boolean | null) => ({ kind: "literal", value }) as const;

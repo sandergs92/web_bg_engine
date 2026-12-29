@@ -17,6 +17,17 @@ describe("table camera", () => {
     expect(screen.height).toBeLessThanOrEqual(400 - 10 - 30 - 48 + 1e-8);
   });
 
+  it("caps a card at 240 pixels only when card height is supplied", () => {
+    const content = { x: 0, y: 0, width: 100, height: 100 };
+    const size = { width: 1000, height: 1000 };
+    const zero = { top: 0, right: 0, bottom: 0, left: 0 };
+    const uncapped = fitCamera(content, size, zero);
+    const capped = fitCamera(content, size, zero, 100);
+    expect(capped.scale).toBe(2.4);
+    expect(toScreen(capped, content).height).toBe(240);
+    expect(fitCamera(content, size, zero).scale).toBe(uncapped.scale);
+  });
+
   it("keeps a positive scale for tiny canvases and zero-sized content", () => {
     for (const size of [
       { width: 1, height: 1 },

@@ -1,0 +1,24 @@
+.template:global(.mantine-Button-root) {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  overflow: visible;
+  white-space: normal;
+}
+
+.template:global(.mantine-Button-root) :global(.mantine-Button-inner) {
+  width: 100%;
+  white-space: normal;
+}
+
+.templateContent {
+  width: 100%;
+  padding-bottom: var(--s2);
+}
+
+.templateContent :global(.mantine-Text-root) {
+  max-width: 100%;
+  padding-inline: var(--s2);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { applyEdit } from "../src/design/edit.js";
-import { createDefaultProject } from "../src/project.js";
-import { changeProject, createWorkspaceState } from "../src/workspaceState.js";
+import { createDefaultWorkspaceState, createDefaultProject } from "./fixtures/defaultProject.js";
+import { changeProject } from "../src/workspaceState.js";
 import type { Project } from "@web-bg/engine";
 import type { WorkspaceState } from "../src/workspaceState.js";
 
@@ -39,7 +39,7 @@ function medianNameEdit(state: WorkspaceState): number {
 
 describe("picture editing performance", () => {
   it("measures a name edit with 5 MB of pictures and without them", () => {
-    const initial = createWorkspaceState();
+    const initial = createDefaultWorkspaceState();
     const withPictures = changeProject(initial, projectWithPictures());
     const withoutPictures = changeProject(initial, createDefaultProject());
     const withTime = medianNameEdit(withPictures);

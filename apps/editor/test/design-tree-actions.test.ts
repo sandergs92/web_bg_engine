@@ -8,7 +8,7 @@ import {
   zoneDisplayName,
 } from "../src/design/tree/actions.js";
 import { validSelection } from "../src/design/selection.js";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 
 describe("Design tree actions", () => {
   it("selects the new zone and card face after duplication", () => {

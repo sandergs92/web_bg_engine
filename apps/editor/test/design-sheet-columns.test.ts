@@ -5,7 +5,7 @@ import { setStartZone } from "../src/design/edits/table.js";
 import { setPiecePicture } from "../src/design/edits/pictures.js";
 import { updateZone } from "../src/design/edits/zones.js";
 import { sheetColumns } from "../src/design/sheet/columns.js";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 
 const layoutId = "layout-default";
 const seats = createDefaultSeats(2);

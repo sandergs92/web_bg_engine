@@ -10,7 +10,7 @@ import {
   definitionIdForCanvasZone,
   selectedCanvasZoneIdForSelection,
 } from "../src/design/OldDesign.js";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 import { seatCountOptions } from "../src/workspaceState.js";
 
 describe("placing and drawing in the old design screen", () => {

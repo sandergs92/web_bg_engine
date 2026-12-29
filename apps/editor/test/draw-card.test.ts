@@ -7,7 +7,7 @@ import type {
   ComponentDefinition,
   SymbolName,
 } from "@web-bg/engine";
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultProject } from "./fixtures/defaultProject.js";
 import { drawCard, cardName } from "../src/table/draw/card.js";
 import { drawSymbol, isSymbol } from "../src/table/draw/symbols.js";
 import { tablePalette } from "../src/theme/palette.js";

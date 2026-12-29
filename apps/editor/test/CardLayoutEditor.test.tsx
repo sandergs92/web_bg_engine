@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { CardLayoutEditor, newCardRegion, numberInputValue } from "../src/CardLayoutEditor.js";
 import { updateCardLayout } from "../src/cardEdits.js";
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultProject } from "./fixtures/defaultProject.js";
 
 function layout(project: Project): CardFaceLayoutDefinition {
   const item = project.cardLayouts?.find((candidate) => candidate.id === "card-layout-standard");

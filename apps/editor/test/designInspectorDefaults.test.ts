@@ -13,7 +13,7 @@ import {
   defaultBackFace,
   defaultTokenAppearance,
 } from "../src/table/draw/defaults.js";
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultProject } from "./fixtures/defaultProject.js";
 
 describe("inspector drawing defaults", () => {
   it("creates an automatic card appearance on the first edit", () => {

@@ -9,7 +9,7 @@ import {
   updateLayoutComponent,
 } from "../src/layoutDraft.js";
 import { updateLayout } from "../src/layoutEdits.js";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 
 function clone<T>(value: T): T {
   return structuredClone(value);

@@ -33,8 +33,11 @@ Design mode (task texts in `docs/tasks/`):
 - B16 done: `src/design/sheet/` (columns, grid, column menu, copy and paste)
 - B17 done: `src/design/cardFace/`, inspectors for card faces and regions, token shapes drawn by points
 - B18 done: `src/assets.ts`, `AssetProvider.tsx`, `design/fields/PictureField.tsx`; the engine never gets the pictures
-- B19 templates and the New project dialog; Layout select in the top bar
-- B20 proofs: build the tic-tac-toe table from an empty one; build the Regicide table (54 cards pasted into the sheet, card face with symbols and colours per suit, all zones, a face-down state) without Advanced or the debug drawer, drawn the same as the sample's with all cards in one zone; every gap is solved generally and reported; strip and rebuild the samples' presentation; no-ids in Design; no sample names in the source; helper zones of the Regicide sample moved so that they do not lie under others in Design; screenshots of both templates in Play; old Design code removed
+- B19 done: `src/templates/`, `shell/NewProjectDialog.tsx`, Layout select, better automatic cards
+- B20 proofs:
+  - a acceptance in the browser: the tic-tac-toe table and the Regicide table built by hand (`docs/tasks/b20a.md`); every gap is solved generally and reported
+  - b strip and rebuild the samples' presentation data through Design (`docs/tasks/b20b.md`)
+  - c no IDs in Design, no sample names in the source, old Design code removed, helper zones of the Regicide sample moved aside, screenshots in `docs/ui/` (`docs/tasks/b20c.md`)
 
 Before Part C:
 

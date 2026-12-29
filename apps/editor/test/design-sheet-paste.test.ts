@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { deletePiece } from "../src/design/edits/pieces.js";
 import { formatTable, parseTable, planPaste } from "../src/design/sheet/paste.js";
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultProject } from "./fixtures/defaultProject.js";
 
 const layoutId = "layout-default";
 

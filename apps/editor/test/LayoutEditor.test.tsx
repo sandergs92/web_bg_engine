@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { componentJsonError, LayoutEditor, parseAttributeOverrides } from "../src/LayoutEditor.js";
 import { addComponentToLayout, moveComponentInLayout } from "../src/layoutDraft.js";
 import { nextComponentInstanceId, updateLayout } from "../src/layoutEdits.js";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 
 const clone = <T,>(value: T): T => structuredClone(value);
 function render(project: Project, layoutId = "layout-default"): string {

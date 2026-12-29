@@ -2,7 +2,7 @@ import { initializeGame } from "@web-bg/engine";
 import type { AttributeDefinition, Project } from "@web-bg/engine";
 import { describe, expect, it } from "vitest";
 import { nextAttributeId, updateComponentAttributes } from "../src/attributeEdits.js";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 
 function definition(project: Project, id = "card") {
   const item = project.componentDefinitions.find((candidate) => candidate.id === id);

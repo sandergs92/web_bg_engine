@@ -11,9 +11,9 @@ import {
   updateRegion,
 } from "../src/design/edits/cardFaces.js";
 import { applyEdit } from "../src/design/edit.js";
-import { changeProject, createWorkspaceState } from "../src/workspaceState.js";
+import { changeProject } from "../src/workspaceState.js";
 import { duplicatePiece } from "../src/design/edits/pieces.js";
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultWorkspaceState, createDefaultProject } from "./fixtures/defaultProject.js";
 
 const faceId = "card-layout-standard";
 
@@ -56,7 +56,7 @@ describe("face-only attributes", () => {
   it("accepts them through the project edit boundary", () => {
     const project = createDefaultProject();
     card(project).attributes = [];
-    const state = changeProject(createWorkspaceState(), project);
+    const state = changeProject(createDefaultWorkspaceState(), project);
     expect(state.startError).toBeNull();
     const result = applyEdit(state, (current) =>
       setValueStyle(current, faceId, "rank", "7", { text: "Seven" }),

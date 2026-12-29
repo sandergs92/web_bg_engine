@@ -2,7 +2,7 @@ import type { Project, ZoneDefinition } from "@web-bg/engine";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ZoneEditor, shapeForKind, validatePolygonText } from "../src/ZoneEditor.js";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 import { updateZoneDefinition } from "../src/zoneEdits.js";
 function zone(project: Project, id = "stack"): ZoneDefinition {
   const value = project.zoneDefinitions.find((candidate) => candidate.id === id);

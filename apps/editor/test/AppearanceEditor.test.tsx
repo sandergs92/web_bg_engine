@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { AppearanceEditor, parseCustomPoints } from "../src/AppearanceEditor.js";
 import { updateComponentAppearance } from "../src/appearanceEdits.js";
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultProject } from "./fixtures/defaultProject.js";
 
 function definition(project: Project, id: string) {
   const item = project.componentDefinitions.find((candidate) => candidate.id === id);

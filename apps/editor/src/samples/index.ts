@@ -1,6 +1,5 @@
 import type { Project } from "@web-bg/engine";
 
-import { createDefaultProject } from "../project.js";
 import regicideJson from "./regicide.json" with { type: "json" };
 import ticTacToeJson from "./tic-tac-toe.json" with { type: "json" };
 
@@ -18,14 +17,7 @@ function jsonSample(project: Project): ProjectSample {
   };
 }
 
-const defaultProject = createDefaultProject();
-
 export const samples: ProjectSample[] = [
-  {
-    id: defaultProject.id,
-    name: defaultProject.name,
-    load: createDefaultProject,
-  },
   jsonSample(ticTacToeJson as Project),
   jsonSample(regicideJson as Project),
 ];

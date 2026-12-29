@@ -1,7 +1,7 @@
 import { initializeGame } from "@web-bg/engine";
 import type { ComponentInstance, LayoutDefinition, Project, ZoneInstance } from "@web-bg/engine";
 import { describe, expect, it } from "vitest";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 import { nextComponentInstanceId, updateLayout } from "../src/layoutEdits.js";
 
 function clone<T>(value: T): T {

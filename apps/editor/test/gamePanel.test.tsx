@@ -6,7 +6,7 @@ import { nestEvents } from "../src/play/eventTree.js";
 import { tellStory } from "../src/play/story.js";
 import { componentName } from "../src/playMoves.js";
 import { createPlaySession, playView } from "../src/playSession.js";
-import { createDefaultSeats } from "../src/project.js";
+import { createDefaultSeats } from "./fixtures/defaultProject.js";
 import { samples } from "../src/samples/index.js";
 
 function sessionFor(sampleId: string) {

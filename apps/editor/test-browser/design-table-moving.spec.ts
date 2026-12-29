@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import type { Point } from "@web-bg/engine";
 
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultProject } from "../test/fixtures/defaultProject.js";
 import {
   canvasGeometry,
   clientPoint,

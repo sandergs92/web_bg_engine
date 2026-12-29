@@ -2,7 +2,7 @@ import { initializeGame } from "@web-bg/engine";
 import type { ComponentAppearance, Project } from "@web-bg/engine";
 import { describe, expect, it } from "vitest";
 import { nextDieFaceId, updateComponentAppearance } from "../src/appearanceEdits.js";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 
 type DieAppearance = Extract<ComponentAppearance, { kind: "die" }>;
 type TokenAppearance = Extract<ComponentAppearance, { kind: "token" }>;

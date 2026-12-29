@@ -144,6 +144,10 @@ function colourFor(
     const value = effectiveValue(face, attributes, colorBy);
     const style = value === undefined ? undefined : styleFor(layout, colorBy, value);
     if (style?.color !== undefined) return style.color;
+    const symbol = symbolForValue(value);
+    if (symbol !== null && (layout as { automatic?: true }).automatic === true) {
+      return symbolColour(symbol);
+    }
   }
   return ownStyle?.color ?? region.style?.color ?? fallback;
 }
@@ -429,8 +433,27 @@ function drawField(
     );
   } else if (value.text !== null) {
     const label = automaticRegionLabel(layout, region);
+    const options = textOptions(region, scale, value.color, true);
+    if (label !== null) {
+      setFont(context, options.size, options.weight);
+      const labelWidth = context.measureText(`${label} `).width;
+      if (labelWidth < box.width) {
+        drawText(context, label, { ...box, width: labelWidth }, { ...options, align: "left" });
+        drawText(
+          context,
+          value.text,
+          {
+            ...box,
+            x: box.x + labelWidth,
+            width: box.width - labelWidth,
+          },
+          { ...options, align: "left" },
+        );
+        return;
+      }
+    }
     const text = label === null ? value.text : `${label} ${value.text}`;
-    drawText(context, text, box, textOptions(region, scale, value.color, true));
+    drawText(context, text, box, options);
   }
 }
 

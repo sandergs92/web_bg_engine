@@ -1,7 +1,7 @@
 import { initializeGame } from "@web-bg/engine";
 import { describe, expect, it } from "vitest";
 
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 import { deleteSelection } from "../src/design/tree/actions.js";
 import { placeOnTable } from "../src/design/edits/table.js";
 import { addZone } from "../src/design/edits/zones.js";

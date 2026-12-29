@@ -8,7 +8,7 @@ import {
   withSideCount,
 } from "../src/DieAppearanceEditor.js";
 import { updateComponentAppearance } from "../src/appearanceEdits.js";
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultProject } from "./fixtures/defaultProject.js";
 
 type DieAppearance = Extract<ComponentAppearance, { kind: "die" }>;
 

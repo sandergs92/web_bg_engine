@@ -9,7 +9,7 @@ import type { DebugMoveControls } from "../src/shell/DebugDrawer.js";
 import { SidePanel, TableTab, tableModel } from "../src/play/SidePanel.js";
 import { Markdown } from "../src/play/markdown.js";
 import { createPlaySession, playView } from "../src/playSession.js";
-import { createDefaultSeats } from "../src/project.js";
+import { createDefaultSeats } from "./fixtures/defaultProject.js";
 import { samples } from "../src/samples/index.js";
 import { ThemeProvider } from "../src/theme/ThemeProvider.js";
 

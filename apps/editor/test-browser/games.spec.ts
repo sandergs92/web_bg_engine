@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { applyPlayMove, createPlaySession } from "../src/playSession.js";
 import type { PlaySession } from "../src/playSession.js";
-import { createDefaultSeats } from "../src/project.js";
+import { createDefaultSeats } from "../test/fixtures/defaultProject.js";
 import { samples } from "../src/samples/index.js";
 import { moveLabel, offeredMoves, seatToAct } from "../src/playMoves.js";
 import { hitTest } from "../src/table/scene.js";

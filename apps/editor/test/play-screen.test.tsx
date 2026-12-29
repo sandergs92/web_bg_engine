@@ -4,7 +4,7 @@ import { viewFor } from "@web-bg/engine";
 import type { PlayerView } from "@web-bg/engine";
 import { createPlaySession } from "../src/playSession.js";
 import type { PlaySession } from "../src/playSession.js";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProject.js";
 import { samples } from "../src/samples/index.js";
 import { ActionBar } from "../src/play/ActionBar.js";
 import { PlayScreen } from "../src/play/PlayScreen.js";

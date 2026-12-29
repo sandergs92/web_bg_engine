@@ -16,7 +16,7 @@ import { moveForPlace } from "../src/play/resolve.js";
 import { pileSelectionKey } from "../src/table/types.js";
 import type { Choices } from "../src/play/choices.js";
 import { declineMove, moveLabel, offeredMoves } from "../src/playMoves.js";
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultProject } from "./fixtures/defaultProject.js";
 import { layoutTable } from "../src/table/layout.js";
 
 function seats(count = 2): Seat[] {

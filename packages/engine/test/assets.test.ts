@@ -15,7 +15,7 @@ const seats: Seat[] = [
 ];
 
 async function project(): Promise<Project> {
-  const modulePath = "../../../apps/editor/src/project.js";
+  const modulePath = "../../../apps/editor/test/fixtures/defaultProject.js";
   const loaded: unknown = await import(modulePath);
   const { createDefaultProject } = loaded as { createDefaultProject: () => Project };
   return createDefaultProject();

@@ -13,7 +13,7 @@ import type {
   Project,
   SeatId,
 } from "@web-bg/engine";
-import { createDefaultProject, createDefaultSeats } from "../src/project.js";
+import { createDefaultProject, createDefaultSeats } from "../test/fixtures/defaultProject.js";
 import { samples } from "../src/samples/index.js";
 import { applyPlayMove, createPlaySession } from "../src/playSession.js";
 import type { PlaySession } from "../src/playSession.js";

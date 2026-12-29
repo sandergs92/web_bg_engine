@@ -1,4 +1,4 @@
-/* global fetch */
+/* global fetch, window */
 import { spawn, execFileSync } from "node:child_process";
 import console from "node:console";
 import { mkdir } from "node:fs/promises";
@@ -60,8 +60,18 @@ function slug(name) {
   );
 }
 
+async function dismissNewProject(page) {
+  const dialog = page.getByRole("dialog", { name: "New project" });
+  const visible = await dialog.waitFor({ state: "visible", timeout: 750 }).then(
+    () => true,
+    () => false,
+  );
+  if (visible) await dialog.getByRole("button", { name: "Close", exact: true }).click();
+}
+
 async function openSample(page, base, name) {
   await page.goto(base);
+  await dismissNewProject(page);
   await page.getByRole("button", { name: /^Project:/ }).click();
   await page.getByRole("menuitem", { name, exact: true }).click();
   await page.getByRole("button", { name: `Project: ${name}`, exact: true }).waitFor();
@@ -80,12 +90,13 @@ async function setMode(page, mode) {
   if (mode === "play") {
     await page.getByRole("complementary", { name: "Play sidebar" }).waitFor();
   } else {
-    await page.getByRole("navigation", { name: "Design items" }).waitFor();
+    await page.locator("section[aria-label='Design canvas']").waitFor();
   }
 }
 
 async function sampleNames(page, base) {
   await page.goto(base);
+  await dismissNewProject(page);
   await page.getByRole("button", { name: /^Project:/ }).click();
   await page.locator("[data-menu-dropdown]:visible").waitFor();
   const names = await page.getByRole("menuitem").allInnerTexts();
@@ -96,6 +107,105 @@ async function sampleNames(page, base) {
 async function capture(page, output, screen, sample, width, scheme) {
   const file = path.join(output, `${screen}-${sample}-${width}-${scheme}.png`);
   await page.screenshot({ path: file, fullPage: true });
+}
+
+async function openTemplate(page, base, name) {
+  await page.goto(base);
+  await dismissNewProject(page);
+  await page.getByRole("button", { name: /^Project:/ }).click();
+  await page.getByRole("menuitem", { name: "New project…", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "New project" });
+  await dialog.getByRole("button", { name, exact: true }).click();
+  await page.getByRole("button", { name: `Project: ${name}`, exact: true }).waitFor();
+}
+
+async function fewFreeMoves(page, name) {
+  if (name === "Card game") {
+    const draw = page.getByRole("button", { name: "Draw from Draw pile", exact: true }).first();
+    for (let index = 0; index < 3; index += 1) {
+      await draw.focus();
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(100);
+    }
+    return;
+  }
+  for (let index = 0; index < 3; index += 1) {
+    const geometry = await page.evaluate(() => {
+      const getScene = window.__tableScene;
+      if (getScene === undefined) throw new Error("The table scene is unavailable.");
+      const items = getScene().items;
+      const piece = items.find(
+        (item) =>
+          item.kind === "piece" && item.piece.componentId?.startsWith("blue-piece") === true,
+      );
+      const cells = items.filter((item) => item.kind === "cell" && item.zoneId === "squares");
+      const occupiedCells = items
+        .filter(
+          (item) =>
+            item.kind === "piece" && item.piece.zoneId === "squares" && item.piece.cell !== null,
+        )
+        .map((item) => item.piece.cell);
+      const occupied = new Set(occupiedCells.map((cell) => `${cell.row},${cell.column}`));
+      if (piece === undefined || cells.length === 0) throw new Error("No board move is available.");
+      const columnCount = Math.max(1, ...occupiedCells.map((cell) => cell.column + 1));
+      let cell = cells[0];
+      for (let index = 0; index < cells.length; index += 1) {
+        const address = {
+          row: Math.floor(index / columnCount),
+          column: index % columnCount,
+        };
+        const candidate = cells.find(
+          (item) => item.cell.row === address.row && item.cell.column === address.column,
+        );
+        if (candidate !== undefined && !occupied.has(`${address.row},${address.column}`)) {
+          cell = candidate;
+          break;
+        }
+      }
+      return {
+        piece: { x: piece.box.x, y: piece.box.y, width: piece.box.width, height: piece.box.height },
+        cell: { x: cell.box.x, y: cell.box.y, width: cell.box.width, height: cell.box.height },
+      };
+    });
+    const canvas = page.getByRole("img", { name: "Game table" });
+    const bounds = await canvas.boundingBox();
+    if (bounds === null) throw new Error("The table has no bounds.");
+    await page.mouse.move(
+      bounds.x + geometry.piece.x + geometry.piece.width / 2,
+      bounds.y + geometry.piece.y + geometry.piece.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      bounds.x + geometry.cell.x + geometry.cell.width / 2,
+      bounds.y + geometry.cell.y + geometry.cell.height / 2,
+      { steps: 8 },
+    );
+    await page.mouse.up();
+    await page.waitForTimeout(800);
+  }
+}
+
+async function captureTemplates(page, base, output, name, width, scheme) {
+  const sample = slug(name);
+  await openTemplate(page, base, name);
+  await setScheme(page, scheme);
+  await setMode(page, "design");
+  await capture(page, output, "template-design", sample, width, scheme);
+  await setMode(page, "play");
+  await capture(page, output, "template-play-start", sample, width, scheme);
+  await fewFreeMoves(page, name);
+  await page.mouse.move(0, 0);
+  await capture(page, output, "template-play-moves", sample, width, scheme);
+}
+
+async function captureDialog(page, base, output, width, scheme) {
+  await page.goto(base);
+  await dismissNewProject(page);
+  await setScheme(page, scheme);
+  await page.getByRole("button", { name: /^Project:/ }).click();
+  await page.getByRole("menuitem", { name: "New project…", exact: true }).click();
+  await page.getByRole("dialog", { name: "New project" }).waitFor();
+  await capture(page, output, "new-project", "dialog", width, scheme);
 }
 
 async function run() {
@@ -123,6 +233,36 @@ async function run() {
     const names = await sampleNames(page, base);
     if (names.length === 0) throw new Error("The project menu has no samples.");
     await context.close();
+    for (const width of [1440, 1024]) {
+      for (const scheme of ["light", "dark"]) {
+        const context = await browser.newContext({
+          viewport: { width, height: width === 1440 ? 900 : 768 },
+          reducedMotion: "reduce",
+        });
+        const page = await context.newPage();
+        try {
+          await captureDialog(page, base, outputDirectory, width, scheme);
+        } finally {
+          await context.close();
+        }
+      }
+    }
+    for (const name of ["Card game", "Board game"]) {
+      for (const width of [1440, 1024]) {
+        for (const scheme of ["light", "dark"]) {
+          const context = await browser.newContext({
+            viewport: { width, height: width === 1440 ? 900 : 768 },
+            reducedMotion: "reduce",
+          });
+          const page = await context.newPage();
+          try {
+            await captureTemplates(page, base, outputDirectory, name, width, scheme);
+          } finally {
+            await context.close();
+          }
+        }
+      }
+    }
     for (const name of names) {
       const sample = slug(name);
       for (const width of [1440, 1024]) {

@@ -20,7 +20,7 @@ import {
   updatePiece,
 } from "../src/design/edits/pieces.js";
 import { updateCardAppearance } from "../src/design/edits/cardFaces.js";
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultProject } from "./fixtures/defaultProject.js";
 import { createWorkspaceState } from "../src/workspaceState.js";
 
 describe("piece and sheet-column edits", () => {

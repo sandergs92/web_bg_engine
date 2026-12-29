@@ -237,7 +237,7 @@ describe("presentation data", () => {
 
   it("keeps the default and both game samples valid without presentation fields", async () => {
     // Runtime loading keeps editor sources out of the engine TypeScript project.
-    const modulePath = "../../../apps/editor/src/project.js";
+    const modulePath = "../../../apps/editor/test/fixtures/defaultProject.js";
     const loaded: unknown = await import(modulePath);
     const { createDefaultProject } = loaded as { createDefaultProject: () => Project };
     for (const project of [createDefaultProject(), sample("regicide"), sample("tic-tac-toe")]) {

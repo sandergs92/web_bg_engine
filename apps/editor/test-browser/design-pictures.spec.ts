@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
-import { createDefaultProject } from "../src/project.js";
+import { createDefaultProject } from "../test/fixtures/defaultProject.js";
 import { loadEditor, openPlay, openProjectMenu } from "./helpers.js";
 
 function properties(page: Page): Locator {
