@@ -31,6 +31,13 @@ export interface SceneCellItem {
   cell: CellAddress;
   box: Box;
 }
+export interface DiceFrame {
+  state: string | null;
+  rotation: number;
+  scaleX: number;
+}
+export type DiceFrames = ReadonlyMap<EntityId, DiceFrame>;
+
 export interface ScenePieceItem {
   kind: "piece";
   id: string;

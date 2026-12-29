@@ -218,6 +218,7 @@ function expectReachable(state: GameState, seat: string): void {
 
 function blankChoices(): Choices {
   return {
+    selections: [],
     pieceMoves: new Map(),
     sources: new Map(),
     piles: new Map(),

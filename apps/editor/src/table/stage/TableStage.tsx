@@ -11,7 +11,7 @@ import type {
 } from "@web-bg/engine";
 import { tablePalette } from "../../theme/palette.js";
 import type { Insets } from "../camera.js";
-import type { Scene, SceneItem, ScenePieceItem, ScreenZone } from "../types.js";
+import type { DiceFrames, Scene, SceneItem, ScenePieceItem, ScreenZone } from "../types.js";
 import { drawMovingPiece, drawScene } from "../draw/index.js";
 import type { Interaction, StageInteraction } from "../draw/index.js";
 import { StageProxies } from "./StageProxies.js";
@@ -32,8 +32,18 @@ import { useTableScene } from "./useTableScene.js";
 import styles from "./TableStage.module.css";
 import { itemIsVisible, targetAt } from "./utils.js";
 
+const EMPTY_DICE_FRAMES: DiceFrames = new Map();
+
 export interface TableStageProps {
   state: GameState;
+  tooltipState?: GameState | undefined;
+  diceMotion?:
+    | {
+        framesAt(time: number): DiceFrames;
+        shouldAnimate(): boolean;
+        revision: number;
+      }
+    | undefined;
   view: PlayerView | null;
   viewer: SeatId | null;
   play: boolean;
@@ -67,6 +77,8 @@ export interface TableStageProps {
 /** The interactive, redacted table scene and its keyboard and pointer controls. */
 export function TableStage({
   state,
+  tooltipState,
+  diceMotion,
   view,
   viewer,
   play,
@@ -207,12 +219,13 @@ export function TableStage({
   const render = useCallback(
     (context: CanvasRenderingContext2D, time: number): void => {
       const displayed = motion.sceneAtNow(time);
-      drawScene(context, displayed.scene, state, drawInteraction, palette);
+      const diceFrames = diceMotion?.framesAt(time) ?? EMPTY_DICE_FRAMES;
+      drawScene(context, displayed.scene, state, drawInteraction, palette, diceFrames);
       for (const piece of displayed.moving) {
-        drawMovingPiece(context, piece.item, state, palette);
+        drawMovingPiece(context, piece.item, state, palette, diceFrames);
       }
     },
-    [state, drawInteraction, palette, motion.sceneAtNow],
+    [state, drawInteraction, palette, motion.sceneAtNow, diceMotion],
   );
   const shuffleZone = useCallback(
     (item: SceneItem | null): EntityId | null => {
@@ -237,8 +250,8 @@ export function TableStage({
     canvasRef,
     size,
     render,
-    shouldAnimate: motion.shouldAnimate,
-    revision: motion.revision + fonts.revision,
+    shouldAnimate: () => motion.shouldAnimate() || (diceMotion?.shouldAnimate() ?? false),
+    revision: motion.revision + (diceMotion?.revision ?? 0) + fonts.revision,
   });
 
   const {
@@ -247,7 +260,7 @@ export function TableStage({
     box: tooltipBox,
     lift: tooltipLift,
   } = useStageTooltip({
-    state,
+    state: tooltipState ?? state,
     layout,
     scene,
     hiddenZones,
@@ -299,6 +312,7 @@ export function TableStage({
         onFocus={keyboard.proxyFocus}
         onActivate={activate}
         onShuffle={shuffleItem}
+        choiceOptions={interaction.choiceOptions}
       />
       <ZoomControls
         percentage={percentage}
@@ -309,7 +323,7 @@ export function TableStage({
       />
       {tooltipItem !== undefined && tooltipText !== null && tooltipBox !== null ? (
         <StageTooltip
-          state={state}
+          state={tooltipState ?? state}
           item={tooltipItem}
           text={tooltipText}
           box={tooltipBox}

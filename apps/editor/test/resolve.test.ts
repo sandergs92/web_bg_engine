@@ -21,6 +21,7 @@ function target(zoneId: EntityId, cell: CellAddress | null, id: string): ChoiceT
 
 function choices(): Choices {
   return {
+    selections: [],
     pieceMoves: new Map([["card", move("play-card")]]),
     sources: new Map(),
     piles: new Map(),
@@ -130,6 +131,7 @@ describe("play resolve", () => {
   it("adds the place to an authored label that several places share", () => {
     const move = { id: "place", type: "custom", actor: "s1", payload: {}, label: "Place a mark" };
     const targets: Choices = {
+      selections: [],
       pieceMoves: new Map(),
       sources: new Map(),
       piles: new Map(),

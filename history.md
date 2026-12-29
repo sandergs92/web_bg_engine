@@ -749,3 +749,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - By the orchestrator: a random choice is drawn piece by piece instead of listing all subsets.
 - Review: BLOCK with three findings, fixed by the orchestrator with tests: another player could learn that a choice over hidden pieces exists, very many pieces, and the look of an empty value when a column changes its kind.
+
+### Y3a, dice and choices in Play
+
+- Review: BLOCK with six findings, fixed by the worker with tests: a choice not yet sent showed in another player's view, overlapping choices, the result of a roll in the page before the dice came to rest, face-down cards named in the log, a second roll during the first, numbers that gave away hidden dice.

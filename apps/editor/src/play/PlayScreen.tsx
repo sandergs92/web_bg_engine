@@ -2,7 +2,6 @@ import { useCallback, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Paper } from "@mantine/core";
 import type { Move } from "@web-bg/engine";
-import { playView } from "../playSession.js";
 import type { PlaySession } from "../playSession.js";
 import { moveLabel } from "../playMoves.js";
 import type { DebugMoveControls } from "../shell/DebugDrawer.js";
@@ -50,17 +49,13 @@ export function PlayScreen({
     seeEverything,
     showInternalNames,
   });
-  const storyEvents = useMemo(
-    () => (seeEverything ? session.events : playView(session, play.viewer, false).events),
-    [play.viewer, seeEverything, session],
-  );
   const [trayHeight, setTrayHeight] = useState(0);
   const [topDockHeight, setTopDockHeight] = useState(0);
   const [summaryHeight, setSummaryHeight] = useState(numberValue(tokens.play.actionBarHeight));
   const onTrayHeightChange = useCallback((height: number) => setTrayHeight(height), []);
   const onTopDockHeightChange = useCallback((height: number) => setTopDockHeight(height), []);
   const onSummaryHeightChange = useCallback((height: number) => setSummaryHeight(height), []);
-  const ended = session.state.status === "ended" || play.playerView.status === "ended";
+  const ended = play.displayState.status === "ended" || play.displayPlayerView.status === "ended";
   const offTableChoices: OffTableChoice[] = ended
     ? []
     : play.choices.buttons.flatMap((button) =>
@@ -70,6 +65,7 @@ export function PlayScreen({
       );
   const actionCount =
     play.choices.buttons.filter((button) => button.offTable === null).length +
+    play.selectionButtons.length +
     (play.choices.decline === null ? 0 : 1);
   const wrapped = actionCount > 4;
   const actionHeight = numberValue(tokens.play.actionBarHeight);
@@ -88,7 +84,7 @@ export function PlayScreen({
   const declineLabel =
     play.choices.decline === null
       ? ""
-      : moveLabel(session.state, play.choices.decline, play.playerView);
+      : moveLabel(play.displayState, play.choices.decline, play.displayPlayerView);
   const insets = useMemo(
     () => ({
       top: Math.max(tokens.play.topInset, topDockHeight + numberValue(tokens.spacing.s3) + gap),
@@ -111,10 +107,12 @@ export function PlayScreen({
   );
 
   return (
-    <div className={styles.playScreen}>
+    <div className={styles.playScreen} onClickCapture={play.finishMotion}>
       <section className={styles.tableArea} aria-label="Play table">
         <TableStage
           state={session.state}
+          tooltipState={play.displayState}
+          diceMotion={play.rollMotion}
           view={play.tableView}
           viewer={play.viewer}
           play={true}
@@ -126,8 +124,8 @@ export function PlayScreen({
           trayLabel={trayLabel}
           trayMaxWidth={tokens.play.trayMaxWidth}
           interaction={play.interaction}
-          names={play.names}
-          describe={play.describe}
+          names={play.displayNames}
+          describe={play.displayDescribe}
           onPiece={play.onPiece}
           onPlace={play.onPlace}
           onDrop={play.onDrop}
@@ -150,8 +148,8 @@ export function PlayScreen({
           onHeightChange={onTopDockHeightChange}
           seat={
             <SeatStrip
-              state={session.state}
-              view={play.playerView}
+              state={play.displayState}
+              view={play.displayPlayerView}
               viewer={play.viewer}
               actor={play.actor}
               follow={play.follow}
@@ -162,7 +160,7 @@ export function PlayScreen({
           }
           status={
             <StatusBar
-              state={session.state}
+              state={play.displayState}
               viewer={play.viewer}
               actor={play.actor}
               follow={play.follow}
@@ -186,8 +184,8 @@ export function PlayScreen({
         ) : null}
         {ended ? (
           <Summary
-            state={session.state}
-            view={play.playerView}
+            state={play.displayState}
+            view={play.displayPlayerView}
             bottom={dockBottom}
             onHeightChange={onSummaryHeightChange}
             onNewGame={onNewGame}
@@ -196,22 +194,24 @@ export function PlayScreen({
         ) : (
           <ActionBar
             choices={play.choices}
+            selections={play.selectionButtons}
             labelFor={labelFor}
             declineLabel={declineLabel}
-            instruction={play.instruction}
+            instruction={play.displayInstruction}
             refusal={play.refusal}
-            prompt={play.playerView.pendingDecision !== null}
+            prompt={play.displayPlayerView.pendingDecision !== null}
             bottom={dockBottom}
             overflowBottom={overflowBottom}
             onMove={play.onMove}
+            onActivateSelection={play.onActivateSelection}
           />
         )}
       </section>
       <SidePanel
-        state={session.state}
-        events={storyEvents}
-        view={seeEverything ? null : play.playerView}
-        tableView={play.playerView}
+        state={play.displayState}
+        events={play.displayEvents}
+        view={seeEverything ? null : play.displayPlayerView}
+        tableView={play.displayPlayerView}
       />
       {renderDebugDrawer?.(play.debugControls)}
     </div>

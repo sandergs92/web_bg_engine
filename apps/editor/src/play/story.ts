@@ -87,8 +87,6 @@ const ignoredEventTypes = new Set([
   "modifier.started",
   "modifier.ended",
   "score.changed",
-  "component.stateChanged",
-  "component.rolled",
   "zone.shuffled",
   "move.rejected",
   "move.cancelled",
@@ -990,6 +988,114 @@ function passLine(group: Group, state: GameState, view: PlayerView | null): Stor
   };
 }
 
+function possibleStateLabel(
+  state: GameState,
+  componentId: string,
+  stateId: string | null,
+  view: PlayerView | null,
+  preferText = false,
+): string | undefined {
+  if (stateId === null) return "blank";
+  const definition = componentDefinition(state, componentId);
+  if (definition === undefined) return undefined;
+  if (definition.appearance?.kind === "die") {
+    const face = definition.appearance.faces.find((candidate) => candidate.id === stateId);
+    if (face === undefined) return undefined;
+    const icon = definition.icons.find((candidate) => candidate.id === face.icon);
+    const value = preferText
+      ? face.text.length > 0
+        ? face.text
+        : (icon?.name ?? face.value)
+      : (face.value ?? (face.text.length > 0 ? face.text : icon?.name));
+    return value === undefined || value === null
+      ? undefined
+      : scalarText(state, value, view, stateId);
+  }
+  const componentState = definition.states.find((candidate) => candidate.id === stateId);
+  return scalarText(state, componentState?.name ?? stateId, view, stateId);
+}
+
+function isBackState(state: GameState, componentId: string, stateId: string | null): boolean {
+  if (stateId === null) return false;
+  const definition = componentDefinition(state, componentId);
+  return (
+    definition?.states.some(
+      (candidate) => candidate.id === stateId && candidate.side === "back",
+    ) === true
+  );
+}
+
+function canNameStatePiece(
+  state: GameState,
+  componentId: string,
+  view: PlayerView | null,
+): boolean {
+  return view === null || view.components.some((component) => component.id === componentId);
+}
+
+function stateChangeLines(state: GameState, group: Group, view: PlayerView | null): StoryLine[] {
+  const rolls = group.events.filter((event) => event.type === "component.rolled");
+  const result: StoryLine[] = [];
+  if (rolls.length > 0) {
+    const values = rolls.map((event) => {
+      const value = event.payload.value;
+      if (value !== null && value !== undefined) {
+        const text = scalarText(state, value, view, "value");
+        if (text !== undefined) return text;
+      }
+      const componentId = textField(event, "componentId");
+      const stateId = textField(event, "state") ?? null;
+      if (componentId === undefined) return "something";
+      return possibleStateLabel(state, componentId, stateId, view) ?? "something";
+    });
+    const actor = group.actor ?? rolls[0]!.actor;
+    result.push({
+      id: `move-${moveEvent(group)}-roll`,
+      seat: actor,
+      text: `${seatName(state, actor) ?? "Player"} rolled ${namesSentence(values)}.`,
+      kind: "move",
+      details: [],
+      firstEvent: rolls[0]!.sequence,
+    });
+  }
+  for (const event of group.events) {
+    if (event.type !== "component.stateChanged") continue;
+    const componentId = textField(event, "componentId");
+    if (componentId === undefined) continue;
+    const previous = typeof event.payload.previous === "string" ? event.payload.previous : null;
+    const next = typeof event.payload.state === "string" ? event.payload.state : null;
+    const definition = componentDefinition(state, componentId);
+    const card = definition?.type === "card";
+    const backBefore = card && isBackState(state, componentId, previous);
+    const backAfter = card && isBackState(state, componentId, next);
+    if (card && backBefore && backAfter) continue;
+    if (!canNameStatePiece(state, componentId, view)) continue;
+    if (card && (backBefore || backAfter)) {
+      result.push({
+        id: `move-${moveEvent(group)}-state-${event.sequence}`,
+        seat: event.actor ?? group.actor,
+        text: backAfter ? "A card was turned face down." : "A card was turned face up.",
+        kind: "result",
+        details: [],
+        firstEvent: event.sequence,
+      });
+      continue;
+    }
+    const from = possibleStateLabel(state, componentId, previous, view, true) ?? "blank";
+    const to = possibleStateLabel(state, componentId, next, view, true) ?? "blank";
+    const name = safeText(state, shownName(state, componentId) ?? "Piece", view);
+    result.push({
+      id: `move-${moveEvent(group)}-state-${event.sequence}`,
+      seat: event.actor ?? group.actor,
+      text: `${name} turned from ${from} to ${to}.`,
+      kind: "result",
+      details: [],
+      firstEvent: event.sequence,
+    });
+  }
+  return result;
+}
+
 function linesForGroup(
   state: GameState,
   group: Group,
@@ -1012,7 +1118,7 @@ function linesForGroup(
     return chain;
   });
   const remaining = movements.filter((movement) => !told.has(movement.event.sequence));
-  const lines: StoryLine[] = [];
+  const lines: StoryLine[] = stateChangeLines(state, group, view);
   for (const [index, movement] of direct.entries()) {
     // A step that an earlier chain already told is not told again.
     if (chains[index]?.length === 0) continue;
@@ -1025,7 +1131,8 @@ function linesForGroup(
     );
     if (line !== null) lines.push(line);
   }
-  if (direct.length === 0) {
+  const hasStateChanges = group.events.some((event) => event.type === "component.stateChanged");
+  if (direct.length === 0 && lines.length === 0 && !hasStateChanges) {
     const action = group.actionName ?? friendlyMoveType(group.moveType);
     const hasComponentMovement = movements.length > 0;
     if (

@@ -1,5 +1,13 @@
 import { apply, usesRuleRuntime, viewFor } from "@web-bg/engine";
-import type { CellAddress, EntityId, GameState, JsonObject, Move, SeatId } from "@web-bg/engine";
+import type {
+  CellAddress,
+  EntityId,
+  GameState,
+  JsonObject,
+  Move,
+  MoveSelection,
+  SeatId,
+} from "@web-bg/engine";
 import { manualLegalMoves } from "../manualMoves.js";
 import { pileZoneFromSelection } from "../table/types.js";
 import {
@@ -19,7 +27,14 @@ export interface ChoiceTarget {
   action?: "draw" | "shuffle";
 }
 
+export interface SelectionChoice {
+  move: Move;
+  select: MoveSelection;
+}
+
 export interface Choices {
+  /** Moves whose payload field is answered by choosing pieces on the table. */
+  selections: readonly SelectionChoice[];
   /** One click on this piece answers: the move for it. */
   pieceMoves: ReadonlyMap<EntityId, Move>;
   /** Pieces to pick up first, each with where it may go. */
@@ -222,7 +237,7 @@ function namedPieces(state: GameState, moves: readonly Move[]): Map<string, numb
 
 function directCandidates(
   state: GameState,
-  moves: readonly Move[],
+  moves: readonly IndexedMove[],
   options: readonly ComponentOption[],
   shown: { pieces: ReadonlySet<EntityId>; zones: ReadonlySet<EntityId> },
   visiblePieces: ReadonlySet<EntityId>,
@@ -280,7 +295,7 @@ function directCandidates(
     }
   }
 
-  for (const [index, move] of moves.entries()) {
+  for (const { index, move } of moves) {
     if (componentIndexes.has(index)) continue;
     const refs = references(state, move.payload);
     if (refs.seats.length > 0 || (refs.components.length > 0 && refs.zones.length > 0)) continue;
@@ -396,6 +411,7 @@ function freePlayChoices(
     if (targets.length > 0) piles.set(zone.id, targets);
   }
   return {
+    selections: [],
     pieceMoves: new Map(),
     sources,
     piles,
@@ -417,8 +433,13 @@ export function readChoices(
   const view = viewFor(state, seat);
   const moves = offeredMoves(state, seat);
   const indexed = moves.map((move, index) => ({ index, move }));
+  const selections = indexed.flatMap((candidate): SelectionChoice[] => {
+    if (candidate.move.select === undefined) return [];
+    return [{ move: candidate.move, select: candidate.move.select }];
+  });
+  const ordinary = indexed.filter((candidate) => candidate.move.select === undefined);
   const options: ComponentOption[] = [];
-  for (const candidate of indexed) {
+  for (const candidate of ordinary) {
     if (candidate.move.type !== "component.move") continue;
     const option = componentOption(candidate);
     if (option !== null) options.push(option);
@@ -426,26 +447,50 @@ export function readChoices(
   const prompted = view.pendingDecision !== null;
   // A drawn target can stand for a visible piece in an undrawn helper zone.
   const visiblePieces = new Set(view.components.map((component) => component.id));
-  const named = namedPieces(state, moves);
-  const candidates = directCandidates(state, moves, options, shown, visiblePieces, prompted, named);
+  const named = namedPieces(
+    state,
+    ordinary.map((candidate) => candidate.move),
+  );
+  const candidates = directCandidates(
+    state,
+    ordinary,
+    options,
+    shown,
+    visiblePieces,
+    prompted,
+    named,
+  );
   const ambiguous = new Set<number>();
+  const selectionPieces = new Set(selections.flatMap((selection) => selection.select.of));
+  for (const candidate of ordinary) {
+    const option = componentOption(candidate);
+    const namedSelectionPiece =
+      option?.pieceId !== undefined && selectionPieces.has(option.pieceId);
+    const referencedSelectionPiece = references(state, candidate.move.payload).components.some(
+      (id) => selectionPieces.has(id),
+    );
+    if (namedSelectionPiece || referencedSelectionPiece) ambiguous.add(candidate.index);
+  }
   const equivalent = new Set<number>();
   const pieceMoves = new Map<EntityId, IndexedMove>();
   const targetMoves = new Map<string, { target: ChoiceTarget; index: number }>();
 
   for (const [pieceId, group] of candidates.pieces) {
-    if (!allSameMove(group)) {
+    const available = group.filter((candidate) => !ambiguous.has(candidate.index));
+    if (available.length === 0) continue;
+    if (available.length !== group.length || !allSameMove(available)) {
       for (const candidate of group) ambiguous.add(candidate.index);
       continue;
     }
-    pieceMoves.set(pieceId, group[0]!);
-    for (const candidate of group) equivalent.add(candidate.index);
+    pieceMoves.set(pieceId, available[0]!);
+    for (const candidate of available) equivalent.add(candidate.index);
   }
   for (const [key, group] of candidates.targets) {
-    const first = group[0];
+    const available = group.filter((candidate) => !ambiguous.has(candidate.index));
+    const first = available[0];
     if (first === undefined) continue;
-    const equalPieces = group.every((candidate) => candidate.component);
-    if (!allSameMove(group, equalPieces)) {
+    const equalPieces = available.every((candidate) => candidate.component);
+    if (available.length !== group.length || !allSameMove(available, equalPieces)) {
       for (const candidate of group) ambiguous.add(candidate.index);
       continue;
     }
@@ -453,7 +498,7 @@ export function readChoices(
       target: { zoneId: first.zoneId, cell: first.cell, move: first.move },
       index: first.index,
     });
-    for (const candidate of group) equivalent.add(candidate.index);
+    for (const candidate of available) equivalent.add(candidate.index);
   }
 
   for (const [pieceId] of candidates.pieces) {
@@ -518,7 +563,7 @@ export function readChoices(
     for (const entry of group) represented.add(entry.index);
   }
   const buttons: { move: Move; label: string; offTable: EntityId | null }[] = [];
-  for (const candidate of indexed) {
+  for (const candidate of ordinary) {
     if (!ambiguous.has(candidate.index) && represented.has(candidate.index)) continue;
     const offTable = offTablePiece(state, candidate.move, shown.pieces);
     buttons.push({
@@ -544,6 +589,7 @@ export function readChoices(
     ]),
   );
   return {
+    selections,
     pieceMoves: new Map([...pieceMoves].map(([pieceId, candidate]) => [pieceId, candidate.move])),
     sources,
     piles: new Map(),
@@ -567,8 +613,11 @@ export function instruction(state: GameState, seat: SeatId, choices: Choices): s
   const prompt = view.pendingDecision?.prompt;
   if (prompt !== null && prompt !== undefined) return promptText(state, view, prompt);
   const hasPlaces = choices.targetMoves.length > 0;
-  const hasPieces = choices.pieceMoves.size > 0 || (choices.sources.size > 0 && !hasPlaces);
-  const hasButtons = choices.buttons.length > 0;
+  const hasPieces =
+    choices.pieceMoves.size > 0 ||
+    (choices.sources.size > 0 && !hasPlaces) ||
+    choices.selections.length > 0;
+  const hasButtons = choices.buttons.length > 0 || choices.selections.length > 0;
   if (!hasPieces && !hasPlaces && !hasButtons) return "Nothing to do.";
   if (hasPieces && !hasPlaces && !hasButtons) return "Choose a piece to play.";
   if (!hasPieces && hasPlaces && !hasButtons) return "Choose a place.";

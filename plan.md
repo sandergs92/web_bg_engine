@@ -47,7 +47,7 @@ Before Part C:
 
 - Y1 done: `example_rulebooks/yacht_rules.md`, `yacht_mapping.md`
 - Y2 engine (`docs/tasks/y2.md`): a states and dice: done; b values that may be empty: done; c choosing several pieces: done
-- Y3 interface (`docs/tasks/y3.md`): a dice and choices in Play; b score sheets drawn; c clicked in Play; d edited in Design; e proofs
+- Y3 interface (`docs/tasks/y3.md`): a dice and choices in Play: done, the fixes are reviewed again with b and c; b score sheets drawn; c clicked in Play; d edited in Design; e proofs
 - Y4 the table built in Design by a browser test, the rules by hand, the sample
 - Y5 tests per rule section, whole games for 1, 2 and 4 players, a game by clicking, bench
 - Y6 report: every addition to the contract, every change to `apps/editor/src`, every presentation need the data could not express

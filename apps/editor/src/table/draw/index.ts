@@ -7,9 +7,10 @@ import type {
   Point,
 } from "@web-bg/engine";
 import type { TablePalette } from "../../theme/palette.js";
+import { tokens } from "../../theme/tokens.js";
 import type { Box } from "../layout.js";
 import { pileZoneFromSelection } from "../types.js";
-import type { Scene, SceneItem, ScenePieceItem } from "../types.js";
+import type { DiceFrame, DiceFrames, Scene, SceneItem, ScenePieceItem } from "../types.js";
 import { drawBoard } from "./board.js";
 import { drawCard, drawHiddenCard } from "./card.js";
 import { defaultTokenAppearance } from "./defaults.js";
@@ -25,6 +26,7 @@ export interface Interaction {
   focused: string | null;
   legalPieces: ReadonlySet<EntityId>;
   legalTargets: readonly { zoneId: EntityId; cell: CellAddress | null }[];
+  choiceOptions?: ReadonlyMap<EntityId, { label: string; checked: boolean }>;
   quietTargets?: boolean;
 }
 export interface StageInteraction extends Interaction {
@@ -141,6 +143,7 @@ function drawVisiblePiece(
   item: ScenePieceItem,
   state: GameState,
   palette: TablePalette,
+  diceFrame?: DiceFrame,
 ): void {
   const componentId = item.piece.componentId;
   if (componentId === null) return;
@@ -170,7 +173,7 @@ function drawVisiblePiece(
   } else if (appearance?.kind === "die") {
     drawDie(context, {
       definition,
-      state: component.state,
+      state: diceFrame === undefined ? component.state : diceFrame.state,
       box: item.box,
       palette,
     });
@@ -187,14 +190,18 @@ function drawPiece(
   interaction: Interaction,
   palette: TablePalette,
   opacity = 1,
+  diceFrames?: DiceFrames,
 ): void {
   if (item.box.width <= 0 || item.box.height <= 0 || item.opacity === 0) return;
   const componentId = item.piece.componentId;
   const hidden = componentId === null || item.piece.back !== null;
   const legal = !hidden && componentId !== null && interaction.legalPieces.has(componentId);
   const selected = pieceMatches(interaction.selected, item);
+  const choice = componentId === null ? undefined : interaction.choiceOptions?.get(componentId);
+  const diceFrame = componentId === null ? undefined : diceFrames?.get(componentId);
+  const chosen = choice?.checked === true;
   const hovered = pieceMatches(interaction.hovered, item);
-  const lift = selected ? 10 : hovered ? 4 : 0;
+  const lift = selected || chosen ? 10 : hovered ? 4 : 0;
   const dim = item.tray && interaction.legalPieces.size > 0 && !legal;
   const liftedBox = { ...item.box, y: item.box.y - lift };
   if (lift > 0) {
@@ -217,21 +224,59 @@ function drawPiece(
     } else {
       plainBack(context, item.box, palette);
     }
+  } else if (diceFrame !== undefined) {
+    context.save();
+    const centreX = item.box.x + item.box.width / 2;
+    const centreY = item.box.y + item.box.height / 2;
+    context.translate(centreX, centreY);
+    context.rotate(diceFrame.rotation);
+    context.scale(diceFrame.scaleX, 1);
+    context.translate(-centreX, -centreY);
+    drawVisiblePiece(context, item, state, palette, diceFrame);
+    context.restore();
   } else {
     drawVisiblePiece(context, item, state, palette);
   }
   context.restore();
-  if (selected || legal) {
+  if (selected || chosen || legal) {
     context.save();
-    context.strokeStyle = selected ? palette.accent : palette.legal;
-    context.lineWidth = selected ? 3 : 2;
+    context.strokeStyle = selected || chosen ? palette.accent : palette.legal;
+    context.lineWidth = selected || chosen ? 3 : 2;
     roundedRect(context, liftedBox, 6);
     context.stroke();
     context.restore();
   }
+  if (chosen && choice !== undefined) drawChoiceLabel(context, choice.label, liftedBox, palette);
   if (pieceMatches(interaction.focused, item)) {
     drawFocus(context, liftedBox, palette);
   }
+}
+
+function drawChoiceLabel(
+  context: CanvasRenderingContext2D,
+  label: string,
+  box: Box,
+  palette: TablePalette,
+): void {
+  context.save();
+  const size = tokens.tableStage.choiceLabelFontSize;
+  setFont(context, size, "bold");
+  const width = context.measureText(label).width + tokens.tableStage.choiceLabelPadding;
+  const height = tokens.tableStage.choiceLabelHeight;
+  const labelBox = {
+    x: box.x + box.width / 2 - width / 2,
+    y: box.y - height - tokens.tableStage.choiceLabelGap,
+    width,
+    height,
+  };
+  context.fillStyle = palette.accent;
+  roundedRect(context, labelBox, tokens.tableStage.choiceLabelRadius);
+  context.fill();
+  context.fillStyle = palette.onAccent;
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText(label, labelBox.x + width / 2, labelBox.y + height / 2);
+  context.restore();
 }
 
 /** Draw an animated piece without selection, hover, or focus decorations. */
@@ -240,6 +285,7 @@ export function drawMovingPiece(
   item: ScenePieceItem,
   state: GameState,
   palette: TablePalette,
+  diceFrames?: DiceFrames,
 ): void {
   const interaction: Interaction = {
     selected: null,
@@ -248,7 +294,7 @@ export function drawMovingPiece(
     legalPieces: new Set(),
     legalTargets: [],
   };
-  drawPiece(context, item, state, interaction, palette);
+  drawPiece(context, item, state, interaction, palette, 1, diceFrames);
 }
 
 function drawFocus(context: CanvasRenderingContext2D, box: Box, palette: TablePalette): void {
@@ -387,6 +433,7 @@ export function drawScene(
   state: GameState,
   interaction: StageInteraction,
   palette: TablePalette,
+  diceFrames?: DiceFrames,
 ): void {
   const size = canvasSize(context, scene);
   context.save();
@@ -436,7 +483,7 @@ export function drawScene(
       if (targetMatches(interaction.focused, item)) drawFocus(context, item.box, palette);
     } else if (item.kind === "piece") {
       if (interaction.drag?.id !== item.id) {
-        drawPiece(context, item, state, interaction, palette);
+        drawPiece(context, item, state, interaction, palette, 1, diceFrames);
       }
     } else if (item.kind === "mark") {
       drawMark(context, item, palette);
@@ -462,7 +509,7 @@ export function drawScene(
         legalPieces: new Set(),
         legalTargets: [],
       };
-      drawPiece(context, { ...original, box }, state, ghostInteraction, palette, 0.85);
+      drawPiece(context, { ...original, box }, state, ghostInteraction, palette, 0.85, diceFrames);
     }
   }
 }

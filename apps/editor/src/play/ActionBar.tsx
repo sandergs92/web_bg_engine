@@ -8,23 +8,31 @@ interface ActionItem {
   move: Move;
   label: string;
   decline: boolean;
+  selection?: boolean;
+  disabled?: boolean;
+  pressed?: boolean | undefined;
+  activates?: boolean | undefined;
 }
 
 function ActionButton({
   item,
   filled,
   onMove,
+  onActivate,
 }: {
   item: ActionItem;
   filled: boolean;
   onMove(move: Move): void;
+  onActivate?: ((move: Move) => void) | undefined;
 }) {
   return (
     <Button
       className={styles.actionButton}
-      data-choice={item.decline ? "decline" : undefined}
+      data-choice={item.decline ? "decline" : item.selection ? "selection" : undefined}
       variant={item.decline ? "subtle" : filled ? "filled" : "default"}
-      onClick={() => onMove(item.move)}
+      disabled={item.disabled === true}
+      aria-pressed={item.pressed}
+      onClick={() => (item.activates === true ? onActivate?.(item.move) : onMove(item.move))}
     >
       {item.label}
     </Button>
@@ -33,6 +41,13 @@ function ActionButton({
 
 export interface ActionBarProps {
   choices: Choices;
+  selections?: readonly {
+    move: Move;
+    label: string;
+    disabled: boolean;
+    pressed?: boolean | undefined;
+    activates?: boolean | undefined;
+  }[];
   labelFor(move: Move): string | null;
   declineLabel: string;
   instruction: string;
@@ -41,10 +56,12 @@ export interface ActionBarProps {
   bottom: number;
   overflowBottom: number;
   onMove(move: Move): void;
+  onActivateSelection?: ((move: Move) => void) | undefined;
 }
 
 export function ActionBar({
   choices,
+  selections = [],
   labelFor,
   declineLabel,
   instruction,
@@ -53,6 +70,7 @@ export function ActionBar({
   bottom,
   overflowBottom,
   onMove,
+  onActivateSelection,
 }: ActionBarProps) {
   const items: ActionItem[] = choices.buttons
     .filter((button) => button.offTable === null)
@@ -61,6 +79,17 @@ export function ActionBar({
       label: labelFor(button.move) ?? button.label,
       decline: false,
     }));
+  items.push(
+    ...selections.map((selection) => ({
+      move: selection.move,
+      label: labelFor(selection.move) ?? selection.label,
+      decline: false,
+      selection: true,
+      disabled: selection.disabled,
+      pressed: selection.pressed,
+      activates: selection.activates,
+    })),
+  );
   if (choices.decline !== null) {
     items.push({ move: choices.decline, label: declineLabel, decline: true });
   }
@@ -83,6 +112,7 @@ export function ActionBar({
               item={item}
               filled={items.indexOf(item) === first}
               onMove={onMove}
+              onActivate={onActivateSelection}
             />
           ))}
         </Paper>
@@ -116,6 +146,7 @@ export function ActionBar({
               item={item}
               filled={items.indexOf(item) === first}
               onMove={onMove}
+              onActivate={onActivateSelection}
             />
           ))}
         </div>

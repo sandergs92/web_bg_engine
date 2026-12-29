@@ -1,6 +1,7 @@
 import type { ComponentDefinition, DieFace } from "@web-bg/engine";
 import { cardColors } from "../../theme/palette.js";
 import type { TablePalette } from "../../theme/palette.js";
+import { tokens } from "../../theme/tokens.js";
 import type { Box } from "../layout.js";
 import { roundedRect, setFont } from "./primitives.js";
 import { drawSymbol, isSymbol } from "./symbols.js";
@@ -49,13 +50,13 @@ const PIPS: Readonly<Record<number, readonly (readonly [number, number])[]>> = {
 function currentFace(definition: ComponentDefinition, state: string | null): DieFace | null {
   const appearance = definition.appearance;
   if (appearance?.kind !== "die") return null;
-  return appearance.faces.find((face) => face.id === state) ?? appearance.faces[0] ?? null;
+  return appearance.faces.find((face) => face.id === state) ?? null;
 }
 
 function drawPips(context: CanvasRenderingContext2D, box: Box, value: number): void {
   const positions = PIPS[value];
   if (positions === undefined) return;
-  const radius = Math.max(1.5, Math.min(box.width, box.height) * 0.065);
+  const radius = Math.min(box.width, box.height) * tokens.tableStage.diePipRadiusRatio;
   context.fillStyle = cardColors.text;
   for (const [horizontal, vertical] of positions) {
     context.beginPath();
@@ -92,7 +93,7 @@ function drawFaceText(
 ): void {
   const icon = definition.icons.find((candidate) => candidate.id === face.icon)?.name;
   if (icon !== undefined && isSymbol(icon)) {
-    const size = Math.min(box.width, box.height) * 0.55;
+    const size = Math.min(box.width, box.height) * tokens.tableStage.dieTextRatio;
     drawSymbol(
       context,
       icon,
@@ -106,10 +107,19 @@ function drawFaceText(
     );
     return;
   }
-  const text = face.text || icon || "?";
-  const size = Math.max(12, Math.min(box.width, box.height) * 0.25);
+  const text = face.text || icon || "";
+  if (text.length === 0) return;
+  const side = Math.min(box.width, box.height);
+  const padding = tokens.tableStage.dieTextPadding;
+  const maxWidth = Math.max(0, box.width - padding * 2);
+  const maxHeight = Math.max(1, box.height - padding * 2);
+  let size = side * tokens.tableStage.dieTextRatio;
   setFont(context, size, "bold");
-  const fitted = ellipsize(context, text, Math.max(0, box.width - 8));
+  while (size > 1 && (context.measureText(text).width > maxWidth || size > maxHeight)) {
+    size -= 1;
+    setFont(context, size, "bold");
+  }
+  const fitted = ellipsize(context, text, maxWidth);
   if (fitted.length === 0) return;
   context.fillStyle = cardColors.text;
   context.textAlign = "center";
@@ -146,5 +156,4 @@ export function drawDie(context: CanvasRenderingContext2D, input: DrawDieInput):
     }
   }
   if (face !== null) drawFaceText(context, definition, face, box);
-  else drawFaceText(context, definition, { id: "", text: "?", icon: null, value: null }, box);
 }

@@ -1,5 +1,5 @@
 import type { CellAddress, EntityId, Move } from "@web-bg/engine";
-import type { Choices } from "./choices.js";
+import type { Choices, SelectionChoice } from "./choices.js";
 import { pileZoneFromSelection } from "../table/types.js";
 import type { SceneItem } from "../table/types.js";
 
@@ -30,6 +30,15 @@ function targetAt(
     (target) =>
       target.action !== "shuffle" && target.zoneId === zoneId && sameCell(target.cell, cell),
   );
+}
+
+/** Build the concrete move for a piece selection without changing the offered move. */
+export function resolveSelection(selection: SelectionChoice, chosen: readonly EntityId[]): Move {
+  const field = selection.select.field;
+  return {
+    ...selection.move,
+    payload: { ...selection.move.payload, [field]: [...chosen] },
+  };
 }
 
 /** The move for a one-click piece, if that piece does not need to be picked up. */
@@ -68,6 +77,10 @@ export function describeItem(
       return canMove ? `Pick up from ${zone}` : zone;
     }
     const name = names.piece(id) || "Piece";
+    const selection = choices.selections.find((candidate) => candidate.select.of.includes(id));
+    if (selection !== undefined) {
+      return `${selection.select.label ?? "Choose"}: ${name}`;
+    }
     const direct = choices.pieceMoves.get(id);
     if (direct !== undefined) return label?.(direct) ?? `Play ${name}`;
     if (choices.sources.has(id)) return `Pick up ${name}`;

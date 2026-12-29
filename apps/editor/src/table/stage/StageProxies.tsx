@@ -1,4 +1,5 @@
 import type { RefObject } from "react";
+import type { EntityId } from "@web-bg/engine";
 import type { SceneItem } from "../types.js";
 import styles from "./TableStage.module.css";
 import type { ProxyEntry } from "./utils.js";
@@ -10,6 +11,15 @@ interface StageProxiesProps {
   onFocus(index: number): void;
   onActivate(item: SceneItem): void;
   onShuffle?(item: SceneItem): void;
+  choiceOptions?: ReadonlyMap<EntityId, { label: string; checked: boolean }> | undefined;
+}
+
+function choiceFor(
+  entry: ProxyEntry,
+  options: StageProxiesProps["choiceOptions"],
+): { label: string; checked: boolean } | undefined {
+  if (entry.item.kind !== "piece" || entry.item.piece.componentId === null) return undefined;
+  return options?.get(entry.item.piece.componentId);
 }
 
 /** Transparent buttons over the final scene, never over the animated scene. */
@@ -20,6 +30,7 @@ export function StageProxies({
   onFocus,
   onActivate,
   onShuffle,
+  choiceOptions,
 }: StageProxiesProps) {
   return (
     <>
@@ -39,6 +50,8 @@ export function StageProxies({
             height: entry.box.height,
           }}
           aria-label={entry.description}
+          role={choiceFor(entry, choiceOptions) === undefined ? undefined : "checkbox"}
+          aria-checked={choiceFor(entry, choiceOptions)?.checked}
           tabIndex={entry.item.id === activeRovingId ? 0 : -1}
           onFocus={() => onFocus(index)}
           onClick={() => onActivate(entry.item)}

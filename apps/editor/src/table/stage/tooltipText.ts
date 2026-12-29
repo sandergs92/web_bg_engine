@@ -40,6 +40,47 @@ function withPinText(text: string, item: SceneItem, scene?: Scene): string {
   return zone?.pinText === undefined ? text : `${text}; ${zone.pinText}`;
 }
 
+function dieTooltipName(
+  state: GameState,
+  layout: TableLayout,
+  id: EntityId,
+  names: StageNames,
+): string {
+  const component = state.components.find((candidate) => candidate.id === id);
+  const definition = state.project.componentDefinitions.find(
+    (candidate) => candidate.id === component?.definitionId,
+  );
+  const base = names.piece(id) || "Die";
+  if (definition?.type !== "die" || definition.name !== undefined || base !== "Die") {
+    return base;
+  }
+  const sameDefinition = layout.zones.flatMap((zone) =>
+    zone.pieces.flatMap((piece) => {
+      if (piece.componentId === null) return [];
+      const visiblePiece = state.components.find(
+        (candidate) => candidate.id === piece.componentId,
+      );
+      return visiblePiece?.definitionId === component?.definitionId ? [piece.componentId] : [];
+    }),
+  );
+  const ordinal = sameDefinition.indexOf(id) + 1;
+  return ordinal > 0 ? `${base} ${ordinal}` : base;
+}
+
+function dieFaceText(state: GameState, componentId: EntityId): string | null {
+  const component = state.components.find((candidate) => candidate.id === componentId);
+  const definition = state.project.componentDefinitions.find(
+    (candidate) => candidate.id === component?.definitionId,
+  );
+  if (component === undefined || definition?.appearance?.kind !== "die") return null;
+  const face = definition.appearance.faces.find((candidate) => candidate.id === component.state);
+  if (face === undefined) return null;
+  if (face.value !== null) return String(face.value);
+  if (face.text.length > 0) return face.text;
+  const icon = definition.icons.find((candidate) => candidate.id === face.icon);
+  return icon?.name ?? null;
+}
+
 /** Public zone annotations may be named; hidden piece identities remain redacted. */
 export function sceneTooltipText(
   state: GameState,
@@ -52,7 +93,17 @@ export function sceneTooltipText(
 ): string | null {
   if (item.kind === "piece") {
     if (item.piece.componentId !== null && item.piece.back === null) {
-      return names.piece(item.piece.componentId) || "Piece";
+      const id = item.piece.componentId;
+      const component = state.components.find((candidate) => candidate.id === id);
+      const definition = state.project.componentDefinitions.find(
+        (candidate) => candidate.id === component?.definitionId,
+      );
+      if (definition?.type === "die") {
+        const name = dieTooltipName(state, layout, id, names);
+        const face = dieFaceText(state, id);
+        return face === null ? name : `${name}: ${face}`;
+      }
+      return names.piece(id) || "Piece";
     }
     if (
       item.piece.componentId === null &&
