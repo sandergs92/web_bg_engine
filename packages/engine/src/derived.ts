@@ -1,6 +1,13 @@
 import { hasLegalMove } from "./core-actions.js";
+import {
+  DerivedMemo,
+  derivedMemoEnabled,
+  derivedMemoKey,
+  reportMemoReads,
+} from "./derived-memo.js";
 import { modifierValue } from "./modifier-values.js";
-import { reportComponentReads } from "./read-tracker.js";
+import { projectById } from "./project-definitions.js";
+import { CollectedReads, reportComponentReads } from "./read-tracker.js";
 import type { ReadTracker } from "./read-tracker.js";
 import { possibleStates } from "./states.js";
 import { adjacentZoneIds, grantedRoleFor } from "./zones.js";
@@ -29,6 +36,7 @@ export interface ExpressionContext {
   event?: GameEvent | null;
   derivedStack?: readonly EntityId[];
   reads?: ReadTracker;
+  derivedMemo?: DerivedMemo;
 }
 
 function safeNumber(value: JsonValue, label: string): JsonValue {
@@ -112,7 +120,9 @@ function evaluateDerived(
   expression: Extract<Expression, { kind: "derived" }>,
   context: ExpressionContext,
 ): JsonValue {
-  const definition = byId(
+  const definition = projectById(
+    context.state.project,
+    "derivedValues",
     context.state.project.derivedValues,
     expression.derivedValueId,
     "derived value",
@@ -128,27 +138,53 @@ function evaluateDerived(
   } else if ("seatId" in expression) {
     throw new Error(`Shared derived value "${definition.id}" forbids seatId.`);
   }
-  const modified = modifierValue(context.state, definition.id, {
-    seatId: item === undefined ? null : item.id,
-  }, context.reads);
-  if (modified !== undefined) return modified;
+
   // The prefix keeps authored IDs apart from the activeSeat sentinel.
   const key = `derived ${definition.id}${item === undefined ? "" : `::${item.id}`}`;
+  const memoKey = derivedMemoKey(definition.id, item?.id ?? null);
   const stack = context.derivedStack ?? [];
+  const memo = derivedMemoEnabled() ? context.derivedMemo : undefined;
+  if (memo !== undefined && !stack.includes(key)) {
+    const cached = memo.get(memoKey);
+    if (cached !== undefined) {
+      reportMemoReads(cached, context.reads);
+      return cached.value;
+    }
+  }
+
+  // Collect a detached snapshot for the memo while forwarding reads live.
+  const collected = memo === undefined ? undefined : new CollectedReads(context.reads);
+  const reads = collected ?? context.reads;
+  const modified = modifierValue(context.state, definition.id, {
+    seatId: item === undefined ? null : item.id,
+  }, reads);
+  if (modified !== undefined) {
+    if (collected !== undefined) memo!.set(memoKey, modified, collected);
+    return modified;
+  }
   if (stack.includes(key)) throw cycleError(key);
   const formulaContext: ExpressionContext = {
     state: context.state,
     derivedStack: [...stack, key],
     ...(item === undefined ? {} : { item }),
-    ...(context.reads === undefined ? {} : { reads: context.reads }),
+    ...(reads === undefined ? {} : { reads }),
+    ...(context.derivedMemo === undefined ? {} : { derivedMemo: context.derivedMemo }),
   };
-  return evaluateExpression(definition.formula, formulaContext);
+  const value = evaluateExpression(definition.formula, formulaContext);
+  if (collected !== undefined) memo!.set(memoKey, value, collected);
+  return value;
 }
 
 function evaluateActiveSeat(context: ExpressionContext): JsonValue {
   const phaseId = context.state.phasePointer;
   if (phaseId === null) return null;
-  const phase = byId(context.state.project.phases, phaseId, "current phase");
+  const phase = projectById(
+    context.state.project,
+    "phases",
+    context.state.project.phases,
+    phaseId,
+    "current phase",
+  );
   if (phase.active === null) return null;
   const stack = context.derivedStack ?? [];
   if (stack.includes("activeSeat")) throw cycleError("activeSeat");
@@ -243,7 +279,9 @@ function cellComponentsFor(
 ): EntityId[] {
   const zone = concreteZone(zoneExpression, context);
   context.reads?.zone(zone.id);
-  const definition = byId(
+  const definition = projectById(
+    context.state.project,
+    "zoneDefinitions",
     context.state.project.zoneDefinitions,
     zone.definitionId,
     "zone definition",
@@ -294,6 +332,7 @@ function adjacentZonesFor(
         state: context.state,
         derivedStack: context.derivedStack ?? [],
         ...(context.reads === undefined ? {} : { reads: context.reads }),
+        ...(context.derivedMemo === undefined ? {} : { derivedMemo: context.derivedMemo }),
       },
     );
     if (value === true) return true;
@@ -309,13 +348,17 @@ function perSeatZone(
 ): EntityId {
   const zoneId = readId(zoneExpression, context, "Zone template ID");
   const seatId = readId(seatExpression, context, "Seat ID");
-  const layout = byId(
+  const layout = projectById(
+    context.state.project,
+    "layouts",
     context.state.project.layouts,
     context.state.layoutId,
     "selected layout",
   );
   const template = byId(layout.zones, zoneId, "layout zone template");
-  const definition = byId(
+  const definition = projectById(
+    context.state.project,
+    "zoneDefinitions",
     context.state.project.zoneDefinitions,
     template.definitionId,
     "zone definition",
@@ -420,6 +463,17 @@ export function evaluateExpression(
   expression: Expression,
   context: ExpressionContext,
 ): JsonValue {
+  if (context.derivedMemo !== undefined) return evaluateExpressionImpl(expression, context);
+  return evaluateExpressionImpl(expression, {
+    ...context,
+    derivedMemo: new DerivedMemo(),
+  });
+}
+
+function evaluateExpressionImpl(
+  expression: Expression,
+  context: ExpressionContext,
+): JsonValue {
   switch (expression.kind) {
     case "literal":
       return safeNumber(expression.value, "Literal");
@@ -454,7 +508,13 @@ export function evaluateExpression(
     case "currentPhase": {
       const phaseId = context.state.phasePointer;
       if (phaseId === null) return null;
-      byId(context.state.project.phases, phaseId, "current phase");
+      projectById(
+        context.state.project,
+        "phases",
+        context.state.project.phases,
+        phaseId,
+        "current phase",
+      );
       return phaseId;
     }
     case "activeSeat":
@@ -492,6 +552,7 @@ export function evaluateExpression(
         seatId,
         [...stack, "hasLegalMove"],
         context.reads,
+        context.derivedMemo,
       );
     }
     case "eq": case "neq": {
@@ -579,6 +640,7 @@ export function evaluateExpression(
     case "ties":
       return mostItems(evaluateItems(expression.of, context), expression.by, context).length > 1;
     case "eventCount": {
+      context.reads?.eventCount?.();
       let count = 0;
       for (const event of context.state.turnEvents ?? []) {
         if (event.type !== expression.eventType) continue;
@@ -597,7 +659,9 @@ export function evaluateExpression(
       return componentFor(expression.componentId, context).state;
     case "shownValue": {
       const component = componentFor(expression.componentId, context);
-      const definition = byId(
+      const definition = projectById(
+        context.state.project,
+        "componentDefinitions",
         context.state.project.componentDefinitions,
         component.definitionId,
         "component definition",
@@ -616,7 +680,9 @@ export function evaluateExpression(
     case "componentDefinition":
     case "componentTraits": {
       const component = componentFor(expression.componentId, context);
-      const definition = byId(
+      const definition = projectById(
+        context.state.project,
+        "componentDefinitions",
         context.state.project.componentDefinitions,
         component.definitionId,
         "component definition",

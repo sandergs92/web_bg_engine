@@ -1,4 +1,5 @@
 import { NoChangeError } from "./no-change.js";
+import { projectById } from "./project-definitions.js";
 import type {
   ApplyResult,
   CellAddress,
@@ -41,10 +42,12 @@ function selectedLayout(state: GameState): LayoutDefinition | undefined {
 }
 
 function requireZoneDefinition(state: GameState, id: EntityId): ZoneDefinition {
-  return requireById(
+  return projectById(
+    state.project,
+    "zoneDefinitions",
     state.project.zoneDefinitions,
     id,
-    `zone definition`,
+    "zone definition",
   );
 }
 

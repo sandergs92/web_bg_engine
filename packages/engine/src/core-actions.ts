@@ -1,9 +1,11 @@
 import { evaluateExpression, ExpressionCycleError } from "./derived.js";
 import type { ExpressionContext } from "./derived.js";
+import { DerivedMemo } from "./derived-memo.js";
 import { runEffect } from "./effects.js";
 import { rethrowFrozenWrite } from "./immutability.js";
 import { generateMoves } from "./generated-moves.js";
 import { modifierValue } from "./modifier-values.js";
+import { projectFirstById } from "./project-definitions.js";
 import { isVisible, reportMovePayloadReads } from "./read-tracker.js";
 import { legalSelection, matchOfferedMove } from "./selections.js";
 import type { ReadTracker } from "./read-tracker.js";
@@ -34,6 +36,7 @@ function actionContext(
   seat: SeatId,
   derivedStack?: readonly EntityId[],
   reads?: ReadTracker,
+  derivedMemo?: DerivedMemo,
 ): ExpressionContext {
   const event: GameEvent = {
     sequence: 0,
@@ -47,6 +50,7 @@ function actionContext(
   return {
     state,
     event,
+    derivedMemo: derivedMemo ?? new DerivedMemo(),
     ...(derivedStack === undefined ? {} : { derivedStack }),
     ...(reads === undefined ? {} : { reads }),
   };
@@ -54,7 +58,12 @@ function actionContext(
 
 function currentPhase(state: GameState): PhaseDefinition | null {
   if (state.phasePointer === null) return null;
-  const phase = state.project.phases.find((candidate) => candidate.id === state.phasePointer);
+  const phase = projectFirstById(
+    state.project,
+    "phases",
+    state.project.phases,
+    state.phasePointer,
+  );
   if (phase === undefined) throw new Error(`Unknown current phase "${state.phasePointer}".`);
   return phase;
 }
@@ -63,10 +72,12 @@ export function activeSeats(
   state: GameState,
   derivedStack?: readonly EntityId[],
   reads?: ReadTracker,
+  derivedMemo?: DerivedMemo,
 ): SeatId[] {
   if (state.project.phases.length === 0) return state.seats.map((seat) => seat.id);
   const value = evaluateExpression({ kind: "activeSeat" }, {
     state,
+    derivedMemo: derivedMemo ?? new DerivedMemo(),
     ...(derivedStack === undefined ? {} : { derivedStack }),
     ...(reads === undefined ? {} : { reads }),
   });
@@ -179,7 +190,9 @@ export function availableActions(
   seat: SeatId,
   derivedStack?: readonly EntityId[],
   reads?: ReadTracker,
+  derivedMemo?: DerivedMemo,
 ): AvailableAction[] {
+  const memo = derivedMemo ?? new DerivedMemo();
   if (state.status === "ended") return [];
   if (!state.seats.some((candidate) => candidate.id === seat)) {
     throw new Error(`Unknown seat "${seat}".`);
@@ -188,13 +201,13 @@ export function availableActions(
   const phase = hasPhases ? currentPhase(state) : null;
   let actions = state.project.coreActions;
   if (hasPhases) {
-    if (phase === null || !activeSeats(state, derivedStack, reads).includes(seat)) return [];
+    if (phase === null || !activeSeats(state, derivedStack, reads, memo).includes(seat)) return [];
     actions = actions.filter((action) => phase.legalMoveIds.includes(action.id));
   }
   const exhausted = phase !== null && budgetReached(state, phase, seat, reads);
   const result: AvailableAction[] = [];
   for (const action of actions) {
-    const context = actionContext(state, seat, derivedStack, reads);
+    const context = actionContext(state, seat, derivedStack, reads, memo);
     const originalCondition = evaluateExpression(action.condition, context);
     if (typeof originalCondition !== "boolean") {
       throw new TypeError(`Core action "${action.id}" condition must be boolean.`);
@@ -310,8 +323,11 @@ export function hasLegalMove(
   seat: SeatId,
   derivedStack: readonly EntityId[] = [],
   reads?: ReadTracker,
+  derivedMemo?: DerivedMemo,
 ): boolean {
-  const available = availableActions(state, seat, derivedStack, reads);
+  // Budgets and probes can inspect turn events even without eventCount.
+  reads?.eventCount?.();
+  const available = availableActions(state, seat, derivedStack, reads, derivedMemo);
   for (const entry of available) {
     for (const offered of entry.moves) {
       const move = legalSelection(offered);
@@ -340,9 +356,11 @@ export function matchActionWithMove(
   move: Move,
   derivedStack?: readonly EntityId[],
   reads?: ReadTracker,
+  derivedMemo?: DerivedMemo,
 ): MatchedAction | null {
   if (state.status === "ended" || !state.seats.some((seat) => seat.id === move.actor)) return null;
-  for (const available of availableActions(state, move.actor, derivedStack, reads)) {
+  const memo = derivedMemo ?? new DerivedMemo();
+  for (const available of availableActions(state, move.actor, derivedStack, reads, memo)) {
     for (const candidate of available.moves) {
       const matched = matchOfferedMove(candidate, move);
       if (matched !== null) return { ...available, move: matched };
@@ -356,8 +374,9 @@ export function matchAction(
   move: Move,
   derivedStack?: readonly EntityId[],
   reads?: ReadTracker,
+  derivedMemo?: DerivedMemo,
 ): AvailableAction | null {
-  const matched = matchActionWithMove(state, move, derivedStack, reads);
+  const matched = matchActionWithMove(state, move, derivedStack, reads, derivedMemo);
   if (matched === null) return null;
   const { move: _move, ...available } = matched;
   void _move;

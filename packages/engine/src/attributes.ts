@@ -1,4 +1,5 @@
 import { NoChangeError } from "./no-change.js";
+import { projectById, projectFirstById } from "./project-definitions.js";
 import type {
   ApplyResult,
   Attribute,
@@ -293,8 +294,11 @@ function attributeIsOptional(
         definition.id === attribute.definitionId && definition.optional === true,
     );
   }
-  const definition = state.project.componentDefinitions.find(
-    (candidate) => candidate.id === component?.definitionId,
+  const definition = component === null ? undefined : projectFirstById(
+    state.project,
+    "componentDefinitions",
+    state.project.componentDefinitions,
+    component.definitionId,
   );
   return definition?.attributes.some(
     (candidate) =>
@@ -311,7 +315,9 @@ function componentZone(
     component.zoneId,
     `zone for component "${component.id}"`,
   );
-  const definition = requireById(
+  const definition = projectById(
+    state.project,
+    "zoneDefinitions",
     state.project.zoneDefinitions,
     zone.definitionId,
     "zone definition",

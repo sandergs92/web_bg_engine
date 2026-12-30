@@ -5,6 +5,7 @@ import { validatePresentation, withoutAssets } from "./presentation.js";
 import { valuesRulesRead } from "./rule-values.js";
 import { validateRuleDefinitions } from "./rules-schema.js";
 import { possibleStates } from "./states.js";
+import { markProjectDefinitionsStable } from "./project-definitions.js";
 import { guardResult } from "./immutability.js";
 import { runSetup, usesRuleRuntime } from "./transaction.js";
 import type {
@@ -865,6 +866,8 @@ export function initializeGame(
   if (usesRuleRuntime(projectSnapshot)) valuesRulesRead(projectSnapshot);
   initializedProjects.add(projectSnapshot);
   initializedProjects.add(gameProject);
+  markProjectDefinitionsStable(projectSnapshot);
+  markProjectDefinitionsStable(gameProject);
   initializedProjectSeatSignatures.set(projectSnapshot, seatSignature);
   initializedProjectSeatSignatures.set(gameProject, seatSignature);
   return guardResult(result);

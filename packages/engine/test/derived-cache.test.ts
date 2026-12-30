@@ -2,8 +2,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { apply, initializeGame, legalMoves } from "../src/index.js";
+import { apply, viewFor, initializeGame, legalMoves } from "../src/index.js";
 import type { ApplyResult, GameState, Move, Project, Seat } from "../src/index.js";
+import { setDerivedMemoEnabled } from "../src/derived-memo.js";
 import { expressionState } from "./expressionFixtures.js";
 import { layoutId, project, seats as regicideSeats, start } from "./regicideFixtures.js";
 
@@ -37,6 +38,8 @@ function playMoves(initial: ApplyResult, moves: readonly Move[], copy: boolean):
   const events = [...initial.events];
   for (const move of moves) {
     const result = apply(copy ? clone(state) : state, move);
+    const refused = result.events.find((event) => event.type === "move.rejected");
+    if (refused !== undefined) throw new Error(`Refused: ${JSON.stringify(refused.payload)}`);
     state = result.state;
     events.push(...result.events);
   }
@@ -82,6 +85,17 @@ describe("derived snapshot cache", () => {
     expect(copied).toEqual(normal);
   }, 60_000);
 
+  it("matches a pinned Regicide win with the named-value memo disabled", () => {
+    const initial = start(pinned.win2.seats, pinned.win2.seed);
+    const expected = playMoves(initial, pinned.win2.moves, false);
+    setDerivedMemoEnabled(false);
+    try {
+      expect(playMoves(initial, pinned.win2.moves, false)).toEqual(expected);
+    } finally {
+      setDerivedMemoEnabled(true);
+    }
+  });
+
   it("matches a tic-tac-toe game with and without JSON state copies", () => {
     const initial = initializeGame(ticTacToeProject, "ttt-layout", ticTacToeSeats, 7);
     const moves = ticTacToeMoves();
@@ -93,12 +107,29 @@ describe("derived snapshot cache", () => {
   it("does not cache values changed by derived.changed events", () => {
     const moves: Move[] = [3, 4].map((value) => ({
       id: `set-${value}`, type: "attribute.set", actor: "s1",
-      payload: { holder: { kind: "game" }, attributeId: "round", value },
+      payload: { holder: { kind: "game" }, attributeId: "game-round", value },
     }));
     const initial: ApplyResult = { state: eventCountState(), events: [] };
     const normal = playMoves(initial, moves, false);
     const copied = playMoves(initial, moves, true);
     expect(copied).toEqual(normal);
+  });
+
+  it("recalculates a value that reads an event count through another value", () => {
+    const state = eventCountState();
+    state.project.derivedValues.push({
+      id: "nested", name: "Nested", sourceId: "source",
+      formula: { kind: "derived", derivedValueId: "event-count" },
+    });
+    const move: Move = {
+      id: "set-3", type: "attribute.set", actor: "s1",
+      payload: { holder: { kind: "game" }, attributeId: "game-round", value: 3 },
+    };
+    const next = apply(state, move).state;
+    const values = viewFor(next, "s1").derivedValues ?? {};
+    expect(values["event-count"]).toBe(3);
+    expect(values.nested).toBe(3);
+    expect(values).toEqual(viewFor(clone(next), "s1").derivedValues);
   });
 
   it("reuses only initializeGame's own project snapshots", () => {

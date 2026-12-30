@@ -12,19 +12,19 @@
 
 **Machine:** AMD Ryzen Threadripper 9970X 32-Cores  
 **Node:** v24.13.1  
-**Date:** 2026-12-30T03:43:30.471Z
+**Date:** 2026-12-30T07:38:48.809Z
 
 | Game | Seats | apply/s | legalMoves/s | playouts/s | steps/s | steps/s via legalMoves | 1,000 bot iterations (s) | average moves per playout |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Tic-tac-toe | 2 | 7872.9 | 2242.6 | 779.612 | 6763.6 | 1514.9 | 1.105 | 7.63 |
-| Regicide | 1 | 4955.0 | 1074.5 | 200.653 | 4823.7 | 925.2 | 3.381 | 16.12 |
-| Regicide | 2 | 10608.4 | 2213.9 | 224.882 | 7680.3 | 1570.0 | 2.863 | 21.23 |
-| Regicide | 3 | 9524.4 | 2970.1 | 206.766 | 7666.7 | 1699.6 | 2.620 | 23.62 |
-| Regicide | 4 | 11516.6 | 2830.9 | 205.458 | 7671.6 | 1820.9 | 2.956 | 23.45 |
-| Yacht dice | 1 | 382.3 | 51.8 | 7.836 | 229.3 | 54.8 | 121.748 | 28.96 |
-| Yacht dice | 2 | 354.6 | 45.4 | 3.994 | 230.0 | 56.4 | 175.278 | 57.25 |
-| Yacht dice | 3 | 319.5 | 38.1 | 2.622 | 226.1 | 55.5 | 188.646 | 85.88 |
-| Yacht dice | 4 | 292.1 | 34.4 | 1.856 | 214.8 | 52.1 | 201.951 | 115.33 |
+| Tic-tac-toe | 2 | 8755.9 | 2361.9 | 1017.762 | 9231.8 | 1827.5 | 0.798 | 7.61 |
+| Regicide | 1 | 7199.4 | 1520.3 | 248.492 | 6556.8 | 1321.4 | 2.553 | 16.06 |
+| Regicide | 2 | 12317.6 | 2587.6 | 264.936 | 9565.0 | 1953.9 | 2.389 | 21.09 |
+| Regicide | 3 | 11175.9 | 3474.7 | 243.965 | 9457.1 | 2066.2 | 2.097 | 23.56 |
+| Regicide | 4 | 12896.1 | 3263.7 | 241.396 | 9393.2 | 2208.4 | 2.412 | 23.58 |
+| Yacht dice | 1 | 5052.6 | 818.0 | 132.572 | 4463.1 | 821.1 | 6.192 | 28.86 |
+| Yacht dice | 2 | 3883.0 | 609.3 | 56.148 | 3479.8 | 652.8 | 8.751 | 57.61 |
+| Yacht dice | 3 | 3204.1 | 449.2 | 31.121 | 2814.1 | 534.3 | 10.966 | 86.35 |
+| Yacht dice | 4 | 2697.2 | 363.8 | 19.454 | 2301.2 | 442.8 | 13.032 | 114.49 |
 
 ## History
 
@@ -36,11 +36,13 @@ Move steps per second. Before any speed work:
 | 2026-12-26 | Shared states and events, `possibleMoves`, cached derived values | 7343 | 6003 | 9294 | 9272 | 9250 |
 | 2026-12-27 | Regicide gained eight named values for the interface | 7243 | 5417 | 7960 | 7952 | 7891 |
 | 2026-12-29 | Playouts skip values no rule reads | 7047 | 5675 | 8745 | 8731 | 8661 |
+| 2026-12-30 | Y6 named values calculated once per state | 9029.8 | 6672.1 | 9514.5 | 9375.0 | 9346.2 |
 
 ### Yacht dice
 
 | Date | Change | Yacht dice 1 | Yacht dice 2 | Yacht dice 3 | Yacht dice 4 |
 | --- | --- | ---: | ---: | ---: | ---: |
 | 2026-12-30 | Initial sample benchmark | 229.3 | 230.0 | 226.1 | 214.8 |
+| 2026-12-30 | Y6 named values calculated once per state | 4627.3 | 3557.8 | 2854.4 | 2412.9 |
 
 From the second row on, steps are played with `possibleMoves` from an already started game.

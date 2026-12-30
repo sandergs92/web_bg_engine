@@ -1,6 +1,8 @@
 import { evaluateExpression } from "./derived.js";
 import type { ExpressionContext } from "./derived.js";
+import { DerivedMemo } from "./derived-memo.js";
 import { runEffect } from "./effects.js";
+import { projectFirstById } from "./project-definitions.js";
 import { modifierValue } from "./modifier-values.js";
 import { countIteration, emit } from "./runtime.js";
 import type { Run } from "./runtime.js";
@@ -13,6 +15,7 @@ import type {
 function conditionApplies(run: Run, rule: StandingRuleDefinition): boolean {
   const context: ExpressionContext = {
     state: run.state,
+    derivedMemo: new DerivedMemo(),
     ...(run.derivedStack === undefined ? {} : { derivedStack: run.derivedStack }),
     ...(run.reads === undefined ? {} : { reads: run.reads }),
   };
@@ -46,7 +49,12 @@ export function checkStandingRules(run: Run): boolean {
   while (true) {
     const rule = run.state.project.standingRules.find((candidate) => conditionApplies(run, candidate));
     if (rule === undefined) return ran;
-    const template = run.state.project.effectTemplates.find((candidate) => candidate.id === rule.effectTemplateId);
+    const template = projectFirstById(
+      run.state.project,
+      "effectTemplates",
+      run.state.project.effectTemplates,
+      rule.effectTemplateId,
+    );
     if (template === undefined) throw new Error(`Unknown effect template "${rule.effectTemplateId}".`);
 
     countIteration(run);

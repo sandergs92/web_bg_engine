@@ -1,4 +1,5 @@
 import { randomInteger } from "./random.js";
+import { projectById } from "./project-definitions.js";
 import type {
   ComponentDefinition,
   ComponentInstance,
@@ -64,12 +65,16 @@ function componentLocation(
 ): ComponentLocation {
   const component = requireOne(state.components, componentId, "component");
   const zone = requireOne(state.zones, component.zoneId, "zone for component");
-  const componentDefinition = requireOne(
+  const componentDefinition = projectById(
+    state.project,
+    "componentDefinitions",
     state.project.componentDefinitions,
     component.definitionId,
     "component definition",
   );
-  const zoneDefinition = requireOne(
+  const zoneDefinition = projectById(
+    state.project,
+    "zoneDefinitions",
     state.project.zoneDefinitions,
     zone.definitionId,
     "zone definition",

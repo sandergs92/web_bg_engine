@@ -1,5 +1,7 @@
 import { activeSeats, budgetReached } from "./core-actions.js";
 import { evaluateExpression } from "./derived.js";
+import { DerivedMemo } from "./derived-memo.js";
+import { projectFirstById } from "./project-definitions.js";
 import { emit } from "./runtime.js";
 import type { Run } from "./runtime.js";
 import { finishGame } from "./scoring.js";
@@ -13,7 +15,12 @@ import type {
 } from "./types.js";
 
 function phaseById(run: Run, phaseId: EntityId): PhaseDefinition {
-  const phase = run.state.project.phases.find((candidate) => candidate.id === phaseId);
+  const phase = projectFirstById(
+    run.state.project,
+    "phases",
+    run.state.project.phases,
+    phaseId,
+  );
   if (phase === undefined) throw new Error(`Unknown phase "${phaseId}".`);
   return phase;
 }
@@ -174,6 +181,7 @@ export function findTransition(run: Run): PhaseTransition | null {
     if (phase.endCondition === null) continue;
     const value = evaluateExpression(phase.endCondition, {
       state: run.state,
+      derivedMemo: new DerivedMemo(),
       ...(run.derivedStack === undefined ? {} : { derivedStack: run.derivedStack }),
       ...(run.reads === undefined ? {} : { reads: run.reads }),
     });

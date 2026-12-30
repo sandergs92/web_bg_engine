@@ -1,5 +1,6 @@
 import { evaluateExpression } from "./derived.js";
 import type { ExpressionContext } from "./derived.js";
+import { DerivedMemo } from "./derived-memo.js";
 import type { EffectScope } from "./effects.js";
 import { emit } from "./runtime.js";
 import type { Run } from "./runtime.js";
@@ -32,6 +33,7 @@ function contextFor(
     parameters: scope.parameters,
     sourceComponentId: scope.sourceComponentId,
     event: scope.event,
+    derivedMemo: new DerivedMemo(),
     ...(run.derivedStack === undefined ? {} : { derivedStack: run.derivedStack }),
     ...(reads === undefined ? {} : { reads }),
   };

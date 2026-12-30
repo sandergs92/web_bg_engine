@@ -9,6 +9,12 @@ import type { AvailableAction } from "./core-actions.js";
 import { runEffect } from "./effects.js";
 import { rethrowFrozenWrite } from "./immutability.js";
 import { evaluateExpression } from "./derived.js";
+import {
+  cacheDerivedMemo,
+  DerivedMemo,
+  deleteDerivedMemo,
+  derivedMemoForState,
+} from "./derived-memo.js";
 import { CollectedReads, readsPublic } from "./read-tracker.js";
 import { rejectMove } from "./events.js";
 import { enterPhase, findTransition } from "./phases.js";
@@ -36,6 +42,7 @@ import { openWindow, resolveEventTriggers } from "./windows.js";
 import type { WindowTrigger } from "./windows.js";
 import { valuesRulesRead } from "./rule-values.js";
 import { matchOfferedMove } from "./selections.js";
+import { projectFirstById } from "./project-definitions.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -101,6 +108,8 @@ const derivedValuesByState: Record<
   rules: new WeakMap(),
 };
 const derivedSnapshotModes = new WeakMap<DerivedRunSnapshot, DerivedValuesMode>();
+const derivedSnapshotMemos = new WeakMap<DerivedRunSnapshot, DerivedMemo>();
+const derivedRunMemos = new WeakMap<Run, DerivedMemo>();
 
 function rememberSnapshot(
   snapshot: DerivedRunSnapshot,
@@ -115,6 +124,7 @@ function captureDerived(
   state: GameState,
   moveId: string | null,
   mode: DerivedValuesMode,
+  memo = new DerivedMemo(),
 ): DerivedRunSnapshot {
   const values: DerivedValueSnapshot[] = [];
   const read = mode === "rules" ? valuesRulesRead(state.project) : undefined;
@@ -134,7 +144,7 @@ function captureDerived(
           derivedValueId: definition.id,
           ...(seatId === null ? {} : { seatId: { kind: "literal", value: seatId } }),
         };
-        const evaluated = evaluateExpression(expression, { state, reads });
+        const evaluated = evaluateExpression(expression, { state, reads, derivedMemo: memo });
         value = evaluated === undefined ? null : evaluated;
       } catch (error) {
         rethrowFrozenWrite(error);
@@ -148,7 +158,9 @@ function captureDerived(
       });
     }
   }
-  return rememberSnapshot({ moveId, values }, mode);
+  const snapshot = rememberSnapshot({ moveId, values }, mode);
+  derivedSnapshotMemos.set(snapshot, memo);
+  return snapshot;
 }
 
 function snapshotDerived(
@@ -168,7 +180,12 @@ function snapshotDerived(
   if (cached !== undefined) {
     return rememberSnapshot({ moveId: snapshotMoveId, values: cached }, mode);
   }
-  const snapshot = captureDerived(state, snapshotMoveId, mode);
+  const snapshot = captureDerived(
+    state,
+    snapshotMoveId,
+    mode,
+    derivedMemoForState(state),
+  );
   // executeRun does not mutate its input; never cache its mutable run.state here.
   derivedValuesByState[mode].set(state, snapshot.values);
   return snapshot;
@@ -177,7 +194,18 @@ function snapshotDerived(
 /** Cache an after snapshot only after the run's final state is stable. */
 function cacheDerivedRun(run: Run): void {
   const after = run.derivedAfter;
-  if (after !== undefined) derivedValuesByState[run.values].set(run.state, after.values);
+  if (after === undefined) {
+    // Only eventCount values can observe the appended derived.changed events.
+    derivedValuesByState[run.values].delete(run.state);
+    const memo = derivedRunMemos.get(run);
+    memo?.invalidateEventDependent();
+    cacheDerivedMemo(run.state, memo ?? new DerivedMemo());
+    return;
+  }
+  derivedValuesByState[run.values].set(run.state, after.values);
+  const memo = derivedSnapshotMemos.get(after);
+  // A suspended state is returned stable; answers replay its original state.
+  if (memo !== undefined) cacheDerivedMemo(run.state, memo);
 }
 
 function derivedChanges(
@@ -217,6 +245,8 @@ function emitDerivedChanges(
 ): DerivedRunSnapshot | undefined {
   const eventCount = run.events.length;
   const after = captureDerived(run.state, before.moveId, run.values);
+  const afterMemo = derivedSnapshotMemos.get(after);
+  if (afterMemo !== undefined) derivedRunMemos.set(run, afterMemo);
   const changes = derivedChanges(before, after);
   if (changes.length === 0) return after;
 
@@ -399,7 +429,12 @@ function checkAction(run: Run, available: AvailableAction, move: Move, trigger: 
 function runActionEffect(run: Run, available: AvailableAction, move: Move, trigger: WindowTrigger, parentSequence: number): void {
   const templateId = available.action.effectTemplateId;
   if (templateId == null) return;
-  const template = run.state.project.effectTemplates.find((candidate) => candidate.id === templateId);
+  const template = projectFirstById(
+    run.state.project,
+    "effectTemplates",
+    run.state.project.effectTemplates,
+    templateId,
+  );
   if (template === undefined) throw new Error(`Unknown effect template "${templateId}".`);
   runEffect(run, template.compiled, {
     sourceComponentId: null,
@@ -740,6 +775,7 @@ export function runMove(
       finished.state.pendingDecision === null) {
       derivedValuesByState.all.delete(finished.state);
       derivedValuesByState.rules.delete(finished.state);
+      deleteDerivedMemo(finished.state);
       finished.state.pendingDecision = legacyPending;
     }
     return finished;

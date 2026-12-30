@@ -757,3 +757,10 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### Y3b to Y3e, score sheets
 
 - Review: BLOCK with five findings; four fixed by the worker with tests: values of the sheet before the dice rest, a click that played the proposed instead of the chosen pieces, no button while the cell is out of sight, hidden pieces in the log of a roll. Names of hidden zones are public, so that one stands.
+
+### Y4b, Y5, Y6
+
+- Y4b: review BLOCK, six findings; five fixed (focus lost while typing a row's label, arrow keys with a row selected, selection after undo, IDs in every kind of neighbour link, IDs in lists of rules), one was a decision (a check mark instead of the label on chosen pieces).
+- Y5: the first fixture held all events (8.5 MB); it now holds moves, totals and a checksum (102 KB).
+- Y6: review BLOCK. Fixed by the orchestrator: a value read from the memo did not pass on that it counts events, so a value built on it stayed old after `derived.changed`. The existing test for this proved nothing: its move was refused (wrong attribute ID); the helper now fails on a refused move. Not changed: replacing a definition inside the project of a running state is forbidden by the contract, so the index of definitions need not notice it.
+- Browser tests run in parallel (16 workers): 1.2 instead of 10.7 minutes.

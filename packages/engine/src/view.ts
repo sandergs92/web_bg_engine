@@ -1,5 +1,7 @@
 import { activeSeats } from "./core-actions.js";
 import { evaluateExpression } from "./derived.js";
+import { derivedMemoForState } from "./derived-memo.js";
+import type { DerivedMemo } from "./derived-memo.js";
 import { legalMoves } from "./legal.js";
 import {
   CollectedReads,
@@ -29,12 +31,13 @@ function cloneJson<T>(value: T): T {
 function derivedValuesFor(
   state: GameState,
   player: SeatId,
+  derivedMemo: DerivedMemo,
 ): Record<string, JsonValue> {
   const values: Record<string, JsonValue> = {};
   const evaluate = (expression: Expression): JsonValue | undefined => {
     const reads = new CollectedReads();
     try {
-      const value = evaluateExpression(expression, { state, reads });
+      const value = evaluateExpression(expression, { state, reads, derivedMemo });
       if (!readsVisibleTo(state, reads, player)) return undefined;
       return cloneJson(value);
     } catch {
@@ -60,7 +63,11 @@ function derivedValuesFor(
   return values;
 }
 
-function rankingVisibleTo(state: GameState, player: SeatId): boolean {
+function rankingVisibleTo(
+  state: GameState,
+  player: SeatId,
+  derivedMemo: DerivedMemo,
+): boolean {
   const scoring = state.project.scoring;
   if (scoring === undefined) return true;
   const reads = new CollectedReads();
@@ -70,6 +77,7 @@ function rankingVisibleTo(state: GameState, player: SeatId): boolean {
         state,
         item: { kind: "seat", id: seat.id },
         reads,
+        derivedMemo,
       });
     }
   } catch {
@@ -287,7 +295,8 @@ export function viewFor(state: GameState, player: SeatId): PlayerView {
       seatId: zone.seatId,
       count: zone.componentIds.length,
     }));
-  const showOutcome = state.status === "ended" || rankingVisibleTo(state, player);
+  const derivedMemo = derivedMemoForState(state);
+  const showOutcome = state.status === "ended" || rankingVisibleTo(state, player, derivedMemo);
 
   return {
     seats: cloneJson(state.seats),
@@ -317,7 +326,7 @@ export function viewFor(state: GameState, player: SeatId): PlayerView {
     ...(pendingDecision === null ? {} : { waitingFor: pendingDecision.seatId }),
     openWindows: openWindowsFor(state, includedMemberships),
     sequence: cloneJson(state.sequence),
-    derivedValues: derivedValuesFor(state, player),
+    derivedValues: derivedValuesFor(state, player, derivedMemo),
     scores: showOutcome ? cloneJson(state.scores ?? {}) : {},
     ranking: showOutcome ? cloneJson(state.ranking ?? []) : [],
     ranks: showOutcome ? cloneJson(state.ranks ?? {}) : {},
@@ -330,7 +339,9 @@ export function viewFor(state: GameState, player: SeatId): PlayerView {
     legalMoves: pendingDecision === null
       ? visibleMoves(state, legalMoves(state, player), includedMemberships)
       : legalMoves(state, player),
-    activeSeats: state.status === "ended" ? [] : activeSeats(state),
+    activeSeats: state.status === "ended"
+      ? []
+      : activeSeats(state, undefined, undefined, derivedMemo),
   };
 }
 

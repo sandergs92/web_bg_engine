@@ -1,4 +1,5 @@
 import { evaluateExpression } from "./derived.js";
+import { DerivedMemo } from "./derived-memo.js";
 import { audienceFor, CollectedReads } from "./read-tracker.js";
 import type { ReadTracker } from "./read-tracker.js";
 import { GameOver, emit } from "./runtime.js";
@@ -50,6 +51,7 @@ function evaluateForSeat(
   return evaluateExpression(expression, {
     state: run.state,
     item: { kind: "seat", id: seatId },
+    derivedMemo: new DerivedMemo(),
     ...(run.derivedStack === undefined ? {} : { derivedStack: run.derivedStack }),
     ...(reads === undefined ? {} : { reads }),
   });

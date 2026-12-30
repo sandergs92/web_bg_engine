@@ -1,5 +1,6 @@
 import { apply } from "./apply.js";
 import { availableActions } from "./core-actions.js";
+import { derivedMemoForState } from "./derived-memo.js";
 import { legalSelection } from "./selections.js";
 import { usesRuleRuntime } from "./transaction.js";
 import type { ApplyFunction, GameState, Move, SeatId } from "./types.js";
@@ -23,7 +24,10 @@ export function possibleMoves(state: GameState, player: SeatId): Move[] {
   }
   if (!usesRuleRuntime(state.project)) return [];
   const available: Move[] = [];
-  for (const entry of availableActions(state, player)) available.push(...entry.moves);
+  const derivedMemo = derivedMemoForState(state);
+  for (const entry of availableActions(state, player, undefined, undefined, derivedMemo)) {
+    available.push(...entry.moves);
+  }
   return available;
 }
 

@@ -1,7 +1,9 @@
 import { evaluateExpression } from "./derived.js";
+import { DerivedMemo } from "./derived-memo.js";
 import { expressionContext, runEffect } from "./effects.js";
 import type { EffectScope } from "./effects.js";
 import { modifierValue } from "./modifier-values.js";
+import { projectFirstById } from "./project-definitions.js";
 import { askPrompt } from "./prompts.js";
 import { isVisible } from "./read-tracker.js";
 import { EMITTED_EVENT_TYPES } from "./rules-schema.js";
@@ -57,7 +59,12 @@ function componentVisibility(run: Run, componentId: string): EventVisibility {
   const component = run.state.components.find((candidate) => candidate.id === componentId);
   if (component === undefined) return publicVisibility();
   const zone = run.state.zones.find((candidate) => candidate.id === component.zoneId);
-  const definition = run.state.project.zoneDefinitions.find((candidate) => candidate.id === zone?.definitionId);
+  const definition = zone === undefined ? undefined : projectFirstById(
+    run.state.project,
+    "zoneDefinitions",
+    run.state.project.zoneDefinitions,
+    zone.definitionId,
+  );
   if (definition === undefined || definition.visibility === "public") return publicVisibility();
   const owner = zone?.seatId ?? definition.owner;
   return { visibility: "owner-only", viewers: owner === null ? [] : [owner] };
@@ -85,6 +92,7 @@ function activeSeat(run: Run, trigger: WindowTrigger): SeatId | null {
     state: run.state,
     event: trigger.event,
     sourceComponentId: null,
+    derivedMemo: new DerivedMemo(),
     parameters: {},
     ...(run.reads === undefined ? {} : { reads: run.reads }),
   });
@@ -193,9 +201,19 @@ function collect(run: Run, timing: "when" | "after", trigger: WindowTrigger): Co
     } else {
       for (const component of run.state.components) {
         const zone = run.state.zones.find((candidate) => candidate.id === component.zoneId);
-        const zoneDefinition = run.state.project.zoneDefinitions.find((candidate) => candidate.id === zone?.definitionId);
+        const zoneDefinition = zone === undefined ? undefined : projectFirstById(
+          run.state.project,
+          "zoneDefinitions",
+          run.state.project.zoneDefinitions,
+          zone.definitionId,
+        );
         if (zoneDefinition?.visibility === "hidden-from-all") continue;
-        const componentDefinition = run.state.project.componentDefinitions.find((candidate) => candidate.id === component.definitionId);
+        const componentDefinition = projectFirstById(
+          run.state.project,
+          "componentDefinitions",
+          run.state.project.componentDefinitions,
+          component.definitionId,
+        );
         if (componentDefinition === undefined) continue;
         for (const reference of references(componentDefinition, template)) {
           candidates.push({ ...reference, componentId: component.id });

@@ -1,3 +1,4 @@
+import { projectDefinitionById } from "./project-definitions.js";
 import type {
   EntityId,
   EventAudience,
@@ -10,12 +11,15 @@ import type {
 export interface ReadTracker {
   zone(zoneId: EntityId): void;
   event(event: EventAudience): void;
+  /** The value depends on how many events there are, not only on who sees them. */
+  eventCount?(): void;
 }
 
 /** Collect reads while optionally forwarding them to an enclosing evaluation. */
 export class CollectedReads implements ReadTracker {
   zones = new Set<EntityId>();
   events: EventAudience[] = [];
+  eventDependent = false;
 
   constructor(private readonly parent?: ReadTracker) {}
 
@@ -29,16 +33,23 @@ export class CollectedReads implements ReadTracker {
     this.events.push({ visibility: event.visibility, viewers: [...event.viewers] });
     this.parent?.event(event);
   }
+
+  eventCount(): void {
+    this.eventDependent = true;
+    this.parent?.eventCount?.();
+  }
 }
 
 function definitionFor(
   state: GameState,
   zone: ZoneInstance,
 ): ZoneDefinition | undefined {
-  const matches = state.project.zoneDefinitions.filter(
-    (definition) => definition.id === zone.definitionId,
+  return projectDefinitionById(
+    state.project,
+    "zoneDefinitions",
+    state.project.zoneDefinitions,
+    zone.definitionId,
   );
-  return matches.length === 1 ? matches[0] : undefined;
 }
 
 export function isVisible(

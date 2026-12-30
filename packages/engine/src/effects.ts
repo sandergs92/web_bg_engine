@@ -1,8 +1,10 @@
 import { evaluateExpression, evaluateItems } from "./derived.js";
 import type { ExpressionContext, ExpressionItem } from "./derived.js";
+import { DerivedMemo } from "./derived-memo.js";
 import { generateMoves } from "./generated-moves.js";
 import { endModifier, startModifier } from "./modifiers.js";
 import { NoChangeError } from "./no-change.js";
+import { projectById, projectFirstById } from "./project-definitions.js";
 import { reportComponentReads } from "./read-tracker.js";
 import { isPrimitiveMove } from "./primitives.js";
 import { roll as rollState, setState as setComponentState } from "./states.js";
@@ -42,6 +44,7 @@ export function expressionContext(run: Run, scope: EffectScope): ExpressionConte
     parameters: scope.parameters,
     sourceComponentId: scope.sourceComponentId,
     event: scope.event,
+    derivedMemo: new DerivedMemo(),
   };
   if (scope.item !== undefined) context.item = scope.item;
   if (scope.outerItems !== undefined) context.outerItems = scope.outerItems;
@@ -269,7 +272,13 @@ function transferAttribute(
 }
 
 function runTemplate(run: Run, node: Extract<EffectNode, { kind: "template" }>, scope: EffectScope): void {
-  const template = uniqueById(run.state.project.effectTemplates, node.effectTemplateId, "effect template");
+  const template = projectById(
+    run.state.project,
+    "effectTemplates",
+    run.state.project.effectTemplates,
+    node.effectTemplateId,
+    "effect template",
+  );
   const context = expressionContext(run, scope);
   const supplied = Object.fromEntries(Object.entries(node.parameters ?? {}).map(([name, expression]) => [
     name, evaluateExpression(expression, context),
@@ -320,7 +329,12 @@ function endPhase(
   if (phaseId === null || phaseId === undefined) {
     throw new Error("endPhase requires a current phase.");
   }
-  const current = run.state.project.phases.find((phase) => phase.id === phaseId);
+  const current = projectFirstById(
+    run.state.project,
+    "phases",
+    run.state.project.phases,
+    phaseId,
+  );
   if (current === undefined) throw new Error(`Unknown current phase "${phaseId}".`);
   const nextPhaseId = node.nextPhaseId === undefined ? current.nextPhaseId : node.nextPhaseId;
   if (nextPhaseId === null || nextPhaseId === undefined) {
