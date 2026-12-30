@@ -6,6 +6,7 @@ import {
   derivedMemoKey,
   reportMemoReads,
 } from "./derived-memo.js";
+import { connectedGroups, jsonEqual } from "./groups.js";
 import { modifierValue } from "./modifier-values.js";
 import { projectById } from "./project-definitions.js";
 import { CollectedReads, reportComponentReads } from "./read-tracker.js";
@@ -76,26 +77,6 @@ function readId(
     throw new Error(`${label} must evaluate to a non-empty string ID.`);
   }
   return value;
-}
-
-function deepEqual(left: JsonValue, right: JsonValue): boolean {
-  if (left === right) return true;
-  if (
-    typeof left !== "object" || left === null ||
-    typeof right !== "object" || right === null
-  ) return false;
-  if (Array.isArray(left) || Array.isArray(right)) {
-    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) {
-      return false;
-    }
-    return left.every((value, index) => deepEqual(value, right[index]!));
-  }
-  const leftKeys = Object.keys(left);
-  const rightKeys = Object.keys(right);
-  return leftKeys.length === rightKeys.length && leftKeys.every((key) =>
-    Object.prototype.hasOwnProperty.call(right, key) &&
-    deepEqual(left[key]!, right[key]!),
-  );
 }
 
 function integer(value: JsonValue, label: string): number {
@@ -365,6 +346,21 @@ function adjacentCellsFor(
   return adjacentGridCells(definition, cell, axis);
 }
 
+function groupsFor(
+  expression: Extract<Expression, { kind: "groups" }>,
+  context: ExpressionContext,
+): JsonValue[][] {
+  const items = evaluateItems(expression.of, context);
+  const values = items.map(itemValue);
+  return connectedGroups(values, (_, index) => arrayValue(
+    evaluateExpression(
+      expression.neighbours,
+      withItem(context, items[index]!),
+    ),
+    "groups neighbours",
+  ));
+}
+
 function adjacentZonesFor(
   zoneExpression: Expression,
   context: ExpressionContext,
@@ -612,7 +608,7 @@ function evaluateExpressionImpl(
     case "eq": case "neq": {
       const left = evaluateExpression(expression.args[0], context);
       const right = evaluateExpression(expression.args[1], context);
-      const equal = deepEqual(left, right);
+      const equal = jsonEqual(left, right);
       return expression.kind === "eq" ? equal : !equal;
     }
     case "lt": case "lte": case "gt": case "gte": {
@@ -781,6 +777,8 @@ function evaluateExpressionImpl(
     }
     case "adjacentZones":
       return adjacentZonesFor(expression.zoneId, context);
+    case "groups":
+      return groupsFor(expression, context);
     case "componentZone": {
       const component = componentFor(expression.componentId, context);
       const zone = byId(context.state.zones, component.zoneId, "concrete zone");

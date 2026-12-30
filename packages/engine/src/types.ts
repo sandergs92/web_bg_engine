@@ -106,6 +106,7 @@ export type Expression =
   | { kind: "componentCellColumn"; componentId: Expression }
   | { kind: "componentZoneRole"; componentId: Expression }
   | { kind: "adjacentZones"; zoneId: Expression }
+  | { kind: "groups"; of: Expression; neighbours: Expression }
   | { kind: "perSeatZone"; zoneId: Expression; seatId: Expression }
   | { kind: "nextSeat"; seatId: Expression }
   | { kind: "previousSeat"; seatId: Expression }

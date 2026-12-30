@@ -137,6 +137,10 @@ function expression(value: unknown, context: Context, itemLevels = 0): JsonRecor
     case "componentCell": case "componentCellRow": case "componentCellColumn":
     case "componentZoneRole": idExpression(e.componentId, context.components, context, itemLevels); return e;
     case "adjacentZones": idExpression(e.zoneId, context.zones, context, itemLevels); return e;
+    case "groups":
+      expression(e.of, context, itemLevels);
+      expression(e.neighbours, context, itemLevels + 1);
+      return e;
     case "perSeatZone": idExpression(e.zoneId, context.zones, context, itemLevels); idExpression(e.seatId, context.seats, context, itemLevels); return e;
     case "nextSeat": case "previousSeat": idExpression(e.seatId, context.seats, context, itemLevels); return e;
     case "filter": case "most": case "ties": expression(e.of, context, itemLevels); expression(e.by, context, itemLevels + 1); return e;
