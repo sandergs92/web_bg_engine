@@ -1,0 +1,1135 @@
+{
+  "id": "hex",
+  "ids": {
+    "board-7": "Board 7",
+    "board-11": "Board 11",
+    "red-counter": "Red counter",
+    "blue-counter": "Blue counter",
+    "supply": "Supply"
+  },
+  "rulebook": {
+    "markdown": "# Hex\n\n## Board and players\n\nTwo players take the red and blue counters. Player 1 plays red and moves first. The board is a square array of six-sided cells, with seven rows and columns for a short game or eleven for a full game. Columns run from left to right and rows from bottom to top. Cells that share an edge are neighbours.\n\n## A turn\n\nOn a turn, put one counter of your colour on an empty cell. You cannot pass, and a counter already on the board stays there.\n\n## The opening swap\n\nAfter red's first counter is placed, blue may use their first turn to swap instead of making an ordinary placement. Red's counter returns to red's supply, and blue puts a counter on the cell obtained by exchanging the column letter and row number. For example, D2 becomes B4. If the mirrored cell is the same cell, blue simply takes its place. The swap uses blue's turn, so red plays next. This option is available only for blue's first turn; a setting can turn it off.\n\n## Winning\n\nRed needs one connected chain of red counters from the top edge to the bottom edge. Blue needs one connected chain from the left edge to the right edge. A corner belongs to both edges that meet there, so it can help either colour's chain. The first player to make such a chain wins immediately. A full board cannot produce a draw.",
+    "version": "2017-04-07",
+    "sources": [
+      {
+        "id": "hex-rulebook",
+        "title": "Hex: rules",
+        "version": "2017-04-07",
+        "kind": "rulebook"
+      }
+    ]
+  },
+  "attributes": [
+    {
+      "id": "board",
+      "name": "Board",
+      "type": "string",
+      "defaultValue": "",
+      "audience": "helper"
+    },
+    {
+      "id": "currentSeat",
+      "name": "Current player",
+      "type": "string",
+      "defaultValue": "",
+      "audience": "helper"
+    },
+    {
+      "id": "swapAllowed",
+      "name": "Allow the opening swap",
+      "type": "boolean",
+      "defaultValue": true
+    },
+    {
+      "id": "placed",
+      "name": "Counters placed",
+      "type": "number",
+      "defaultValue": 0,
+      "audience": "helper"
+    },
+    {
+      "id": "swapRow",
+      "name": "Swap row",
+      "type": "number",
+      "defaultValue": 0,
+      "audience": "helper"
+    },
+    {
+      "id": "swapColumn",
+      "name": "Swap column",
+      "type": "number",
+      "defaultValue": 0,
+      "audience": "helper"
+    }
+  ],
+  "seatAttributes": [],
+  "seatRange": {
+    "minimum": 2,
+    "maximum": 2
+  },
+  "derivedValues": [
+    {
+      "id": "ownCells",
+      "name": "Own cells",
+      "formula": {
+        "kind": "filter",
+        "of": {
+          "kind": "cells",
+          "zoneId": {
+            "kind": "attribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "board"
+          }
+        },
+        "by": {
+          "kind": "gt",
+          "args": [
+            {
+              "kind": "count",
+              "of": {
+                "kind": "filter",
+                "of": {
+                  "kind": "cellComponents",
+                  "zoneId": {
+                    "kind": "attribute",
+                    "holder": {
+                      "kind": "game"
+                    },
+                    "attributeId": "board"
+                  },
+                  "cell": {
+                    "kind": "item"
+                  }
+                },
+                "by": {
+                  "kind": "eq",
+                  "args": [
+                    {
+                      "kind": "componentOwner",
+                      "componentId": {
+                        "kind": "item"
+                      }
+                    },
+                    {
+                      "kind": "item",
+                      "depth": 2
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "kind": "literal",
+              "value": 0
+            }
+          ]
+        }
+      },
+      "sourceId": "hex-rulebook",
+      "reference": "4.1",
+      "audience": "helper",
+      "perSeat": true
+    },
+    {
+      "id": "chains",
+      "name": "Connected chains",
+      "formula": {
+        "kind": "groups",
+        "of": {
+          "kind": "derived",
+          "derivedValueId": "ownCells",
+          "seatId": {
+            "kind": "item"
+          }
+        },
+        "neighbours": {
+          "kind": "adjacentCells",
+          "zoneId": {
+            "kind": "attribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "board"
+          },
+          "cell": {
+            "kind": "item"
+          }
+        }
+      },
+      "sourceId": "hex-rulebook",
+      "reference": "4.1",
+      "audience": "helper",
+      "perSeat": true
+    },
+    {
+      "id": "winningChains",
+      "name": "Winning chains",
+      "formula": {
+        "kind": "if",
+        "condition": {
+          "kind": "eq",
+          "args": [
+            {
+              "kind": "item"
+            },
+            {
+              "kind": "at",
+              "of": {
+                "kind": "seats"
+              },
+              "index": {
+                "kind": "literal",
+                "value": 0
+              }
+            }
+          ]
+        },
+        "then": {
+          "kind": "filter",
+          "of": {
+            "kind": "derived",
+            "derivedValueId": "chains",
+            "seatId": {
+              "kind": "item"
+            }
+          },
+          "by": {
+            "kind": "and",
+            "args": [
+              {
+                "kind": "gt",
+                "args": [
+                  {
+                    "kind": "count",
+                    "of": {
+                      "kind": "filter",
+                      "of": {
+                        "kind": "item"
+                      },
+                      "by": {
+                        "kind": "eq",
+                        "args": [
+                          {
+                            "kind": "cellRow",
+                            "cell": {
+                              "kind": "item"
+                            }
+                          },
+                          {
+                            "kind": "literal",
+                            "value": 0
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "kind": "literal",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "kind": "gt",
+                "args": [
+                  {
+                    "kind": "count",
+                    "of": {
+                      "kind": "filter",
+                      "of": {
+                        "kind": "item"
+                      },
+                      "by": {
+                        "kind": "eq",
+                        "args": [
+                          {
+                            "kind": "cellRow",
+                            "cell": {
+                              "kind": "item"
+                            }
+                          },
+                          {
+                            "kind": "cellRow",
+                            "cell": {
+                              "kind": "at",
+                              "of": {
+                                "kind": "cells",
+                                "zoneId": {
+                                  "kind": "attribute",
+                                  "holder": {
+                                    "kind": "game"
+                                  },
+                                  "attributeId": "board"
+                                }
+                              },
+                              "index": {
+                                "kind": "literal",
+                                "value": -1
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "kind": "literal",
+                    "value": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "else": {
+          "kind": "filter",
+          "of": {
+            "kind": "derived",
+            "derivedValueId": "chains",
+            "seatId": {
+              "kind": "item"
+            }
+          },
+          "by": {
+            "kind": "and",
+            "args": [
+              {
+                "kind": "gt",
+                "args": [
+                  {
+                    "kind": "count",
+                    "of": {
+                      "kind": "filter",
+                      "of": {
+                        "kind": "item"
+                      },
+                      "by": {
+                        "kind": "eq",
+                        "args": [
+                          {
+                            "kind": "cellColumn",
+                            "cell": {
+                              "kind": "item"
+                            }
+                          },
+                          {
+                            "kind": "literal",
+                            "value": 0
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "kind": "literal",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "kind": "gt",
+                "args": [
+                  {
+                    "kind": "count",
+                    "of": {
+                      "kind": "filter",
+                      "of": {
+                        "kind": "item"
+                      },
+                      "by": {
+                        "kind": "eq",
+                        "args": [
+                          {
+                            "kind": "cellColumn",
+                            "cell": {
+                              "kind": "item"
+                            }
+                          },
+                          {
+                            "kind": "cellColumn",
+                            "cell": {
+                              "kind": "at",
+                              "of": {
+                                "kind": "cells",
+                                "zoneId": {
+                                  "kind": "attribute",
+                                  "holder": {
+                                    "kind": "game"
+                                  },
+                                  "attributeId": "board"
+                                }
+                              },
+                              "index": {
+                                "kind": "literal",
+                                "value": -1
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "kind": "literal",
+                    "value": 0
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "sourceId": "hex-rulebook",
+      "reference": "4.1",
+      "audience": "helper",
+      "perSeat": true
+    },
+    {
+      "id": "hasWon",
+      "name": "Has won",
+      "formula": {
+        "kind": "gt",
+        "args": [
+          {
+            "kind": "count",
+            "of": {
+              "kind": "derived",
+              "derivedValueId": "winningChains",
+              "seatId": {
+                "kind": "item"
+              }
+            }
+          },
+          {
+            "kind": "literal",
+            "value": 0
+          }
+        ]
+      },
+      "sourceId": "hex-rulebook",
+      "reference": "4.2",
+      "audience": "helper",
+      "perSeat": true
+    }
+  ],
+  "coreActions": [
+    {
+      "id": "place",
+      "name": "Place a counter",
+      "condition": {
+        "kind": "gt",
+        "args": [
+          {
+            "kind": "zoneCount",
+            "zoneId": {
+              "kind": "perSeatZone",
+              "zoneId": {
+                "kind": "literal",
+                "value": "supply"
+              },
+              "seatId": {
+                "kind": "eventActor"
+              }
+            }
+          },
+          {
+            "kind": "literal",
+            "value": 0
+          }
+        ]
+      },
+      "cost": {
+        "kind": "literal",
+        "value": null
+      },
+      "effectTemplateId": "effect-place",
+      "sourceId": "hex-rulebook",
+      "reference": "2.3",
+      "moves": [],
+      "generatedMoves": {
+        "of": {
+          "kind": "filter",
+          "of": {
+            "kind": "cells",
+            "zoneId": {
+              "kind": "attribute",
+              "holder": {
+                "kind": "game"
+              },
+              "attributeId": "board"
+            }
+          },
+          "by": {
+            "kind": "eq",
+            "args": [
+              {
+                "kind": "count",
+                "of": {
+                  "kind": "cellComponents",
+                  "zoneId": {
+                    "kind": "attribute",
+                    "holder": {
+                      "kind": "game"
+                    },
+                    "attributeId": "board"
+                  },
+                  "cell": {
+                    "kind": "item"
+                  }
+                }
+              },
+              {
+                "kind": "literal",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "move": {
+          "type": "component.move",
+          "label": "Place a counter",
+          "payload": {
+            "componentId": {
+              "kind": "at",
+              "of": {
+                "kind": "components",
+                "zoneId": {
+                  "kind": "perSeatZone",
+                  "zoneId": {
+                    "kind": "literal",
+                    "value": "supply"
+                  },
+                  "seatId": {
+                    "kind": "eventActor"
+                  }
+                }
+              },
+              "index": {
+                "kind": "literal",
+                "value": 0
+              }
+            },
+            "toZoneId": {
+              "kind": "attribute",
+              "holder": {
+                "kind": "game"
+              },
+              "attributeId": "board"
+            },
+            "position": {
+              "kind": "literal",
+              "value": null
+            },
+            "cell": {
+              "kind": "item"
+            }
+          }
+        }
+      },
+      "budgetExempt": false
+    },
+    {
+      "id": "swap",
+      "name": "Swap the opening counter",
+      "condition": {
+        "kind": "and",
+        "args": [
+          {
+            "kind": "attribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "swapAllowed"
+          },
+          {
+            "kind": "eq",
+            "args": [
+              {
+                "kind": "attribute",
+                "holder": {
+                  "kind": "game"
+                },
+                "attributeId": "placed"
+              },
+              {
+                "kind": "literal",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "kind": "neq",
+            "args": [
+              {
+                "kind": "eventActor"
+              },
+              {
+                "kind": "at",
+                "of": {
+                  "kind": "seats"
+                },
+                "index": {
+                  "kind": "literal",
+                  "value": 0
+                }
+              }
+            ]
+          },
+          {
+            "kind": "gt",
+            "args": [
+              {
+                "kind": "zoneCount",
+                "zoneId": {
+                  "kind": "perSeatZone",
+                  "zoneId": {
+                    "kind": "literal",
+                    "value": "supply"
+                  },
+                  "seatId": {
+                    "kind": "eventActor"
+                  }
+                }
+              },
+              {
+                "kind": "literal",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "cost": {
+        "kind": "literal",
+        "value": null
+      },
+      "effectTemplateId": "effect-swap",
+      "sourceId": "hex-rulebook",
+      "reference": "3.1",
+      "moves": [
+        {
+          "type": "custom.swap",
+          "label": "Swap",
+          "payload": {}
+        }
+      ],
+      "budgetExempt": false
+    }
+  ],
+  "standingRules": [],
+  "phases": [
+    {
+      "id": "match",
+      "name": "Match",
+      "kind": "phase",
+      "parentId": null,
+      "active": null,
+      "legalMoveIds": [],
+      "endCondition": null,
+      "nextPhaseId": "end",
+      "sourceId": "hex-rulebook",
+      "reference": "1.1"
+    },
+    {
+      "id": "game",
+      "name": "Game",
+      "kind": "round",
+      "parentId": "match",
+      "active": null,
+      "legalMoveIds": [],
+      "endCondition": {
+        "kind": "and",
+        "args": [
+          {
+            "kind": "gt",
+            "args": [
+              {
+                "kind": "eventCount",
+                "eventType": "action.taken"
+              },
+              {
+                "kind": "literal",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "kind": "derived",
+            "derivedValueId": "hasWon",
+            "seatId": {
+              "kind": "previousSeat",
+              "seatId": {
+                "kind": "attribute",
+                "holder": {
+                  "kind": "game"
+                },
+                "attributeId": "currentSeat"
+              }
+            }
+          }
+        ]
+      },
+      "nextPhaseId": "end",
+      "sourceId": "hex-rulebook",
+      "reference": "4.2"
+    },
+    {
+      "id": "turn",
+      "name": "Turn",
+      "kind": "turn",
+      "parentId": "game",
+      "active": {
+        "kind": "attribute",
+        "holder": {
+          "kind": "game"
+        },
+        "attributeId": "currentSeat"
+      },
+      "legalMoveIds": [
+        "place",
+        "swap"
+      ],
+      "endCondition": null,
+      "nextPhaseId": "turn",
+      "actionBudget": 1,
+      "sourceId": "hex-rulebook",
+      "reference": "2.2"
+    },
+    {
+      "id": "end",
+      "name": "End",
+      "kind": "end",
+      "parentId": "match",
+      "active": null,
+      "legalMoveIds": [],
+      "endCondition": null,
+      "nextPhaseId": null,
+      "sourceId": "hex-rulebook",
+      "reference": "4.2"
+    }
+  ],
+  "effectTemplates": [
+    {
+      "id": "effect-setup",
+      "name": "Set the board and first player",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "sequence",
+        "nodes": [
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "board",
+            "value": {
+              "kind": "parameter",
+              "name": "board"
+            }
+          },
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "currentSeat",
+            "value": {
+              "kind": "at",
+              "of": {
+                "kind": "seats"
+              },
+              "index": {
+                "kind": "literal",
+                "value": 0
+              }
+            }
+          }
+        ]
+      },
+      "sourceId": "hex-rulebook",
+      "reference": "1.1"
+    },
+    {
+      "id": "effect-place",
+      "name": "Place and finish the turn",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "sequence",
+        "nodes": [
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "placed",
+            "value": {
+              "kind": "add",
+              "args": [
+                {
+                  "kind": "attribute",
+                  "holder": {
+                    "kind": "game"
+                  },
+                  "attributeId": "placed"
+                },
+                {
+                  "kind": "literal",
+                  "value": 1
+                }
+              ]
+            }
+          },
+          {
+            "kind": "template",
+            "effectTemplateId": "effect-finish-turn"
+          }
+        ]
+      },
+      "sourceId": "hex-rulebook",
+      "reference": "2.3"
+    },
+    {
+      "id": "effect-finish-turn",
+      "name": "Give the turn to the other player",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "setAttribute",
+        "holder": {
+          "kind": "game"
+        },
+        "attributeId": "currentSeat",
+        "value": {
+          "kind": "nextSeat",
+          "seatId": {
+            "kind": "eventActor"
+          }
+        }
+      },
+      "sourceId": "hex-rulebook",
+      "reference": "2.2"
+    },
+    {
+      "id": "effect-swap",
+      "name": "Swap the opening counter",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "sequence",
+        "nodes": [
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "swapRow",
+            "value": {
+              "kind": "componentCellRow",
+              "componentId": {
+                "kind": "at",
+                "of": {
+                  "kind": "components",
+                  "zoneId": {
+                    "kind": "attribute",
+                    "holder": {
+                      "kind": "game"
+                    },
+                    "attributeId": "board"
+                  }
+                },
+                "index": {
+                  "kind": "literal",
+                  "value": 0
+                }
+              }
+            }
+          },
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "swapColumn",
+            "value": {
+              "kind": "componentCellColumn",
+              "componentId": {
+                "kind": "at",
+                "of": {
+                  "kind": "components",
+                  "zoneId": {
+                    "kind": "attribute",
+                    "holder": {
+                      "kind": "game"
+                    },
+                    "attributeId": "board"
+                  }
+                },
+                "index": {
+                  "kind": "literal",
+                  "value": 0
+                }
+              }
+            }
+          },
+          {
+            "kind": "moveComponent",
+            "componentId": {
+              "kind": "at",
+              "of": {
+                "kind": "components",
+                "zoneId": {
+                  "kind": "attribute",
+                  "holder": {
+                    "kind": "game"
+                  },
+                  "attributeId": "board"
+                }
+              },
+              "index": {
+                "kind": "literal",
+                "value": 0
+              }
+            },
+            "toZoneId": {
+              "kind": "perSeatZone",
+              "zoneId": {
+                "kind": "literal",
+                "value": "supply"
+              },
+              "seatId": {
+                "kind": "componentOwner",
+                "componentId": {
+                  "kind": "at",
+                  "of": {
+                    "kind": "components",
+                    "zoneId": {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "game"
+                      },
+                      "attributeId": "board"
+                    }
+                  },
+                  "index": {
+                    "kind": "literal",
+                    "value": 0
+                  }
+                }
+              }
+            },
+            "position": null,
+            "cell": null
+          },
+          {
+            "kind": "moveComponent",
+            "componentId": {
+              "kind": "at",
+              "of": {
+                "kind": "components",
+                "zoneId": {
+                  "kind": "perSeatZone",
+                  "zoneId": {
+                    "kind": "literal",
+                    "value": "supply"
+                  },
+                  "seatId": {
+                    "kind": "eventActor"
+                  }
+                }
+              },
+              "index": {
+                "kind": "literal",
+                "value": 0
+              }
+            },
+            "toZoneId": {
+              "kind": "attribute",
+              "holder": {
+                "kind": "game"
+              },
+              "attributeId": "board"
+            },
+            "position": null,
+            "cell": {
+              "kind": "cellAt",
+              "row": {
+                "kind": "sub",
+                "args": [
+                  {
+                    "kind": "cellRow",
+                    "cell": {
+                      "kind": "at",
+                      "of": {
+                        "kind": "cells",
+                        "zoneId": {
+                          "kind": "attribute",
+                          "holder": {
+                            "kind": "game"
+                          },
+                          "attributeId": "board"
+                        }
+                      },
+                      "index": {
+                        "kind": "literal",
+                        "value": -1
+                      }
+                    }
+                  },
+                  {
+                    "kind": "attribute",
+                    "holder": {
+                      "kind": "game"
+                    },
+                    "attributeId": "swapColumn"
+                  }
+                ]
+              },
+              "column": {
+                "kind": "sub",
+                "args": [
+                  {
+                    "kind": "cellColumn",
+                    "cell": {
+                      "kind": "at",
+                      "of": {
+                        "kind": "cells",
+                        "zoneId": {
+                          "kind": "attribute",
+                          "holder": {
+                            "kind": "game"
+                          },
+                          "attributeId": "board"
+                        }
+                      },
+                      "index": {
+                        "kind": "literal",
+                        "value": -1
+                      }
+                    }
+                  },
+                  {
+                    "kind": "attribute",
+                    "holder": {
+                      "kind": "game"
+                    },
+                    "attributeId": "swapRow"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "placed",
+            "value": {
+              "kind": "add",
+              "args": [
+                {
+                  "kind": "attribute",
+                  "holder": {
+                    "kind": "game"
+                  },
+                  "attributeId": "placed"
+                },
+                {
+                  "kind": "literal",
+                  "value": 1
+                }
+              ]
+            }
+          },
+          {
+            "kind": "template",
+            "effectTemplateId": "effect-finish-turn"
+          }
+        ]
+      },
+      "sourceId": "hex-rulebook",
+      "reference": "3.2"
+    }
+  ],
+  "setupScript": [
+    {
+      "id": "1.1-board",
+      "effectTemplateId": "effect-setup",
+      "parameters": {
+        "board": "board"
+      }
+    }
+  ],
+  "vocabulary": [],
+  "scoring": {
+    "sourceId": "hex-rulebook",
+    "score": {
+      "kind": "if",
+      "condition": {
+        "kind": "eq",
+        "args": [
+          {
+            "kind": "currentPhase"
+          },
+          {
+            "kind": "literal",
+            "value": "end"
+          }
+        ]
+      },
+      "then": {
+        "kind": "if",
+        "condition": {
+          "kind": "derived",
+          "derivedValueId": "hasWon",
+          "seatId": {
+            "kind": "item"
+          }
+        },
+        "then": {
+          "kind": "literal",
+          "value": 1
+        },
+        "else": {
+          "kind": "literal",
+          "value": 0
+        }
+      },
+      "else": {
+        "kind": "literal",
+        "value": 0
+      }
+    },
+    "result": {
+      "kind": "if",
+      "condition": {
+        "kind": "derived",
+        "derivedValueId": "hasWon",
+        "seatId": {
+          "kind": "item"
+        }
+      },
+      "then": {
+        "kind": "literal",
+        "value": "win"
+      },
+      "else": {
+        "kind": "literal",
+        "value": "loss"
+      }
+    },
+    "endReason": "A connected chain crosses the board",
+    "showScores": false
+  },
+  "ruleConfig": {
+    "maxAutomaticIterations": 100
+  }
+}
