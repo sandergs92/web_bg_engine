@@ -73,6 +73,8 @@ These are project data and general. No component checks which game is running. A
 | Field | Meaning | Default |
 | --- | --- | --- |
 | `ComponentDefinition.name` | What people call the piece | The card's title, else its type ("Token") |
+| `grid.cells`, `grid.missing` | Zone › Cells: shape, outline, leave out cells | B |
+| `ZoneDefinition.sides`, `cellNames` | Zone › Cells: Sides, Names of the cells | B |
 | `ZoneDefinition.shownInPlay` | `false`: a helper zone, not drawn in Play and not named in the log. `"whenNotEmpty"`: drawn only while something is in it | `true` |
 | `DerivedValueDefinition.audience` | `"players"` or `"helper"`; helpers are hidden outside debug | `"players"` |
 | `AttributeDefinition.audience` | The same for attributes; changes of helpers are not logged | `"players"` |
@@ -203,6 +205,16 @@ function drawScene(context: CanvasRenderingContext2D, scene: Scene, state: GameS
 - **Boards:** the image, or a plain surface with the name when there is none.
 - Nothing is ever drawn as a blank box with a caption.
 
+### Grids
+
+- **Six-sided cells** (`grid.cells: "hex"`) stand with a corner at the top and share their edges; the whole board is as large as fits the zone, all cells equally large and regular, centred. Missing cells are not drawn; the zone's own frame is left out, so that only the board shows.
+- Cells have a fill a little lighter than the table and a 1 px edge; a square grid looks as before.
+- **Coloured sides** (`sides`): a band along the outer edge of the first or last row or column, 8% of a cell's size, following the edges of the cells. A corner cell that belongs to two sides shows each colour on its half.
+- **Names of cells** (`cellNames`): letters or numbers at 12 px along the left and bottom edge, outside the bands, following the slant of the board. Too small to read below 20 px per cell: then only every second one. Everywhere a cell is mentioned it is called by its name ("D4"), otherwise "row 4, column 4".
+- **Pieces in cells** are centred and at most 80% of the cell's inner circle. Several pieces show the top one and their number.
+- **Targets** fill the cell itself, in its shape, and only the cell's own area reacts to the pointer. A highlighted chain gets an outline around each piece; a line is drawn only when the cells form a straight line.
+- **Keyboard:** with a target focused, the arrow keys go to the neighbour in that direction; in a six-sided grid up and down go to the right one of the two cells above and the left one below, and with Shift to the other.
+
 ### Interaction states
 
 | State | Look |
@@ -324,6 +336,8 @@ A project without any presentation data plays with the same finish. Nobody has t
 - **Draw a zone:** the tool, then drag a rectangle. The new zone is a row named "Zone 1" with its name ready to be typed. A click without dragging makes one of card size.
 - **Draw a free shape:** click point by point; clicking the first point, or Enter, closes it. A selected free shape shows its points: drag to move, click the middle of an edge to add one, Delete removes the selected one (at least three stay).
 - **Zone › Holds:** pile, row, group, grid (rows and columns), track or hand, each with a picture. **Zone › Who sees it:** everybody, its player, nobody. **Per player** makes a copy for each. **Borders:** neighbouring zones, picked from a list or by clicking them.
+- **A grid's cells:** Zone › Cells: "Square / Six-sided", rows and columns. For six-sided cells an **Outline**: slanted board, triangle, hexagon, rectangle; choosing one leaves out the cells that do not belong to it. **Leave out cells** is a mode: a click on a cell takes it away or brings it back, left-out cells are dotted while it is on, Escape or Done ends it. **Sides:** four colours, each may be empty. **Names of the cells:** none, or letters and numbers, which of them runs along the rows, and from the top or from the bottom. Resizing the zone keeps the cells regular.
+- **Zones that a table layout leaves out:** a zone's menu has "Not in this layout". It then stands in the tree in grey under "In other layouts", with "Bring back". Deleting a zone that several layouts use asks first and names them.
 - **Starting pieces:** dragging from the tree places one; Zone › Starts with lists pieces and their number with plus and minus; a placed piece can be dragged to another zone or cell. Pressing a piece drags it, while pressing free space in a zone drags the zone. With Alt, or when the zone is already selected, a piece as large as its zone drags the zone instead.
 - **Score sheets:** select one in the tree or on the table, move and resize it with the same
   handles and keyboard as a zone, and edit its rows in the inspector. A new sheet starts with
