@@ -40,8 +40,9 @@ export interface Run {
   derivedBefore?: DerivedRunSnapshot;
   derivedAfter?: DerivedRunSnapshot;
   values: DerivedValuesMode;
-  /** Named values of the state the run starts from; gone once anything changes. */
+  /** Named values and offered moves of the finished state the run starts from. */
   startMemo?: DerivedMemo;
+  startState?: GameState;
   /** Expression guards of the evaluation that started a scratch run. */
   derivedStack?: readonly EntityId[];
   reads?: ReadTracker;

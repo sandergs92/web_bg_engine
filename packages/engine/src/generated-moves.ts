@@ -4,6 +4,7 @@ import {
   withItem,
 } from "./derived.js";
 import type { ExpressionContext } from "./derived.js";
+import { ExpressionCache } from "./expression-cache.js";
 import { normalizeSelectionIds } from "./selections.js";
 import type {
   CoreActionMove,
@@ -141,21 +142,22 @@ export function generateMoves(
   }
 
   const result: Move[] = [];
+  const moveContext: ExpressionContext = { ...context, expressionCache: new ExpressionCache() };
   source.moves.forEach((move, index) => {
-    const evaluated = evaluatedMove(move, `${source.id}:${index}`, actor, context);
+    const evaluated = evaluatedMove(move, `${source.id}:${index}`, actor, moveContext);
     if (evaluated !== null) result.push(evaluated);
   });
   const generated = source.generatedMoves;
   if (generated === undefined) return result;
 
-  const items = evaluateItems(generated.of, context);
+  const items = evaluateItems(generated.of, moveContext);
   assertMoveType(generated.move);
   items.forEach((item, index) => {
     const evaluated = evaluatedMove(
       generated.move,
       `${source.id}:generated:${index}`,
       actor,
-      withItem(context, item),
+      withItem(moveContext, item),
     );
     if (evaluated !== null) result.push(evaluated);
   });

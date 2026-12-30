@@ -1,3 +1,4 @@
+import { requireById } from "./lookup.js";
 import { NoChangeError } from "./no-change.js";
 import { projectById, projectFirstById } from "./project-definitions.js";
 import type {
@@ -147,21 +148,6 @@ function jsonEquals(first: JsonValue, second: JsonValue): boolean {
     );
   }
   return first === second;
-}
-
-function requireById<T extends { id: EntityId }>(
-  items: readonly T[],
-  id: EntityId,
-  label: string,
-): T {
-  const matches = items.filter((item) => item.id === id);
-  if (matches.length === 0) {
-    throw new Error(`Unknown ${label} "${id}".`);
-  }
-  if (matches.length > 1) {
-    throw new Error(`Ambiguous ${label} "${id}".`);
-  }
-  return matches[0] as T;
 }
 
 function assertExactFields(

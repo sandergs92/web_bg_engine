@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { evaluateExpression, validateRuleDefinitions } from "../src/index.js";
+import { CollectedReads, evaluateExpression, validateRuleDefinitions } from "../src/index.js";
+import { setComponentIndexEnabled } from "../src/component-index.js";
 import type { Expression, GameState, JsonValue, ZoneAdjacency } from "../src/index.js";
 import { expressionContext, expressionState } from "./expressionFixtures.js";
 
@@ -115,6 +116,49 @@ describe("grid cell reads", () => {
     expect(evaluate(filtered, state)).toEqual(["g1"]);
     ids.push("changed");
     expect(state).toEqual(before);
+  });
+
+  it("invalidates cell indexes and retains scan diagnostics", () => {
+    const state = fixture();
+    expect(evaluate(cellComponents(0, 0), state)).toEqual(["g2", "g1"]);
+
+    const replaced = copy(state);
+    replaced.components.find((component) => component.id === "g1")!.cell = { row: 2, column: 2 };
+    expect(evaluate(cellComponents(0, 0), replaced)).toEqual(["g2"]);
+    expect(evaluate(cellComponents(2, 2), replaced)).toEqual(["g1"]);
+
+    const reordered = copy(state);
+    reordered.zones.find((zone) => zone.id === "grid")!.componentIds.reverse();
+    expect(evaluate(cellComponents(0, 0), reordered)).toEqual(["g1", "g2"]);
+
+    const duplicate = fixture();
+    evaluate(cellComponents(0, 0), duplicate);
+    duplicate.components.push(copy(duplicate.components.find((component) => component.id === "g1")!));
+    expect(() => evaluate(cellComponents(0, 0), duplicate))
+      .toThrow(/Ambiguous component in grid zone "grid" "g1"/);
+
+    const missing = fixture();
+    evaluate(cellComponents(0, 0), missing);
+    missing.zones.find((zone) => zone.id === "grid")!.componentIds.push("missing");
+    expect(() => evaluate(cellComponents(0, 0), missing))
+      .toThrow(/Unknown component in grid zone "grid" "missing"/);
+
+    setComponentIndexEnabled(false);
+    try {
+      expect(evaluate(cellComponents(0, 0), state)).toEqual(["g2", "g1"]);
+      expect(() => evaluate(cellComponents(0, 0), duplicate))
+        .toThrow(/Ambiguous component in grid zone "grid" "g1"/);
+    } finally {
+      setComponentIndexEnabled(true);
+    }
+  });
+
+  it("reports stored zone reads when a tracker arrives after indexing", () => {
+    const state = fixture();
+    evaluate(cellComponents(0, 0), state);
+    const reads = new CollectedReads();
+    evaluateExpression(cellComponents(0, 0), { ...expressionContext(state), reads });
+    expect(reads.zones.has("grid")).toBe(true);
   });
 
   it("rejects non-grid zones and malformed cell values", () => {

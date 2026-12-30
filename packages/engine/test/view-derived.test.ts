@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { CollectedReads, evaluateExpression, viewFor } from "../src/index.js";
 import { modifierValue, startModifier } from "../src/modifiers.js";
+import { setDerivedMemoEnabled } from "../src/derived-memo.js";
+import { setComponentIndexEnabled } from "../src/component-index.js";
+import { setExpressionCacheEnabled } from "../src/expression-cache.js";
 import { createRun } from "../src/runtime.js";
 import { updateScores } from "../src/scoring.js";
 import type {
@@ -139,6 +142,29 @@ describe("view derived values and hidden reads", () => {
     });
     expect(other.derivedValues?.handTotal).toBeUndefined();
     expect(other.derivedValues).toMatchObject({ handCount: 2, handZoneCount: 2 });
+  });
+
+  it("keeps hidden nested reads unchanged with every performance cache disabled", () => {
+    const state = fixture();
+    state.project.derivedValues = [
+      derived("total", handTotal()),
+      derived("nested", { kind: "derived", derivedValueId: "total" }),
+    ];
+    const owner = viewFor(state, "s1");
+    const other = viewFor(state, "s2");
+    expect(owner.derivedValues?.nested).toBe(5);
+    expect(other.derivedValues?.nested).toBeUndefined();
+    setDerivedMemoEnabled(false);
+    setComponentIndexEnabled(false);
+    setExpressionCacheEnabled(false);
+    try {
+      expect(viewFor(state, "s1")).toEqual(owner);
+      expect(viewFor(state, "s2")).toEqual(other);
+    } finally {
+      setDerivedMemoEnabled(true);
+      setComponentIndexEnabled(true);
+      setExpressionCacheEnabled(true);
+    }
   });
 
   it("tracks nested values, by clauses, failures, and per-seat keys", () => {

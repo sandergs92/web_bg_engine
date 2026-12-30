@@ -1,3 +1,4 @@
+import { requireById as uniqueById } from "./lookup.js";
 import { evaluateExpression, evaluateItems } from "./derived.js";
 import type { ExpressionContext, ExpressionItem } from "./derived.js";
 import { DerivedMemo } from "./derived-memo.js";
@@ -51,15 +52,6 @@ export function expressionContext(run: Run, scope: EffectScope): ExpressionConte
   if (run.derivedStack !== undefined) context.derivedStack = run.derivedStack;
   if (run.reads !== undefined) context.reads = run.reads;
   return context;
-}
-
-function uniqueById<T extends { id: EntityId }>(
-  items: readonly T[], id: EntityId, label: string,
-): T {
-  const matches = items.filter((item) => item.id === id);
-  if (matches.length === 0) throw new Error(`Unknown ${label} "${id}".`);
-  if (matches.length > 1) throw new Error(`Ambiguous ${label} "${id}".`);
-  return matches[0] as T;
 }
 
 function readId(value: JsonValue, label: string): EntityId {

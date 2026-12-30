@@ -18,6 +18,8 @@ import {
   derivedMemoForState,
   setDerivedMemoEnabled,
 } from "../src/derived-memo.js";
+import { setComponentIndexEnabled } from "../src/component-index.js";
+import { setExpressionCacheEnabled } from "../src/expression-cache.js";
 import type {
   GameState,
   Move,
@@ -30,28 +32,62 @@ import {
   seats as regicideSeats,
 } from "./regicideFixtures.js";
 import { makeSeats as yachtSeats } from "./yachtFixtures.js";
+import {
+  layoutId as hexLayout,
+  makeProject as hexProject,
+  makeSeats as hexSeats,
+} from "./hex-table.mjs";
 
-const yachtProject = JSON.parse(readFileSync(
-  // @ts-expect-error URL and import.meta.url are supplied by the test runtime.
-  new URL("../../../apps/editor/src/samples/yacht.json", import.meta.url),
-  "utf8",
-)) as Project;
+function sampleProject(name: string): Project {
+  return JSON.parse(readFileSync(
+    // @ts-expect-error URL and import.meta.url are supplied by the test runtime.
+    new URL(`../../../apps/editor/src/samples/${name}.json`, import.meta.url),
+    "utf8",
+  )) as Project;
+}
+
+const yachtProject = sampleProject("yacht");
+const ticTacToeProject = sampleProject("tic-tac-toe");
+const ticTacToeSeats: Seat[] = [
+  { id: "s1", kind: "human", displayName: "Player 1", attributes: [] },
+  { id: "s2", kind: "human", displayName: "Player 2", attributes: [] },
+];
 
 interface GameSpec {
   project: Project;
   layoutId: string;
   seats: (count: number) => Seat[];
+  /** Full legal enumeration is sampled on the slowest uncached board. */
+  legalPositions?: number;
 }
 
-const regicide: GameSpec = {
-  project: regicideProject,
-  layoutId: regicideLayout,
-  seats: regicideSeats,
-};
-const yacht: GameSpec = {
-  project: yachtProject,
-  layoutId: yachtProject.layouts[0]!.id,
-  seats: yachtSeats,
+const specs: Record<string, GameSpec> = {
+  "Tic-tac-toe": {
+    project: ticTacToeProject,
+    layoutId: ticTacToeProject.layouts[0]!.id,
+    seats: () => ticTacToeSeats,
+  },
+  "Regicide 2": {
+    project: regicideProject,
+    layoutId: regicideLayout,
+    seats: regicideSeats,
+  },
+  "Yacht dice 2": {
+    project: yachtProject,
+    layoutId: yachtProject.layouts[0]!.id,
+    seats: yachtSeats,
+  },
+  "Hex 7x7": {
+    project: hexProject(7, "board-7"),
+    layoutId: hexLayout(7, "board-7"),
+    seats: hexSeats,
+  },
+  "Hex 11x11": {
+    project: hexProject(11, "board-11"),
+    layoutId: hexLayout(11, "board-11"),
+    seats: hexSeats,
+    legalPositions: 5,
+  },
 };
 
 function refused(events: readonly { type: string }[]): boolean {
@@ -119,7 +155,7 @@ function randomPositions(spec: GameSpec, count: number): GameState[] {
   return positions;
 }
 
-function snapshot(state: GameState): unknown {
+function snapshot(state: GameState, includeLegal: boolean): unknown {
   const values = state.project.derivedValues.flatMap((definition) => {
     const seatIds: Array<string | null> = definition.perSeat === true
       ? state.seats.map((seat) => seat.id)
@@ -147,25 +183,36 @@ function snapshot(state: GameState): unknown {
   return {
     values,
     possible: state.seats.map((seat) => possibleMoves(state, seat.id)),
-    legal: state.seats.map((seat) => legalMoves(state, seat.id)),
+    ...(includeLegal ? {
+      legal: state.seats.map((seat) => legalMoves(state, seat.id)),
+    } : {}),
   };
+}
+
+function setCaches(enabled: boolean): void {
+  setDerivedMemoEnabled(enabled);
+  setComponentIndexEnabled(enabled);
+  setExpressionCacheEnabled(enabled);
 }
 
 function checkPositions(spec: GameSpec): void {
   const positions = randomPositions(spec, 100);
   expect(positions).toHaveLength(100);
+  const legalPositions = spec.legalPositions ?? positions.length;
   for (const [index, state] of positions.entries()) {
-    setDerivedMemoEnabled(false);
-    const expected = snapshot(state);
-    setDerivedMemoEnabled(true);
-    const actual = snapshot(state);
+    const includeLegal = index < legalPositions;
+    setCaches(false);
+    const expected = snapshot(state, includeLegal);
+    setCaches(true);
+    const actual = snapshot(state, includeLegal);
     expect(actual, `position ${index}`).toEqual(expected);
   }
 }
 
-afterEach(() => setDerivedMemoEnabled(true));
+afterEach(() => setCaches(true));
 
-describe("named value memo equivalence", () => {
-  it("matches 100 random Regicide 2 positions", () => checkPositions(regicide), 300_000);
-  it("matches 100 random Yacht dice 2 positions", () => checkPositions(yacht), 300_000);
+describe("performance cache equivalence", () => {
+  for (const [name, spec] of Object.entries(specs)) {
+    it(`matches 100 random ${name} positions`, () => checkPositions(spec), 120_000);
+  }
 });

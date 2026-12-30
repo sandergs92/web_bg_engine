@@ -1,4 +1,6 @@
-import { adjacentGridCells, gridCells } from "./cells.js";
+import { requireById as byId } from "./lookup.js";
+import { boardCells, boardNeighbours } from "./cells.js";
+import { componentById, cellComponentsInZone } from "./component-index.js";
 import { hasLegalMove } from "./core-actions.js";
 import {
   DerivedMemo,
@@ -7,6 +9,11 @@ import {
   reportMemoReads,
 } from "./derived-memo.js";
 import { connectedGroups, jsonEqual } from "./groups.js";
+import {
+  expressionCacheEnabled,
+  expressionIsInvariant,
+} from "./expression-cache.js";
+import type { ExpressionCache } from "./expression-cache.js";
 import { modifierValue } from "./modifier-values.js";
 import { projectById } from "./project-definitions.js";
 import { CollectedReads, reportComponentReads } from "./read-tracker.js";
@@ -39,6 +46,7 @@ export interface ExpressionContext {
   derivedStack?: readonly EntityId[];
   reads?: ReadTracker;
   derivedMemo?: DerivedMemo;
+  expressionCache?: ExpressionCache;
 }
 
 function safeNumber(value: JsonValue, label: string): JsonValue {
@@ -53,18 +61,14 @@ function unique<T>(
   matches: (item: T) => boolean,
   label: string,
 ): T {
-  const found = items.filter(matches);
-  if (found.length === 0) throw new Error(`Unknown ${label}.`);
-  if (found.length > 1) throw new Error(`Ambiguous ${label}.`);
-  return found[0] as T;
-}
-
-function byId<T extends { id: EntityId }>(
-  items: readonly T[],
-  id: EntityId,
-  label: string,
-): T {
-  return unique(items, (item) => item.id === id, `${label} "${id}"`);
+  let found: T | undefined;
+  for (const item of items) {
+    if (!matches(item)) continue;
+    if (found !== undefined) throw new Error(`Ambiguous ${label}.`);
+    found = item;
+  }
+  if (found === undefined) throw new Error(`Unknown ${label}.`);
+  return found;
 }
 
 function readId(
@@ -184,7 +188,7 @@ function attributesFor(
   if (holder.kind === "item") {
     const item = itemAt(holder.depth, context);
     if (item.kind === "component") {
-      const component = byId(context.state.components, item.id, "component");
+      const component = componentById(context.state.components, item.id, "component");
       context.reads?.zone(component.zoneId);
       return component.attributes;
     }
@@ -197,7 +201,7 @@ function attributesFor(
   }
   if (holder.kind === "component") {
     const id = readId(holder.componentId, context, "Component holder ID");
-    const component = byId(context.state.components, id, "component");
+    const component = componentById(context.state.components, id, "component");
     context.reads?.zone(component.zoneId);
     return component.attributes;
   }
@@ -226,7 +230,7 @@ function gridZone(zoneExpression: Expression, context: ExpressionContext) {
 
 function componentFor(expression: Expression, context: ExpressionContext) {
   const id = readId(expression, context, "Component ID");
-  const component = byId(context.state.components, id, "component");
+  const component = componentById(context.state.components, id, "component");
   context.reads?.zone(component.zoneId);
   return component;
 }
@@ -298,25 +302,13 @@ function cellComponentsFor(
     throw new Error(`Zone "${zone.id}" is not a concrete grid zone.`);
   }
   const cell = evaluatedCell(evaluateExpression(cellExpression, context));
-  const result: EntityId[] = [];
-  for (const id of zone.componentIds) {
-    const component = byId(
-      context.state.components,
-      id,
-      `component in grid zone "${zone.id}"`,
-    );
-    context.reads?.zone(component.zoneId);
-    if (component.zoneId !== zone.id) {
-      throw new Error(`Component "${id}" does not belong to zone "${zone.id}".`);
-    }
-    if (component.cell === null) {
-      throw new Error(`Component "${id}" in grid zone "${zone.id}" has no cell.`);
-    }
-    if (component.cell.row === cell.row && component.cell.column === cell.column) {
-      result.push(id);
-    }
-  }
-  return result;
+  const reads = context.reads;
+  return cellComponentsInZone(
+    context.state,
+    zone,
+    cell,
+    reads === undefined ? undefined : (zoneId) => reads.zone(zoneId),
+  );
 }
 
 function cellsFor(
@@ -325,7 +317,7 @@ function cellsFor(
 ): CellAddress[] {
   const { zone, definition } = gridZone(zoneExpression, context);
   context.reads?.zone(zone.id);
-  return gridCells(definition);
+  return boardCells(definition);
 }
 
 function adjacentCellsFor(
@@ -343,7 +335,7 @@ function adjacentCellsFor(
   const axis = axisExpression === undefined
     ? undefined
     : integer(evaluateExpression(axisExpression, context), "adjacentCells axis");
-  return adjacentGridCells(definition, cell, axis);
+  return boardNeighbours(definition, cell, axis);
 }
 
 function groupsFor(
@@ -452,12 +444,16 @@ function itemAt(depth: number | undefined, context: ExpressionContext): Expressi
 function itemValue(item: ExpressionItem): JsonValue {
   return item.kind === "value" ? item.value : item.id;
 }
+const noOuterItems: readonly ExpressionItem[] = [];
+
 export function withItem(context: ExpressionContext, item: ExpressionItem): ExpressionContext {
   return {
     ...context,
     item,
     outerItems: context.item === undefined
-      ? [...(context.outerItems ?? [])]
+      ? context.outerItems === undefined
+        ? noOuterItems
+        : [...context.outerItems]
       : [context.item, ...(context.outerItems ?? [])],
   };
 }
@@ -513,11 +509,26 @@ export function evaluateExpression(
   expression: Expression,
   context: ExpressionContext,
 ): JsonValue {
-  if (context.derivedMemo !== undefined) return evaluateExpressionImpl(expression, context);
-  return evaluateExpressionImpl(expression, {
-    ...context,
-    derivedMemo: new DerivedMemo(),
-  });
+  if (context.derivedMemo !== undefined && context.expressionCache === undefined) {
+    return evaluateExpressionImpl(expression, context);
+  }
+  const derivedMemo = context.derivedMemo ?? new DerivedMemo();
+  const expressionCache = context.expressionCache;
+  const nextContext = context.derivedMemo !== undefined && expressionCache !== undefined
+    ? context
+    : expressionCache === undefined
+      ? { ...context, derivedMemo }
+      : { ...context, derivedMemo, expressionCache };
+  if (expressionCache !== undefined && expressionCacheEnabled() &&
+    context.reads === undefined && expression.kind !== "literal" &&
+    expressionIsInvariant(expression)) {
+    const cached = expressionCache.get(expression);
+    if (cached !== undefined) return cached.value;
+    const value = evaluateExpressionImpl(expression, nextContext);
+    expressionCache.set(expression, value);
+    return value;
+  }
+  return evaluateExpressionImpl(expression, nextContext);
 }
 
 function evaluateExpressionImpl(
@@ -550,6 +561,13 @@ function evaluateExpressionImpl(
     case "seats":
       return context.state.seats.map((seat) => seat.id);
     case "at": {
+      if (expression.of.kind === "components") {
+        const zone = concreteZone(expression.of.zoneId, context);
+        context.reads?.zone(zone.id);
+        const index = integer(evaluateExpression(expression.index, context), "at index");
+        const target = index < 0 ? zone.componentIds.length + index : index;
+        return zone.componentIds[target] ?? null;
+      }
       const values = arrayValue(evaluateExpression(expression.of, context), "at source");
       const index = integer(evaluateExpression(expression.index, context), "at index");
       const target = index < 0 ? values.length + index : index;
@@ -662,12 +680,25 @@ function evaluateExpressionImpl(
       );
       return evaluateExpression(condition ? expression.then : expression.else, context);
     }
-    case "count":
+    case "count": {
       if (expression.of.kind === "components") {
         const zone = concreteZone(expression.of.zoneId, context);
         return zone.componentIds.length;
       }
+      if (expression.of.kind === "filter") {
+        const filter = expression.of;
+        const items = evaluateItems(filter.of, context);
+        let count = 0;
+        for (const item of items) {
+          if (booleanValue(
+            evaluateExpression(filter.by, withItem(context, item)),
+            "filter by",
+          )) count += 1;
+        }
+        return count;
+      }
       return evaluateItems(expression.of, context).length;
+    }
     case "sum": {
       const items = evaluateItems(expression.of, context);
       let total = 0;
@@ -691,12 +722,14 @@ function evaluateExpressionImpl(
       return mostItems(evaluateItems(expression.of, context), expression.by, context).length > 1;
     case "eventCount": {
       context.reads?.eventCount?.();
+      const { expressionCache: _expressionCache, ...eventContext } = context;
+      void _expressionCache;
       let count = 0;
       for (const event of context.state.turnEvents ?? []) {
         if (event.type !== expression.eventType) continue;
         if (expression.condition !== undefined) {
           const matches = booleanValue(
-            evaluateExpression(expression.condition, { ...context, event }),
+            evaluateExpression(expression.condition, { ...eventContext, event }),
             "eventCount condition",
           );
           if (!matches) continue;

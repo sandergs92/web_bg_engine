@@ -1,3 +1,4 @@
+import { requireById as requireOne } from "./lookup.js";
 import { NoChangeError } from "./no-change.js";
 import { shuffle } from "./random.js";
 import type {
@@ -10,17 +11,6 @@ import type {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function requireOne<T extends { id: string }>(
-  items: readonly T[],
-  id: string,
-  label: string,
-): T {
-  const matches = items.filter((item) => item.id === id);
-  if (matches.length === 0) throw new Error(`Unknown ${label} "${id}".`);
-  if (matches.length > 1) throw new Error(`Ambiguous ${label} "${id}".`);
-  return matches[0] as T;
 }
 
 function readZoneId(move: Move, authority: "player" | "rules"): string {

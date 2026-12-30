@@ -1,6 +1,6 @@
 import { evaluateExpression, ExpressionCycleError } from "./derived.js";
 import type { ExpressionContext } from "./derived.js";
-import { DerivedMemo } from "./derived-memo.js";
+import { DerivedMemo, derivedMemoForState } from "./derived-memo.js";
 import { runEffect } from "./effects.js";
 import { rethrowFrozenWrite } from "./immutability.js";
 import { generateMoves } from "./generated-moves.js";
@@ -191,28 +191,41 @@ export function availableActions(
   derivedStack?: readonly EntityId[],
   reads?: ReadTracker,
   derivedMemo?: DerivedMemo,
+  finishedState?: GameState,
 ): AvailableAction[] {
-  const memo = derivedMemo ?? new DerivedMemo();
-  if (state.status === "ended") return [];
-  if (!state.seats.some((candidate) => candidate.id === seat)) {
+  const actionState = finishedState ?? state;
+  const memo = derivedMemo ?? (finishedState === undefined
+    ? new DerivedMemo()
+    : derivedMemoForState(finishedState));
+  if (actionState.status === "ended") return [];
+  if (!actionState.seats.some((candidate) => candidate.id === seat)) {
     throw new Error(`Unknown seat "${seat}".`);
   }
-  const hasPhases = state.project.phases.length > 0;
-  const phase = hasPhases ? currentPhase(state) : null;
-  let actions = state.project.coreActions;
+  const cacheActions = finishedState !== undefined && reads === undefined &&
+    derivedStack === undefined;
+  if (cacheActions) {
+    const cached = memo.getActions(seat);
+    if (cached !== undefined) return cached;
+  }
+  const hasPhases = actionState.project.phases.length > 0;
+  const phase = hasPhases ? currentPhase(actionState) : null;
+  let actions = actionState.project.coreActions;
   if (hasPhases) {
-    if (phase === null || !activeSeats(state, derivedStack, reads, memo).includes(seat)) return [];
+    if (phase === null || !activeSeats(actionState, derivedStack, reads, memo).includes(seat)) {
+      if (cacheActions) memo.setActions(seat, []);
+      return [];
+    }
     actions = actions.filter((action) => phase.legalMoveIds.includes(action.id));
   }
-  const exhausted = phase !== null && budgetReached(state, phase, seat, reads);
+  const exhausted = phase !== null && budgetReached(actionState, phase, seat, reads);
   const result: AvailableAction[] = [];
   for (const action of actions) {
-    const context = actionContext(state, seat, derivedStack, reads, memo);
+    const context = actionContext(actionState, seat, derivedStack, reads, memo);
     const originalCondition = evaluateExpression(action.condition, context);
     if (typeof originalCondition !== "boolean") {
       throw new TypeError(`Core action "${action.id}" condition must be boolean.`);
     }
-    const modified = actionModifier(state, action, seat, reads);
+    const modified = actionModifier(actionState, action, seat, reads);
     const condition = modified.condition ?? originalCondition;
     const budgetExempt = modified.budgetExempt ?? action.budgetExempt;
     if (!condition) continue;
@@ -221,11 +234,12 @@ export function availableActions(
     if (exhausted && !budgetExempt) continue;
     const generated = generateMoves(action, seat, context);
     // Whether a choice is offered depends on where its pieces are, also when it is left out.
-    for (const move of generated) reportMovePayloadReads(state, move.select?.of, reads);
-    const moves = generated.filter((move) => selectionVisible(state, move, seat));
+    for (const move of generated) reportMovePayloadReads(actionState, move.select?.of, reads);
+    const moves = generated.filter((move) => selectionVisible(actionState, move, seat));
     if (moves.length === 0) continue;
     result.push({ action, cost, budgetExempt, moves });
   }
+  if (cacheActions) memo.setActions(seat, result);
   return result;
 }
 
@@ -357,10 +371,18 @@ export function matchActionWithMove(
   derivedStack?: readonly EntityId[],
   reads?: ReadTracker,
   derivedMemo?: DerivedMemo,
+  finishedState?: GameState,
 ): MatchedAction | null {
-  if (state.status === "ended" || !state.seats.some((seat) => seat.id === move.actor)) return null;
-  const memo = derivedMemo ?? new DerivedMemo();
-  for (const available of availableActions(state, move.actor, derivedStack, reads, memo)) {
+  const actionState = finishedState ?? state;
+  if (actionState.status === "ended" || !actionState.seats.some((seat) => seat.id === move.actor)) {
+    return null;
+  }
+  const memo = derivedMemo ?? (finishedState === undefined
+    ? new DerivedMemo()
+    : derivedMemoForState(finishedState));
+  for (const available of availableActions(
+    actionState, move.actor, derivedStack, reads, memo, finishedState,
+  )) {
     for (const candidate of available.moves) {
       const matched = matchOfferedMove(candidate, move);
       if (matched !== null) return { ...available, move: matched };

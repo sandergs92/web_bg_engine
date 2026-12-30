@@ -778,3 +778,9 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - First version forced square grids to square cells, because the specification was unclear; restored, text corrected.
 - Review: BLOCK, six findings, all fixed: pieces named by rules when a zone is left out, parameters of icons and clauses, false references, setups of other layouts not checked, "Leave out cells" for an absent zone, technical errors when importing. The orchestrator then limited the name of a layout in an error to layouts that are not open.
+
+### H4a, H6
+
+- H4a: accepted without changes; 15 tests.
+- H6 by the worker (Hex 11x11 from 170 to 1,660 steps/s), then by the orchestrator: reads of a zone reported once instead of once per piece, the shape of a board kept, one lookup instead of six copies, an index only after 32 questions (building one for every state made Regicide 14 % slower).
+- Review: BLOCK, five findings. Taken: with the guard on, kept moves are frozen. Not faults: four cases that change a published state or a project in place, or ask for the moves of a working state, which the contract forbids and no code does.

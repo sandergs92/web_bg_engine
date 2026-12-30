@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 import { apply, viewFor, initializeGame, legalMoves } from "../src/index.js";
 import type { ApplyResult, GameState, Move, Project, Seat } from "../src/index.js";
 import { setDerivedMemoEnabled } from "../src/derived-memo.js";
+import { setComponentIndexEnabled } from "../src/component-index.js";
+import { setExpressionCacheEnabled } from "../src/expression-cache.js";
 import { expressionState } from "./expressionFixtures.js";
 import { layoutId, project, seats as regicideSeats, start } from "./regicideFixtures.js";
 
@@ -103,6 +105,22 @@ describe("derived snapshot cache", () => {
     const copied = playMoves(initial, moves, true);
     expect(copied).toEqual(normal);
   }, 60_000);
+
+  it("matches a pinned tic-tac-toe game with performance caches disabled", () => {
+    const initial = initializeGame(ticTacToeProject, "ttt-layout", ticTacToeSeats, 7);
+    const moves = ticTacToeMoves();
+    const expected = playMoves(initial, moves, false);
+    setDerivedMemoEnabled(false);
+    setComponentIndexEnabled(false);
+    setExpressionCacheEnabled(false);
+    try {
+      expect(JSON.stringify(playMoves(initial, moves, false))).toBe(JSON.stringify(expected));
+    } finally {
+      setDerivedMemoEnabled(true);
+      setComponentIndexEnabled(true);
+      setExpressionCacheEnabled(true);
+    }
+  });
 
   it("does not cache values changed by derived.changed events", () => {
     const moves: Move[] = [3, 4].map((value) => ({

@@ -1,4 +1,5 @@
 import { immutabilityGuardEnabled } from "./immutability.js";
+import type { AvailableAction } from "./core-actions.js";
 import { CollectedReads } from "./read-tracker.js";
 import type { ReadTracker } from "./read-tracker.js";
 import type {
@@ -46,9 +47,26 @@ function copyReads(reads: CollectedReads, guarded: boolean): DerivedMemoReads {
 /** Values and their reads for one finished state or one expression evaluation. */
 export class DerivedMemo {
   private readonly entries = new Map<string, DerivedMemoEntry>();
+  private readonly actions = new Map<SeatId, AvailableAction[]>();
 
   get(key: string): DerivedMemoEntry | undefined {
+    if (!enabled) return undefined;
     return this.entries.get(key);
+  }
+
+  getActions(seat: SeatId): AvailableAction[] | undefined {
+    if (!enabled) return undefined;
+    return this.actions.get(seat);
+  }
+
+  setActions(seat: SeatId, actions: AvailableAction[]): void {
+    if (!enabled) return;
+    // Offered moves are handed out again and again; with the guard on, a caller
+    // that changes one fails at once.
+    if (immutabilityGuardEnabled()) {
+      for (const entry of actions) freezeMemoValue(entry.moves);
+    }
+    this.actions.set(seat, actions);
   }
 
   set(key: string, value: JsonValue, reads: CollectedReads): void {

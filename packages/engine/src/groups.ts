@@ -28,7 +28,12 @@ function valueKey(value: JsonValue): string {
     return `[${value.map((item) => valueKey(item)).join(",")}]`;
   }
   if (typeof value === "object") {
-    const keys = Object.keys(value).sort();
+    const keys = Object.keys(value);
+    // Cells are by far the most frequent values; this is their canonical text.
+    if (keys.length === 2 && typeof value.row === "number" && typeof value.column === "number") {
+      return `{"column":${value.column},"row":${value.row}}`;
+    }
+    keys.sort();
     const entries = keys.map((key) =>
       `${JSON.stringify(key)}:${valueKey(value[key]!)}`,
     );

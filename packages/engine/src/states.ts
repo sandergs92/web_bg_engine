@@ -1,3 +1,4 @@
+import { requireById as requireOne } from "./lookup.js";
 import { randomInteger } from "./random.js";
 import { projectById } from "./project-definitions.js";
 import type {
@@ -22,17 +23,6 @@ export interface PossibleState {
 export interface StateResolution {
   state: GameState;
   event: GameEvent | null;
-}
-
-function requireOne<T extends { id: EntityId }>(
-  items: readonly T[],
-  id: EntityId,
-  label: string,
-): T {
-  const matches = items.filter((item) => item.id === id);
-  if (matches.length === 0) throw new Error(`Unknown ${label} "${id}".`);
-  if (matches.length > 1) throw new Error(`Ambiguous ${label} "${id}".`);
-  return matches[0] as T;
 }
 
 /** The states a definition can show, with the value exposed by a die face. */

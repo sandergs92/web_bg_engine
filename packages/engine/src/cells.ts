@@ -114,3 +114,67 @@ export function adjacentGridCells(
   }
   return result;
 }
+
+interface BoardShape {
+  rows: number;
+  columns: number;
+  kind: GridDefinition["cells"];
+  missing: GridDefinition["missing"];
+  cells: CellAddress[] | undefined;
+  neighbours: Map<string, CellAddress[]>;
+}
+
+const shapes = new WeakMap<GridDefinition, BoardShape>();
+
+/** The shape of a board does not change during a game, so its answers are kept. */
+function shapeOf(definition: ZoneDefinition): BoardShape {
+  const grid = requireGrid(definition);
+  let shape = shapes.get(grid);
+  if (
+    shape === undefined ||
+    shape.rows !== grid.rows ||
+    shape.columns !== grid.columns ||
+    shape.kind !== grid.cells ||
+    shape.missing !== grid.missing
+  ) {
+    shape = {
+      rows: grid.rows,
+      columns: grid.columns,
+      kind: grid.cells,
+      missing: grid.missing,
+      cells: undefined,
+      neighbours: new Map(),
+    };
+    shapes.set(grid, shape);
+  }
+  return shape;
+}
+
+/** Like `gridCells`; the result is shared and must not be changed. */
+export function boardCells(definition: ZoneDefinition): CellAddress[] {
+  const shape = shapeOf(definition);
+  shape.cells ??= shared(gridCells(definition));
+  return shape.cells;
+}
+
+/** Like `adjacentGridCells`; the result is shared and must not be changed. */
+export function boardNeighbours(
+  definition: ZoneDefinition,
+  cell: CellAddress,
+  axis?: number,
+): CellAddress[] {
+  const shape = shapeOf(definition);
+  const key = `${cell.row},${cell.column},${axis ?? ""}`;
+  let found = shape.neighbours.get(key);
+  if (found === undefined) {
+    found = shared(adjacentGridCells(definition, cell, axis));
+    // Only cells of the board are kept; a rule may ask about any address.
+    if (cellExists(definition, cell)) shape.neighbours.set(key, found);
+  }
+  return found;
+}
+
+function shared(cells: CellAddress[]): CellAddress[] {
+  for (const cell of cells) Object.freeze(cell);
+  return Object.freeze(cells) as CellAddress[];
+}

@@ -135,4 +135,6 @@ npm run dev --workspace @web-bg/server
 - **Connected groups instead of "a path from A to B".** `groups` gives the groups; what a group must touch is an ordinary condition, so that Hex, Y and five in a line use the same expression.
 - **Which cells and zones are neighbours is public,** and is not tracked as a read of a hidden zone.
 - **The end bar lists players by place;** "win", "draw" or "loss" stands there only when the places do not already say it.
+- **Kept answers belong to published states.** Offered moves, named values, the index of pieces by cell and the shape of a board are kept as long as the state or project object lives. This rests on the rule that published states and projects never change; the guard in tests freezes them.
+- **Rules never name a board that only one table layout has.** The layout's setup writes its zone into a game attribute, and the rules read that.
 - **Hex, the swap:** the second player's counter goes to the mirrored cell, letter and number exchanged (user's decision).

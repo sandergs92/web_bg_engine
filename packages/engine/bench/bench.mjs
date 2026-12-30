@@ -8,11 +8,30 @@ import {
   apply, createGenerator, initializeGame, legalMoves, possibleMoves, randomInteger,
   randomSelection,
 } from "../dist/src/index.js";
+import {
+  layoutId as hexLayoutId,
+  makeProject as makeHexProject,
+  makeSeats as makeHexSeats,
+} from "../test/hex-table.mjs";
 
 const games = [
   { name: "Tic-tac-toe", file: "../../../apps/editor/src/samples/tic-tac-toe.json" },
   { name: "Regicide", file: "../../../apps/editor/src/samples/regicide.json" },
   { name: "Yacht dice", file: "../../../apps/editor/src/samples/yacht.json" },
+  {
+    name: "Hex 7x7",
+    project: makeHexProject(7, "board-7"),
+    layoutId: hexLayoutId(7, "board-7"),
+    seatCounts: [2],
+    makeSeats: makeHexSeats,
+  },
+  {
+    name: "Hex 11x11",
+    project: makeHexProject(11, "board-11"),
+    layoutId: hexLayoutId(11, "board-11"),
+    seatCounts: [2],
+    makeSeats: makeHexSeats,
+  },
 ];
 const quick = process.argv.includes("--quick");
 const warmupMs = quick ? 500 : 1000;
@@ -186,10 +205,16 @@ function botGoal(seconds) {
 
 const rows = [];
 for (const [gameIndex, game] of games.entries()) {
-  const project = JSON.parse(await readFile(new URL(game.file, import.meta.url), "utf8"));
-  const layoutId = project.layouts[0].id;
-  for (let count = project.seatRange.minimum; count <= project.seatRange.maximum; count += 1) {
-    const seats = makeSeats(count);
+  const project = game.project ?? JSON.parse(
+    await readFile(new URL(game.file, import.meta.url), "utf8"),
+  );
+  const layoutId = game.layoutId ?? project.layouts[0].id;
+  const seatCounts = game.seatCounts ?? Array.from(
+    { length: project.seatRange.maximum - project.seatRange.minimum + 1 },
+    (_, index) => project.seatRange.minimum + index,
+  );
+  for (const count of seatCounts) {
+    const seats = game.makeSeats?.(count) ?? makeSeats(count);
     const seed = 1000 + gameIndex * 100 + count;
     const opening = initializeGame(project, layoutId, seats, seed).state;
     measurePlayouts(project, layoutId, seats, warmupMs, seed, playoutPossibleStep);

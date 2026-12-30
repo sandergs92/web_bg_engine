@@ -356,6 +356,7 @@ export function executeRun(
   const before = snapshotDerived(originalState, move?.id ?? null, derivedBefore, mode);
   run.derivedBefore = before;
   run.startMemo = derivedMemoForState(originalState);
+  run.startState = originalState;
   run.state.sequence = {
     ...run.state.sequence,
     nextMoveSequence: original.sequence.nextMoveSequence + 1,
@@ -463,8 +464,10 @@ const moveBody: RunBody = (run) => {
     run.derivedStack,
     run.reads,
     run.startMemo,
+    run.startState,
   );
   delete run.startMemo;
+  delete run.startState;
   const move = matched?.move ?? originalMove;
   if (matched === null) {
     if (move.select !== undefined) throw new Error("Move is not available.");

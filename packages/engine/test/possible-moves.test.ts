@@ -8,6 +8,7 @@ import {
 import type {
   ApplyResult, Expression, GameState, JsonValue, Move, Project, Seat,
 } from "../src/index.js";
+import { derivedMemoForState, setDerivedMemoEnabled } from "../src/derived-memo.js";
 import { expressionState } from "./expressionFixtures.js";
 import { start as startRegicide } from "./regicideFixtures.js";
 
@@ -127,6 +128,27 @@ describe("possibleMoves", () => {
     checkRandomGame(initial.state, 7);
   }, 20000);
 
+  it("reuses offered moves only in the finished-state memo", () => {
+    const initial = initializeGame(ticTacToe, "ttt-layout", ticTacToeSeats, 7);
+    const first = possibleMoves(initial.state, "s1");
+    const memo = derivedMemoForState(initial.state);
+    expect(first.length).toBeGreaterThan(0);
+    expect(memo.getActions("s1")).toBeDefined();
+    expect(possibleMoves(initial.state, "s1")[0]).toBe(first[0]);
+
+    setDerivedMemoEnabled(false);
+    try {
+      expect(possibleMoves(initial.state, "s1")[0]).not.toBe(first[0]);
+    } finally {
+      setDerivedMemoEnabled(true);
+    }
+
+    const next = apply(initial.state, first[0]!).state;
+    possibleMoves(next, "s2");
+    expect(derivedMemoForState(next).getActions("s2")).toBeDefined();
+    expect(derivedMemoForState(next).getActions("s2")).not.toBe(memo.getActions("s1"));
+  });
+
   it("lists an action whose later required prompt has no options", () => {
     const state = failingLaterEffect();
     const offered = possibleMoves(state, "s1");
@@ -155,5 +177,14 @@ describe("possibleMoves", () => {
     expect(possibleMoves(state, "s1").map((move) => move.id)).toEqual(["option"]);
     state.pendingDecision = null;
     expect(possibleMoves(state, "s1")).toEqual([]);
+  });
+
+  it("hands out offered moves that cannot be changed", () => {
+    const state = startRegicide(2, 7).state;
+    const move = possibleMoves(state, "s1")[0]!;
+    expect(() => {
+      move.payload.componentId = "changed";
+    }).toThrow(TypeError);
+    expect(possibleMoves(state, "s1")[0]).toEqual(move);
   });
 });

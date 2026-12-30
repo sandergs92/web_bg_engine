@@ -1,3 +1,4 @@
+import { requireById } from "./lookup.js";
 import { isMissingCell } from "./cells.js";
 import { NoChangeError } from "./no-change.js";
 import { projectById } from "./project-definitions.js";
@@ -21,21 +22,6 @@ function findById<T extends { id: EntityId }>(
   id: EntityId,
 ): T | undefined {
   return items.find((item) => item.id === id);
-}
-
-function requireById<T extends { id: EntityId }>(
-  items: readonly T[],
-  id: EntityId,
-  label: string,
-): T {
-  const matches = items.filter((item) => item.id === id);
-  if (matches.length === 0) {
-    throw new Error(`Unknown ${label} "${id}".`);
-  }
-  if (matches.length > 1) {
-    throw new Error(`Ambiguous ${label} "${id}".`);
-  }
-  return matches[0] as T;
 }
 
 function selectedLayout(state: GameState): LayoutDefinition | undefined {
@@ -623,7 +609,7 @@ function reindexOrderedZone(state: GameState, zone: ZoneInstance): void {
 
 /** Reindex each grid cell independently while retaining deterministic array order. */
 function reindexGridZone(state: GameState, zone: ZoneInstance): void {
-  const cellCounts: { cell: CellAddress; count: number }[] = [];
+  const cellCounts = new Map<string, number>();
   for (const componentId of zone.componentIds) {
     const component = requireZoneMember(state, zone, componentId);
     if (component.cell === null) {
@@ -631,17 +617,12 @@ function reindexGridZone(state: GameState, zone: ZoneInstance): void {
         `Component "${componentId}" in grid zone "${zone.id}" has no cell address.`,
       );
     }
-    let entry = cellCounts.find((candidate) =>
-      cellsEqual(candidate.cell, component.cell),
-    );
-    if (entry === undefined) {
-      entry = { cell: { ...component.cell }, count: 0 };
-      cellCounts.push(entry);
+    const key = `${component.cell.row},${component.cell.column}`;
+    const count = cellCounts.get(key) ?? 0;
+    if (component.position !== count) {
+      replaceComponent(state, component, { position: count });
     }
-    if (component.position !== entry.count) {
-      replaceComponent(state, component, { position: entry.count });
-    }
-    entry.count += 1;
+    cellCounts.set(key, count + 1);
   }
 }
 

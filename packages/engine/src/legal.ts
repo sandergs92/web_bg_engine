@@ -25,7 +25,9 @@ export function possibleMoves(state: GameState, player: SeatId): Move[] {
   if (!usesRuleRuntime(state.project)) return [];
   const available: Move[] = [];
   const derivedMemo = derivedMemoForState(state);
-  for (const entry of availableActions(state, player, undefined, undefined, derivedMemo)) {
+  for (const entry of availableActions(
+    state, player, undefined, undefined, derivedMemo, state,
+  )) {
     available.push(...entry.moves);
   }
   return available;

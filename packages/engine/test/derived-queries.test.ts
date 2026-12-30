@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { evaluateExpression, validateRuleDefinitions } from "../src/index.js";
 import { evaluateItems } from "../src/derived.js";
+import { ExpressionCache } from "../src/expression-cache.js";
 import type { Expression, ExpressionContext, GameEvent, JsonValue } from "../src/index.js";
 import { expressionContext, expressionState } from "./expressionFixtures.js";
 
@@ -86,6 +87,10 @@ describe("array access and dynamic context", () => {
       { kind: "eq", args: [{ kind: "eventActor" }, l("s1")] }, { kind: "eq", args: [payload(["kind"]), l("yes")] },
     ] };
     expect(evaluate({ kind: "eventCount", eventType: "move", condition }, context)).toBe(1);
+    expect(evaluate(
+      { kind: "eventCount", eventType: "move", condition },
+      { ...context, expressionCache: new ExpressionCache() },
+    )).toBe(1);
     delete state.turnEvents;
     expect(evaluate({ kind: "eventCount", eventType: "move" }, context)).toBe(0);
   });
