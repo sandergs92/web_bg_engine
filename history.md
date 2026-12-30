@@ -773,3 +773,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - After the first version: round outlines for round pieces, a calmer end bar, larger counters in the fixture.
 - Review: BLOCK, five findings, all fixed by the orchestrator with a test each: a target that is the whole board could not be hit; Shift moved diagonally on square grids; the end bar left out results the places do not tell; tokens without a look had square outlines; a highlighted empty six-sided cell had a rectangular outline.
+
+### H3b, cells and layouts in Design
+
+- First version forced square grids to square cells, because the specification was unclear; restored, text corrected.
+- Review: BLOCK, six findings, all fixed: pieces named by rules when a zone is left out, parameters of icons and clauses, false references, setups of other layouts not checked, "Leave out cells" for an absent zone, technical errors when importing. The orchestrator then limited the name of a layout in an error to layouts that are not open.

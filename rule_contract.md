@@ -38,7 +38,7 @@ In core action conditions, costs and generated moves, and in the effects they st
 - **Components:** `componentZone`, `componentOwner`, `componentState`, `componentDefinition`, `componentTraits`, `componentCell`, `componentCellRow`, `componentCellColumn` and `componentZoneRole`, each with `{componentId}`. `zoneSeat {zoneId}` is the player whose copy of a per-player zone it is, or null. Owner, state, cell, row, column and role can be null.
 - **Seats:** `seats`, `nextSeat {seatId}` and `previousSeat {seatId}`. Seat order wraps around.
 
-`adjacentZones` returns concrete zone IDs in state order without duplicates or the zone itself. Links work both ways. A derived link counts when its derived value is true, and not when false or null; any other type throws.
+`adjacentZones` returns concrete zone IDs in state order without duplicates or the zone itself. Links work both ways. A derived link counts when its derived value is true, and not when false or null; any other type throws. A zone that this table layout leaves out is nobody's neighbour.
 
 ### Holders and items
 

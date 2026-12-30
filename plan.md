@@ -56,8 +56,8 @@ Before Part C:
 
 - H1 done, paper test (orchestrator): `example_rulebooks/hex_rules.md`, `hex_mapping.md`; source `HexCrossBoard.pdf`, page 2, boards of pages 1 and 2. Only Hex for two players with the swap rule. The mapping says whether the additions also express Y (page 3) and Pentalath (page 4); if not, they are too narrow. Then a short note to the user with what is missing, and on without waiting
 - H2 engine: a done (`cells.ts`: cells, neighbours, six-sided grids); b done: connected groups (`groups.ts`)
-- H3: a done: six-sided boards on the table (`table/hex.ts`, `table/square.ts`, `cellNames.ts`), ranked bar at the end of a game; **b next** (`docs/tasks/h.md`): edited in Design, layouts without some zones
-- H4 the sample for 7x7 and 11x11: rules by hand, the table built in Design by a browser test
+- H3: a done: six-sided boards on the table (`table/hex.ts`, `table/square.ts`, `cellNames.ts`), ranked bar at the end of a game; b done: cells edited in Design (`edits/cells.ts`, `gridRules.ts`, `CellFields.tsx`), layouts without some zones (`edits/layoutZones.ts`)
+- H4 (now, `docs/tasks/h.md`) the sample for 7x7 and 11x11: rules by hand, the table built in Design by a browser test
 - H5 tests per rule, whole seeded games with exact replay, a game by clicking, bench; report of every change to `apps/editor/src` and every presentation need
 
 ## Part T: Dice town, after Hex and before Part C — no stop

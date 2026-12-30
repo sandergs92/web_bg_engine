@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { CardSide, Project, Seat, SeatId } from "@web-bg/engine";
+import type { CardSide, EntityId, Project, Seat, SeatId } from "@web-bg/engine";
 import type { Camera } from "../table/camera.js";
 import type { Scheme } from "../theme/tokens.js";
 import type { WorkspaceState } from "../workspaceState.js";
@@ -26,6 +26,8 @@ export interface DesignContextValue {
   onTableSeatChange: (seat: SeatId) => void;
   tableTool: TableTool;
   onTableToolChange: (tool: TableTool) => void;
+  cellEditZoneId: EntityId | null;
+  onCellEditZoneChange: (zoneId: EntityId | null) => void;
   cardSide: CardSide;
   onCardSideChange: (side: CardSide) => void;
   hoveredRegion: Extract<Selection, { kind: "region" }> | null;

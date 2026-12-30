@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Accordion,
   Alert,
   Anchor,
   Button,
@@ -137,6 +138,7 @@ export default function Workspace({
   const [pendingProject, setPendingProject] = useState<PendingProject | null>(null);
   const [newProjectOpen, setNewProjectOpen] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
+  const [importTechnicalError, setImportTechnicalError] = useState<string | null>(null);
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameText, setRenameText] = useState(workspace.project.name);
   const [renameError, setRenameError] = useState<string | null>(null);
@@ -276,8 +278,10 @@ export default function Workspace({
       const result = await importProject(await file.text());
       if ("error" in result) {
         setImportError(result.error);
+        setImportTechnicalError(result.technicalError ?? null);
         return;
       }
+      setImportTechnicalError(null);
       requestProject({ kind: "project", project: result.project, notices: result.notices });
     } catch (cause) {
       setImportError(errorMessage(cause));
@@ -520,13 +524,31 @@ export default function Workspace({
 
         <Modal
           opened={importError !== null}
-          onClose={() => setImportError(null)}
+          onClose={() => {
+            setImportError(null);
+            setImportTechnicalError(null);
+          }}
           title="Could not import project"
           centered
         >
           <Alert color="danger">{importError}</Alert>
+          {importTechnicalError === null ? null : (
+            <Accordion variant="separated" mt="md">
+              <Accordion.Item value="technical">
+                <Accordion.Control>Technical details</Accordion.Control>
+                <Accordion.Panel>{importTechnicalError}</Accordion.Panel>
+              </Accordion.Item>
+            </Accordion>
+          )}
           <Group justify="flex-end" mt="md">
-            <Button onClick={() => setImportError(null)}>Close</Button>
+            <Button
+              onClick={() => {
+                setImportError(null);
+                setImportTechnicalError(null);
+              }}
+            >
+              Close
+            </Button>
           </Group>
         </Modal>
       </div>

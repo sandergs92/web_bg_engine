@@ -1,12 +1,14 @@
 import { useCallback, useMemo, useRef } from "react";
 import { withoutAssets } from "@web-bg/engine";
-import type { EntityId, Point } from "@web-bg/engine";
+import type { CellAddress, EntityId, Point } from "@web-bg/engine";
 import { Button } from "@mantine/core";
 
 import { tablePalette } from "../../theme/palette.js";
 import { drawMovingPiece, drawScene } from "../../table/draw/index.js";
 import type { StageInteraction } from "../../table/draw/index.js";
 import { roundedPolygon, roundedRect } from "../../table/draw/primitives.js";
+import { polygonPath } from "../../table/draw/zone.js";
+import { canvasPoint } from "../../table/stage/utils.js";
 import type { Box } from "../../table/layout.js";
 import type { Scene, SceneItem } from "../../table/types.js";
 import type { Camera } from "../../table/camera.js";
@@ -24,6 +26,9 @@ import type { ScreenPoint } from "../canvas/types.js";
 import { useDesign } from "../context.js";
 import { DrawFreeShapeToolIcon, DrawZoneToolIcon, HelperZoneIcon } from "../icons.js";
 import { selectedZoneIds } from "../selection.js";
+import { CellEditProxies } from "./CellEditProxies.js";
+import { editableCellAt, editableCells } from "./cellEdit.js";
+import { toggleGridCell } from "../edits/cells.js";
 import { useZoneGestures } from "./useZoneGestures.js";
 import { usePiecePlacement } from "./usePiecePlacement.js";
 import { drawingPreview, useDrawingTools } from "./useDrawingTools.js";
@@ -52,6 +57,10 @@ export function DesignStage() {
   const {
     state,
     selection,
+    layoutId,
+    edit,
+    cellEditZoneId,
+    onCellEditZoneChange,
     scheme,
     tableSeat,
     tableTool,
@@ -108,6 +117,23 @@ export function DesignStage() {
     sceneRef,
     fontsReady: fonts.ready,
   });
+  const cellEditZone =
+    cellEditZoneId === null
+      ? undefined
+      : layout.zones.find((zone) => zone.definition.id === cellEditZoneId);
+  const editCells = useMemo(
+    () => (cellEditZone === undefined ? [] : editableCells(cellEditZone, scene.camera)),
+    [cellEditZone, scene.camera],
+  );
+  const toggleCell = useCallback(
+    (cell: CellAddress): void => {
+      if (cellEditZone === undefined) return;
+      edit((current) =>
+        toggleGridCell(current, cellEditZone.definition.id, cell, layoutId),
+      );
+    },
+    [cellEditZone, edit, layoutId],
+  );
   gestures.updateScene(layout, scene);
   const drawing = useDrawingTools({ size, camera: currentCamera, setCamera });
   drawing.updateScene(layout, scene);
@@ -152,6 +178,22 @@ export function DesignStage() {
   const render = useCallback(
     (context: CanvasRenderingContext2D): void => {
       drawScene(context, scene, displayState, interaction, palette);
+      if (cellEditZone !== undefined) {
+        context.save();
+        context.strokeStyle = palette.accent;
+        context.lineWidth = 1.5;
+        context.setLineDash([3, 3]);
+        for (const cell of editCells) {
+          if (!cell.missing) continue;
+          if (cell.screenPolygon === undefined) {
+            roundedRect(context, cell.screenBox, 0);
+          } else {
+            polygonPath(context, cell.screenPolygon);
+          }
+          context.stroke();
+        }
+        context.restore();
+      }
       context.save();
       context.strokeStyle = palette.zoneLine;
       context.lineWidth = 1;
@@ -202,6 +244,8 @@ export function DesignStage() {
       selectedZoneInstances,
       sheetOverlays,
       placement.drag,
+      cellEditZone,
+      editCells,
     ],
   );
   useStageDrawing({
@@ -218,7 +262,7 @@ export function DesignStage() {
       item.kind === "label" && item.helper === true && item.iconBox !== undefined,
   );
   const zoneOverlays =
-    selection.kind === "zone"
+    selection.kind === "zone" && cellEditZone === undefined
       ? layout.zones.filter((zone) => selectedZones.includes(zone.definition.id))
       : [];
   const draft = gestures.draft;
@@ -236,12 +280,15 @@ export function DesignStage() {
         data-piece-drag={placement.drag !== null ? "true" : undefined}
         data-drop-target={placement.hovered !== null ? "true" : undefined}
         data-drop-target-count={placement.targets.length}
+        data-cell-edit-mode={cellEditZone === undefined ? undefined : "true"}
         tabIndex={0}
         style={{
           cursor:
-            tableTool !== "select"
-              ? "crosshair"
-              : placement.drag !== null
+            cellEditZone !== undefined
+              ? "pointer"
+              : tableTool !== "select"
+                ? "crosshair"
+                : placement.drag !== null
                 ? "grabbing"
                 : gestures.dragging
                   ? "grabbing"
@@ -252,19 +299,41 @@ export function DesignStage() {
         onFocus={publishScene}
         onBlur={() => endEdit()}
         onKeyDown={(event) => {
+          if (cellEditZone !== undefined) {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              onCellEditZoneChange(null);
+            }
+            return;
+          }
           if (placement.keyDown(event)) return;
           if (drawing.keyDown(event)) return;
           if (!gestures.keyDown(event)) handleCameraKey(event);
         }}
         onPointerDown={(event) => {
+          if (cellEditZone !== undefined && event.button === 0) {
+            const point = canvasPoint(event.currentTarget, event.clientX, event.clientY);
+            const cell = editableCellAt(editCells, point);
+            if (cell !== null) {
+              event.preventDefault();
+              event.stopPropagation();
+              event.currentTarget.focus();
+              toggleCell(cell.cell);
+              return;
+            }
+          }
+          if (cellEditZone !== undefined) return;
           if (tableTool !== "select") drawing.pointerDown(event);
           else if (!placement.pointerDown(event)) gestures.pointerDown(event);
         }}
         onPointerMove={(event) => {
+          if (cellEditZone !== undefined) return;
           if (tableTool !== "select") drawing.pointerMove(event);
           else if (!placement.pointerMove(event)) gestures.pointerMove(event);
         }}
         onPointerUp={(event) => {
+          if (cellEditZone !== undefined) return;
           if (tableTool !== "select") drawing.pointerUp(event);
           else if (!placement.pointerUp(event)) gestures.pointerUp(event);
         }}
@@ -287,6 +356,14 @@ export function DesignStage() {
         }}
         onPointerLeave={gestures.pointerLeave}
       />
+      {cellEditZone === undefined ? null : (
+        <CellEditProxies
+          cells={editCells}
+          definition={cellEditZone.definition}
+          onToggle={toggleCell}
+          onEnd={() => onCellEditZoneChange(null)}
+        />
+      )}
       {helperLabels.map((item) => {
         const box = item.iconBox;
         if (box === undefined) return null;

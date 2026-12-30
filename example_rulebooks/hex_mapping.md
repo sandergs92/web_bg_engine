@@ -6,8 +6,8 @@ Checked against `rule_contract.md` before any engine work. **Missing** marks wha
 
 - **Pieces:** counters `red-counter` and `blue-counter`, discs.
 - **Zones:** `board`, a grid of 11 by 11 or 7 by 7; `supply` per player, not shown in Play. A supply holds enough counters for half the board and one more: 25 and 61.
-- **Two sizes:** two table layouts would share one zone definition, but the grid's size belongs to the zone. **Missing, small:** a layout cannot change a zone's grid. The two boards are therefore two zones, `board-7` and `board-11`, and each table layout holds one of them. **Missing:** today every layout holds every zone. See "What is missing", 5.
-- **Game attributes:** `currentSeat`, `swapAllowed` (setting, true), `placed` (counters placed so far).
+- **Two sizes:** two table layouts would share one zone definition, but the grid's size belongs to the zone. **Missing, small:** a layout cannot change a zone's grid. The two boards are therefore two zones, `board-7` and `board-11`, and each table layout holds one of them. **Missing:** today every layout holds every zone. See "What is missing", 5. The rules never name a board: the setup of each layout writes its board into the game attribute `board`, and the rules read that.
+- **Game attributes:** `board` (set by the layout's setup), `currentSeat`, `swapAllowed` (setting, true), `placed` (counters placed so far).
 
 ## Rules
 

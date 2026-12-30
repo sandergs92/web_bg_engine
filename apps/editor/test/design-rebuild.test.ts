@@ -71,6 +71,15 @@ function fixture(): Project {
   const castleDeck = project.zoneDefinitions.find((zone) => zone.id === "castle-deck");
   if (castleDeck === undefined) throw new Error("Missing castle-deck fixture.");
   castleDeck.shownInPlay = true;
+  castleDeck.type = "grid";
+  castleDeck.grid = {
+    rows: 3,
+    columns: 3,
+    cells: "hex",
+    missing: [{ row: 1, column: 1 }],
+  };
+  castleDeck.sides = { top: "#123456", left: "blue" };
+  castleDeck.cellNames = { rows: "numbers", columns: "letters", fromBottom: true };
   const gameAttribute = project.attributes[0];
   const seatAttribute = project.seatAttributes?.[0];
   const derived = project.derivedValues[0];
@@ -142,7 +151,9 @@ const zoneFields = {
   id: "none",
   name: "none",
   type: "none",
-  grid: "none",
+  grid: "B",
+  sides: "B",
+  cellNames: "B",
   shape: "none",
   host: "none",
   perSeat: "none",
@@ -355,6 +366,28 @@ const probes: Probe[] = [
     part: "B",
     read: (p) => p.zoneDefinitions.map((zone) => zone.shownInPlay),
     expected: (p) => p.zoneDefinitions.map(() => undefined),
+  },
+  {
+    name: "grid cell kind and missing cells",
+    part: "B",
+    read: (p) =>
+      p.zoneDefinitions.map((zone) =>
+        zone.grid === undefined
+          ? undefined
+          : { cells: zone.grid.cells, missing: zone.grid.missing },
+      ),
+    expected: (p) =>
+      p.zoneDefinitions.map((zone) =>
+        zone.grid === undefined
+          ? undefined
+          : { cells: undefined, missing: undefined },
+      ),
+  },
+  {
+    name: "zone sides and cell names",
+    part: "B",
+    read: (p) => p.zoneDefinitions.map((zone) => [zone.sides, zone.cellNames]),
+    expected: (p) => p.zoneDefinitions.map(() => [undefined, undefined]),
   },
   {
     name: "piece attribute audiences",

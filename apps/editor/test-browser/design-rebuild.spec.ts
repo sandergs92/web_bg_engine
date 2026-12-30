@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { samples } from "../src/samples/index.js";
 import { createDiceProject } from "../test/fixtures/diceProject.js";
+import { createHexProject } from "../test/fixtures/hexProject.js";
 import { presentationSnapshot, stripPresentation } from "../test/helpers.js";
 import { expectNoForbiddenPanels, exportProject } from "./design-acceptance-helpers.js";
 import { captureProject, compareProjects } from "./design-acceptance-proof.js";
@@ -18,6 +19,24 @@ test("Dice fixture: Design restores stripped score sheets", async ({ page }) => 
   test.info().setTimeout(180_000);
   await loadEditor(page, { fixture: false });
   const original = createDiceProject();
+  await importProject(page, original, { hook: true });
+  const dialog = page.getByRole("dialog", { name: "New project", exact: true });
+  if (await dialog.isVisible()) {
+    await dialog.getByRole("button", { name: "Close", exact: true }).click({ force: true });
+  }
+  await importProject(page, stripPresentation(original));
+  await rebuildPresentation(page, original);
+  const rebuilt = await exportProject(page);
+  expect(presentationSnapshot(rebuilt)).toEqual(presentationSnapshot(original));
+});
+
+test("Hex fixture: Design restores stripped grid cells", async ({ page }) => {
+  test.info().setTimeout(180_000);
+  const original = createHexProject(7, "progress");
+  const board = original.zoneDefinitions.find((zone) => zone.id === "board-def");
+  if (board?.grid === undefined) throw new Error("Missing hex board.");
+  board.grid.missing = [{ row: 2, column: 2 }];
+  await loadEditor(page, { fixture: false });
   await importProject(page, original, { hook: true });
   const dialog = page.getByRole("dialog", { name: "New project", exact: true });
   if (await dialog.isVisible()) {

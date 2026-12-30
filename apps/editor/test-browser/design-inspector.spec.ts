@@ -208,7 +208,7 @@ test("starting pieces get cells and a full grid says why", async ({ page }) => {
   const columns = properties.getByRole("textbox", { name: "Columns", exact: true });
   await columns.fill("1");
   await columns.blur();
-  await expect(properties.getByText(/no free cell left for/)).toBeVisible();
+  await expect(properties.getByText(/stands in .*Move it first/)).toBeVisible();
 });
 
 test("own symbols stay outside Advanced and their names remain inside", async ({ page }) => {

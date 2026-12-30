@@ -69,6 +69,14 @@ function stripComponent(piece: ComponentDefinition): ComponentDefinition {
 function stripZone(zone: ZoneDefinition): ZoneDefinition {
   const copy = { ...zone };
   delete copy.shownInPlay;
+  delete copy.sides;
+  delete copy.cellNames;
+  if (copy.grid !== undefined) {
+    const grid = { ...copy.grid };
+    delete grid.cells;
+    delete grid.missing;
+    copy.grid = grid;
+  }
   return copy;
 }
 
@@ -131,6 +139,17 @@ export function presentationSnapshot(project: Project): unknown {
     zones: project.zoneDefinitions.map((zone) => ({
       id: zone.id,
       shownInPlay: zone.shownInPlay,
+      grid:
+        zone.grid === undefined
+          ? undefined
+          : {
+              rows: zone.grid.rows,
+              columns: zone.grid.columns,
+              cells: zone.grid.cells ?? "square",
+              missing: zone.grid.missing ?? [],
+            },
+      sides: zone.sides ?? {},
+      cellNames: zone.cellNames ?? null,
     })),
     cardLayouts: project.cardLayouts?.map((face) => ({
       id: face.id,

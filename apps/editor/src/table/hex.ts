@@ -203,10 +203,16 @@ function bandsForCell(
 }
 
 /** Lay out regular hexagons, reserving room for names outside the left and bottom edges. */
-export function hexGridCells(definition: ZoneDefinition, box: Box): CellGeometry[] {
+export function hexGridCells(
+  definition: ZoneDefinition,
+  box: Box,
+  includeMissing = false,
+): CellGeometry[] {
   const grid = definition.grid;
   if (grid === undefined) return [];
-  const addresses = gridCells(definition);
+  const addresses = includeMissing
+    ? gridCells({ ...definition, grid: { ...grid, missing: [] } })
+    : gridCells(definition);
   if (addresses.length === 0 || box.width <= 0 || box.height <= 0) return [];
   const units = addresses.map((cell) => ({ cell, ...unitCell(cell) }));
   const allPoints = units.flatMap((unit) => unit.polygon);

@@ -183,7 +183,7 @@ export function formatValue(
   options: EventSentenceOptions = {},
   key = "",
 ): string {
-  if (value === null) return "none";
+  if (value === null || value === "") return "";
   if (typeof value === "boolean") return value ? "yes" : "no";
   if (typeof value === "number") return String(value);
   if (Array.isArray(value)) {

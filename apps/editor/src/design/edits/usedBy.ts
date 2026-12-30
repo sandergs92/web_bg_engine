@@ -53,7 +53,15 @@ function record(value: unknown): Record<string, unknown> | null {
 }
 
 const referenceKeys: Record<UsedKind, ReadonlySet<string>> = {
-  zone: new Set(["zoneId", "toZoneId", "targetZoneId", "zoneDefinitionId", "childZoneIds"]),
+  zone: new Set([
+    "zoneId",
+    "toZoneId",
+    "fromZoneId",
+    "sourceZoneId",
+    "targetZoneId",
+    "zoneDefinitionId",
+    "childZoneIds",
+  ]),
   piece: new Set(["componentId", "componentDefinitionId", "pieceId"]),
   attribute: new Set(["attributeId", "fieldAttributeId", "colorBy"]),
   derived: new Set(["valueId", "previewId", "derivedValueId"]),
@@ -71,23 +79,51 @@ function isReferenceKey(kind: UsedKind, key: string, owner: Record<string, unkno
   return false;
 }
 
+export type ReferenceParameters = Record<string, unknown>;
+
 /** Find references in expressions and records without confusing entity kinds. */
-function references(value: unknown, kind: UsedKind, id: string, reference = false): boolean {
+export function references(
+  value: unknown,
+  kind: UsedKind,
+  id: string,
+  reference = false,
+  parameters?: ReferenceParameters,
+): boolean {
   if (reference) {
     if (value === id) return true;
     if (Array.isArray(value)) {
-      return value.some((item) => references(item, kind, id, true));
+      return value.some((item) => references(item, kind, id, true, parameters));
     }
     const expression = record(value);
     if (expression?.kind === "literal" && expression.value === id) return true;
+    if (expression?.kind === "parameter" && typeof expression.name === "string") {
+      const parameter = parameters?.[expression.name];
+      if (
+        parameter !== undefined &&
+        references(parameter, kind, id, true, parameters)
+      ) {
+        return true;
+      }
+    }
   }
   if (Array.isArray(value)) {
-    return value.some((item) => references(item, kind, id, false));
+    return value.some((item) => references(item, kind, id, false, parameters));
   }
   const owner = record(value);
   if (owner === null) return false;
+  const ownParameters = record(owner.parameters);
+  const nextParameters =
+    parameters === undefined
+      ? (ownParameters ?? undefined)
+      : { ...(ownParameters ?? {}), ...parameters };
   return Object.entries(owner).some(([key, child]) =>
-    references(child, kind, id, isReferenceKey(kind, key, owner)),
+    references(
+      child,
+      kind,
+      id,
+      isReferenceKey(kind, key, owner),
+      nextParameters,
+    ),
   );
 }
 

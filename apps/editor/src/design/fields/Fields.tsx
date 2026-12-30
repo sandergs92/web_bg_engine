@@ -267,15 +267,18 @@ export function SelectField({
   placeholder,
   mixed = false,
   disabled = false,
+  keepValueOnNull = false,
   id,
 }: FieldProps & {
   id?: string;
   value: string | null;
-  data: readonly { value: string; label: string }[];
+  data: readonly { value: string; label: string; disabled?: boolean }[];
   onChange: (value: string) => string | null;
   placeholder?: string;
   mixed?: boolean;
   disabled?: boolean;
+  /** Keep the current choice when a select reports null for an unchanged option. */
+  keepValueOnNull?: boolean;
 }) {
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState<string | null>(null);
@@ -300,6 +303,12 @@ export function SelectField({
         onEndEdit();
       }}
       onChange={(next) => {
+        if (next === null && keepValueOnNull) {
+          setDraft(value);
+          setEditing(false);
+          onEndEdit();
+          return;
+        }
         const actual = next ?? "";
         setDraft(actual);
         setEditing(true);

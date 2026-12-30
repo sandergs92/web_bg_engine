@@ -63,6 +63,14 @@ function definitionValue(
   return value === undefined ? attribute?.defaultValue : value;
 }
 
+function presentValue(value: JsonValue | undefined): boolean {
+  return (
+    value !== undefined &&
+    value !== null &&
+    (typeof value !== "string" || value.trim().length > 0)
+  );
+}
+
 /** Return a shared vector symbol for a value such as "heart" or "hearts". */
 export function symbolForValue(value: JsonValue | undefined): SymbolName | null {
   if (typeof value !== "string") return null;
@@ -162,8 +170,7 @@ function automaticLayout(
     (attribute) =>
       attribute.id !== primary?.id &&
       attribute.id !== symbolAttribute?.id &&
-      definitionValue(definition, face, attributes, attribute.id) !== undefined &&
-      definitionValue(definition, face, attributes, attribute.id) !== null,
+      presentValue(definitionValue(definition, face, attributes, attribute.id)),
   );
   const middleY = padding + titleHeight + padding;
   let bottomHeight =
@@ -174,8 +181,7 @@ function automaticLayout(
     others = definition.attributes.filter(
       (attribute) =>
         attribute.id !== primary?.id &&
-        definitionValue(definition, face, attributes, attribute.id) !== undefined &&
-        definitionValue(definition, face, attributes, attribute.id) !== null,
+        presentValue(definitionValue(definition, face, attributes, attribute.id)),
     );
     bottomHeight = Math.min(height * 0.28, others.length * MAX_AUTOMATIC_LINE_HEIGHT);
     bottomY = height - padding - bottomHeight;

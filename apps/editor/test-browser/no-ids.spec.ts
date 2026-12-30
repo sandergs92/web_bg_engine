@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import type { Point, Project } from "@web-bg/engine";
 import { samples } from "../src/samples/index.js";
 import { createDiceProject } from "../test/fixtures/diceProject.js";
+import { createHexProject } from "../test/fixtures/hexProject.js";
 import { templates } from "../src/templates/index.js";
 import { hitTest } from "../src/table/scene.js";
 import type { Scene, SceneItem } from "../src/table/scene.js";
@@ -535,9 +536,23 @@ async function openDiceFixture(page: Page, project: Project): Promise<void> {
     await dialog.getByRole("button", { name: "Close", exact: true }).click({ force: true });
   }
   await expect(
-    page.getByRole("button", { name: "Project: Dice fixture", exact: true }),
+    page.getByRole("button", { name: `Project: ${project.name}`, exact: true }),
   ).toBeVisible();
 }
+
+test("Grid cell fields and the leave-out mode hide internal IDs", async ({ page }) => {
+  const project = createHexProject(7, "progress");
+  const rule = auditRule(project, 2);
+  await openDiceFixture(page, project);
+  await openDesign(page);
+  await selectTree(page, "Board");
+  await audit(page, rule, "Hex fixture, grid cell fields");
+  await auditMenus(page, rule, "Hex fixture, grid cell fields");
+  await page.getByRole("button", { name: "Leave out cells", exact: true }).click();
+  await audit(page, rule, "Hex fixture, leave-out cell keyboard proxies");
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expectNoForbiddenPanels(page);
+});
 
 test("Dice fixture sheets and choices hide internal IDs", async ({ page }) => {
   const project = createDiceProject();

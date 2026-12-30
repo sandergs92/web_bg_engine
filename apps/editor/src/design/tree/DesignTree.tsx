@@ -36,7 +36,11 @@ import {
   addPiece,
   addSheet,
   addZone,
+  bringZoneBack,
+  layoutHasZone,
+  removeZoneFromLayout,
   renameLayout,
+  zoneMenuLabel,
 } from "../edits/index.js";
 import { useDesign } from "../context.js";
 import {
@@ -75,6 +79,10 @@ interface RowData {
   group?: boolean;
   expanded?: boolean;
   depth?: number;
+  otherLayout?: boolean;
+  leaveOutLabel?: string | undefined;
+  onLeaveOut?: (() => void) | undefined;
+  onBringBack?: (() => void) | undefined;
 }
 
 interface AddItem {
@@ -124,7 +132,7 @@ function GroupHeader({
   title: string;
   icon: ReactNode;
   count: number;
-  addLabel: string;
+  addLabel?: string;
   items: AddItem[];
 }) {
   return (
@@ -138,7 +146,9 @@ function GroupHeader({
           {count}
         </Badge>
       </Group>
-      <AddMenu label={addLabel} items={items} />
+      {addLabel === undefined || items.length === 0 ? null : (
+        <AddMenu label={addLabel} items={items} />
+      )}
     </div>
   );
 }
@@ -259,6 +269,7 @@ function RowView({
         className={styles.rowButton}
         data-selected={selected || undefined}
         data-depth={row.depth}
+        data-other-layout={row.otherLayout || undefined}
         aria-pressed={selected}
         aria-label={row.selection.kind === "project" ? "Project" : (row.ariaLabel ?? row.label)}
         tabIndex={focused ? 0 : -1}
@@ -309,6 +320,11 @@ function RowView({
             <Menu.Item leftSection={<IconCopy size={16} />} onClick={onDuplicate}>
               Duplicate
             </Menu.Item>
+            {row.onBringBack !== undefined ? (
+              <Menu.Item onClick={row.onBringBack}>Bring back</Menu.Item>
+            ) : row.onLeaveOut !== undefined ? (
+              <Menu.Item onClick={row.onLeaveOut}>{row.leaveOutLabel}</Menu.Item>
+            ) : null}
             <Menu.Item color="danger" leftSection={<IconTrash size={16} />} onClick={onDelete}>
               Delete
             </Menu.Item>
@@ -588,11 +604,13 @@ export function DesignTree({ onHide }: { onHide: () => void }) {
         ? { ...row, expanded: expanded.has(row.key.slice(GROUP_KEY.length)) }
         : row,
     );
+    const openLayout = project.layouts.find((layout) => layout.id === layoutId);
     const zones: RowData[] = project.zoneDefinitions.map((zone) => ({
       key: `zone:${zone.id}`,
       label: selectionName(project, { kind: "zone", id: zone.id }),
       selection: { kind: "zone", id: zone.id },
       icon: zoneIcon(zone.type),
+      otherLayout: openLayout === undefined || !layoutHasZone(openLayout, zone.id),
     }));
     const sheets: RowData[] = (project.sheets ?? []).map((sheet) => ({
       key: `sheet:${sheet.id}`,
@@ -615,7 +633,7 @@ export function DesignTree({ onHide }: { onHide: () => void }) {
     return [projectRow, ...pieces, ...zones, ...sheets, ...layouts, ...faces].filter((row) =>
       matches(row, normalizedQuery, project),
     );
-  }, [project, expanded, normalizedQuery]);
+  }, [project, expanded, normalizedQuery, layoutId]);
 
   useEffect(() => {
     if (!rows.some((row) => row.key === focused) && rows[0] !== undefined) setFocused(rows[0].key);
@@ -675,6 +693,26 @@ export function DesignTree({ onHide }: { onHide: () => void }) {
   }
 
   function renderRow(row: RowData): ReactNode {
+    if (row.selection.kind === "zone" && row.selection.zones === undefined) {
+      const zoneId = row.selection.id;
+      const leaveOutLabel = row.otherLayout ? null : zoneMenuLabel(project, layoutId, zoneId);
+      row = {
+        ...row,
+        leaveOutLabel: leaveOutLabel ?? undefined,
+        onLeaveOut:
+          leaveOutLabel === null
+            ? undefined
+            : () => {
+                edit((current) => removeZoneFromLayout(current, layoutId, zoneId));
+              },
+        onBringBack: row.otherLayout
+          ? () => {
+              const message = edit((current) => bringZoneBack(current, layoutId, zoneId));
+              if (message === null) select(row.selection);
+            }
+          : undefined,
+      };
+    }
     return (
       <RowView
         key={row.key}
@@ -712,7 +750,8 @@ export function DesignTree({ onHide }: { onHide: () => void }) {
   const pieceRows = rows.filter(
     (row) => row.key === "project" || row.key.startsWith("piece:") || row.group === true,
   );
-  const zoneRows = rows.filter((row) => row.key.startsWith("zone:"));
+  const zoneRows = rows.filter((row) => row.key.startsWith("zone:") && !row.otherLayout);
+  const otherZoneRows = rows.filter((row) => row.key.startsWith("zone:") && row.otherLayout);
   const sheetRows = rows.filter((row) => row.key.startsWith("sheet:"));
   const layoutRows = rows.filter((row) => row.key.startsWith("layout:"));
   const faceRows = rows.filter((row) => row.key.startsWith("face:") && row.group !== true);
@@ -752,11 +791,20 @@ export function DesignTree({ onHide }: { onHide: () => void }) {
         <GroupHeader
           title="Zones"
           icon={<IconStack size={16} />}
-          count={project.zoneDefinitions.length}
+          count={zoneRows.length}
           addLabel="Add zone"
           items={zoneItems}
         />
         {zoneRows.map(renderRow)}
+        {otherZoneRows.length === 0 ? null : (
+          <GroupHeader
+            title="In other layouts"
+            icon={<LayoutIcon size={16} />}
+            count={otherZoneRows.length}
+            items={[]}
+          />
+        )}
+        {otherZoneRows.map(renderRow)}
         <GroupHeader
           title="Score sheets"
           icon={<SheetIcon size={16} />}

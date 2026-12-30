@@ -263,6 +263,44 @@ describe("drawCard", () => {
     }
   });
 
+  it("omits empty values and uses yes/no unless a value style overrides them", () => {
+    const target = definition(face({ fields: { rank: null, active: true } }));
+    target.attributes.push({ id: "active", name: "Active", type: "boolean", defaultValue: true });
+    const empty = draw(target, [region("rank", "field", { fieldAttributeId: "rank" })]);
+    expect(empty.texts.map((entry) => entry.text)).not.toContain("null");
+    const boolean = draw(target, [region("active", "field", { fieldAttributeId: "active" })]);
+    expect(boolean.texts.map((entry) => entry.text)).toContain("yes");
+    expect(boolean.texts.map((entry) => entry.text)).not.toContain("true");
+    const styled = draw(
+      target,
+      [region("active", "field", { fieldAttributeId: "active" })],
+      {},
+      "front",
+      { active: { true: { text: "enabled" } } },
+    );
+    expect(styled.texts.map((entry) => entry.text)).toContain("enabled");
+    expect(styled.texts.map((entry) => entry.text)).not.toContain("yes");
+  });
+
+  it("leaves empty automatic lines out", () => {
+    const target = definition();
+    delete target.appearance;
+    target.attributes.push({ id: "empty", name: "Empty", type: "string", defaultValue: "" });
+    const fake = fakeContext();
+    drawCard(fake.context, {
+      definition: target,
+      attributes: { rank: null, empty: "" },
+      project: { ...createDefaultProject(), cardLayouts: [] },
+      side: "front",
+      box: cardBox,
+      palette,
+    });
+    const texts = fake.texts.map((entry) => entry.text);
+    expect(texts).not.toContain("null");
+    expect(texts.some((text) => text.includes("Empty"))).toBe(false);
+    expect(texts.some((text) => text.includes("Rank"))).toBe(false);
+  });
+
   it("uses the component name, then front title, then Card", () => {
     expect(cardName({ ...definition(), name: "Named" })).toBe("Named");
     expect(cardName(definition())).toBe("Front title");

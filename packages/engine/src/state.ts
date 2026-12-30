@@ -259,6 +259,9 @@ function validateAdjacency(
   }
   const definitionIds = project.zoneDefinitions.map((definition) => definition.id);
   const layoutZoneIds = layout.zones.map((zone) => zone.id);
+  const allLayoutZoneIds = new Set(
+    project.layouts.flatMap((candidate) => candidate.zones.map((zone) => zone.id)),
+  );
 
   for (const definition of project.zoneDefinitions) {
     assertUniqueIds(
@@ -267,11 +270,18 @@ function validateAdjacency(
     );
     for (const adjacency of definition.adjacency) {
       const sourceIsDefinition = adjacency.zoneId === definition.id;
-      const sourceIsInstance = layout.zones.some(
-        (candidate) =>
-          candidate.id === adjacency.zoneId &&
-          candidate.definitionId === definition.id,
-      );
+      const sourceIsInstance =
+        layout.zones.some(
+          (candidate) =>
+            candidate.id === adjacency.zoneId &&
+            candidate.definitionId === definition.id,
+        ) ||
+        project.layouts.some((candidateLayout) =>
+          candidateLayout.zones.some(
+            (candidate) =>
+              candidate.id === adjacency.zoneId && candidate.definitionId === definition.id,
+          ),
+        );
       if (!sourceIsDefinition && !sourceIsInstance) {
         throw new Error(
           `Adjacency "${adjacency.id}" has unknown source zone "${adjacency.zoneId}".`,
@@ -279,7 +289,8 @@ function validateAdjacency(
       }
       if (
         !definitionIds.includes(adjacency.targetZoneId) &&
-        !layoutZoneIds.includes(adjacency.targetZoneId)
+        !layoutZoneIds.includes(adjacency.targetZoneId) &&
+        !allLayoutZoneIds.has(adjacency.targetZoneId)
       ) {
         throw new Error(
           `Adjacency "${adjacency.id}" references unknown target zone "${adjacency.targetZoneId}".`,

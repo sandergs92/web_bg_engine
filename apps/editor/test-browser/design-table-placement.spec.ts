@@ -319,7 +319,8 @@ test("converts zone shapes and edits free-shape points by keyboard", async ({ pa
   zone = scene.items.find((item) => item.kind === "zone" && item.zoneId === "stack");
   await expect(properties.getByRole("radio", { name: "Rectangle", exact: true })).toBeChecked();
   await tree.getByRole("button", { name: "grid", exact: true }).click();
-  await expect(page.getByRole("radiogroup", { name: "Shape", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("radiogroup", { name: "Shape", exact: true })).toHaveCount(1);
+  await expect(page.getByRole("radio", { name: "Free shape", exact: true })).toHaveCount(0);
 });
 
 test("adds free-shape points with Enter alone", async ({ page }) => {

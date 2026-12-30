@@ -73,8 +73,6 @@ These are project data and general. No component checks which game is running. A
 | Field | Meaning | Default |
 | --- | --- | --- |
 | `ComponentDefinition.name` | What people call the piece | The card's title, else its type ("Token") |
-| `grid.cells`, `grid.missing` | Zone › Cells: shape, outline, leave out cells | B |
-| `ZoneDefinition.sides`, `cellNames` | Zone › Cells: Sides, Names of the cells | B |
 | `ZoneDefinition.shownInPlay` | `false`: a helper zone, not drawn in Play and not named in the log. `"whenNotEmpty"`: drawn only while something is in it | `true` |
 | `DerivedValueDefinition.audience` | `"players"` or `"helper"`; helpers are hidden outside debug | `"players"` |
 | `AttributeDefinition.audience` | The same for attributes; changes of helpers are not logged | `"players"` |
@@ -308,6 +306,8 @@ Fields of `rule_contract.md` section 7, in the words of the interface. Part B co
 | Card regions, `CardRegionDefinition.style` | Card faces: drawn and moved on the face; Region: what it shows, text size, bold, position, upside down, colour | B |
 | `valueStyles`, `colorBy` | Region › "Show values as": one row per value that occurs, with text or symbol and colour | B |
 | `ComponentStateDefinition.side` | Piece › Sides and states: "Shows its front / back" | B |
+| `grid.cells`, `grid.missing` | Zone › Cells: shape, outline, leave out cells | B |
+| `ZoneDefinition.sides`, `cellNames` | Zone › Cells: Sides, Names of the cells | B |
 | `ZoneDefinition.shownInPlay` | Zone › In play: "On the table: always / only when something is in it / never (a helper)" | B |
 | `Project.sheets` | Score sheets › place, size, in play, rows and actions | B |
 | `audience` of a piece's attribute | Sheet, column menu: "Players see this" | B |
@@ -336,7 +336,7 @@ A project without any presentation data plays with the same finish. Nobody has t
 - **Draw a zone:** the tool, then drag a rectangle. The new zone is a row named "Zone 1" with its name ready to be typed. A click without dragging makes one of card size.
 - **Draw a free shape:** click point by point; clicking the first point, or Enter, closes it. A selected free shape shows its points: drag to move, click the middle of an edge to add one, Delete removes the selected one (at least three stay).
 - **Zone › Holds:** pile, row, group, grid (rows and columns), track or hand, each with a picture. **Zone › Who sees it:** everybody, its player, nobody. **Per player** makes a copy for each. **Borders:** neighbouring zones, picked from a list or by clicking them.
-- **A grid's cells:** Zone › Cells: "Square / Six-sided", rows and columns. For six-sided cells an **Outline**: slanted board, triangle, hexagon, rectangle; choosing one leaves out the cells that do not belong to it. **Leave out cells** is a mode: a click on a cell takes it away or brings it back, left-out cells are dotted while it is on, Escape or Done ends it. **Sides:** four colours, each may be empty. **Names of the cells:** none, or letters and numbers, which of them runs along the rows, and from the top or from the bottom. Resizing the zone keeps the cells regular.
+- **A grid's cells:** Zone › Cells: "Square / Six-sided", rows and columns. For six-sided cells an **Outline**: slanted board, triangle, hexagon, rectangle; choosing one leaves out the cells that do not belong to it. **Leave out cells** is a mode: a click on a cell takes it away or brings it back, left-out cells are dotted while it is on, Escape or Done ends it. **Sides:** four colours, each may be empty. **Names of the cells:** none, or letters and numbers, which of them runs along the rows, and from the top or from the bottom. Six-sided cells stay regular when the zone is resized; the cells of a square grid divide the zone evenly, as wide and high as it makes them, so that cards fit.
 - **Zones that a table layout leaves out:** a zone's menu has "Not in this layout". It then stands in the tree in grey under "In other layouts", with "Bring back". Deleting a zone that several layouts use asks first and names them.
 - **Starting pieces:** dragging from the tree places one; Zone › Starts with lists pieces and their number with plus and minus; a placed piece can be dragged to another zone or cell. Pressing a piece drags it, while pressing free space in a zone drags the zone. With Alt, or when the zone is already selected, a piece as large as its zone drags the zone instead.
 - **Score sheets:** select one in the tree or on the table, move and resize it with the same

@@ -104,11 +104,10 @@ function valueKey(value: JsonValue): string {
 }
 
 function plainValue(value: JsonValue | undefined): string | null {
-  if (value === undefined) return null;
+  if (value === undefined || value === null || value === "") return null;
   if (typeof value === "string") return value;
-  if (value === null || typeof value === "number" || typeof value === "boolean") {
-    return String(value);
-  }
+  if (typeof value === "boolean") return value ? "yes" : "no";
+  if (typeof value === "number") return String(value);
   return JSON.stringify(value) ?? String(value);
 }
 

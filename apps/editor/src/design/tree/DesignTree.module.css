@@ -97,6 +97,14 @@
   background: var(--surface-2);
 }
 
+.rowButton[data-other-layout="true"] {
+  color: var(--text-2);
+}
+
+.rowButton[data-other-layout="true"] .rowIcon {
+  opacity: 0.6;
+}
+
 .rowButton[data-depth="1"] .rowLabel {
   margin-inline-start: var(--s4);
 }

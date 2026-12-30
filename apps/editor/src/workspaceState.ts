@@ -3,6 +3,8 @@ import type { GameState, Project, Seat } from "@web-bg/engine";
 
 import { prepareProject, removeUnusedAssets } from "./assets.js";
 import { initializeEditorGame } from "./game.js";
+import { validateProjectLayouts, validateProjectLayoutsDetailed } from "./projectValidation.js";
+import { generalError, plainError } from "./errorMessages.js";
 import { createDefaultSeats } from "./project.js";
 import { createPlaySession } from "./playSession.js";
 import type { PlaySession } from "./playSession.js";
@@ -84,6 +86,8 @@ export function sampleSeatCount(project: Project): number {
 function loadProject(project: Project): LoadedProject {
   const layoutId = project.layouts[0]?.id ?? "";
   const seats = createDefaultSeats(sampleSeatCount(project));
+  const validationError = validateProjectLayouts(project, layoutId, seats, defaultSeed);
+  if (validationError !== null) throw new Error(validationError);
   const { state } = initializeEditorGame(project, layoutId, seats, defaultSeed, {
     setup: false,
   });
@@ -500,9 +504,16 @@ function smallestAllowedSeatCount(project: Project): number {
   return typeof minimum === "number" && Number.isSafeInteger(minimum) && minimum > 0 ? minimum : 2;
 }
 
+/** An import has no "change" to refuse; the technical details tell the rest. */
+function cannotStart(reason: string): string {
+  if (reason.endsWith(generalError))
+    return "This project cannot start. Something in it does not fit together.";
+  return `This project cannot start: ${reason}`;
+}
+
 export async function importProject(
   text: string,
-): Promise<{ project: Project; notices: string[] } | { error: string }> {
+): Promise<{ project: Project; notices: string[] } | { error: string; technicalError?: string }> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text) as unknown;
@@ -514,10 +525,19 @@ export async function importProject(
     const prepared = await prepareProject(parsed);
     const layoutId = prepared.project.layouts[0]?.id ?? "";
     const seats = createDefaultSeats(smallestAllowedSeatCount(prepared.project));
-    initializeEditorGame(prepared.project, layoutId, seats, defaultSeed);
+    const issue = validateProjectLayoutsDetailed(prepared.project, layoutId, seats, defaultSeed);
+    if (issue !== null) {
+      return {
+        error: cannotStart(issue.message),
+        technicalError: issue.technical,
+      };
+    }
     return { project: prepared.project, notices: prepared.notices };
   } catch (cause) {
-    return { error: `This project cannot start: ${errorMessage(cause)}` };
+    return {
+      error: cannotStart(plainError(cause, parsed)),
+      technicalError: errorMessage(cause),
+    };
   }
 }
 
@@ -531,6 +551,8 @@ export async function openProject(
     const nextProject = prepared.project;
     const layoutId = nextProject.layouts[0]?.id ?? "";
     const seats = createDefaultSeats(sampleSeatCount(nextProject));
+    const validationError = validateProjectLayouts(nextProject, layoutId, seats, defaultSeed);
+    if (validationError !== null) return { ...state, loadError: validationError };
     const { state: canvasState } = initializeEditorGame(nextProject, layoutId, seats, defaultSeed, {
       setup: false,
     });

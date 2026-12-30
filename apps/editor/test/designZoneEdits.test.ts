@@ -160,7 +160,7 @@ describe("zone edits", () => {
     const two = placeOnTable(one, layoutId, "token", { zoneId: "stack" });
     const grid = setZoneKind(two, "stack", "grid", createDefaultSeats());
     expect(() => setZoneGrid(grid, "stack", { rows: 1, columns: 1 }, createDefaultSeats())).toThrow(
-      /no free cell left for/,
+      /stands in .*Move it first/,
     );
     const withSecond = placeOnTable(project, layoutId, "card", {
       zoneId: "hand",

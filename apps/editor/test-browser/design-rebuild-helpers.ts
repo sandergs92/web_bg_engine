@@ -8,6 +8,9 @@ import type {
   Project,
 } from "@web-bg/engine";
 
+import { cellName } from "../src/cellNames.js";
+import { outlineDetails } from "../src/design/edits/gridRules.js";
+
 import { formatTable } from "../src/design/sheet/paste.js";
 import {
   choose,
@@ -418,12 +421,87 @@ async function restoreSheets(page: Page, original: Project): Promise<void> {
   }
 }
 
+const gridSideLabels = {
+  top: "Top",
+  bottom: "Bottom",
+  left: "Left",
+  right: "Right",
+} as const;
+
+const outlineLabels = {
+  slanted: "Slanted board",
+  triangle: "Triangle",
+  hexagon: "Hexagon",
+  rectangle: "Rectangle",
+} as const;
+
+async function restoreGridCells(page: Page, original: Project): Promise<void> {
+  for (const zone of original.zoneDefinitions) {
+    if (zone.type !== "grid" || zone.grid === undefined) continue;
+    await selectTree(page, zone.name);
+    const grid = zone.grid;
+    if (grid.cells !== undefined) {
+      await chooseRadio(page, "Shape", grid.cells === "hex" ? "Six-sided" : "Square");
+    }
+    const details = outlineDetails(grid);
+    if (grid.cells === "hex" && details.kind !== "own") {
+      await choose(page, "Outline", outlineLabels[details.kind]);
+      if (details.kind === "slanted") {
+        await fill(page, "Rows", details.rows);
+        await fill(page, "Columns", details.columns);
+      } else if (details.kind === "triangle") {
+        await fill(page, "Rows", details.rows);
+      } else if (details.kind === "hexagon") {
+        await fill(page, "Cells per side", details.side);
+      } else {
+        await fill(page, "Rows", details.rows);
+        await fill(page, "Cells per row", details.cellsPerRow);
+      }
+    } else {
+      await fill(page, "Rows", grid.rows);
+      await fill(page, "Columns", grid.columns);
+    }
+    for (const side of ["top", "bottom", "left", "right"] as const) {
+      const colour = zone.sides?.[side];
+      if (colour !== undefined) await fill(page, gridSideLabels[side], colour);
+    }
+    if (zone.cellNames !== undefined) {
+      await choose(page, "Names of the cells", "Letters and numbers");
+      await choose(page, "Row labels", label(zone.cellNames.rows));
+      await choose(page, "Column labels", label(zone.cellNames.columns));
+      await choose(
+        page,
+        zone.cellNames.rows === "letters" ? "Row A stands" : "Row 1 stands",
+        zone.cellNames.fromBottom === true ? "At the bottom" : "At the top",
+      );
+    }
+    if (details.kind !== "own" || (grid.missing?.length ?? 0) === 0) continue;
+    await page.getByRole("button", { name: "Leave out cells", exact: true }).click();
+    for (const cell of grid.missing ?? []) {
+      const proxy = page.getByRole("button", {
+        name: `Leave out ${cellName(zone, cell)}`,
+        exact: true,
+      });
+      await proxy.focus();
+      await page.keyboard.press("Enter");
+      await expect(
+        page.getByRole("button", {
+          name: `Bring back ${cellName(zone, cell)}`,
+          exact: true,
+        }),
+      ).toHaveAttribute("aria-pressed", "true");
+    }
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+  }
+}
+
 export async function rebuildPresentation(page: Page, original: Project): Promise<void> {
   await restoreNames(page, original);
   await restoreTokenLooks(page, original);
   await restoreAttributeAudiences(page, original);
   await restoreStateSides(page, original);
   await restoreZoneVisibility(page, original);
+  await restoreGridCells(page, original);
   await restoreProjectPictures(page, original);
   await restorePaper(page, original);
   await restoreRegions(page, original);

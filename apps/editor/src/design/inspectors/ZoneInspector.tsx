@@ -16,7 +16,6 @@ import { newId } from "../edits/common.js";
 import {
   setBorders,
   setPerPlayer,
-  setZoneGrid,
   setZoneHost,
   setZoneKind,
   updateZone,
@@ -36,6 +35,7 @@ import {
 } from "../fields/Fields.js";
 import type { PictureOption } from "../fields/Fields.js";
 import { pieceDisplayName, zoneDisplayName } from "../tree/actions.js";
+import { CellFields } from "./CellFields.js";
 import { ZoneStarts } from "./StartingPieces.js";
 import { AdvancedId, seatOptions, zoneOptions } from "./shared.js";
 
@@ -166,56 +166,6 @@ export function ZoneInspector() {
             edit((current) => setZoneKind(current, zoneId, zoneType(value), seats), "zone-kind")
           }
         />
-        {zone.type === "grid" ? (
-          <Pair>
-            <NumberField
-              label="Rows"
-              value={zone.grid?.rows ?? 1}
-              min={1}
-              onEndEdit={endEdit}
-              onChange={(rows) =>
-                edit(
-                  (current) =>
-                    setZoneGrid(
-                      current,
-                      zoneId,
-                      {
-                        rows,
-                        columns:
-                          current.zoneDefinitions.find((zone) => zone.id === zoneId)?.grid
-                            ?.columns ?? 1,
-                      },
-                      seats,
-                    ),
-                  "zone-rows",
-                )
-              }
-            />
-            <NumberField
-              label="Columns"
-              value={zone.grid?.columns ?? 1}
-              min={1}
-              onEndEdit={endEdit}
-              onChange={(columns) =>
-                edit(
-                  (current) =>
-                    setZoneGrid(
-                      current,
-                      zoneId,
-                      {
-                        rows:
-                          current.zoneDefinitions.find((zone) => zone.id === zoneId)?.grid?.rows ??
-                          1,
-                        columns,
-                      },
-                      seats,
-                    ),
-                  "zone-columns",
-                )
-              }
-            />
-          </Pair>
-        ) : null}
         <SegmentedField
           label="Who sees it"
           value={zone.visibility}
@@ -262,6 +212,8 @@ export function ZoneInspector() {
           }
         />
       </FieldGroup>
+
+      <CellFields zone={zone} />
 
       <FieldGroup title="Position and size">
         {zone.type !== "grid" ? (

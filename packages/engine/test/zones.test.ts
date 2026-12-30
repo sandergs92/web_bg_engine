@@ -8,7 +8,7 @@ import {
   initializeGame,
   zoneDefinitionFor,
 } from "../src/index.js";
-import { resolveZoneMove } from "../src/zones.js";
+import { adjacentZoneIds, resolveZoneMove } from "../src/zones.js";
 import type {
   CellAddress,
   ComponentDefinition,
@@ -613,5 +613,35 @@ describe("move events and transactions", () => {
     expect(throughJson(first.state)).toEqual(first.state);
     expect(throughJson(first.events)).toEqual(first.events);
     expect(first.events[0]?.payload.cell).toEqual({ row: 2, column: 3 });
+  });
+});
+
+describe("zones left out of a layout", () => {
+  it("gives no neighbours for a zone that is not on the selected table", () => {
+    const project = makeProject();
+    const other = JSON.parse(
+      JSON.stringify(project.layouts[0]!),
+    ) as Project["layouts"][number];
+    other.id = "other-layout";
+    project.layouts.push(other);
+    const current = project.layouts[0]!;
+    current.zones = current.zones.filter((zone) => zone.id !== "row");
+    current.components = current.components.filter((component) => component.zoneId !== "row");
+    for (const zone of current.zones) {
+      zone.componentIds = zone.componentIds.filter((id) => id !== "row-a" && id !== "row-b");
+    }
+    const row = project.zoneDefinitions.find((zone) => zone.id === "row-def")!;
+    row.adjacency = [
+      {
+        id: "row-table",
+        zoneId: "row",
+        targetZoneId: "table-def",
+        kind: "zone",
+        derivedValueId: null,
+      },
+    ];
+    const state = initializeGame(project, "layout", makeSeats(), 42).state;
+    const neighbours = adjacentZoneIds(state, "table", () => true);
+    expect(neighbours).not.toContain("row");
   });
 });

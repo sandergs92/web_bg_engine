@@ -20,6 +20,7 @@ import {
   updateSheet,
   setZoneHost,
   usedBy,
+  layoutHasZone,
 } from "../edits/index.js";
 import { regionLabel } from "../cardFace/labels.js";
 import type { Selection } from "../selection.js";
@@ -177,8 +178,13 @@ export function selectionUsedBy(project: Project, selection: Selection): string[
     return [...new Set(selection.ids.flatMap((id) => usedBy(project, "piece", id)))].sort();
   }
   if (selection.kind === "zone") {
+    const ids = selectedZoneIds(selection);
+    const layouts = project.layouts.filter((layout) =>
+      ids.some((id) => layoutHasZone(layout, id)),
+    );
+    if (layouts.length > 1) return layouts.map((layout) => layout.name);
     return [
-      ...new Set(selectedZoneIds(selection).flatMap((id) => usedBy(project, "zone", id))),
+      ...new Set(ids.flatMap((id) => usedBy(project, "zone", id))),
     ].sort();
   }
   if (selection.kind === "cardFace") return usedBy(project, "cardFace", selection.id);

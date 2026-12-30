@@ -15,6 +15,7 @@ import { EditError } from "../edit.js";
 import { newId, replaceById, requireOne, wholeNumber } from "./common.js";
 import { moveOnTable } from "./table.js";
 import type { Place } from "./table.js";
+import { assertGridPieces, omitEmptyMissing } from "./gridRules.js";
 import { bounds } from "../../table/geometry.js";
 import type { Box } from "../../table/geometry.js";
 import { layoutTable } from "../../table/layout.js";
@@ -375,7 +376,10 @@ export function setZoneGrid(
   zoneId: EntityId,
   grid: { rows: number; columns: number } | null,
   seats: readonly Seat[] = [],
+  layoutId?: EntityId,
 ): Project {
+  // Size changes refuse stranded pieces; they never reconcile or move them.
+  void seats;
   const current = requireOne(project.zoneDefinitions, zoneId, "zone");
   if (grid !== null) {
     wholeNumber(grid.rows, "The grid row count must be a positive whole number.", 1);
@@ -389,11 +393,18 @@ export function setZoneGrid(
       zoneDefinitions: replaceById(project.zoneDefinitions, zoneId, updated),
     };
   }
-  const updated = updateZone(project, zoneId, {
-    ...current,
-    grid: { rows: grid.rows, columns: grid.columns },
-  });
-  return reconcileStartingPieces(updated, zoneId, seats);
+  const missing = current.grid?.missing?.filter(
+    (cell) => cell.row < grid.rows && cell.column < grid.columns,
+  );
+  const nextGrid = {
+    ...current.grid,
+    rows: grid.rows,
+    columns: grid.columns,
+    ...(missing === undefined ? {} : { missing }),
+  };
+  const stored = omitEmptyMissing(nextGrid);
+  assertGridPieces(project, zoneId, stored, layoutId);
+  return updateZone(project, zoneId, { grid: stored });
 }
 
 export function setZoneShape(project: Project, zoneId: EntityId, shape: ZoneShape): Project {

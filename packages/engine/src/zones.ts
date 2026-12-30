@@ -268,8 +268,17 @@ export function adjacentZoneIds(
     for (const link of definition.adjacency) {
       const source = resolveZoneReference(state, link.zoneId);
       const target = resolveZoneReference(state, link.targetZoneId);
-      if (source === null) throw new Error(`Unknown zone "${link.zoneId}".`);
-      if (target === null) throw new Error(`Unknown zone "${link.targetZoneId}".`);
+      if (source === null || target === null) {
+        const missing = source === null ? link.zoneId : link.targetZoneId;
+        const known =
+          state.project.zoneDefinitions.some((zone) => zone.id === missing) ||
+          state.project.layouts.some((layout) =>
+            layout.zones.some((zone) => zone.id === missing),
+          );
+        if (!known) throw new Error(`Unknown zone "${missing}".`);
+        continue;
+      }
+      if (source.zones.length === 0 || target.zones.length === 0) continue;
 
       const fromSource = source.zones.some((candidate) => candidate.id === zone.id);
       const fromTarget = target.zones.some((candidate) => candidate.id === zone.id);

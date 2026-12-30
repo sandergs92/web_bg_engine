@@ -3,6 +3,7 @@ import type { Move } from "@web-bg/engine";
 
 import { initializeEditorGame } from "./game.js";
 import { prepareProject } from "./assets.js";
+import { validateProjectLayouts } from "./projectValidation.js";
 
 import { applyPlayMove, createPlaySession, lastMoveRefused } from "./playSession.js";
 import { createDefaultSeats } from "./project.js";
@@ -162,10 +163,15 @@ export async function restoreWorkspace(saved: SavedWorkspace): Promise<Workspace
     layoutId: current.layoutId,
   }).project;
   const seats = createDefaultSeats(current.players);
-  const { state: canvasState } = initializeEditorGame(project, current.layoutId, seats, current.seed, {
-    setup: false,
-  });
-  const freshSession = createPlaySession(project, current.layoutId, seats, current.seed);
+  const { state: canvasState } = initializeEditorGame(
+    project,
+    current.layoutId,
+    seats,
+    current.seed,
+    {
+      setup: false,
+    },
+  );
   const baseline = cloneEditorSnapshot({
     project: baselinePrepared.project,
     layoutId: current.baseline.layoutId,
@@ -188,12 +194,15 @@ export async function restoreWorkspace(saved: SavedWorkspace): Promise<Workspace
     history: [],
     future: [],
     edited: current.edited,
-    session: freshSession,
+    session: null,
     seed: current.seed,
     resetVersion: 0,
     loadVersion: 1,
     lastEdit: null,
   };
+  const validationError = validateProjectLayouts(project, current.layoutId, seats, current.seed);
+  if (validationError !== null) return { ...base, loadError: validationError };
+  const freshSession = createPlaySession(project, current.layoutId, seats, current.seed);
   let session = freshSession;
   try {
     for (const move of current.moves) {
@@ -202,7 +211,11 @@ export async function restoreWorkspace(saved: SavedWorkspace): Promise<Workspace
       session = next;
     }
   } catch {
-    return { ...base, loadError: [...notices, RUNNING_GAME_NOTICE].join(" ") };
+    return {
+      ...base,
+      session: freshSession,
+      loadError: [...notices, RUNNING_GAME_NOTICE].join(" "),
+    };
   }
   return { ...base, session };
 }

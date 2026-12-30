@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { CardSide, SeatId } from "@web-bg/engine";
+import type { CardSide, EntityId, SeatId } from "@web-bg/engine";
 import { ActionIcon, Button, Group, Modal, Tabs, Text } from "@mantine/core";
 import { useHotkeys, useMediaQuery } from "@mantine/hooks";
 import { IconChevronsRight, IconLayoutGrid, IconLayoutSidebarRight } from "@tabler/icons-react";
@@ -12,6 +12,7 @@ import type { Scheme } from "../theme/tokens.js";
 import { DesignContext } from "./context.js";
 import type { DesignContextValue } from "./context.js";
 import { applyEdit, endEditGroup } from "./edit.js";
+import { layoutHasZone } from "./edits/index.js";
 import type { Edit } from "./edit.js";
 import { InspectorName } from "./inspectors/InspectorName.js";
 import { CardFaceIcon, LayoutIcon, PiecesIcon, SheetIcon, pieceIcons, zoneIcons } from "./icons.js";
@@ -103,6 +104,7 @@ export default function DesignScreen({
   const [lastSelections, setLastSelections] = useState<Record<string, Selection>>({});
   const [cameras, setCameras] = useState<Record<string, Camera | null>>({});
   const [error, setError] = useState<string | null>(null);
+  const [cellEditZoneId, setCellEditZoneId] = useState<EntityId | null>(null);
   const [treeCollapsed, setTreeCollapsed] = useState(false);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
   const [treeOpen, setTreeOpen] = useState(false);
@@ -110,6 +112,7 @@ export default function DesignScreen({
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
+  const previousLayoutRef = useRef(state.layoutId);
   const commitState = useCallback(
     (next: WorkspaceState): void => {
       stateRef.current = next;
@@ -129,6 +132,7 @@ export default function DesignScreen({
     setError(null);
     setPendingDelete(null);
     setTableTool("select");
+    setCellEditZoneId(null);
     setCardSide("front");
   }, [loadVersion]);
 
@@ -157,6 +161,53 @@ export default function DesignScreen({
       return changed ? next : current;
     });
   }, [project, selection, state.layoutId, loadVersion]);
+
+  useEffect(() => {
+    if (previousLayoutRef.current === state.layoutId) return;
+    previousLayoutRef.current = state.layoutId;
+    setCellEditZoneId(null);
+  }, [state.layoutId]);
+
+  useEffect(() => {
+    if (cellEditZoneId === null) return;
+    const layout = state.project.layouts.find((candidate) => candidate.id === state.layoutId);
+    if (
+      surface !== "table" ||
+      selection.kind !== "zone" ||
+      selection.id !== cellEditZoneId ||
+      layout === undefined ||
+      !layoutHasZone(layout, cellEditZoneId)
+    ) {
+      setCellEditZoneId(null);
+    }
+  }, [cellEditZoneId, selection, surface, state.layoutId, state.project.layouts]);
+
+  useEffect(() => {
+    if (tableTool !== "select") setCellEditZoneId(null);
+  }, [tableTool]);
+
+  useEffect(() => {
+    if (cellEditZoneId === null) return;
+    const escape = (event: KeyboardEvent): void => {
+      if (event.key !== "Escape") return;
+      const target = event.target;
+      if (target instanceof HTMLElement && target.matches("input, textarea, select")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setCellEditZoneId(null);
+    };
+    window.addEventListener("keydown", escape, true);
+    return () => window.removeEventListener("keydown", escape, true);
+  }, [cellEditZoneId]);
+
+  const changeCellEditZone = useCallback((zoneId: EntityId | null): void => {
+    setCellEditZoneId(zoneId);
+    if (zoneId !== null) {
+      setTableTool("select");
+      setSurface("table");
+      setError(null);
+    }
+  }, []);
 
   const select = useCallback(
     (next: Selection, shift = false): void => {
@@ -347,6 +398,8 @@ export default function DesignScreen({
       onTableSeatChange: setTableSeat,
       tableTool,
       onTableToolChange: setTableTool,
+      cellEditZoneId,
+      onCellEditZoneChange: changeCellEditZone,
       cardSide,
       onCardSideChange: setCardSide,
       hoveredRegion,
@@ -372,6 +425,8 @@ export default function DesignScreen({
       tableSeat,
       activeTableSeat,
       tableTool,
+      cellEditZoneId,
+      changeCellEditZone,
       cardSide,
       hoveredRegion,
       focusInspector,
