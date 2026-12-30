@@ -50,8 +50,7 @@ Before Part C:
 - Y3 done: dice and choices in Play (`play/useSelections.ts`, `stage/useDiceMotion.ts`), score sheets (`table/sheets.ts`, `draw/sheet.ts`, `play/sheetChoices.ts`), edited in Design (`design/edits/sheets.ts`, `SheetInspector.tsx`)
 - Y4 done: rules, the table built in Design (`npm run sample:yacht`)
 - Y5 done: whole games, clicking, bench, screenshots
-- Y6 named values once per state (`docs/tasks/y6.md`)
-- Y6 report: every addition to the contract, every change to `apps/editor/src`, every presentation need the data could not express
+- Y6 done: named values once per state (3,500 steps/s); report in `docs/reports/yacht-dice.md`
 
 ## Part H: Hex, after Yacht dice and before Part C — no stop
 

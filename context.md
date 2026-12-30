@@ -5,6 +5,7 @@
 - `design_doc.md` and `AGENTS.md` are the governing sources; the design document wins over code. Its **User interface** section governs all editor and Play work.
 - `rule_contract.md` is the step 3 JSON and runtime contract. Read it before every step 3 task.
 - `runtime_design.md` says where the rule runtime code lives and how it fits together. Read it before tasks 3.3 to 3.9.
+- `docs/reports/` has one report per finished game: contract additions, changes of the interface, open points.
 - `ui_design.md` is the specification of the interface. **Required reading for every task that touches `apps/editor`.** `rule_contract.md` section 7 lists the presentation data.
 - `decisions.md` archives rationale only. **Subagents do not read it.**
 - `history.md` contains attempt/review history and is not required reading for workers.
@@ -54,6 +55,7 @@ npm run build --workspace @web-bg/editor
 npm run dev --workspace @web-bg/editor
 npm run test:browser --workspace @web-bg/editor
 npm run shots --workspace @web-bg/editor -- <folder>
+npm run sample:yacht --workspace @web-bg/editor
 npm run dev --workspace @web-bg/server
 ```
 
@@ -123,4 +125,9 @@ npm run dev --workspace @web-bg/server
 - **Nothing is loaded from the network for a picture.** Only pictures stored in the project are shown; links in an opened project stay in its data and are reported.
 - **Playouts leave out change reports of values that no rule reads.** `apply(state, move, { values: "rules" })` plays the same game without them; interfaces and replays use the default. Both modes agree in everything a rule can notice.
 - **Standing rules of the user (29 December).** (1) Every addition to the contract made for one game names, in that game's mapping file, at least one other game or common mechanic it also serves; if none can be named, it is too narrow. (2) At the end of every part `progress.md` and `context.md` are brought up to date before the next begins. (3) After Part E the bots (step 6) come before the card text parser (step 5); what a player knows from cards shown to them belongs to the bots. (4) In Part E a reaction to a moment and a rule that holds while something is true look different and never share their opening word (`ui_design.md` section 6).
+- **Score sheets are presentation** (`Project.sheets`): rows name values, previews and actions of the rules. The rules do not know that a sheet exists, so a game plays the same without it.
+- **One move with a selection instead of one move per combination.** Choosing dice to keep would be 32 moves, choosing from a hand of ten a thousand. `select` lets the player choose; `possibleMoves` offers the proposed choice, and `randomSelection` draws a fair one for playouts.
+- **A check mark shows a chosen piece;** what choosing means ("Keep") stands in the action bar and in the accessible name.
+- **Named values are calculated once per state** (`derived-memo.ts`). Values that count events are thrown away when `derived.changed` events are added. A working state inside a run never has a memo longer than one expression.
+- **Rules of a sample give IDs to things made in Design** (`ids` in `yacht-rules.json`, used by `mergeRules` in the tests), because designers never see or choose an ID.
 - **Hex, the swap:** the second player's counter goes to the mirrored cell, letter and number exchanged (user's decision).
