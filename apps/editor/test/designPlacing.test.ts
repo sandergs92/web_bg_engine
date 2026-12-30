@@ -4,6 +4,21 @@ import { movePlaced, placePiece, removePlaced } from "../src/design/edits/placin
 import { createDefaultProject } from "./fixtures/defaultProject.js";
 
 describe("starting-piece placement edits", () => {
+  it("uses a free definition ID first, then copy IDs without changing existing pieces", () => {
+    const layout = createDefaultProject().layouts[0]!;
+    const first = placePiece(layout, "new-token", "stack");
+    const second = placePiece(first, "new-token", "stack");
+    const third = placePiece(second, "new-token", "stack");
+    expect(first.components.at(-1)?.id).toBe("new-token");
+    expect(second.components.at(-1)?.id).toBe("new-token-copy");
+    expect(third.components.at(-1)?.id).toBe("new-token-copy-2");
+    expect(third.components.slice(-3).map((piece) => piece.id)).toEqual([
+      "new-token",
+      "new-token-copy",
+      "new-token-copy-2",
+    ]);
+  });
+
   it("places, moves, and removes a copy with atomic zone membership", () => {
     const project = createDefaultProject();
     const layout = project.layouts[0]!;

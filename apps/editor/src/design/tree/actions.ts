@@ -7,6 +7,7 @@ import {
   deletePiece,
   deleteRegion,
   deleteSheet,
+  deleteSheetRow,
   deleteZone,
   duplicateLayout,
   duplicateSheet,
@@ -150,6 +151,10 @@ export function selectionName(project: Project, selection: Selection): string {
       const sheet = (project.sheets ?? []).find((candidate) => candidate.id === selection.id);
       return sheet === undefined ? "Score sheet" : sheet.name;
     }
+    case "sheetRow": {
+      const sheet = (project.sheets ?? []).find((candidate) => candidate.id === selection.sheetId);
+      return sheet?.name ?? "Score sheet";
+    }
     case "cardFace": {
       const face = (project.cardLayouts ?? []).find((candidate) => candidate.id === selection.id);
       if (face === undefined) return "Card face";
@@ -177,7 +182,7 @@ export function selectionUsedBy(project: Project, selection: Selection): string[
     ].sort();
   }
   if (selection.kind === "cardFace") return usedBy(project, "cardFace", selection.id);
-  if (selection.kind === "sheet") return [];
+  if (selection.kind === "sheet" || selection.kind === "sheetRow") return [];
   return [];
 }
 
@@ -293,6 +298,17 @@ export function duplicateSelection(
       const next = duplicateSheet(project, selection.id);
       return { project: next, selection: { kind: "sheet", id: next.sheets!.at(-1)!.id } };
     }
+    case "sheetRow": {
+      const sheet = project.sheets?.find((candidate) => candidate.id === selection.sheetId);
+      const row = sheet?.rows.find((candidate) => candidate.id === selection.rowId);
+      if (sheet === undefined || row === undefined) throw new EditError("Choose a sheet row.");
+      const copy = { ...structuredClone(row), id: newId(project, `${row.id}-copy`) };
+      const index = sheet.rows.findIndex((candidate) => candidate.id === row.id);
+      const next = updateSheet(project, sheet.id, {
+        rows: [...sheet.rows.slice(0, index + 1), copy, ...sheet.rows.slice(index + 1)],
+      });
+      return { project: next, selection: { kind: "sheetRow", sheetId: sheet.id, rowId: copy.id } };
+    }
     case "cardFace": {
       const duplicated = duplicateFace(project, selection.id);
       return { project: duplicated.project, selection: { kind: "cardFace", id: duplicated.id } };
@@ -328,6 +344,8 @@ export function deleteSelection(
       return deleteLayout(project, selection.id);
     case "sheet":
       return deleteSheet(project, selection.id);
+    case "sheetRow":
+      return deleteSheetRow(project, selection.sheetId, selection.rowId);
     case "cardFace":
       return deleteCardFace(project, selection.id);
     case "region":
@@ -364,6 +382,8 @@ export function renameSelection(project: Project, selection: Selection, name: st
       };
     case "sheet":
       return updateSheet(project, selection.id, { name });
+    case "sheetRow":
+      return updateSheet(project, selection.sheetId, { name });
     case "cardFace":
       return {
         ...project,

@@ -9,7 +9,7 @@ import { samples } from "../src/samples/index.js";
 
 describe("project samples", () => {
   it("loads every sample into a fresh, independent project", () => {
-    expect(samples.map((sample) => sample.name)).toEqual(["Tic-tac-toe", "Regicide"]);
+    expect(samples.map((sample) => sample.name)).toEqual(["Tic-tac-toe", "Regicide", "Yacht dice"]);
     for (const sample of samples) {
       const first = sample.load();
       const second = sample.load();
@@ -47,10 +47,13 @@ describe("project samples", () => {
       const project = sample.load();
       const layoutId = project.layouts[0]!.id;
       const range = project.seatRange;
-      const counts = range === undefined ? [2] : Array.from(
-        { length: range.maximum - range.minimum + 1 },
-        (_, index) => range.minimum + index,
-      );
+      const counts =
+        range === undefined
+          ? [2]
+          : Array.from(
+              { length: range.maximum - range.minimum + 1 },
+              (_, index) => range.minimum + index,
+            );
       for (const count of counts) {
         const session = createPlaySession(project, layoutId, createDefaultSeats(count), 42);
         const firstSeat = session.seats[0]!.id;

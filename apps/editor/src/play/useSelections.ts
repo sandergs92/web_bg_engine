@@ -30,6 +30,16 @@ export interface SelectionButton {
   activates?: boolean;
 }
 
+/** Describe the current piece selection without naming the game or its pieces. */
+export function selectionHint(choice: SelectionChoice, chosen: readonly EntityId[]): string {
+  const label = choice.select.label ?? "Choose";
+  const constrained = choice.select.minimum > 0 || choice.select.minimum === choice.select.maximum;
+  const count = constrained
+    ? `${chosen.length} of ${choice.select.maximum} chosen`
+    : `${chosen.length} chosen`;
+  return `${label}: ${count}. Click a piece to choose it or take it back.`;
+}
+
 function proposedValues(choice: SelectionChoice): readonly EntityId[] {
   const value = choice.move.payload[choice.select.field];
   if (!Array.isArray(value)) return [];
@@ -131,6 +141,11 @@ export function useSelections({
     }
     return result;
   }, [choices.selections, selectionIsActive, selectionValues, visiblePieces]);
+  const selectionInstruction = useMemo(() => {
+    const choice = choices.selections.find((candidate) => selectionIsActive(candidate));
+    if (choice === undefined) return null;
+    return selectionHint(choice, selectionValues.get(choice.move.id) ?? []);
+  }, [choices.selections, selectionIsActive, selectionValues]);
   const selectionButtons = useMemo<readonly SelectionButton[]>(
     () =>
       choices.selections.map((choice) => {
@@ -200,6 +215,7 @@ export function useSelections({
   }, []);
   return {
     selectionButtons,
+    selectionInstruction,
     choiceOptions,
     selectionIsActive,
     onActivateSelection,

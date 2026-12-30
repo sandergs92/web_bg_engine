@@ -40,7 +40,7 @@ type RulesJson = Pick<
   | "vocabulary"
   | "scoring"
   | "ruleConfig"
-> & { setupScript: SetupStep[] };
+> & { id: string; ids: Record<string, string>; setupScript: SetupStep[] };
 
 export const rules = JSON.parse(
   readFileSync(
@@ -133,7 +133,9 @@ function componentInstance(id: string, zoneId: string, position: number): Compon
 }
 
 export function makeProject(): Project {
-  const { setupScript, ...ruleFields } = rules;
+  const { setupScript, id, ids, ...ruleFields } = rules;
+  void id;
+  void ids;
   return {
     id: "yacht-test",
     name: "Yacht dice test table",

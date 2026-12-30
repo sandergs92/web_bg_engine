@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
 import { createDefaultProject } from "../test/fixtures/defaultProject.js";
-import { loadEditor, openPlay, openProjectMenu } from "./helpers.js";
+import { importProject, loadEditor, openPlay } from "./helpers.js";
 
 function properties(page: Page): Locator {
   return page.getByRole("complementary", { name: "Properties" });
@@ -191,13 +191,7 @@ test("opens a project with a bad picture and link notices", async ({ page }) => 
   if (card?.appearance?.kind !== "card") throw new Error("Missing card fixture");
   card.appearance.front.image = "asset:bad";
   project.assets = [{ id: "bad", name: "bad.png", data: "data:image/png;base64,aGVsbG8=" }];
-  await openProjectMenu(page);
-  await page.getByRole("menuitem", { name: "Import…", exact: true }).click();
-  await page.locator('input[accept=".json"]').setInputFiles({
-    name: "pictures.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(project)),
-  });
+  await importProject(page, project);
   await expect(page.getByRole("alert").filter({ hasText: "bad.png" })).toBeVisible();
   await expect(
     page.getByRole("alert").filter({

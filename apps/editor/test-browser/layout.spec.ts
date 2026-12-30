@@ -1,18 +1,7 @@
 import { expect, test } from "@playwright/test";
-import type { Page } from "@playwright/test";
-import type { Project } from "@web-bg/engine";
 
 import { createDefaultProject } from "../test/fixtures/defaultProject.js";
-import { loadEditor, openPlay, startDeal } from "./helpers.js";
-
-async function importProject(page: Page, project: Project): Promise<void> {
-  await page.evaluate(async (next) => {
-    await window.__openTestProject!(next);
-  }, project);
-  await expect(
-    page.getByRole("button", { name: "Project: Two layouts", exact: true }),
-  ).toBeVisible();
-}
+import { importProject, loadEditor, openPlay, startDeal } from "./helpers.js";
 
 test("Layout selects the chosen table and Play keeps the deal number", async ({ page }) => {
   await loadEditor(page);
@@ -23,7 +12,7 @@ test("Layout selects the chosen table and Play keeps the deal number", async ({ 
   second.id = "layout-two";
   second.name = "Second layout";
   project.layouts.push(second);
-  await importProject(page, project);
+  await importProject(page, project, { hook: true });
 
   const layout = page.getByRole("combobox", { name: "Layout", exact: true });
   await expect(layout).toHaveValue("Default layout");

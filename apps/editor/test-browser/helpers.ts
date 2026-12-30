@@ -1,4 +1,4 @@
-import type { Point } from "@web-bg/engine";
+import type { Point, Project } from "@web-bg/engine";
 import { expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import { hitTest } from "../src/table/scene.js";
@@ -28,9 +28,7 @@ export async function loadEditor(page: Page, options: { fixture?: boolean } = {}
   await expectNoDocumentScrolling(page);
   if (options.fixture === false) return;
   await expect.poll(() => page.evaluate(() => typeof window.__openTestProject)).toBe("function");
-  await page.evaluate(async (project) => {
-    await window.__openTestProject!(project);
-  }, createDefaultProject());
+  await importProject(page, createDefaultProject(), { hook: true });
   await expect(page.getByRole("dialog", { name: "New project" })).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Project: Untitled project", exact: true }),
@@ -47,6 +45,104 @@ async function expectPopoversClosed(page: Page): Promise<void> {
 export async function openProjectMenu(page: Page): Promise<void> {
   await expectPopoversClosed(page);
   await page.getByRole("button", { name: /^Project:/ }).click();
+}
+
+export interface ImportProjectOptions {
+  /** Use the test-only project hook instead of the JSON file input. */
+  hook?: boolean;
+}
+
+async function closeNewProjectDialog(page: Page): Promise<void> {
+  const dialog = page.getByRole("dialog", { name: "New project", exact: true });
+  if (!(await dialog.isVisible())) return;
+  const close = dialog.getByRole("button", { name: "Close", exact: true });
+  if ((await close.count()) > 0) await close.click({ force: true }).catch(() => undefined);
+}
+
+/** Import a project and wait until its name and first layout are visible. */
+export async function importProject(
+  page: Page,
+  project: Project,
+  options: ImportProjectOptions = {},
+): Promise<void> {
+  if (options.hook === true) {
+    await page.waitForFunction(() => typeof window.__openTestProject === "function");
+    await page.evaluate(async (next) => {
+      await window.__openTestProject!(next);
+    }, project);
+  } else {
+    await openProjectMenu(page);
+    await page.locator('input[accept=".json"]').setInputFiles({
+      name: `${project.name}.json`,
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(project)),
+    });
+    await page.keyboard.press("Escape");
+  }
+
+  const projectButton = page.getByRole("button", {
+    name: `Project: ${project.name}`,
+    exact: true,
+  });
+  const discard = page.getByRole("dialog", { name: "Discard your changes?", exact: true });
+  const newProject = page.getByRole("dialog", { name: "New project", exact: true });
+  const layout = project.layouts[0];
+  const expected = {
+    zones: layout?.zones.map((zone) => [zone.id, zone.definitionId]) ?? [],
+    components:
+      layout?.components
+        .filter((piece) => {
+          const zone = layout.zones.find((candidate) => candidate.id === piece.zoneId);
+          const definition = project.zoneDefinitions.find(
+            (candidate) => candidate.id === zone?.definitionId,
+          );
+          const visibleToFirstSeat =
+            definition?.perSeat !== true || piece.owner === null || piece.owner === "s1";
+          return (
+            visibleToFirstSeat &&
+            (definition?.type !== "stack" || zone.componentIds.slice(-3).includes(piece.id))
+          );
+        })
+        .map((piece) => piece.id) ?? [],
+  };
+  await expect
+    .poll(async () => {
+      if (await discard.isVisible()) {
+        await discard.getByRole("button", { name: "Discard and open", exact: true }).click();
+        return false;
+      }
+      if (!(await projectButton.isVisible())) return false;
+      if (await newProject.isVisible()) {
+        await closeNewProjectDialog(page);
+        return false;
+      }
+      if ((await page.getByRole("navigation", { name: "Design items" }).count()) === 0) {
+        return true;
+      }
+      return page.evaluate(({ zones, components }) => {
+        const getScene = window.__tableScene;
+        if (getScene === undefined) return false;
+        const scene = getScene();
+        const actualZones = new Set(
+          scene.items.filter((item) => item.kind === "zone").map((item) => item.zoneId),
+        );
+        const actualComponents = new Set(
+          scene.items
+            .filter((item) => item.kind === "piece" && item.piece.componentId !== null)
+            .map((item) => item.piece.componentId),
+        );
+        const zoneMatches = (id: string) =>
+          actualZones.has(id) || [...actualZones].some((actual) => actual.startsWith(`${id}::`));
+        return (
+          zones.every((alternatives) => alternatives.some(zoneMatches)) &&
+          components.every((id) => actualComponents.has(id))
+        );
+      }, expected);
+    })
+    .toBe(true);
+  if (await page.getByRole("menu").first().isVisible()) await page.mouse.click(0, 0);
+  await page.keyboard.press("Escape");
+  await expectPopoversClosed(page);
 }
 
 export async function openSample(page: Page, name: string): Promise<void> {

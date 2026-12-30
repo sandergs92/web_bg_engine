@@ -231,7 +231,7 @@ From top to bottom, all inside the canvas area:
 4. **Action bar**, docked above the hand: the prompt or the instruction on the left ("Discard a card. 7 damage left to cover."), its buttons on the right. The main option is filled, the others are outlined, declining is subtle and last. It is always in the same place, with a fixed height of 56 px, so the table does not jump. When someone else must act it says so ("Waiting for Player 1").
 5. **Hand tray**, docked at the bottom: the viewed seat's zones of type `hand`, titled "Player 2's hand" or "Your hand". Cards stand side by side, overlapping when needed, at least 96 px high at 1440 × 900. The tray is drawn by the canvas, so cards can be dragged from it.
 
-**Prompts about pieces** are answered on the pieces: they are highlighted and one click answers. An option goes to the action bar only when no single piece, zone or cell on the screen stands for it. Options that name a hidden or off-table piece are drawn as cards in a pop-up row above the action bar.
+**Prompts about pieces** are answered on the pieces: they are highlighted and one click answers. Chosen pieces get a check-mark badge; the choice label remains in the action bar and in the accessible name. An option goes to the action bar only when no single piece, zone or cell on the screen stands for it. Options that name a hidden or off-table piece are drawn as cards in a pop-up row above the action bar.
 
 **Right panel**, 320 px (280 px below 1200 px), collapsible to a rail. Tabs:
 

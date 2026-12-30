@@ -7,8 +7,8 @@ import {
   canvasGeometry,
   clientPoint,
   designScene,
+  importProject,
   loadEditor,
-  openProjectMenu,
 } from "./helpers.js";
 
 function emptyProject(): Project {
@@ -20,16 +20,6 @@ function emptyProject(): Project {
     components: [],
   }));
   return project;
-}
-
-async function importProject(page: Page, project: Project): Promise<void> {
-  await openProjectMenu(page);
-  await page.locator('input[accept=".json"]').setInputFiles({
-    name: "drawing.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(project)),
-  });
-  await page.keyboard.press("Escape");
 }
 
 async function importEmpty(page: Page): Promise<void> {

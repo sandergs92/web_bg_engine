@@ -14,7 +14,7 @@ import type { GestureSession } from "../canvas/useGestureSession.js";
 import { useDesign } from "../context.js";
 import { EditError } from "../edit.js";
 import { updateZone } from "../edits/zones.js";
-import { projectSelection, selectedZoneIds, toggle } from "../selection.js";
+import { projectSelection, sameSelection, selectedZoneIds, toggle } from "../selection.js";
 import type { Selection } from "../selection.js";
 import { addPoint, removePoint } from "./geometry.js";
 import type { SnapGuides } from "./geometry.js";
@@ -64,6 +64,27 @@ interface Press {
   moved: boolean;
   selectedOnDown: boolean;
   session?: DraftSession;
+}
+
+function sheetSelection(item: SceneItem, point: Point): Selection | null {
+  if (!("sheetId" in item)) return null;
+  const rowId =
+    item.kind === "sheetCell"
+      ? item.rowId
+      : item.kind === "sheetText" && item.rowId !== undefined
+        ? item.rowId
+        : item.kind === "sheet"
+          ? item.rows.find(
+              ({ box }) =>
+                point.x >= box.x &&
+                point.x <= box.x + box.width &&
+                point.y >= box.y &&
+                point.y <= box.y + box.height,
+            )?.row.id
+          : undefined;
+  return rowId === undefined
+    ? { kind: "sheet", id: item.sheetId }
+    : { kind: "sheetRow", sheetId: item.sheetId, rowId };
 }
 
 interface GestureOptions {
@@ -314,7 +335,7 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
     });
   }
 
-  function selectItem(item: SceneItem | null, shift: boolean): void {
+  function selectItem(item: SceneItem | null, shift: boolean, point: Point): void {
     if (item === null) {
       select(projectSelection);
       return;
@@ -323,8 +344,9 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
       select({ kind: "placed", id: item.piece.componentId }, shift);
       return;
     }
-    if ("sheetId" in item) {
-      select({ kind: "sheet", id: item.sheetId }, shift);
+    const sheet = sheetSelection(item, point);
+    if (sheet !== null) {
+      select(sheet, shift);
       return;
     }
     if (!("zoneId" in item)) return;
@@ -362,13 +384,15 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
     let session: DraftSession | null = null;
     let selectedOnDown = false;
     if (item !== null && "sheetId" in item) {
-      const sheetId = item.sheetId;
-      const requested: Selection = { kind: "sheet", id: sheetId };
-      selectedOnDown = selection.kind === "sheet" && selection.id === sheetId;
+      const requested = sheetSelection(item, point) ?? {
+        kind: "sheet" as const,
+        id: item.sheetId,
+      };
+      selectedOnDown = sameSelection(selection, requested);
       if (!selectedOnDown) {
         select(event.shiftKey ? toggle(selection, requested) : requested);
       }
-      session = beginSession({ kind: "sheetMove", sheetId });
+      session = beginSession({ kind: "sheetMove", sheetId: item.sheetId });
     }
     if (item !== null && "zoneId" in item) {
       const zone = layout.zones.find((candidate) => candidate.zoneId === item.zoneId);
@@ -424,19 +448,32 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
     }
     pressRef.current = null;
     if (press.session !== undefined) {
-      if (press.moved) commitSession(press.session);
-      else {
+      if (press.moved) {
+        commitSession(press.session);
+        if (press.item !== null && "sheetId" in press.item) {
+          select({ kind: "sheet", id: press.item.sheetId });
+        }
+      } else {
         dragRef.current = null;
         setDraft(null);
         setDragging(false);
         if (press.selectedOnDown) {
-          selectItem(press.item ?? hitTest(currentScene(), pointFor(event)), event.shiftKey);
+          selectItem(
+            press.item ?? hitTest(currentScene(), pointFor(event)),
+            event.shiftKey,
+            pointFor(event),
+          );
         }
       }
       return;
     }
-    if (!press.moved)
-      selectItem(press.item ?? hitTest(currentScene(), pointFor(event)), event.shiftKey);
+    if (!press.moved) {
+      selectItem(
+        press.item ?? hitTest(currentScene(), pointFor(event)),
+        event.shiftKey,
+        pointFor(event),
+      );
+    }
   }
 
   function pointerCancel(event: ReactPointerEvent<HTMLCanvasElement>): void {
@@ -452,10 +489,13 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
   }
 
   function keyboardSheetMove(delta: Point, shift: boolean): void {
-    if (selection.kind !== "sheet" || dragRef.current !== null) return;
+    if ((selection.kind !== "sheet" && selection.kind !== "sheetRow") || dragRef.current !== null) {
+      return;
+    }
     const layout = currentLayout();
     const scene = currentScene();
-    const sheet = layout.sheets.find((candidate) => candidate.id === selection.id);
+    const sheetId = selection.kind === "sheet" ? selection.id : selection.sheetId;
+    const sheet = layout.sheets.find((candidate) => candidate.id === sheetId);
     if (sheet === undefined) return;
     const step = canvasState.project.table.snapGrid ?? { width: 1, height: 1 };
     const result = moveSheets(
@@ -497,7 +537,7 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
   }
 
   function keyboardMove(delta: Point, shift: boolean): void {
-    if (selection.kind === "sheet") {
+    if (selection.kind === "sheet" || selection.kind === "sheetRow") {
       keyboardSheetMove(delta, shift);
       return;
     }
@@ -737,7 +777,7 @@ export function useZoneGestures({ camera, setCamera, panByPoints }: GestureOptio
         panByPoints(delta.x * 20, delta.y * 20);
         return true;
       }
-      if (selection.kind === "sheet") {
+      if (selection.kind === "sheet" || selection.kind === "sheetRow") {
         keyboardSheetMove(delta, event.shiftKey);
         return true;
       }

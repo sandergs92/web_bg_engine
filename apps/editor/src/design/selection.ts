@@ -8,6 +8,7 @@ export type Selection =
   | { kind: "zone"; id: EntityId; zones?: EntityId[] }
   | { kind: "layout"; id: EntityId }
   | { kind: "sheet"; id: EntityId }
+  | { kind: "sheetRow"; sheetId: EntityId; rowId: EntityId }
   | { kind: "cardFace"; id: EntityId }
   | { kind: "region"; faceId: EntityId; id: EntityId };
 
@@ -35,6 +36,10 @@ export function sameSelection(left: Selection, right: Selection): boolean {
     }
     case "region":
       return right.kind === "region" && left.faceId === right.faceId && left.id === right.id;
+    case "sheetRow":
+      return (
+        right.kind === "sheetRow" && left.sheetId === right.sheetId && left.rowId === right.rowId
+      );
     case "zone": {
       if (right.kind !== "zone" || left.id !== right.id) return false;
       const leftIds = selectedZoneIds(left);
@@ -53,6 +58,9 @@ export function sameSelection(left: Selection, right: Selection): boolean {
 
 /** A tree row is selected when its zone belongs to a multi-zone selection. */
 export function selectionIncludes(selection: Selection, target: Selection): boolean {
+  if (selection.kind === "sheetRow" && target.kind === "sheet") {
+    return selection.sheetId === target.id;
+  }
   if (selection.kind === "zone" && target.kind === "zone") {
     return selectedZoneIds(selection).includes(target.id);
   }
@@ -101,6 +109,13 @@ export function validSelection(
       return (project.sheets ?? []).some((sheet) => sheet.id === selection.id)
         ? selection
         : projectSelection;
+    case "sheetRow": {
+      const sheet = (project.sheets ?? []).find((candidate) => candidate.id === selection.sheetId);
+      if (sheet === undefined) return projectSelection;
+      return sheet.rows.some((row) => row.id === selection.rowId)
+        ? selection
+        : { kind: "sheet", id: sheet.id };
+    }
     case "cardFace":
       return (project.cardLayouts ?? []).some((face) => face.id === selection.id)
         ? selection
@@ -114,6 +129,19 @@ export function validSelection(
         : projectSelection;
     }
   }
+}
+
+/** Choose the next row after a deletion, or the sheet when no row remains. */
+export function selectionAfterDelete(project: Project, selection: Selection): Selection {
+  if (selection.kind !== "sheetRow") return projectSelection;
+  const sheet = (project.sheets ?? []).find((candidate) => candidate.id === selection.sheetId);
+  if (sheet === undefined) return projectSelection;
+  const index = sheet.rows.findIndex((row) => row.id === selection.rowId);
+  const remaining = sheet.rows.filter((row) => row.id !== selection.rowId);
+  const next = remaining[Math.min(Math.max(0, index), remaining.length - 1)];
+  return next === undefined
+    ? { kind: "sheet", id: sheet.id }
+    : { kind: "sheetRow", sheetId: sheet.id, rowId: next.id };
 }
 
 /** Shift selection adds piece definitions and toggles an already selected one. */

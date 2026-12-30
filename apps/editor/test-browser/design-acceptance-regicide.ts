@@ -10,7 +10,7 @@ import type {
 } from "@web-bg/engine";
 
 import { formatTable } from "../src/design/sheet/paste.js";
-import { clickDesignPiece, designScene, loadEditor } from "./helpers.js";
+import { clickDesignPiece, designScene, importProject, loadEditor } from "./helpers.js";
 import { captureProject, compareProjects } from "./design-acceptance-proof.js";
 import {
   addCardFace,
@@ -20,7 +20,6 @@ import {
   chooseRadio,
   drag,
   exportProject,
-  importProject,
   fill,
   loadEmptyTable,
   properties,

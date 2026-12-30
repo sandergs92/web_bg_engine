@@ -9,8 +9,8 @@ import {
   designScene,
   designZonePoint,
   expectNoDocumentScrolling,
+  importProject,
   loadEditor,
-  openProjectMenu,
 } from "./helpers.js";
 
 async function properties(page: Page) {
@@ -43,12 +43,7 @@ async function importPolygonProject(page: Page): Promise<void> {
       { x: 330, y: 80 },
     ],
   };
-  await openProjectMenu(page);
-  await page.locator('input[accept=".json"]').setInputFiles({
-    name: "polygon.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(project)),
-  });
+  await importProject(page, project);
   await expect(
     page.getByRole("navigation", { name: "Design items" }).getByRole("button", {
       name: "Draw pile",

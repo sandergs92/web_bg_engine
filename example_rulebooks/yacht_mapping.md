@@ -5,7 +5,7 @@ Checked against `rule_contract.md`. "New" marks an addition to the contract; eac
 ## Project data
 
 - **Pieces:** five dice `die-1` to `die-5`, six numbered faces, and one die `start-die`.
-- **Zones:** `rolled` (group, public: the dice of the last roll), `kept` (row, public: the dice that were kept), `start-dice` (helper). At the start all dice are in `rolled` and show no face.
+- **Zones:** `rolled` (group, public: the dice of the last roll), `kept` (group, public: the dice that were kept), `start-dice` (helper). At the start all dice are in `rolled` and show no face.
 - **Score sheet** (new): one column per player, a row per box, totals and bonus.
 - **Seat attributes:** thirteen boxes `ones` … `sixes`, `threeKind`, `fourKind`, `fullHouse`, `smallStraight`, `largeStraight`, `fiveKind`, `chance`, numbers that may be empty (new) and start empty; `extraFives` 0; `startRoll` 0 (helper).
 - **Game attributes:** `rolls` 0 (rolls made this turn), `currentSeat`.

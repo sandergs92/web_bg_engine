@@ -1,5 +1,6 @@
 import type { GameState, JsonValue, PlayerView, SeatId, Size } from "@web-bg/engine";
 import { formatValue } from "../eventSentences.js";
+import { seatAvatar } from "../play/seatStyle.js";
 import { toScreen } from "./camera.js";
 import type { Camera } from "./camera.js";
 import type { Box, SheetLayout } from "./layout.js";
@@ -132,13 +133,18 @@ export function makeSheetItems(input: {
   const result: SceneItem[] = [];
   for (const sheet of input.layout) {
     const box = toScreen(input.camera, sheet.box);
-    const titleHeight = box.height * 0.14;
-    const headerHeight = box.height * 0.16;
+    const titleHeight = Math.min(box.height * 0.14, 36);
+    const headerHeight = Math.min(box.height * 0.16, 30);
     const rowHeight =
       sheet.rows.length === 0 ? 0 : (box.height - titleHeight - headerHeight) / sheet.rows.length;
     const padding = Math.max(2, Math.min(10, box.width * 0.018));
+    const rowSize = Math.max(12, Math.min(18, rowHeight * 0.58));
+    const longestLabel = sheet.rows.reduce(
+      (longest, row) => Math.max(longest, input.measure(row.label, rowSize, row.kind !== "line")),
+      0,
+    );
     const labelWidth =
-      seats.length === 0 ? box.width : box.width * (seats.length >= 4 ? 0.28 : 0.32);
+      seats.length === 0 ? box.width : Math.min(box.width * 0.45, longestLabel + padding * 2);
     const columnWidth = seats.length === 0 ? 0 : (box.width - labelWidth) / seats.length;
     const columns = seats.map((seat, index) => ({
       seatId: seat.id,
@@ -169,7 +175,7 @@ export function makeSheetItems(input: {
       actorSeatId: actor,
     };
     result.push(sheetItem);
-    const titleSize = Math.max(11, Math.min(20, titleHeight * 0.55));
+    const titleSize = Math.max(12, Math.min(20, titleHeight * 0.55));
     result.push(
       textItem(
         `sheetText:${sheet.id}:title`,
@@ -187,30 +193,42 @@ export function makeSheetItems(input: {
         input.measure,
       ),
     );
-    const headerSize = Math.max(11, Math.min(18, headerHeight * 0.52));
-    for (const column of columns) {
+    const headerMetrics = columns.map((column) => {
       const seat = seats.find((candidate) => candidate.id === column.seatId);
+      const headerSize = Math.max(12, Math.min(18, column.box.width * 0.2, headerHeight * 0.52));
+      const headerPadding = Math.max(2, Math.min(12, column.box.width * 0.04));
+      const fits =
+        seat === undefined ||
+        input.measure(seat.displayName, headerSize, true) <= column.box.width - headerPadding * 2;
+      return { column, seat, headerSize, headerPadding, fits };
+    });
+    const useBadges = headerMetrics.some((metric) => !metric.fits);
+    for (const { column, seat, headerSize, headerPadding } of headerMetrics) {
       if (seat === undefined) continue;
-      result.push(
-        textItem(
-          `sheetText:${sheet.id}:player:${seat.id}`,
-          sheet.id,
-          seat.displayName,
-          {
-            x: column.box.x + 12,
-            y: box.y + titleHeight,
-            width: Math.max(0, column.box.width - 24),
-            height: headerHeight,
-          },
-          "player",
-          headerSize,
-          true,
-          input.measure,
-          column.colour,
-        ),
+      const playerItem = textItem(
+        `sheetText:${sheet.id}:player:${seat.id}`,
+        sheet.id,
+        seat.displayName,
+        {
+          x: column.box.x + headerPadding,
+          y: box.y + titleHeight,
+          width: Math.max(0, column.box.width - headerPadding * 2),
+          height: headerHeight,
+        },
+        "player",
+        headerSize,
+        false,
+        input.measure,
+        column.colour,
       );
+      playerItem.semibold = true;
+      if (useBadges) {
+        const index = input.state.seats.findIndex((candidate) => candidate.id === seat.id);
+        playerItem.text = seatAvatar(input.state, Math.max(0, index));
+        playerItem.badge = true;
+      }
+      result.push(playerItem);
     }
-    const rowSize = Math.max(11, Math.min(18, rowHeight * 0.58));
     for (const { row, box: rowBox } of rows) {
       const headingGap = row.kind === "heading" ? Math.min(6, rowBox.height * 0.15) : 0;
       const labelBox = {
@@ -244,9 +262,10 @@ export function makeSheetItems(input: {
           height: rowBox.height,
         };
         const cellSize = rowSize;
+        const cellPadding = Math.max(4, Math.min(12, cellBox.width * 0.2));
         const cellText = ellipsize(
           cell.text,
-          Math.max(0, cellBox.width - 24),
+          Math.max(0, cellBox.width - cellPadding * 2),
           cellSize,
           row.kind === "total",
           input.measure,
@@ -265,6 +284,7 @@ export function makeSheetItems(input: {
           value: cell.value,
           size: cellSize,
           bold: row.kind === "total",
+          padding: cellPadding,
         };
         result.push(item);
       }

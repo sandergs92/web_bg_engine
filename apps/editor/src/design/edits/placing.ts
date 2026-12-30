@@ -11,6 +11,7 @@ import { requireOne } from "./common.js";
 
 function nextInstanceId(layout: LayoutDefinition, pieceId: EntityId): string {
   const used = new Set(layout.components.map((component) => component.id));
+  if (!used.has(pieceId)) return pieceId;
   const base = `${pieceId}-copy`;
   if (!used.has(base)) return base;
   let suffix = 2;

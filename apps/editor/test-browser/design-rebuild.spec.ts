@@ -3,14 +3,10 @@ import { expect, test } from "@playwright/test";
 import { samples } from "../src/samples/index.js";
 import { createDiceProject } from "../test/fixtures/diceProject.js";
 import { presentationSnapshot, stripPresentation } from "../test/helpers.js";
-import {
-  expectNoForbiddenPanels,
-  exportProject,
-  importProject,
-} from "./design-acceptance-helpers.js";
+import { expectNoForbiddenPanels, exportProject } from "./design-acceptance-helpers.js";
 import { captureProject, compareProjects } from "./design-acceptance-proof.js";
 import { rebuildPresentation } from "./design-rebuild-helpers.js";
-import { loadEditor } from "./helpers.js";
+import { importProject, loadEditor } from "./helpers.js";
 
 test.use({
   viewport: { width: 1440, height: 900 },
@@ -21,11 +17,8 @@ test.use({
 test("Dice fixture: Design restores stripped score sheets", async ({ page }) => {
   test.info().setTimeout(180_000);
   await loadEditor(page, { fixture: false });
-  await page.waitForFunction(() => typeof window.__openTestProject === "function");
   const original = createDiceProject();
-  await page.evaluate(async (project) => {
-    await window.__openTestProject!(project);
-  }, original);
+  await importProject(page, original, { hook: true });
   const dialog = page.getByRole("dialog", { name: "New project", exact: true });
   if (await dialog.isVisible()) {
     await dialog.getByRole("button", { name: "Close", exact: true }).click({ force: true });

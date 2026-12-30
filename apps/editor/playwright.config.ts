@@ -1,9 +1,12 @@
+import { availableParallelism } from "node:os";
 import { defineConfig } from "@playwright/test";
+
+const workers = Math.max(1, Math.min(16, Math.floor(availableParallelism() / 4)));
 
 export default defineConfig({
   testDir: "./test-browser",
-  fullyParallel: false,
-  workers: 1,
+  fullyParallel: true,
+  workers,
   use: {
     browserName: "chromium",
     headless: true,

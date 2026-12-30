@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import { createDefaultProject } from "../test/fixtures/defaultProject.js";
-import { loadEditor, openProjectMenu } from "./helpers.js";
+import { importProject, loadEditor, openProjectMenu } from "./helpers.js";
 
 function properties(page: Page) {
   return page.getByRole("complementary", { name: "Properties" });
@@ -183,13 +183,7 @@ test("starts an automatic face as real regions in one undo step", async ({ page 
   const piece = project.componentDefinitions.find((candidate) => candidate.id === "card");
   if (piece?.appearance?.kind !== "card") throw new Error("Missing card");
   piece.appearance.front.fields = {};
-  await openProjectMenu(page);
-  await page.getByRole("menuitem", { name: "Import…", exact: true }).click();
-  await page.locator('input[accept=".json"]').setInputFiles({
-    name: "automatic.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(project)),
-  });
+  await importProject(page, project);
   await openFace(page);
   const automatic = page.getByText("Automatic: add a region to design your own", { exact: true });
   await expect(automatic).toBeVisible();
@@ -355,13 +349,7 @@ test("lists values from other card faces under On other cards", async ({ page })
   rank.defaultValue = 8;
   project.componentDefinitions.push(copy);
   project.cardLayouts?.push({ id: "other-face", name: "Other face", regions: [] });
-  await openProjectMenu(page);
-  await page.getByRole("menuitem", { name: "Import…", exact: true }).click();
-  await page.locator('input[accept=".json"]').setInputFiles({
-    name: "other-face.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(project)),
-  });
+  await importProject(page, project);
   await openFace(page);
   await properties(page).getByRole("button", { name: "Value: Rank", exact: true }).click();
   await properties(page).getByText("By a value", { exact: true }).click();

@@ -12,15 +12,19 @@
 
 **Machine:** AMD Ryzen Threadripper 9970X 32-Cores  
 **Node:** v24.13.1  
-**Date:** 2026-12-29T11:16:57.777Z
+**Date:** 2026-12-30T03:43:30.471Z
 
 | Game | Seats | apply/s | legalMoves/s | playouts/s | steps/s | steps/s via legalMoves | 1,000 bot iterations (s) | average moves per playout |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Tic-tac-toe | 2 | 8404.1 | 2391.5 | 810.655 | 7047.3 | 1591.3 | 1.027 | 7.62 |
-| Regicide | 1 | 5968.8 | 1285.2 | 229.105 | 5675.4 | 1103.6 | 2.826 | 16.07 |
-| Regicide | 2 | 11903.4 | 2535.2 | 250.288 | 8744.7 | 1817.2 | 2.465 | 21.17 |
-| Regicide | 3 | 10916.5 | 3417.6 | 230.441 | 8731.0 | 1919.0 | 2.246 | 23.58 |
-| Regicide | 4 | 13130.5 | 3217.8 | 226.889 | 8660.7 | 2067.0 | 2.578 | 23.55 |
+| Tic-tac-toe | 2 | 7872.9 | 2242.6 | 779.612 | 6763.6 | 1514.9 | 1.105 | 7.63 |
+| Regicide | 1 | 4955.0 | 1074.5 | 200.653 | 4823.7 | 925.2 | 3.381 | 16.12 |
+| Regicide | 2 | 10608.4 | 2213.9 | 224.882 | 7680.3 | 1570.0 | 2.863 | 21.23 |
+| Regicide | 3 | 9524.4 | 2970.1 | 206.766 | 7666.7 | 1699.6 | 2.620 | 23.62 |
+| Regicide | 4 | 11516.6 | 2830.9 | 205.458 | 7671.6 | 1820.9 | 2.956 | 23.45 |
+| Yacht dice | 1 | 382.3 | 51.8 | 7.836 | 229.3 | 54.8 | 121.748 | 28.96 |
+| Yacht dice | 2 | 354.6 | 45.4 | 3.994 | 230.0 | 56.4 | 175.278 | 57.25 |
+| Yacht dice | 3 | 319.5 | 38.1 | 2.622 | 226.1 | 55.5 | 188.646 | 85.88 |
+| Yacht dice | 4 | 292.1 | 34.4 | 1.856 | 214.8 | 52.1 | 201.951 | 115.33 |
 
 ## History
 
@@ -32,5 +36,11 @@ Move steps per second. Before any speed work:
 | 2026-12-26 | Shared states and events, `possibleMoves`, cached derived values | 7343 | 6003 | 9294 | 9272 | 9250 |
 | 2026-12-27 | Regicide gained eight named values for the interface | 7243 | 5417 | 7960 | 7952 | 7891 |
 | 2026-12-29 | Playouts skip values no rule reads | 7047 | 5675 | 8745 | 8731 | 8661 |
+
+### Yacht dice
+
+| Date | Change | Yacht dice 1 | Yacht dice 2 | Yacht dice 3 | Yacht dice 4 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 2026-12-30 | Initial sample benchmark | 229.3 | 230.0 | 226.1 | 214.8 |
 
 From the second row on, steps are played with `possibleMoves` from an already started game.

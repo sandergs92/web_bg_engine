@@ -1,0 +1,72 @@
+.rows {
+  min-width: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  height: var(--design-sheet-row-height);
+  min-width: 0;
+  padding-inline: var(--s1);
+  border-bottom: var(--design-divider-width) solid var(--border);
+}
+
+.openRow {
+  background: var(--surface-2);
+}
+
+.handle {
+  flex: 0 0 auto;
+  cursor: grab;
+}
+
+.handle:active {
+  cursor: grabbing;
+}
+
+.kindButton {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: var(--design-sheet-row-height);
+  height: var(--design-sheet-row-height);
+  color: var(--text-2);
+}
+
+.label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.label :global(.mantine-Input-input) {
+  height: var(--design-sheet-row-height);
+  padding-inline: var(--s1);
+  border: 0;
+  background: transparent;
+  font-size: var(--mantine-font-size-xs);
+  line-height: var(--mantine-line-height-xs);
+}
+
+.marks {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--s1);
+  color: var(--text-2);
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--s4);
+  height: var(--s4);
+}
+
+.rowFields {
+  padding: var(--s2) var(--s3) var(--s3);
+  border-bottom: var(--design-divider-width) solid var(--border);
+  background: var(--surface-2);
+}

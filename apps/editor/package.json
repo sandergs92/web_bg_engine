@@ -8,7 +8,8 @@
     "build": "tsc --build && vite build",
     "test": "npm --prefix ../.. run build --workspace @web-bg/engine && vitest run --passWithNoTests --exclude \"test-browser/**\"",
     "test:browser": "playwright test",
-    "shots": "node scripts/shots.mjs"
+    "shots": "node scripts/shots.mjs",
+    "sample:yacht": "YACHT_SAMPLE_WRITE=1 playwright test design-acceptance-yacht.spec.ts --grep \"write Yacht dice sample\""
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",

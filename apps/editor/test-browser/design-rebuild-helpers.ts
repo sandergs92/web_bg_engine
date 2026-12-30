@@ -377,19 +377,23 @@ async function restoreSheets(page: Page, original: Project): Promise<void> {
     if (sheet.shownInPlay === true) await choose(page, "In play", "Always");
     for (const [index, row] of sheet.rows.entries()) {
       const number = index + 1;
+      await properties(page)
+        .getByRole("button", { name: `Open row ${number}`, exact: true })
+        .click();
       await fill(page, `Row ${number} label`, row.label);
-      await choose(page, `Row ${number} kind`, label(row.kind));
+      await choose(page, "Kind", label(row.kind));
+      if (row.kind === "heading") continue;
       if (row.valueId !== undefined) {
         await chooseSheetOption(
           page,
-          `Row ${number} Shows`,
+          "Shows",
           `${derivedName(original, row.valueId)} (value)`,
           `value:${row.valueId}`,
         );
       } else if (row.attributeId !== undefined) {
         await chooseSheetOption(
           page,
-          `Row ${number} Shows`,
+          "Shows",
           `${attributeName(original, row.attributeId)} (player attribute)`,
           `attribute:${row.attributeId}`,
         );
@@ -397,7 +401,7 @@ async function restoreSheets(page: Page, original: Project): Promise<void> {
       if (row.previewId !== undefined) {
         await chooseSheetOption(
           page,
-          `Row ${number} While empty shows`,
+          "While empty shows",
           derivedName(original, row.previewId),
           row.previewId,
         );
@@ -405,7 +409,7 @@ async function restoreSheets(page: Page, original: Project): Promise<void> {
       if (row.actionId !== undefined) {
         await chooseSheetOption(
           page,
-          `Row ${number} A click plays`,
+          "A click plays",
           actionName(original, row.actionId),
           row.actionId,
         );

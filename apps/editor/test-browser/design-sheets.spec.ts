@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import type { Project } from "@web-bg/engine";
 import { createDiceProject } from "../test/fixtures/diceProject.js";
 import { exportProject } from "./design-acceptance-helpers.js";
-import { designScene, expectNoDocumentScrolling, loadEditor } from "./helpers.js";
+import { designScene, expectNoDocumentScrolling, importProject, loadEditor } from "./helpers.js";
 
 test.setTimeout(240_000);
 
@@ -20,10 +20,7 @@ async function dismissNewProject(page: Page): Promise<void> {
 
 async function loadDesign(page: Page, project: Project = createDiceProject()): Promise<void> {
   await loadEditor(page, { fixture: false });
-  await page.waitForFunction(() => typeof window.__openTestProject === "function");
-  await page.evaluate(async (value) => {
-    await window.__openTestProject!(value);
-  }, project);
+  await importProject(page, project, { hook: true });
   await expect(
     page.getByRole("button", { name: "Project: Dice fixture", exact: true }),
   ).toBeVisible();
@@ -88,22 +85,26 @@ test("edits score sheets in Design and moves and resizes them on the canvas", as
   );
   await expect(page.getByLabel("Row 1 label", { exact: true })).toHaveValue("Heading");
   await expect(page.getByLabel("Row 4 label", { exact: true })).toHaveValue("Line 3");
+  await page.getByRole("button", { name: "Open row 2", exact: true }).click();
   await page.getByLabel("Row 2 label", { exact: true }).fill("Ones");
-  await choose(page, "Row 2 Shows", "Ones", "value:ones");
-  await choose(page, "Row 2 While empty shows", "Ones preview");
-  await choose(page, "Row 2 A click plays", "Score Fours");
-  await page.getByRole("button", { name: "Add total", exact: true }).click();
-  await page.getByLabel("Row 5 label", { exact: true }).fill("Total score");
-  await choose(page, "Row 5 kind", "Total");
-  await choose(page, "Row 5 Shows", "Total", "value:total");
+  await choose(page, "Shows", "Ones", "value:ones");
+  await choose(page, "While empty shows", "Ones preview");
+  await choose(page, "A click plays", "Score Fours");
+  await page.getByRole("button", { name: "Add a row", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Total", exact: true }).click();
+  await page.getByLabel("Row 3 label", { exact: true }).fill("Total score");
+  await choose(page, "Kind", "Total");
+  await choose(page, "Shows", "Total", "value:total");
   await page.getByLabel("X", { exact: true }).fill("40");
   await page.getByLabel("Y", { exact: true }).fill("50");
   await page.getByLabel("Width", { exact: true }).fill("300");
   await page.getByLabel("Height", { exact: true }).fill("200");
   await choose(page, "In play", "Never");
   await choose(page, "In play", "Always");
-  await page.getByRole("button", { name: "Move row 2 down", exact: true }).click();
-  await page.getByRole("button", { name: "Delete row 2", exact: true }).click();
+  await page.getByRole("button", { name: "Drag row 2", exact: true }).focus();
+  await page.keyboard.press("ArrowDown");
+  await page.getByRole("button", { name: "Open row 4", exact: true }).click();
+  await page.getByRole("button", { name: "Delete row", exact: true }).click();
   await page.getByRole("textbox", { name: "Name", exact: true }).fill("Renamed sheet");
   let sheet = await sheetByName(page, "Renamed sheet");
   expect(sheet.shape).toMatchObject({ x: 40, y: 50, width: 300, height: 200 });
@@ -166,6 +167,102 @@ test("edits score sheets in Design and moves and resizes them on the canvas", as
   await expect(page.getByRole("alert")).toHaveText("The name cannot be empty.");
   await page.getByRole("textbox", { name: "Name", exact: true }).fill("Renamed sheet");
   await expectNoDocumentScrolling(page);
+});
+
+test("opens a canvas row and pastes labels below it", async ({ page }) => {
+  await loadDesign(page);
+  await page.getByRole("button", { name: "Score sheet", exact: true }).click();
+  const sheet = await sheetByName(page, "Score sheet");
+  const scene = await designScene(page);
+  const item = scene.items.find(
+    (candidate) => candidate.kind === "sheet" && candidate.sheetId === sheet.id,
+  );
+  const row = item?.kind === "sheet" ? item.rows[1] : undefined;
+  const canvas = page.getByRole("img", { name: "Game table" });
+  const bounds = await canvas.boundingBox();
+  if (row === undefined || bounds === null) throw new Error("Missing score-sheet row.");
+  await page.mouse.click(bounds.x + row.box.x + 10, bounds.y + row.box.y + row.box.height / 2);
+  await expect(page.getByRole("textbox", { name: "Row 2 label", exact: true })).toHaveValue("Ones");
+  await expect(page.getByRole("combobox", { name: "Kind", exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Paste rows", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Paste rows", exact: true });
+  await dialog.getByRole("textbox", { name: "Row labels", exact: true }).fill("Alpha\nBeta");
+  await dialog.getByRole("button", { name: "Paste rows", exact: true }).click();
+  const pasted = await sheetByName(page, "Score sheet");
+  expect(pasted.rows.map((candidate) => candidate.label)).toEqual([
+    "Score",
+    "Ones",
+    "Alpha",
+    "Beta",
+    "Twos",
+    "Fours",
+    "Sixes",
+    "Total",
+  ]);
+
+  await page
+    .getByRole("button", { name: "Drag row 2", exact: true })
+    .dragTo(page.getByRole("button", { name: "Open row 4", exact: true }));
+  const dragged = await sheetByName(page, "Score sheet");
+  expect(dragged.rows.map((candidate) => candidate.label)).toEqual([
+    "Score",
+    "Alpha",
+    "Beta",
+    "Ones",
+    "Twos",
+    "Fours",
+    "Sixes",
+    "Total",
+  ]);
+});
+
+test("keeps row label focus during continuous editing and keyboard moves", async ({ page }) => {
+  await loadDesign(page);
+  await page
+    .getByRole("navigation", { name: "Design items" })
+    .getByRole("button", { name: "Score sheet", exact: true })
+    .click();
+  const label = page.getByRole("textbox", { name: "Row 2 label", exact: true });
+  await label.click();
+  await label.press("Control+a");
+  await page.keyboard.type("Ones", { delay: 20 });
+  await expect(label).toHaveValue("Ones");
+  await expect(label).toBeFocused();
+
+  await page.getByRole("button", { name: "Drag row 2", exact: true }).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("textbox", { name: "Row 3 label", exact: true })).toHaveValue("Ones");
+  await expect(page.getByRole("button", { name: "Drag row 3", exact: true })).toBeFocused();
+});
+
+test("moves a sheet with arrows after opening a row", async ({ page }) => {
+  await loadDesign(page);
+  const sheet = await sheetByName(page, "Score sheet");
+  const point = await sheetPoint(page, sheet.id);
+  await page.mouse.click(point.x, point.y);
+  const before = await sheetBox(page, sheet.id);
+  await page.getByRole("img", { name: "Game table" }).focus();
+  await page.keyboard.press("ArrowRight");
+  const after = await sheetBox(page, sheet.id);
+  expect(after.x).toBeGreaterThan(before.x);
+});
+
+test("keeps sheet selection after row deletion and undo", async ({ page }) => {
+  await loadDesign(page);
+  await page
+    .getByRole("navigation", { name: "Design items" })
+    .getByRole("button", { name: "Score sheet", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Add a row", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Line", exact: true }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Score sheet");
+
+  await page.getByRole("button", { name: "Open row 2", exact: true }).click();
+  await page.getByRole("button", { name: "Delete row", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Score sheet");
+  await expect(page.getByRole("combobox", { name: "Kind", exact: true })).toBeVisible();
 });
 
 test("captures Design score sheets at both sizes and themes", async ({ page }) => {

@@ -32,11 +32,12 @@ import type { SceneItem } from "../table/scene.js";
 import { moveTemplate, parsePlayMove, validatePlayMoveText } from "./moveText.js";
 import type { DebugMoveControls } from "../shell/DebugDrawer.js";
 import { useDiceMotion } from "../table/stage/useDiceMotion.js";
+import { tokens } from "../theme/tokens.js";
 
 const FOLLOW_DELAY_MS = 700;
 const REFUSAL_MS = 4000;
 const REFUSAL_TEXT = "That move is not possible now.";
-const SHEET_HIGHLIGHT_MS = 900;
+const SHEET_HIGHLIGHT_MS = tokens.play.sheetChangeFadeMs;
 
 export interface UsePlayOptions {
   session: PlaySession;
@@ -184,6 +185,7 @@ export function usePlay({
   const displayRef = useRef<DisplaySnapshot | null>(null);
   const sheetViewRef = useRef<{ view: PlayerView; viewer: SeatId } | null>(null);
   const [sheetHighlights, setSheetHighlights] = useState<ReadonlySet<string>>(new Set());
+  const [sheetHighlightStarted, setSheetHighlightStarted] = useState<number | undefined>(undefined);
   const [visibleSheetCells, setVisibleSheetCells] = useState<ReadonlySet<string> | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const template = moveTemplate(actor, session.moves.length + 1);
@@ -242,12 +244,17 @@ export function usePlay({
     sheetViewRef.current = { view: playerView, viewer: validViewer };
     if (previous === null || previous.viewer !== validViewer) {
       setSheetHighlights(new Set());
+      setSheetHighlightStarted(undefined);
       return;
     }
     const changed = changedSheetCells(session.state, previous.view, playerView, shown.sheets);
     setSheetHighlights(changed);
+    setSheetHighlightStarted(changed.size === 0 ? undefined : performance.now());
     if (changed.size === 0) return;
-    const timer = window.setTimeout(() => setSheetHighlights(new Set()), SHEET_HIGHLIGHT_MS);
+    const timer = window.setTimeout(() => {
+      setSheetHighlights(new Set());
+      setSheetHighlightStarted(undefined);
+    }, SHEET_HIGHLIGHT_MS);
     return () => window.clearTimeout(timer);
   }, [playerView, session.state, shown.sheets, validViewer]);
   const pileZones = useMemo(() => new Set(choices.piles.keys()), [choices.piles]);
@@ -260,6 +267,7 @@ export function usePlay({
   );
   const {
     selectionButtons,
+    selectionInstruction,
     choiceOptions,
     selectionIsActive,
     onActivateSelection,
@@ -472,6 +480,8 @@ export function usePlay({
       actionableSheetCells: new Set(sheetActions.keys()),
       sheetActionCandidates: new Set(offeredSheetActions.keys()),
       sheetHighlights,
+      sheetHighlightStarted,
+      reducedMotion,
     }),
     [
       choices,
@@ -481,6 +491,8 @@ export function usePlay({
       sheetActions,
       offeredSheetActions,
       sheetHighlights,
+      sheetHighlightStarted,
+      reducedMotion,
     ],
   );
   const validationError = validatePlayMoveText(moveText);
@@ -503,7 +515,8 @@ export function usePlay({
     showInternalNames,
   };
 
-  const currentInstruction = instruction(session.state, validViewer, choices, sheetActions);
+  const currentInstruction =
+    selectionInstruction ?? instruction(session.state, validViewer, choices, sheetActions);
   const currentSnapshot: DisplaySnapshot = {
     state: session.state,
     playerView,

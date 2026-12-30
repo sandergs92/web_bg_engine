@@ -32,6 +32,8 @@ export interface Interaction {
   actionableSheetCells?: ReadonlySet<string>;
   sheetActionCandidates?: ReadonlySet<string>;
   sheetHighlights?: ReadonlySet<string>;
+  sheetHighlightStarted?: number;
+  reducedMotion?: boolean;
 }
 export interface StageInteraction extends Interaction {
   drag?: { id: string; point: Point };
@@ -47,9 +49,7 @@ function pieceMatches(value: string | null, item: ScenePieceItem): boolean {
   const pileZone = pileZoneFromSelection(value);
   if (pileZone !== null) {
     return (
-      item.piece.componentId === null &&
-      item.piece.zoneId === pileZone &&
-      item.piece.top === true
+      item.piece.componentId === null && item.piece.zoneId === pileZone && item.piece.top === true
     );
   }
   return (
@@ -242,7 +242,7 @@ function drawPiece(
     drawVisiblePiece(context, item, state, palette);
   }
   context.restore();
-  if (selected || chosen || legal) {
+  if (selected || chosen || (legal && !chosen)) {
     context.save();
     context.strokeStyle = selected || chosen ? palette.accent : palette.legal;
     context.lineWidth = selected || chosen ? 3 : 2;
@@ -250,36 +250,33 @@ function drawPiece(
     context.stroke();
     context.restore();
   }
-  if (chosen && choice !== undefined) drawChoiceLabel(context, choice.label, liftedBox, palette);
+  if (chosen) drawChoiceCheck(context, liftedBox, palette);
   if (pieceMatches(interaction.focused, item)) {
     drawFocus(context, liftedBox, palette);
   }
 }
 
-function drawChoiceLabel(
-  context: CanvasRenderingContext2D,
-  label: string,
-  box: Box,
-  palette: TablePalette,
-): void {
+function drawChoiceCheck(context: CanvasRenderingContext2D, box: Box, palette: TablePalette): void {
   context.save();
-  const size = tokens.tableStage.choiceLabelFontSize;
-  setFont(context, size, "bold");
-  const width = context.measureText(label).width + tokens.tableStage.choiceLabelPadding;
-  const height = tokens.tableStage.choiceLabelHeight;
-  const labelBox = {
-    x: box.x + box.width / 2 - width / 2,
-    y: box.y - height - tokens.tableStage.choiceLabelGap,
-    width,
-    height,
+  const size = tokens.tableStage.choiceLabelHeight;
+  const badge = {
+    x: box.x + box.width - size / 2,
+    y: box.y - size / 2,
+    width: size,
+    height: size,
   };
   context.fillStyle = palette.accent;
-  roundedRect(context, labelBox, tokens.tableStage.choiceLabelRadius);
+  roundedRect(context, badge, tokens.tableStage.choiceLabelRadius);
   context.fill();
-  context.fillStyle = palette.onAccent;
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.fillText(label, labelBox.x + width / 2, labelBox.y + height / 2);
+  context.strokeStyle = palette.onAccent;
+  context.lineWidth = 2;
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.beginPath();
+  context.moveTo(badge.x + size * 0.25, badge.y + size * 0.52);
+  context.lineTo(badge.x + size * 0.43, badge.y + size * 0.7);
+  context.lineTo(badge.x + size * 0.75, badge.y + size * 0.3);
+  context.stroke();
   context.restore();
 }
 
@@ -439,6 +436,15 @@ function hoveredSheetRow(scene: Scene, interaction: StageInteraction): string | 
   return undefined;
 }
 
+function sheetChangedAlpha(interaction: StageInteraction, id: string, time: number): number {
+  if (!interaction.sheetHighlights?.has(id)) return 0;
+  if (interaction.sheetHighlightStarted === undefined || interaction.reducedMotion === true) {
+    return 1;
+  }
+  const elapsed = Math.max(0, time - interaction.sheetHighlightStarted);
+  return Math.max(0, Math.min(1, 1 - elapsed / tokens.play.sheetChangeFadeMs));
+}
+
 /** Draw a complete table scene in its authored order. */
 export function drawScene(
   context: CanvasRenderingContext2D,
@@ -447,6 +453,7 @@ export function drawScene(
   interaction: StageInteraction,
   palette: TablePalette,
   diceFrames?: DiceFrames,
+  time = 0,
 ): void {
   const size = canvasSize(context, scene);
   context.save();
@@ -511,6 +518,7 @@ export function drawScene(
         focused: interaction.focused === item.id,
         actionable: interaction.actionableSheetCells?.has(item.id) === true,
         changed: interaction.sheetHighlights?.has(item.id) === true,
+        changedAlpha: sheetChangedAlpha(interaction, item.id, time),
       });
     } else {
       drawLabel(context, { item, palette });

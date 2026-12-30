@@ -28,6 +28,7 @@ const allowedWords: Readonly<Record<string, string>> = {
   supply: "supply limits and per-player supplies",
   turn: "turn event and phase vocabulary",
   value: "attribute and derived-value vocabulary",
+  "table-layout": "ID of the first layout of every new project",
 };
 
 function addIds(target: Set<string>, values: readonly { id: string }[]): void {
@@ -50,6 +51,10 @@ function projectIds(project: Project): Set<string> {
   addIds(ids, project.cardLayouts ?? []);
   addIds(ids, project.layouts);
   for (const piece of project.componentDefinitions) addIds(ids, piece.attributes);
+  for (const sheet of project.sheets ?? []) {
+    addIds(ids, [sheet]);
+    addIds(ids, sheet.rows);
+  }
   for (const layout of project.layouts) {
     addIds(ids, layout.zones);
     addIds(ids, layout.components);

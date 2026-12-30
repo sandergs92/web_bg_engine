@@ -2,7 +2,13 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import type { Expression, Project } from "@web-bg/engine";
 import { createDiceProject } from "../test/fixtures/diceProject.js";
-import { expectNoDocumentScrolling, loadEditor, openPlay, setPlayers } from "./helpers.js";
+import {
+  expectNoDocumentScrolling,
+  importProject,
+  loadEditor,
+  openPlay,
+  setPlayers,
+} from "./helpers.js";
 
 test.setTimeout(240_000);
 
@@ -35,13 +41,7 @@ function sheetProject(players: number): Project {
 
 async function loadSheet(page: Page, players: number, project?: Project): Promise<void> {
   await loadEditor(page, { fixture: false });
-  await page.waitForFunction(() => typeof window.__openTestProject === "function");
-  await page.evaluate(
-    async (project) => {
-      await window.__openTestProject!(project);
-    },
-    project ?? sheetProject(players),
-  );
+  await importProject(page, project ?? sheetProject(players), { hook: true });
   await expect(
     page.getByRole("button", { name: "Project: Dice fixture", exact: true }),
   ).toBeVisible();

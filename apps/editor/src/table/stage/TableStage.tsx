@@ -254,7 +254,7 @@ export function TableStage({
     (context: CanvasRenderingContext2D, time: number): void => {
       const displayed = motion.sceneAtNow(time);
       const diceFrames = diceMotion?.framesAt(time) ?? EMPTY_DICE_FRAMES;
-      drawScene(context, displayed.scene, state, drawInteraction, palette, diceFrames);
+      drawScene(context, displayed.scene, state, drawInteraction, palette, diceFrames, time);
       for (const piece of displayed.moving) {
         drawMovingPiece(context, piece.item, state, palette, diceFrames);
       }
@@ -284,7 +284,10 @@ export function TableStage({
     canvasRef,
     size,
     render,
-    shouldAnimate: () => motion.shouldAnimate() || (diceMotion?.shouldAnimate() ?? false),
+    shouldAnimate: () =>
+      motion.shouldAnimate() ||
+      (diceMotion?.shouldAnimate() ?? false) ||
+      ((interaction.sheetHighlights?.size ?? 0) > 0 && !reducedMotion),
     revision: motion.revision + (diceMotion?.revision ?? 0) + fonts.revision,
   });
 

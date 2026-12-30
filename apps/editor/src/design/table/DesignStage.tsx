@@ -140,11 +140,15 @@ export function DesignStage() {
     }),
     [selection, placement.hovered, placement.targets, placement.drag],
   );
-  const sheetOverlays = useMemo(
-    () =>
-      selection.kind === "sheet" ? layout.sheets.filter((sheet) => sheet.id === selection.id) : [],
-    [selection, layout],
-  );
+  const sheetOverlays = useMemo(() => {
+    const sheetId =
+      selection.kind === "sheet"
+        ? selection.id
+        : selection.kind === "sheetRow"
+          ? selection.sheetId
+          : null;
+    return sheetId === null ? [] : layout.sheets.filter((sheet) => sheet.id === sheetId);
+  }, [selection, layout]);
   const render = useCallback(
     (context: CanvasRenderingContext2D): void => {
       drawScene(context, scene, displayState, interaction, palette);

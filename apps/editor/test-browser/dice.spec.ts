@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import type { Expression, Project } from "@web-bg/engine";
 import { createDiceProject } from "../test/fixtures/diceProject.js";
-import { expectNoDocumentScrolling, loadEditor, openPlay } from "./helpers.js";
+import { expectNoDocumentScrolling, importProject, loadEditor, openPlay } from "./helpers.js";
 
 test.setTimeout(120_000);
 
@@ -55,10 +55,7 @@ async function dismissNewProject(page: Page): Promise<void> {
 
 async function loadDice(page: Page, project: Project = createDiceProject()): Promise<void> {
   await loadEditor(page, { fixture: false });
-  await page.waitForFunction(() => typeof window.__openTestProject === "function");
-  await page.evaluate(async (project) => {
-    await window.__openTestProject!(project);
-  }, project);
+  await importProject(page, project, { hook: true });
   await expect(
     page.getByRole("button", { name: "Project: Dice fixture", exact: true }),
   ).toBeVisible();
@@ -132,6 +129,9 @@ test("choices work by keyboard and pointer during a roll, and dice have tooltips
   const button = page.getByRole("button", { name: "Roll the others", exact: true });
   await first.focus();
   await page.keyboard.press("Space");
+  await expect(page.getByRole("region", { name: "Actions", exact: true })).toContainText(
+    "Roll: 1 of 5 chosen.",
+  );
   await expect(first).toHaveAttribute("aria-checked", "false");
   await expect(button).toBeDisabled();
   await third.focus();

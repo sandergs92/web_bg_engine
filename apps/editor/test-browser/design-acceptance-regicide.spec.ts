@@ -2,11 +2,8 @@ import { expect, test } from "@playwright/test";
 import type { Project } from "@web-bg/engine";
 
 import { regionStyle } from "../src/table/draw/defaults.js";
-import {
-  expectNoForbiddenPanels,
-  exportProject,
-  importProject,
-} from "./design-acceptance-helpers.js";
+import { expectNoForbiddenPanels, exportProject } from "./design-acceptance-helpers.js";
+import { importProject } from "./helpers.js";
 import { captureProject, compareProjects, regicideReference } from "./design-acceptance-proof.js";
 import {
   buildRegicide,

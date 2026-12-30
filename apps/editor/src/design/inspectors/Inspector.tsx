@@ -35,7 +35,9 @@ export function Inspector() {
   }
   if (selection.kind === "placed") content = <PlacedInspector />;
   if (selection.kind === "layout") content = <LayoutInspector />;
-  if (selection.kind === "sheet") content = <SheetInspector />;
+  if (selection.kind === "sheet" || selection.kind === "sheetRow") {
+    content = <SheetInspector />;
+  }
   const selectionKey =
     selection.kind === "pieces"
       ? `pieces:${selection.ids.join(",")}`
@@ -43,7 +45,9 @@ export function Inspector() {
         ? "project"
         : selection.kind === "zone" && selection.zones !== undefined
           ? `zones:${selection.zones.join(",")}`
-          : `${selection.kind}:${selection.id}`;
+          : selection.kind === "sheetRow"
+            ? `sheet:${selection.sheetId}`
+            : `${selection.kind}:${selection.id}`;
   return (
     <Stack key={selectionKey} className={styles.inspector} gap="md">
       {content}

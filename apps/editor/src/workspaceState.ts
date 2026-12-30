@@ -97,8 +97,17 @@ export function loadSampleProject(id: string): LoadedProject {
   return loadProject(sample.load());
 }
 
+/** Give each template opened in the browser its own project identity. */
+export function startTemplate(project: Project): Project {
+  if (typeof window === "undefined") return project;
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(8));
+  const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
+  const suffix = [...bytes].map((byte) => alphabet[byte % alphabet.length]).join("");
+  return { ...project, id: `project-${suffix}` };
+}
+
 function loadEmptyTableProject(): LoadedProject {
-  return loadProject(emptyTable());
+  return loadProject(startTemplate(emptyTable()));
 }
 
 /** Start a workspace from a project supplied by a template or a test fixture. */

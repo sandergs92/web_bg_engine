@@ -124,6 +124,15 @@
   border-color: var(--seat-fill);
   color: var(--seat-text);
   background: var(--seat-fill);
+  flex-shrink: 0;
+}
+
+.seatChip[data-active="true"] .seatName {
+  max-width: none;
+}
+
+.seatBadge {
+  flex: 0 0 auto;
 }
 
 .seatChip[data-active="true"] .seatValues,

@@ -99,9 +99,10 @@ export function bounds(points: readonly Point[]): Box {
 export function setFont(
   context: CanvasRenderingContext2D,
   size: number,
-  weight: "regular" | "medium" | "bold" = "regular",
+  weight: "regular" | "medium" | "semibold" | "bold" = "regular",
 ): void {
-  const numericWeight = weight === "bold" ? 700 : weight === "medium" ? 500 : 400;
+  const numericWeight =
+    weight === "bold" ? 700 : weight === "semibold" ? 600 : weight === "medium" ? 500 : 400;
   context.font = `${numericWeight} ${size}px ${tokens.type.fontFamily}`;
 }
 

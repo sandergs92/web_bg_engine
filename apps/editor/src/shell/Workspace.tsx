@@ -47,6 +47,7 @@ import {
   restartDeal,
   seatCountOptions,
   setSession,
+  startTemplate,
   undoDesign,
 } from "../workspaceState.js";
 import type { WorkspaceMode, WorkspaceState } from "../workspaceState.js";
@@ -237,7 +238,7 @@ export default function Workspace({
   function requestTemplate(id: string): void {
     const template = templates.find((candidate) => candidate.id === id);
     if (template === undefined) return;
-    requestProject({ kind: "project", project: template.load() });
+    requestProject({ kind: "project", project: startTemplate(template.load()) });
   }
 
   function requestProject(next: PendingProject): void {

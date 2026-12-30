@@ -101,6 +101,7 @@ export interface SceneSheetTextItem {
   size: number;
   bold: boolean;
   semibold?: boolean;
+  badge?: boolean;
   rowId?: EntityId;
   colour?: number;
 }
@@ -118,6 +119,7 @@ export interface SceneSheetCellItem {
   value: JsonValue | null;
   size: number;
   bold: boolean;
+  padding: number;
 }
 export type SceneItem =
   | SceneZoneItem

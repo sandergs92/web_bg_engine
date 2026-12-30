@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   projectSelection,
   sameSelection,
+  selectionAfterDelete,
   selectionIncludes,
   toggle,
   validSelection,
@@ -41,6 +42,34 @@ describe("Design selection", () => {
     expect(
       validSelection(project, { kind: "region", faceId: "missing", id: "region-title" }),
     ).toEqual(projectSelection);
+  });
+
+  it("keeps the sheet when a row disappears and chooses the next row after deletion", () => {
+    const project = createDefaultProject();
+    project.sheets = [
+      {
+        id: "score",
+        name: "Score",
+        shape: { kind: "rectangle", x: 0, y: 0, width: 100, height: 100 },
+        rows: [
+          { id: "one", kind: "line", label: "One" },
+          { id: "two", kind: "line", label: "Two" },
+        ],
+      },
+    ];
+    const selected: Selection = { kind: "sheetRow", sheetId: "score", rowId: "one" };
+    expect(validSelection(project, selected)).toEqual(selected);
+    const withoutFirst = structuredClone(project);
+    withoutFirst.sheets![0]!.rows = withoutFirst.sheets![0]!.rows.slice(1);
+    expect(validSelection(withoutFirst, selected)).toEqual({ kind: "sheet", id: "score" });
+    expect(selectionAfterDelete(project, selected)).toEqual({
+      kind: "sheetRow",
+      sheetId: "score",
+      rowId: "two",
+    });
+    const empty = structuredClone(project);
+    empty.sheets![0]!.rows = [];
+    expect(selectionAfterDelete(empty, selected)).toEqual({ kind: "sheet", id: "score" });
   });
 
   it("keeps several zones in one selection and toggles them together", () => {

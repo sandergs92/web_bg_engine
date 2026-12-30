@@ -20,13 +20,36 @@ function contrast(first: string, second: string): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
+function mix(foreground: string, background: string, alpha: number): string {
+  const parse = (hex: string) =>
+    (hex.match(/[\da-f]{2}/gi) ?? []).map((channel) => Number.parseInt(channel, 16));
+  const front = parse(foreground);
+  const back = parse(background);
+  return `#${front
+    .map((channel, index) =>
+      Math.round(channel * alpha + back[index]! * (1 - alpha))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+}
+
 const foregrounds = ["text", "text2", "accent", "legal", "danger"] as const;
 const backgrounds = ["bg", "surface", "surface2", "table", "zone"] as const;
 const variablePairs = [
-  ["bg", "--bg"], ["surface", "--surface"], ["surface2", "--surface-2"],
-  ["border", "--border"], ["text", "--text"], ["text2", "--text-2"],
-  ["accent", "--accent"], ["onAccent", "--on-accent"], ["legal", "--legal"],
-  ["danger", "--danger"], ["table", "--table"], ["zone", "--zone"], ["zoneLine", "--zone-line"],
+  ["bg", "--bg"],
+  ["surface", "--surface"],
+  ["surface2", "--surface-2"],
+  ["border", "--border"],
+  ["text", "--text"],
+  ["text2", "--text-2"],
+  ["accent", "--accent"],
+  ["onAccent", "--on-accent"],
+  ["legal", "--legal"],
+  ["danger", "--danger"],
+  ["table", "--table"],
+  ["zone", "--zone"],
+  ["zoneLine", "--zone-line"],
 ] as const;
 
 describe("canvas palette", () => {
@@ -34,13 +57,29 @@ describe("canvas palette", () => {
     const palette = tablePalette(scheme);
     for (const foreground of foregrounds) {
       for (const background of backgrounds) {
-        expect(contrast(palette[foreground], palette[background]), `${scheme}: ${foreground} on ${background}`)
-          .toBeGreaterThanOrEqual(4.5);
+        expect(
+          contrast(palette[foreground], palette[background]),
+          `${scheme}: ${foreground} on ${background}`,
+        ).toBeGreaterThanOrEqual(4.5);
       }
     }
     expect(contrast(palette.onAccent, palette.accent)).toBeGreaterThanOrEqual(4.5);
     for (const [index, seat] of palette.seats.entries()) {
-      expect(contrast(seat.text, seat.fill), `${scheme} seat ${index + 1}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(seat.text, seat.fill), `${scheme} seat ${index + 1}`).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    }
+  });
+
+  it.each<Scheme>(["light", "dark"])("keeps preview values readable in the %s scheme", (scheme) => {
+    const palette = tablePalette(scheme);
+    const backgrounds = [
+      mix(palette.legal, palette.surface, tokens.play.sheetLegalAlpha),
+      mix(palette.accent, palette.surface, tokens.play.sheetChangeAlpha),
+    ];
+    for (const background of backgrounds) {
+      const preview = mix(palette.text, background, tokens.play.sheetPreviewAlpha);
+      expect(contrast(preview, background)).toBeGreaterThanOrEqual(4.5);
     }
   });
 

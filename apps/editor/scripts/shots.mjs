@@ -1,4 +1,4 @@
-/* global fetch, window */
+/* global fetch, window, document */
 import { spawn, execFileSync } from "node:child_process";
 import console from "node:console";
 import { mkdir } from "node:fs/promises";
@@ -107,6 +107,24 @@ async function sampleNames(page, base) {
 async function capture(page, output, screen, sample, width, scheme) {
   const file = path.join(output, `${screen}-${sample}-${width}-${scheme}.png`);
   await page.screenshot({ path: file, fullPage: true });
+}
+
+async function clickPiece(page, componentId) {
+  const point = await page.evaluate((id) => {
+    const getScene = window.__tableScene;
+    if (getScene === undefined) throw new Error("The table scene is unavailable.");
+    const piece = getScene().items.find(
+      (item) => item.kind === "piece" && item.piece.componentId === id,
+    );
+    const canvas = document.querySelector('canvas[aria-label="Game table"]');
+    if (piece?.kind !== "piece" || canvas === null) throw new Error(`Missing piece ${id}.`);
+    const bounds = canvas.getBoundingClientRect();
+    return {
+      x: bounds.x + piece.box.x + piece.box.width / 2,
+      y: bounds.y + piece.box.y + piece.box.height / 2,
+    };
+  }, componentId);
+  await page.mouse.click(point.x, point.y);
 }
 
 async function captureDesignSurfaces(page, output, prefix, sample, width, scheme) {
@@ -294,9 +312,19 @@ async function run() {
             await setMode(page, "design");
             await captureDesignSurfaces(page, outputDirectory, "design", sample, width, scheme);
             await setMode(page, "play");
+            if (name === "Yacht dice") {
+              await page.getByRole("button", { name: "Roll the dice", exact: true }).click();
+              await clickPiece(page, "die-1");
+              await clickPiece(page, "die-2");
+              const third = page.getByRole("checkbox", { name: "Keep: Die 3", exact: true });
+              await third.focus();
+              await page.keyboard.press("Space");
+              await capture(page, outputDirectory, "play-chosen", sample, width, scheme);
+              await page.getByRole("button", { name: "Roll the other dice", exact: true }).click();
+            }
             let promptCaptured = false;
             const result = await autoplay(page, {
-              maxMoves: 120,
+              maxMoves: name === "Yacht dice" ? 500 : 120,
               seed: 42,
               onPrompt: async (current) => {
                 if (promptCaptured) return;

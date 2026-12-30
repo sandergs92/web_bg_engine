@@ -8,6 +8,7 @@ import type {
   ComponentStateDefinition,
   Project,
   SheetDefinition,
+  SetupStep,
   ZoneDefinition,
 } from "@web-bg/engine";
 
@@ -142,6 +143,413 @@ export function presentationSnapshot(project: Project): unknown {
       shape: sheet.shape,
       rows: sheet.rows,
       shownInPlay: sheet.shownInPlay,
+    })),
+  };
+}
+
+export type RuleSet = Pick<
+  Project,
+  | "rulebook"
+  | "attributes"
+  | "seatAttributes"
+  | "seatRange"
+  | "derivedValues"
+  | "coreActions"
+  | "standingRules"
+  | "phases"
+  | "effectTemplates"
+  | "vocabulary"
+  | "scoring"
+  | "ruleConfig"
+> & { id: string; ids: Record<string, string>; setupScript: SetupStep[] };
+
+interface RuleReferences {
+  components: Set<string>;
+  zones: Set<string>;
+  sheets: Set<string>;
+}
+
+interface KnownIds {
+  components: ReadonlySet<string>;
+  zones: ReadonlySet<string>;
+  sheets: ReadonlySet<string>;
+  seats: ReadonlySet<string>;
+}
+
+type CollectionKind = "components" | "zones" | "seats";
+
+const noKnownIds: KnownIds = {
+  components: new Set(),
+  zones: new Set(),
+  sheets: new Set(),
+  seats: new Set(),
+};
+
+const collectionKinds = new Set([
+  "forEach",
+  "filter",
+  "count",
+  "sum",
+  "most",
+  "ties",
+  "at",
+  "distinct",
+  "groups",
+]);
+
+function object(value: unknown): Record<string, unknown> | null {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function literal(value: unknown): unknown {
+  const record = object(value);
+  return record?.kind === "literal" ? record.value : undefined;
+}
+
+function addLiteralIds(value: unknown, key: string, references: RuleReferences): void {
+  const actual = literal(value);
+  if (typeof actual !== "string") return;
+  if (key === "componentId" || key === "componentDefinitionId") {
+    references.components.add(actual);
+  }
+  if (["zoneId", "toZoneId", "sourceZoneId", "targetZoneId"].includes(key)) {
+    references.zones.add(actual);
+  }
+  if (key === "sheetId") references.sheets.add(actual);
+}
+
+function addRawIds(record: Record<string, unknown>, references: RuleReferences): void {
+  for (const key of ["componentId", "componentDefinitionId"]) {
+    const value = record[key];
+    if (typeof value === "string") references.components.add(value);
+  }
+  for (const key of ["zoneId", "toZoneId", "sourceZoneId", "targetZoneId"]) {
+    const value = record[key];
+    if (typeof value === "string") references.zones.add(value);
+  }
+  if (typeof record.sheetId === "string") references.sheets.add(record.sheetId);
+}
+
+function isItem(value: unknown): boolean {
+  return object(value)?.kind === "item";
+}
+
+function effectCollectionKind(value: unknown): CollectionKind | null {
+  if (Array.isArray(value)) {
+    for (const child of value) {
+      const kind = effectCollectionKind(child);
+      if (kind !== null) return kind;
+    }
+    return null;
+  }
+  const record = object(value);
+  if (record === null) return null;
+  const holder = object(record.holder);
+  if (holder?.kind === "seat" && isItem(holder.seatId)) return "seats";
+  if (holder?.kind === "component" && isItem(holder.componentId)) return "components";
+  if (isItem(record.componentId) || isItem(record.componentDefinitionId)) return "components";
+  if (isItem(record.zoneId) || isItem(record.toZoneId) || isItem(record.sourceZoneId)) {
+    return "zones";
+  }
+  if (isItem(record.seatId)) return "seats";
+  for (const child of Object.values(record)) {
+    const kind = effectCollectionKind(child);
+    if (kind !== null) return kind;
+  }
+  return null;
+}
+
+function addCollectionIds(
+  value: unknown,
+  references: RuleReferences,
+  known: KnownIds,
+  kind: CollectionKind | "auto" = "auto",
+): void {
+  const ids = literal(value);
+  if (!Array.isArray(ids)) return;
+  for (const id of ids) {
+    if (typeof id !== "string" || kind === "seats") continue;
+    if (kind === "zones" || (kind === "auto" && !known.components.has(id) && known.zones.has(id))) {
+      references.zones.add(id);
+    } else if (kind === "auto" && !known.components.has(id) && known.sheets.has(id)) {
+      references.sheets.add(id);
+    } else if (kind === "auto" && !known.components.has(id) && known.seats.has(id)) {
+      continue;
+    } else {
+      references.components.add(id);
+    }
+  }
+}
+
+function collectReferences(
+  value: unknown,
+  references: RuleReferences,
+  key = "",
+  known: KnownIds = noKnownIds,
+): void {
+  if (Array.isArray(value)) {
+    for (const child of value) collectReferences(child, references, "", known);
+    return;
+  }
+  const record = object(value);
+  if (record === null) return;
+  addLiteralIds(value, key, references);
+  addRawIds(record, references);
+  const concept = object(record.concept);
+  if (concept?.kind === "zone" && typeof concept.id === "string") {
+    references.zones.add(concept.id);
+  }
+  if (record.kind === "forEach") {
+    addCollectionIds(record.of, references, known, effectCollectionKind(record.do) ?? "components");
+  } else if (typeof record.kind === "string" && collectionKinds.has(record.kind)) {
+    addCollectionIds(record.of, references, known);
+  }
+  if (record.of !== undefined && record.move !== undefined) {
+    addCollectionIds(record.of, references, known, effectCollectionKind(record.move) ?? "auto");
+  }
+  const select = object(record.select);
+  if (select !== null) {
+    for (const field of ["of", "initial"]) {
+      addCollectionIds(select[field], references, known, "components");
+    }
+  }
+  for (const [childKey, child] of Object.entries(record)) {
+    collectReferences(child, references, childKey, known);
+  }
+}
+
+function tableSeatIds(table: Project): Set<string> {
+  const ids = new Set<string>();
+  for (const layout of table.layouts) {
+    for (const zone of layout.zones) {
+      if (zone.seatId !== null) ids.add(zone.seatId);
+    }
+    for (const piece of layout.components) {
+      if (piece.owner !== null) ids.add(piece.owner);
+    }
+  }
+  return ids;
+}
+
+function knownIds(table: Project): KnownIds {
+  const components = new Set(
+    table.layouts.flatMap((layout) => layout.components.map((piece) => piece.id)),
+  );
+  const sheets = new Set((table.sheets ?? []).map((sheet) => sheet.id));
+  const zones = new Set([
+    ...table.zoneDefinitions.map((zone) => zone.id),
+    ...table.layouts.flatMap((layout) =>
+      layout.zones.flatMap((zone) => [zone.id, zone.definitionId]),
+    ),
+  ]);
+  return { components, zones, sheets, seats: tableSeatIds(table) };
+}
+
+export interface IdMaps {
+  components: Map<string, string>;
+  zones: Map<string, string>;
+  sheets: Map<string, string>;
+}
+
+function idMaps(table: Project, rules: RuleSet): IdMaps {
+  const maps: IdMaps = {
+    components: new Map(),
+    zones: new Map(),
+    sheets: new Map(),
+  };
+  for (const [id, name] of Object.entries(rules.ids)) {
+    const matches: { kind: keyof IdMaps; oldId: string }[] = [
+      ...table.componentDefinitions
+        .filter((piece) => piece.name === name)
+        .map((piece) => ({ kind: "components" as const, oldId: piece.id })),
+      ...table.zoneDefinitions
+        .filter((zone) => zone.name === name)
+        .map((zone) => ({ kind: "zones" as const, oldId: zone.id })),
+      ...(table.sheets ?? [])
+        .filter((sheet) => sheet.name === name)
+        .map((sheet) => ({ kind: "sheets" as const, oldId: sheet.id })),
+    ];
+    if (matches.length === 0) throw new Error(`Missing name “${name}” for ID “${id}”.`);
+    if (matches.length > 1) throw new Error(`Name “${name}” occurs twice; choose one item.`);
+    const match = matches[0]!;
+    maps[match.kind].set(match.oldId, id);
+  }
+  return maps;
+}
+
+function unique(ids: readonly string[], label: string): void {
+  if (new Set(ids).size === ids.length) return;
+  throw new Error(`The table has duplicate ${label} IDs after assigning rule IDs.`);
+}
+
+/** Apply all handwritten ID assignments together so existing IDs can exchange places. */
+export function remapTable(table: Project, maps: IdMaps): Project {
+  const instanceIds = new Map<string, string>();
+  for (const layout of table.layouts) {
+    for (const piece of layout.components) {
+      const definitionId = maps.components.get(piece.definitionId);
+      if (definitionId === undefined || piece.id !== piece.definitionId) continue;
+      instanceIds.set(piece.id, definitionId);
+    }
+  }
+
+  const next = structuredClone(table);
+  next.componentDefinitions = next.componentDefinitions.map((piece) => ({
+    ...piece,
+    id: maps.components.get(piece.id) ?? piece.id,
+  }));
+  next.zoneDefinitions = next.zoneDefinitions.map((zone) => ({
+    ...zone,
+    id: maps.zones.get(zone.id) ?? zone.id,
+    host:
+      zone.host.kind === "component" || zone.host.kind === "board"
+        ? {
+            ...zone.host,
+            componentId: instanceIds.get(zone.host.componentId) ?? zone.host.componentId,
+          }
+        : zone.host,
+    adjacency: zone.adjacency.map((link) => ({
+      ...link,
+      zoneId: maps.zones.get(link.zoneId) ?? link.zoneId,
+      targetZoneId: maps.zones.get(link.targetZoneId) ?? link.targetZoneId,
+    })),
+  }));
+  next.derivedValues = next.derivedValues.map((value) => ({
+    ...value,
+    ...(value.pins === undefined
+      ? {}
+      : {
+          pins: value.pins.map((pin) =>
+            pin.target.kind === "zone"
+              ? {
+                  ...pin,
+                  target: {
+                    ...pin.target,
+                    zoneId: maps.zones.get(pin.target.zoneId) ?? pin.target.zoneId,
+                  },
+                }
+              : {
+                  ...pin,
+                  target: {
+                    ...pin.target,
+                    componentDefinitionId:
+                      maps.components.get(pin.target.componentDefinitionId) ??
+                      pin.target.componentDefinitionId,
+                  },
+                },
+          ),
+        }),
+    ...(value.highlight === undefined
+      ? {}
+      : {
+          highlight:
+            typeof value.highlight === "object" && value.highlight !== null
+              ? {
+                  ...value.highlight,
+                  zoneId: maps.zones.get(value.highlight.zoneId) ?? value.highlight.zoneId,
+                }
+              : value.highlight,
+        }),
+  }));
+  if (next.sheets !== undefined) {
+    next.sheets = next.sheets.map((sheet) => ({
+      ...sheet,
+      id: maps.sheets.get(sheet.id) ?? sheet.id,
+    }));
+  }
+  next.vocabulary = next.vocabulary.map((entry) => ({
+    ...entry,
+    concept:
+      entry.concept.kind === "zone"
+        ? {
+            ...entry.concept,
+            id: maps.zones.get(entry.concept.id) ?? entry.concept.id,
+          }
+        : entry.concept,
+  }));
+  unique(
+    next.componentDefinitions.map((piece) => piece.id),
+    "piece",
+  );
+  unique(
+    next.zoneDefinitions.map((zone) => zone.id),
+    "zone",
+  );
+  unique(
+    (next.sheets ?? []).map((sheet) => sheet.id),
+    "score sheet",
+  );
+
+  next.layouts = next.layouts.map((layout) => {
+    const components = layout.components.map((piece) => {
+      const definitionId = maps.components.get(piece.definitionId) ?? piece.definitionId;
+      const id = instanceIds.get(piece.id) ?? piece.id;
+      return {
+        ...piece,
+        id,
+        definitionId,
+        zoneId: maps.zones.get(piece.zoneId) ?? piece.zoneId,
+        childZoneIds: piece.childZoneIds.map((zoneId) => maps.zones.get(zoneId) ?? zoneId),
+      };
+    });
+    unique(
+      components.map((piece) => piece.id),
+      "placed piece",
+    );
+    return {
+      ...layout,
+      components,
+      zones: layout.zones.map((zone) => ({
+        ...zone,
+        id: maps.zones.get(zone.id) ?? zone.id,
+        definitionId: maps.zones.get(zone.definitionId) ?? zone.definitionId,
+        componentIds: zone.componentIds.map((id) => instanceIds.get(id) ?? id),
+      })),
+    };
+  });
+  return next;
+}
+
+/** Merge handwritten rules and reject a table that cannot satisfy their references. */
+export function mergeRules(table: Project, rules: RuleSet): Project {
+  const renamed = remapTable(table, idMaps(table, rules));
+  const references: RuleReferences = {
+    components: new Set(),
+    zones: new Set(),
+    sheets: new Set(),
+  };
+  collectReferences(rules, references, "", knownIds(renamed));
+  const componentIds = new Set(
+    renamed.layouts.flatMap((layout) => layout.components.map((piece) => piece.id)),
+  );
+  const zoneIds = new Set(renamed.zoneDefinitions.map((zone) => zone.id));
+  for (const id of references.components) {
+    if (!componentIds.has(id)) throw new Error(`Missing piece ID “${id}” required by the rules.`);
+  }
+  for (const id of references.zones) {
+    const placed = renamed.layouts.some((layout) =>
+      layout.zones.some((zone) => zone.id === id || zone.definitionId === id),
+    );
+    if (!zoneIds.has(id) || !placed) {
+      throw new Error(`Missing zone ID “${id}” required by the rules.`);
+    }
+  }
+  for (const id of references.sheets) {
+    if (!(renamed.sheets ?? []).some((sheet) => sheet.id === id)) {
+      throw new Error(`Missing score sheet ID “${id}” required by the rules.`);
+    }
+  }
+  const { id, setupScript, ids: _ids, ...fields } = rules;
+  void _ids;
+  return {
+    ...renamed,
+    ...structuredClone(fields),
+    id,
+    layouts: renamed.layouts.map((layout) => ({
+      ...layout,
+      setupScript: structuredClone(setupScript),
     })),
   };
 }

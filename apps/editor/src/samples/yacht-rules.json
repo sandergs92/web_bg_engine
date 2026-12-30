@@ -1,4 +1,17 @@
 {
+  "id": "yacht-dice",
+  "ids": {
+    "rolled": "Rolled",
+    "kept": "Kept",
+    "start-dice": "Start dice",
+    "die-1": "Die 1",
+    "die-2": "Die 2",
+    "die-3": "Die 3",
+    "die-4": "Die 4",
+    "die-5": "Die 5",
+    "start-die": "Start die",
+    "score-sheet": "Score sheet"
+  },
   "rulebook": {
     "markdown": "# Yacht dice\n\n## Goal\n\nRoll five dice and fill one box on your score card in each of 13 turns. The highest grand total wins. The game supports one to four players.\n\n## A turn\n\n1. Roll all five dice.\n2. You may roll again up to two more times, for three rolls in all.\n3. Before each further roll, choose the dice to keep. You may keep none, and a die kept earlier may be rolled again later.\n4. After any roll you may stop and fill a box. After the third roll you must fill one.\n5. Fill exactly one empty box on your own card. A filled box never changes. A box that does not fit the dice scores 0.\n\nTo choose who starts, everyone rolls the start die. The highest roller goes first and the others follow clockwise. Tied players roll again until one is highest.\n\n## Boxes and points\n\n| Box | Points |\n| --- | --- |\n| Ones | Sum of the dice showing 1 |\n| Twos | Sum of the dice showing 2 |\n| Threes | Sum of the dice showing 3 |\n| Fours | Sum of the dice showing 4 |\n| Fives | Sum of the dice showing 5 |\n| Sixes | Sum of the dice showing 6 |\n| Three of a kind | At least three equal dice: sum of all five |\n| Four of a kind | At least four equal dice: sum of all five |\n| Full house | Three equal dice and two other equal dice: 25 |\n| Small straight | Four numbers in a row: 30 |\n| Large straight | Five numbers in a row: 40 |\n| Five of a kind | Five equal dice: 50 |\n| Chance | Nothing needed: sum of all five |\n\nA large straight also counts as a small straight. The fifth die of a small straight may be anything. Five equal dice are not a full house while Five of a kind is still empty.\n\nWith 63 points or more in the six upper boxes, add a bonus of 35.\n\n## A further five of a kind\n\nIf you roll five equal dice after Five of a kind is already filled, you get another five-of-a-kind opportunity. If that box holds 50, add 100 points every time; if it holds 0, add nothing.\n\nYou still fill one empty box, in this order:\n\n1. Fill the upper box of the rolled number with the sum of the dice.\n2. If that box is full, choose Three of a kind or Four of a kind and fill one with the sum of the dice.\n3. If both are full, fill Full house for 25, Small straight for 30, Large straight for 40, or Chance with the sum, as if the dice fitted.\n4. If no box in those steps is left, fill another upper box with 0.\n\n## The end\n\nThe game ends when every box of every player is filled. The grand total is the upper section with its bonus, the lower section, and extra points from further fives. The highest grand total wins; equal totals share the place.\n",
     "version": "2016-12-02",
@@ -14,7 +27,7 @@
   "attributes": [
     {
       "id": "rolls",
-      "name": "Rolls made",
+      "name": "Rolls",
       "type": "number",
       "defaultValue": 0,
       "audience": "helper"
@@ -6539,7 +6552,7 @@
     },
     {
       "id": "end",
-      "name": "End of the game",
+      "name": "End",
       "kind": "end",
       "parentId": "game",
       "active": null,

@@ -11,19 +11,9 @@ import {
   designScene,
   designZonePoint,
   exposedDesignPoint,
+  importProject,
   loadEditor,
-  openProjectMenu,
 } from "./helpers.js";
-
-async function importProject(page: Page, project: Project): Promise<void> {
-  await openProjectMenu(page);
-  await page.locator('input[accept=".json"]').setInputFiles({
-    name: "placement.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(project)),
-  });
-  await page.keyboard.press("Escape");
-}
 
 function emptyProject(): Project {
   const project = createDefaultProject();

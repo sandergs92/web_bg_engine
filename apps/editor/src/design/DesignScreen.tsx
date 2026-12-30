@@ -22,7 +22,13 @@ import {
   selectionName,
   selectionUsedBy,
 } from "./tree/actions.js";
-import { projectSelection, sameSelection, toggle, validSelection } from "./selection.js";
+import {
+  projectSelection,
+  sameSelection,
+  selectionAfterDelete,
+  toggle,
+  validSelection,
+} from "./selection.js";
 import type { Selection } from "./selection.js";
 import { surfaceByKind, surfaceForSelection, surfaces } from "./surfaces.js";
 import styles from "./DesignScreen.module.css";
@@ -56,7 +62,7 @@ function SelectionIcon({
     if (zone !== undefined) Icon = zoneIcons[zone.type];
   }
   if (selection.kind === "layout") Icon = LayoutIcon;
-  if (selection.kind === "sheet") Icon = SheetIcon;
+  if (selection.kind === "sheet" || selection.kind === "sheetRow") Icon = SheetIcon;
   if (selection.kind === "cardFace" || selection.kind === "region") Icon = CardFaceIcon;
   let pieceId: string | undefined;
   if (selection.kind === "pieces") pieceId = selection.ids[0];
@@ -250,10 +256,18 @@ export default function DesignScreen({
       const current = stateRef.current;
       const uses = selectionUsedBy(current.project, target);
       if (uses.length === 0) {
-        const message = edit((currentProject) =>
-          deleteSelection(currentProject, target, stateRef.current.layoutId, stateRef.current.seats),
-        );
-        if (message === null) select(projectSelection);
+        let nextSelection = projectSelection;
+        const message = edit((currentProject) => {
+          const next = deleteSelection(
+            currentProject,
+            target,
+            stateRef.current.layoutId,
+            stateRef.current.seats,
+          );
+          nextSelection = selectionAfterDelete(next, target);
+          return next;
+        });
+        if (message === null) select(nextSelection);
         return;
       }
       setPendingDelete({

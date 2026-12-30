@@ -2,6 +2,7 @@ import type { Project } from "@web-bg/engine";
 
 import regicideJson from "./regicide.json" with { type: "json" };
 import ticTacToeJson from "./tic-tac-toe.json" with { type: "json" };
+import yachtJson from "./yacht.json" with { type: "json" };
 
 export interface ProjectSample {
   id: string;
@@ -20,4 +21,5 @@ function jsonSample(project: Project): ProjectSample {
 export const samples: ProjectSample[] = [
   jsonSample(ticTacToeJson as Project),
   jsonSample(regicideJson as Project),
+  jsonSample(yachtJson as Project),
 ];

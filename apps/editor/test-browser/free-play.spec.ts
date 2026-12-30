@@ -1,10 +1,7 @@
-// @ts-expect-error The editor tsconfig does not include Node's ambient types.
-import { Buffer } from "node:buffer";
 import { expect, test } from "@playwright/test";
-import type { Page } from "@playwright/test";
 import type { Project } from "@web-bg/engine";
 import { createDefaultProject } from "../test/fixtures/defaultProject.js";
-import { loadEditor, openPlay, openProjectMenu } from "./helpers.js";
+import { importProject, loadEditor, openPlay } from "./helpers.js";
 import { canvasTexts, clearCanvasTexts, installCanvasTextRecorder } from "./canvasText.js";
 
 test.use({ reducedMotion: "reduce" });
@@ -49,19 +46,6 @@ function freePlayProject(): Project {
   stack.visibility = "hidden-from-all";
   stack.name = "Draw pile";
   return project;
-}
-
-async function importProject(page: Page, project: Project): Promise<void> {
-  await openProjectMenu(page);
-  await page.locator('input[accept=".json"]').setInputFiles({
-    name: "free-play.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(project)),
-  });
-  await expect(
-    page.getByRole("button", { name: "Project: Free play proof", exact: true }),
-  ).toBeVisible();
-  await page.keyboard.press("Escape");
 }
 
 test("free play keeps hidden pile identities private and bundles Inter", async ({ page }) => {

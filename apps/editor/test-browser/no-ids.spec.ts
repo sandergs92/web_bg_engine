@@ -14,6 +14,7 @@ import {
   clickCanvasPoint,
   designScene,
   expectNoDocumentScrolling,
+  importProject,
   exposedDesignPoint,
   loadEditor,
   openDesign,
@@ -528,10 +529,7 @@ for (const item of designCases) {
 
 async function openDiceFixture(page: Page, project: Project): Promise<void> {
   await loadEditor(page, { fixture: false });
-  await page.waitForFunction(() => typeof window.__openTestProject === "function");
-  await page.evaluate(async (value) => {
-    await window.__openTestProject!(value);
-  }, project);
+  await importProject(page, project, { hook: true });
   const dialog = page.getByRole("dialog", { name: "New project" });
   if (await dialog.isVisible()) {
     await dialog.getByRole("button", { name: "Close", exact: true }).click({ force: true });

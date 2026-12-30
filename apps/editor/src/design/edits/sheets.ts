@@ -149,12 +149,47 @@ export function deleteSheet(project: Project, sheetId: EntityId): Project {
   };
 }
 
-export function addSheetRow(project: Project, sheetId: EntityId, kind: SheetRow["kind"]): Project {
+export function addSheetRow(
+  project: Project,
+  sheetId: EntityId,
+  kind: SheetRow["kind"],
+  afterRowId?: EntityId,
+): Project {
   const sheet = requireOne(project.sheets ?? [], sheetId, "score sheet");
   const count = sheet.rows.filter((row) => row.kind === kind).length + 1;
   const label = kind === "heading" ? "Heading" : kind === "total" ? "Total" : `Line ${count}`;
   const row: SheetRow = { id: newId(project, `score-${kind}`), kind, label };
-  return updateSheet(project, sheetId, { rows: [...sheet.rows, row] });
+  const index = sheet.rows.findIndex((candidate) => candidate.id === afterRowId);
+  const rows = [...sheet.rows];
+  rows.splice(index < 0 ? rows.length : index + 1, 0, row);
+  return updateSheet(project, sheetId, { rows });
+}
+
+/** Paste one spreadsheet label per line as new line rows below the open row. */
+export function pasteSheetRows(
+  project: Project,
+  sheetId: EntityId,
+  text: string,
+  afterRowId?: EntityId,
+): Project {
+  const sheet = requireOne(project.sheets ?? [], sheetId, "score sheet");
+  const labels = text
+    .split(/\r?\n/)
+    .map((label) => label.trim())
+    .filter((label) => label.length > 0);
+  if (labels.length === 0) throw new EditError("Paste at least one row label.");
+  let next = project;
+  const rows: SheetRow[] = [];
+  for (const label of labels) {
+    const row: SheetRow = { id: newId(next, label), kind: "line", label };
+    rows.push(row);
+    const current = requireOne(next.sheets ?? [], sheetId, "score sheet");
+    next = updateSheet(next, sheetId, { rows: [...current.rows, row] });
+  }
+  const index = sheet.rows.findIndex((candidate) => candidate.id === afterRowId);
+  if (index < 0) return next;
+  const withRows = [...sheet.rows.slice(0, index + 1), ...rows, ...sheet.rows.slice(index + 1)];
+  return updateSheet(next, sheetId, { rows: withRows });
 }
 
 export function updateSheetRow(

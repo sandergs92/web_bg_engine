@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { exportProject } from "./design-acceptance-helpers.js";
 import { loadEditor, openProjectMenu } from "./helpers.js";
 
 test("the first visit opens the template dialog over an empty table", async ({ page }) => {
@@ -12,7 +13,7 @@ test("the first visit opens the template dialog over an empty table", async ({ p
   const drawings = dialog.locator("[data-template-drawing='true']");
   await expect(drawings).toHaveCount(3);
   const sampleDrawings = dialog.locator("[data-sample-drawing='true']");
-  await expect(sampleDrawings).toHaveCount(2);
+  await expect(sampleDrawings).toHaveCount(3);
   for (const drawing of [...(await drawings.all()), ...(await sampleDrawings.all())]) {
     const bounds = await drawing.boundingBox();
     expect(bounds?.width).toBe(240);
@@ -22,11 +23,34 @@ test("the first visit opens the template dialog over an empty table", async ({ p
   await expect(title).toHaveCSS("font-weight", "700");
   await expect(dialog.getByRole("button", { name: "Tic-tac-toe", exact: true })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Regicide", exact: true })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Yacht dice", exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Project: Empty table", exact: true }),
   ).toBeVisible();
+});
+
+test("opening a template assigns a fresh project ID", async ({ page }) => {
+  await loadEditor(page);
+  await openProjectMenu(page);
+  await page.getByRole("menuitem", { name: "New project…", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "New project", exact: true })
+    .getByRole("button", { name: "Empty table", exact: true })
+    .click();
+  const first = await exportProject(page);
+  expect(first.id).toMatch(/^project-[a-z0-9]{8}$/);
+
+  await openProjectMenu(page);
+  await page.getByRole("menuitem", { name: "New project…", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "New project", exact: true })
+    .getByRole("button", { name: "Empty table", exact: true })
+    .click();
+  const second = await exportProject(page);
+  expect(second.id).toMatch(/^project-[a-z0-9]{8}$/);
+  expect(second.id).not.toBe(first.id);
 });
 
 test("the project menu offers templates and warns with Export before replacing edits", async ({

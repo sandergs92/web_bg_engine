@@ -192,6 +192,7 @@ export function cssVariablesResolver(): ConvertCSSVariablesInput {
       "--design-inspector-width": tokens.design.inspectorWidth,
       "--design-rail-width": tokens.design.railWidth,
       "--design-row-height": tokens.design.rowHeight,
+      "--design-sheet-row-height": tokens.design.sheetRowHeight,
       "--design-panel-header-height": tokens.design.panelHeaderHeight,
       "--design-surface-bar-height": tokens.design.surfaceBarHeight,
       "--design-piece-picture-size": `${tokens.design.piecePictureSize}px`,

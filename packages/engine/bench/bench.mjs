@@ -12,6 +12,7 @@ import {
 const games = [
   { name: "Tic-tac-toe", file: "../../../apps/editor/src/samples/tic-tac-toe.json" },
   { name: "Regicide", file: "../../../apps/editor/src/samples/regicide.json" },
+  { name: "Yacht dice", file: "../../../apps/editor/src/samples/yacht.json" },
 ];
 const quick = process.argv.includes("--quick");
 const warmupMs = quick ? 500 : 1000;

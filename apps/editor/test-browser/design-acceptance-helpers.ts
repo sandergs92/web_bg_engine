@@ -87,24 +87,6 @@ export async function exportProject(page: Page): Promise<Project> {
   return JSON.parse(readFileSync(path, "utf8")) as Project;
 }
 
-export async function importProject(page: Page, project: Project): Promise<void> {
-  await openProjectMenu(page);
-  await page.locator('input[accept=".json"]').setInputFiles({
-    name: `${project.name}.json`,
-    mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(project)),
-  });
-  await page.waitForTimeout(100);
-  const discard = page.getByRole("dialog", { name: "Discard your changes?", exact: true });
-  if ((await discard.count()) > 0) {
-    await discard.getByRole("button", { name: "Discard and open", exact: true }).click();
-  }
-  await expect(
-    page.getByRole("button", { name: `Project: ${project.name}`, exact: true }),
-  ).toBeVisible();
-  await expect(page.getByRole("dialog", { name: "New project", exact: true })).toHaveCount(0);
-}
-
 export async function setTheme(page: Page, scheme: "light" | "dark"): Promise<void> {
   const label = scheme === "dark" ? "Dark" : "Light";
   await page.getByRole("button", { name: /^Theme:/ }).click();

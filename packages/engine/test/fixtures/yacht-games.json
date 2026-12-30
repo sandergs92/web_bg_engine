@@ -1,0 +1,4472 @@
+[
+  {
+    "seats": 1,
+    "seed": 1,
+    "moves": [
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-chance:0",
+        "type": "custom.score-chance",
+        "label": "Chance: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 23
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fives:0",
+        "type": "custom.score-fives",
+        "label": "Fives: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 10
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-sixes:0",
+        "type": "custom.score-sixes",
+        "label": "Sixes: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 6
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fullHouse:0",
+        "type": "custom.score-fullHouse",
+        "label": "Full house: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 25
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fours:0",
+        "type": "custom.score-fours",
+        "label": "Fours: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 8
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-threes:0",
+        "type": "custom.score-threes",
+        "label": "Threes: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 6
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-smallStraight:0",
+        "type": "custom.score-smallStraight",
+        "label": "Small straight: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 30
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-ones:0",
+        "type": "custom.score-ones",
+        "label": "Ones: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 1
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-twos:0",
+        "type": "custom.score-twos",
+        "label": "Twos: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 2
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fiveKind:0",
+        "type": "custom.score-fiveKind",
+        "label": "Five of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fourKind:0",
+        "type": "custom.score-fourKind",
+        "label": "Four of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-largeStraight:0",
+        "type": "custom.score-largeStraight",
+        "label": "Large straight: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-threeKind:0",
+        "type": "custom.score-threeKind",
+        "label": "Three of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      }
+    ],
+    "eventsHash": "84c0229ae47bcdd89268f606d1974b7fb3af07a903a27728c078af0df0e00516",
+    "totals": {
+      "s1": 111
+    }
+  },
+  {
+    "seats": 1,
+    "seed": 2,
+    "moves": [
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-largeStraight:0",
+        "type": "custom.score-largeStraight",
+        "label": "Large straight: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 40
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-chance:0",
+        "type": "custom.score-chance",
+        "label": "Chance: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 17
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-sixes:0",
+        "type": "custom.score-sixes",
+        "label": "Sixes: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 12
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-threes:0",
+        "type": "custom.score-threes",
+        "label": "Threes: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 6
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fives:0",
+        "type": "custom.score-fives",
+        "label": "Fives: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 10
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-twos:0",
+        "type": "custom.score-twos",
+        "label": "Twos: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 2
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-ones:0",
+        "type": "custom.score-ones",
+        "label": "Ones: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 1
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fiveKind:0",
+        "type": "custom.score-fiveKind",
+        "label": "Five of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fours:0",
+        "type": "custom.score-fours",
+        "label": "Fours: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 4
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fourKind:0",
+        "type": "custom.score-fourKind",
+        "label": "Four of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-smallStraight:0",
+        "type": "custom.score-smallStraight",
+        "label": "Small straight: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 30
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fullHouse:0",
+        "type": "custom.score-fullHouse",
+        "label": "Full house: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-threeKind:0",
+        "type": "custom.score-threeKind",
+        "label": "Three of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 22
+        }
+      }
+    ],
+    "eventsHash": "82580f34a58d0997ab5b3ed71ef046f8a76688c0116a22f7603368482f8f7c64",
+    "totals": {
+      "s1": 144
+    }
+  },
+  {
+    "seats": 1,
+    "seed": 3,
+    "moves": [
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-chance:0",
+        "type": "custom.score-chance",
+        "label": "Chance: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 21
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-sixes:0",
+        "type": "custom.score-sixes",
+        "label": "Sixes: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 12
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fullHouse:0",
+        "type": "custom.score-fullHouse",
+        "label": "Full house: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 25
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-threes:0",
+        "type": "custom.score-threes",
+        "label": "Threes: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 6
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fives:0",
+        "type": "custom.score-fives",
+        "label": "Fives: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 10
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-threeKind:0",
+        "type": "custom.score-threeKind",
+        "label": "Three of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 25
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fours:0",
+        "type": "custom.score-fours",
+        "label": "Fours: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 4
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-twos:0",
+        "type": "custom.score-twos",
+        "label": "Twos: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 4
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-smallStraight:0",
+        "type": "custom.score-smallStraight",
+        "label": "Small straight: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 30
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-largeStraight:0",
+        "type": "custom.score-largeStraight",
+        "label": "Large straight: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 40
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fiveKind:0",
+        "type": "custom.score-fiveKind",
+        "label": "Five of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fourKind:0",
+        "type": "custom.score-fourKind",
+        "label": "Four of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-ones:0",
+        "type": "custom.score-ones",
+        "label": "Ones: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 1
+        }
+      }
+    ],
+    "eventsHash": "ae7db9289cadfbcd3512e6ded416f9c17b44980a1ee479a4a16eccd05c0db3d7",
+    "totals": {
+      "s1": 178
+    }
+  },
+  {
+    "seats": 2,
+    "seed": 1,
+    "moves": [
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-chance:0",
+        "type": "custom.score-chance",
+        "label": "Chance: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 20
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-chance:0",
+        "type": "custom.score-chance",
+        "label": "Chance: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 20
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fives:0",
+        "type": "custom.score-fives",
+        "label": "Fives: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 10
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fullHouse:0",
+        "type": "custom.score-fullHouse",
+        "label": "Full house: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 25
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-smallStraight:0",
+        "type": "custom.score-smallStraight",
+        "label": "Small straight: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 30
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-threeKind:0",
+        "type": "custom.score-threeKind",
+        "label": "Three of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 19
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-sixes:0",
+        "type": "custom.score-sixes",
+        "label": "Sixes: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 6
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-sixes:0",
+        "type": "custom.score-sixes",
+        "label": "Sixes: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 12
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-twos:0",
+        "type": "custom.score-twos",
+        "label": "Twos: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 4
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fours:0",
+        "type": "custom.score-fours",
+        "label": "Fours: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 8
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fours:0",
+        "type": "custom.score-fours",
+        "label": "Fours: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 4
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-smallStraight:0",
+        "type": "custom.score-smallStraight",
+        "label": "Small straight: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 30
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-threeKind:0",
+        "type": "custom.score-threeKind",
+        "label": "Three of a kind: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 25
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-threes:0",
+        "type": "custom.score-threes",
+        "label": "Threes: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 3
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-threes:0",
+        "type": "custom.score-threes",
+        "label": "Threes: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 3
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fiveKind:0",
+        "type": "custom.score-fiveKind",
+        "label": "Five of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-ones:0",
+        "type": "custom.score-ones",
+        "label": "Ones: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 1
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-twos:0",
+        "type": "custom.score-twos",
+        "label": "Twos: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 4
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fiveKind:0",
+        "type": "custom.score-fiveKind",
+        "label": "Five of a kind: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fives:0",
+        "type": "custom.score-fives",
+        "label": "Fives: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 5
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fourKind:0",
+        "type": "custom.score-fourKind",
+        "label": "Four of a kind: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-ones:0",
+        "type": "custom.score-ones",
+        "label": "Ones: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 2
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fullHouse:0",
+        "type": "custom.score-fullHouse",
+        "label": "Full house: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fourKind:0",
+        "type": "custom.score-fourKind",
+        "label": "Four of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-largeStraight:0",
+        "type": "custom.score-largeStraight",
+        "label": "Large straight: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-largeStraight:0",
+        "type": "custom.score-largeStraight",
+        "label": "Large straight: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      }
+    ],
+    "eventsHash": "c1ed805415595bc02caea185ab9c774a87ca1d3ed50befd9557d67c4eeb2336d",
+    "totals": {
+      "s1": 128,
+      "s2": 103
+    }
+  },
+  {
+    "seats": 2,
+    "seed": 2,
+    "moves": [
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-chance:0",
+        "type": "custom.score-chance",
+        "label": "Chance: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 19
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-chance:0",
+        "type": "custom.score-chance",
+        "label": "Chance: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 15
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-sixes:0",
+        "type": "custom.score-sixes",
+        "label": "Sixes: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 12
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-smallStraight:0",
+        "type": "custom.score-smallStraight",
+        "label": "Small straight: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 30
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fives:0",
+        "type": "custom.score-fives",
+        "label": "Fives: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 10
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-threeKind:0",
+        "type": "custom.score-threeKind",
+        "label": "Three of a kind: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 22
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-twos:0",
+        "type": "custom.score-twos",
+        "label": "Twos: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 4
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fives:0",
+        "type": "custom.score-fives",
+        "label": "Fives: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 5
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fours:0",
+        "type": "custom.score-fours",
+        "label": "Fours: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 4
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-sixes:0",
+        "type": "custom.score-sixes",
+        "label": "Sixes: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 6
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-smallStraight:0",
+        "type": "custom.score-smallStraight",
+        "label": "Small straight: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 30
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-threes:0",
+        "type": "custom.score-threes",
+        "label": "Threes: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 6
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-threeKind:0",
+        "type": "custom.score-threeKind",
+        "label": "Three of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 25
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-twos:0",
+        "type": "custom.score-twos",
+        "label": "Twos: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 2
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fiveKind:0",
+        "type": "custom.score-fiveKind",
+        "label": "Five of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fiveKind:0",
+        "type": "custom.score-fiveKind",
+        "label": "Five of a kind: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-threes:0",
+        "type": "custom.score-threes",
+        "label": "Threes: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 3
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fours:0",
+        "type": "custom.score-fours",
+        "label": "Fours: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 12
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-ones:0",
+        "type": "custom.score-ones",
+        "label": "Ones: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 1
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-ones:0",
+        "type": "custom.score-ones",
+        "label": "Ones: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 2
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fourKind:0",
+        "type": "custom.score-fourKind",
+        "label": "Four of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fourKind:0",
+        "type": "custom.score-fourKind",
+        "label": "Four of a kind: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fullHouse:0",
+        "type": "custom.score-fullHouse",
+        "label": "Full house: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fullHouse:0",
+        "type": "custom.score-fullHouse",
+        "label": "Full house: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-largeStraight:0",
+        "type": "custom.score-largeStraight",
+        "label": "Large straight: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-largeStraight:0",
+        "type": "custom.score-largeStraight",
+        "label": "Large straight: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 0
+        }
+      }
+    ],
+    "eventsHash": "e67eef65bf54569f148840dddc5b800ebe1cf550a693fd1cbbdb43c416a2ba1e",
+    "totals": {
+      "s1": 108,
+      "s2": 100
+    }
+  },
+  {
+    "seats": 2,
+    "seed": 3,
+    "moves": [
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-smallStraight:0",
+        "type": "custom.score-smallStraight",
+        "label": "Small straight: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 30
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-chance:0",
+        "type": "custom.score-chance",
+        "label": "Chance: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 17
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-chance:0",
+        "type": "custom.score-chance",
+        "label": "Chance: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 26
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fours:0",
+        "type": "custom.score-fours",
+        "label": "Fours: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 8
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fives:0",
+        "type": "custom.score-fives",
+        "label": "Fives: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 10
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-threeKind:0",
+        "type": "custom.score-threeKind",
+        "label": "Three of a kind: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 27
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fours:0",
+        "type": "custom.score-fours",
+        "label": "Fours: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 8
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-sixes:0",
+        "type": "custom.score-sixes",
+        "label": "Sixes: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 6
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-threes:0",
+        "type": "custom.score-threes",
+        "label": "Threes: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 6
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-threes:0",
+        "type": "custom.score-threes",
+        "label": "Threes: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 3
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-threeKind:0",
+        "type": "custom.score-threeKind",
+        "label": "Three of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 18
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fives:0",
+        "type": "custom.score-fives",
+        "label": "Fives: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 10
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-sixes:0",
+        "type": "custom.score-sixes",
+        "label": "Sixes: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 12
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-smallStraight:0",
+        "type": "custom.score-smallStraight",
+        "label": "Small straight: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 30
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-twos:0",
+        "type": "custom.score-twos",
+        "label": "Twos: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 6
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fiveKind:0",
+        "type": "custom.score-fiveKind",
+        "label": "Five of a kind: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fiveKind:0",
+        "type": "custom.score-fiveKind",
+        "label": "Five of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-twos:0",
+        "type": "custom.score-twos",
+        "label": "Twos: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 2
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fourKind:0",
+        "type": "custom.score-fourKind",
+        "label": "Four of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fourKind:0",
+        "type": "custom.score-fourKind",
+        "label": "Four of a kind: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fullHouse:0",
+        "type": "custom.score-fullHouse",
+        "label": "Full house: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-ones:0",
+        "type": "custom.score-ones",
+        "label": "Ones: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 1
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-ones:0",
+        "type": "custom.score-ones",
+        "label": "Ones: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 2
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fullHouse:0",
+        "type": "custom.score-fullHouse",
+        "label": "Full house: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-largeStraight:0",
+        "type": "custom.score-largeStraight",
+        "label": "Large straight: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-largeStraight:0",
+        "type": "custom.score-largeStraight",
+        "label": "Large straight: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 0
+        }
+      }
+    ],
+    "eventsHash": "1e105fc162e45aeb5fdb0a597be973706ad65fdac7ea8bb6e127a0b29f633bfe",
+    "totals": {
+      "s1": 118,
+      "s2": 104
+    }
+  },
+  {
+    "seats": 4,
+    "seed": 1,
+    "moves": [
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-chance:0",
+        "type": "custom.score-chance",
+        "label": "Chance: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 18
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-chance:0",
+        "type": "custom.score-chance",
+        "label": "Chance: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 22
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fullHouse:0",
+        "type": "custom.score-fullHouse",
+        "label": "Full house: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 25
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-chance:0",
+        "type": "custom.score-chance",
+        "label": "Chance: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 17
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-fives:0",
+        "type": "custom.score-fives",
+        "label": "Fives: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 10
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-smallStraight:0",
+        "type": "custom.score-smallStraight",
+        "label": "Small straight: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 30
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-chance:0",
+        "type": "custom.score-chance",
+        "label": "Chance: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 22
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fives:0",
+        "type": "custom.score-fives",
+        "label": "Fives: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 5
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-fours:0",
+        "type": "custom.score-fours",
+        "label": "Fours: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 8
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-sixes:0",
+        "type": "custom.score-sixes",
+        "label": "Sixes: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 6
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-smallStraight:0",
+        "type": "custom.score-smallStraight",
+        "label": "Small straight: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 30
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-sixes:0",
+        "type": "custom.score-sixes",
+        "label": "Sixes: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 12
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-threeKind:0",
+        "type": "custom.score-threeKind",
+        "label": "Three of a kind: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 22
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-fours:0",
+        "type": "custom.score-fours",
+        "label": "Fours: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 8
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-sixes:0",
+        "type": "custom.score-sixes",
+        "label": "Sixes: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 12
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-threeKind:0",
+        "type": "custom.score-threeKind",
+        "label": "Three of a kind: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 15
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-sixes:0",
+        "type": "custom.score-sixes",
+        "label": "Sixes: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 6
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-threes:0",
+        "type": "custom.score-threes",
+        "label": "Threes: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 6
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fives:0",
+        "type": "custom.score-fives",
+        "label": "Fives: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 5
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-twos:0",
+        "type": "custom.score-twos",
+        "label": "Twos: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 2
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-ones:0",
+        "type": "custom.score-ones",
+        "label": "Ones: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 2
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-fullHouse:0",
+        "type": "custom.score-fullHouse",
+        "label": "Full house: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 25
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-threes:0",
+        "type": "custom.score-threes",
+        "label": "Threes: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 3
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fours:0",
+        "type": "custom.score-fours",
+        "label": "Fours: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 8
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-fiveKind:0",
+        "type": "custom.score-fiveKind",
+        "label": "Five of a kind: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-threeKind:0",
+        "type": "custom.score-threeKind",
+        "label": "Three of a kind: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 17
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-threeKind:0",
+        "type": "custom.score-threeKind",
+        "label": "Three of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 21
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fiveKind:0",
+        "type": "custom.score-fiveKind",
+        "label": "Five of a kind: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-threes:0",
+        "type": "custom.score-threes",
+        "label": "Threes: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 3
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-fives:0",
+        "type": "custom.score-fives",
+        "label": "Fives: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 5
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fours:0",
+        "type": "custom.score-fours",
+        "label": "Fours: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 8
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fourKind:0",
+        "type": "custom.score-fourKind",
+        "label": "Four of a kind: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 18
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-fourKind:0",
+        "type": "custom.score-fourKind",
+        "label": "Four of a kind: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-ones:0",
+        "type": "custom.score-ones",
+        "label": "Ones: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 3
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-twos:0",
+        "type": "custom.score-twos",
+        "label": "Twos: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 2
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fullHouse:0",
+        "type": "custom.score-fullHouse",
+        "label": "Full house: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-twos:0",
+        "type": "custom.score-twos",
+        "label": "Twos: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 2
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-fiveKind:0",
+        "type": "custom.score-fiveKind",
+        "label": "Five of a kind: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-ones:0",
+        "type": "custom.score-ones",
+        "label": "Ones: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 1
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-largeStraight:0",
+        "type": "custom.score-largeStraight",
+        "label": "Large straight: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 40
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-fullHouse:0",
+        "type": "custom.score-fullHouse",
+        "label": "Full house: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-fourKind:0",
+        "type": "custom.score-fourKind",
+        "label": "Four of a kind: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fiveKind:0",
+        "type": "custom.score-fiveKind",
+        "label": "Five of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-ones:0",
+        "type": "custom.score-ones",
+        "label": "Ones: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 1
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-smallStraight:0",
+        "type": "custom.score-smallStraight",
+        "label": "Small straight: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 30
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-twos:0",
+        "type": "custom.score-twos",
+        "label": "Twos: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 4
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fourKind:0",
+        "type": "custom.score-fourKind",
+        "label": "Four of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-threes:0",
+        "type": "custom.score-threes",
+        "label": "Threes: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 6
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-largeStraight:0",
+        "type": "custom.score-largeStraight",
+        "label": "Large straight: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-largeStraight:0",
+        "type": "custom.score-largeStraight",
+        "label": "Large straight: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-largeStraight:0",
+        "type": "custom.score-largeStraight",
+        "label": "Large straight: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-smallStraight:0",
+        "type": "custom.score-smallStraight",
+        "label": "Small straight: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 0
+        }
+      }
+    ],
+    "eventsHash": "3f8d3f94669bcc255b3a8157be28a6fcb426a131b5024ad3f0aecead9002500e",
+    "totals": {
+      "s1": 129,
+      "s2": 124,
+      "s3": 101,
+      "s4": 126
+    }
+  },
+  {
+    "seats": 4,
+    "seed": 2,
+    "moves": [
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-chance:0",
+        "type": "custom.score-chance",
+        "label": "Chance: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 22
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-chance:0",
+        "type": "custom.score-chance",
+        "label": "Chance: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 15
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-chance:0",
+        "type": "custom.score-chance",
+        "label": "Chance: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 18
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-chance:0",
+        "type": "custom.score-chance",
+        "label": "Chance: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 22
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-sixes:0",
+        "type": "custom.score-sixes",
+        "label": "Sixes: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 6
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-sixes:0",
+        "type": "custom.score-sixes",
+        "label": "Sixes: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 12
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-sixes:0",
+        "type": "custom.score-sixes",
+        "label": "Sixes: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 6
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-fives:0",
+        "type": "custom.score-fives",
+        "label": "Fives: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 10
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fives:0",
+        "type": "custom.score-fives",
+        "label": "Fives: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 10
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fours:0",
+        "type": "custom.score-fours",
+        "label": "Fours: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 4
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-smallStraight:0",
+        "type": "custom.score-smallStraight",
+        "label": "Small straight: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 30
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-sixes:0",
+        "type": "custom.score-sixes",
+        "label": "Sixes: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 12
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-largeStraight:0",
+        "type": "custom.score-largeStraight",
+        "label": "Large straight: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 40
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fives:0",
+        "type": "custom.score-fives",
+        "label": "Fives: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 10
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-fives:0",
+        "type": "custom.score-fives",
+        "label": "Fives: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 10
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-threes:0",
+        "type": "custom.score-threes",
+        "label": "Threes: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 6
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fours:0",
+        "type": "custom.score-fours",
+        "label": "Fours: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 4
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fiveKind:0",
+        "type": "custom.score-fiveKind",
+        "label": "Five of a kind: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-fours:0",
+        "type": "custom.score-fours",
+        "label": "Fours: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 8
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-ones:0",
+        "type": "custom.score-ones",
+        "label": "Ones: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 2
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-smallStraight:0",
+        "type": "custom.score-smallStraight",
+        "label": "Small straight: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 30
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-twos:0",
+        "type": "custom.score-twos",
+        "label": "Twos: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 4
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-largeStraight:0",
+        "type": "custom.score-largeStraight",
+        "label": "Large straight: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 40
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-fullHouse:0",
+        "type": "custom.score-fullHouse",
+        "label": "Full house: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 25
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-threeKind:0",
+        "type": "custom.score-threeKind",
+        "label": "Three of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 23
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-smallStraight:0",
+        "type": "custom.score-smallStraight",
+        "label": "Small straight: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 30
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-threeKind:0",
+        "type": "custom.score-threeKind",
+        "label": "Three of a kind: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 18
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-fours:0",
+        "type": "custom.score-fours",
+        "label": "Fours: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 4
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-threes:0",
+        "type": "custom.score-threes",
+        "label": "Threes: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 3
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fourKind:0",
+        "type": "custom.score-fourKind",
+        "label": "Four of a kind: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 22
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-threes:0",
+        "type": "custom.score-threes",
+        "label": "Threes: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 3
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-threeKind:0",
+        "type": "custom.score-threeKind",
+        "label": "Three of a kind: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 23
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-twos:0",
+        "type": "custom.score-twos",
+        "label": "Twos: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 4
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-threes:0",
+        "type": "custom.score-threes",
+        "label": "Threes: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 3
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-ones:0",
+        "type": "custom.score-ones",
+        "label": "Ones: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 1
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-twos:0",
+        "type": "custom.score-twos",
+        "label": "Twos: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 2
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-ones:0",
+        "type": "custom.score-ones",
+        "label": "Ones: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 2
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-ones:0",
+        "type": "custom.score-ones",
+        "label": "Ones: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 2
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-twos:0",
+        "type": "custom.score-twos",
+        "label": "Twos: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 2
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-fourKind:0",
+        "type": "custom.score-fourKind",
+        "label": "Four of a kind: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 16
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fiveKind:0",
+        "type": "custom.score-fiveKind",
+        "label": "Five of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fullHouse:0",
+        "type": "custom.score-fullHouse",
+        "label": "Full house: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-fiveKind:0",
+        "type": "custom.score-fiveKind",
+        "label": "Five of a kind: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-fiveKind:0",
+        "type": "custom.score-fiveKind",
+        "label": "Five of a kind: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fourKind:0",
+        "type": "custom.score-fourKind",
+        "label": "Four of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-largeStraight:0",
+        "type": "custom.score-largeStraight",
+        "label": "Large straight: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-fourKind:0",
+        "type": "custom.score-fourKind",
+        "label": "Four of a kind: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-largeStraight:0",
+        "type": "custom.score-largeStraight",
+        "label": "Large straight: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fullHouse:0",
+        "type": "custom.score-fullHouse",
+        "label": "Full house: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-threeKind:0",
+        "type": "custom.score-threeKind",
+        "label": "Three of a kind: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-fullHouse:0",
+        "type": "custom.score-fullHouse",
+        "label": "Full house: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-smallStraight:0",
+        "type": "custom.score-smallStraight",
+        "label": "Small straight: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 0
+        }
+      }
+    ],
+    "eventsHash": "5dace90618d8682c3c254601ff094e85ff97335d578cbfeefd7b9c094b4b1cc8",
+    "totals": {
+      "s1": 144,
+      "s2": 102,
+      "s3": 136,
+      "s4": 122
+    }
+  },
+  {
+    "seats": 4,
+    "seed": 3,
+    "moves": [
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-chance:0",
+        "type": "custom.score-chance",
+        "label": "Chance: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 19
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fullHouse:0",
+        "type": "custom.score-fullHouse",
+        "label": "Full house: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 25
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-chance:0",
+        "type": "custom.score-chance",
+        "label": "Chance: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 23
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-chance:0",
+        "type": "custom.score-chance",
+        "label": "Chance: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 16
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fives:0",
+        "type": "custom.score-fives",
+        "label": "Fives: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 10
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-chance:0",
+        "type": "custom.score-chance",
+        "label": "Chance: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 26
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-fives:0",
+        "type": "custom.score-fives",
+        "label": "Fives: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 5
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-sixes:0",
+        "type": "custom.score-sixes",
+        "label": "Sixes: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 6
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-smallStraight:0",
+        "type": "custom.score-smallStraight",
+        "label": "Small straight: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 30
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fours:0",
+        "type": "custom.score-fours",
+        "label": "Fours: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 8
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-threes:0",
+        "type": "custom.score-threes",
+        "label": "Threes: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 6
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-fives:0",
+        "type": "custom.score-fives",
+        "label": "Fives: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 5
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-sixes:0",
+        "type": "custom.score-sixes",
+        "label": "Sixes: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 6
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-smallStraight:0",
+        "type": "custom.score-smallStraight",
+        "label": "Small straight: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 30
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-sixes:0",
+        "type": "custom.score-sixes",
+        "label": "Sixes: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 12
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-fours:0",
+        "type": "custom.score-fours",
+        "label": "Fours: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 4
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fours:0",
+        "type": "custom.score-fours",
+        "label": "Fours: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 4
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-sixes:0",
+        "type": "custom.score-sixes",
+        "label": "Sixes: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 12
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-smallStraight:0",
+        "type": "custom.score-smallStraight",
+        "label": "Small straight: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 30
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-threeKind:0",
+        "type": "custom.score-threeKind",
+        "label": "Three of a kind: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 23
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-largeStraight:0",
+        "type": "custom.score-largeStraight",
+        "label": "Large straight: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 40
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-threes:0",
+        "type": "custom.score-threes",
+        "label": "Threes: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 6
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-fours:0",
+        "type": "custom.score-fours",
+        "label": "Fours: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 4
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-threes:0",
+        "type": "custom.score-threes",
+        "label": "Threes: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 9
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-twos:0",
+        "type": "custom.score-twos",
+        "label": "Twos: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 2
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-threeKind:0",
+        "type": "custom.score-threeKind",
+        "label": "Three of a kind: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 25
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-ones:0",
+        "type": "custom.score-ones",
+        "label": "Ones: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 1
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-twos:0",
+        "type": "custom.score-twos",
+        "label": "Twos: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 4
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fourKind:0",
+        "type": "custom.score-fourKind",
+        "label": "Four of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 11
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fives:0",
+        "type": "custom.score-fives",
+        "label": "Fives: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 5
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-twos:0",
+        "type": "custom.score-twos",
+        "label": "Twos: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 2
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-fiveKind:0",
+        "type": "custom.score-fiveKind",
+        "label": "Five of a kind: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-ones:0",
+        "type": "custom.score-ones",
+        "label": "Ones: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 1
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-twos:0",
+        "type": "custom.score-twos",
+        "label": "Twos: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 2
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-fiveKind:0",
+        "type": "custom.score-fiveKind",
+        "label": "Five of a kind: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-ones:0",
+        "type": "custom.score-ones",
+        "label": "Ones: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 1
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-threes:0",
+        "type": "custom.score-threes",
+        "label": "Threes: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 3
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-ones:0",
+        "type": "custom.score-ones",
+        "label": "Ones: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 1
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-fullHouse:0",
+        "type": "custom.score-fullHouse",
+        "label": "Full house: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 25
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-fourKind:0",
+        "type": "custom.score-fourKind",
+        "label": "Four of a kind: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fiveKind:0",
+        "type": "custom.score-fiveKind",
+        "label": "Five of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fiveKind:0",
+        "type": "custom.score-fiveKind",
+        "label": "Five of a kind: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-fourKind:0",
+        "type": "custom.score-fourKind",
+        "label": "Four of a kind: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-fullHouse:0",
+        "type": "custom.score-fullHouse",
+        "label": "Full house: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-threeKind:0",
+        "type": "custom.score-threeKind",
+        "label": "Three of a kind: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 20
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-fourKind:0",
+        "type": "custom.score-fourKind",
+        "label": "Four of a kind: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-threeKind:0",
+        "type": "custom.score-threeKind",
+        "label": "Three of a kind: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 16
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-largeStraight:0",
+        "type": "custom.score-largeStraight",
+        "label": "Large straight: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "score-fullHouse:0",
+        "type": "custom.score-fullHouse",
+        "label": "Full house: {points} points",
+        "actor": "s1",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "score-largeStraight:0",
+        "type": "custom.score-largeStraight",
+        "label": "Large straight: {points} points",
+        "actor": "s2",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "score-largeStraight:0",
+        "type": "custom.score-largeStraight",
+        "label": "Large straight: {points} points",
+        "actor": "s3",
+        "payload": {
+          "points": 0
+        }
+      },
+      {
+        "id": "roll-all:0",
+        "type": "custom.roll-all",
+        "label": "Roll the dice",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "score-smallStraight:0",
+        "type": "custom.score-smallStraight",
+        "label": "Small straight: {points} points",
+        "actor": "s4",
+        "payload": {
+          "points": 30
+        }
+      }
+    ],
+    "eventsHash": "73108ee6dbf7145fa731e37a4c2bd1ea72a0d719f9f1ae5d18e73344dfb3a716",
+    "totals": {
+      "s1": 146,
+      "s2": 140,
+      "s3": 124,
+      "s4": 98
+    }
+  }
+]

@@ -1,4 +1,5 @@
 import type { TablePalette } from "../../theme/palette.js";
+import { tokens } from "../../theme/tokens.js";
 import type { SceneSheetCellItem, SceneSheetItem, SceneSheetTextItem } from "../types.js";
 import { roundedRect, setFont } from "./primitives.js";
 
@@ -61,6 +62,26 @@ export function drawSheetText(
   palette: TablePalette,
 ): void {
   context.save();
+  if (item.role === "player" && item.badge === true) {
+    const seat = palette.seats[(item.colour ?? 0) % palette.seats.length]!;
+    const radius = Math.max(
+      2,
+      Math.min(Number.parseFloat(tokens.play.seatAvatarSize) / 2, item.box.height / 2 - 2),
+    );
+    const x = item.box.x + radius;
+    const y = item.box.y + item.box.height / 2;
+    context.fillStyle = seat.fill;
+    context.beginPath();
+    context.arc(x, y, radius, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = seat.text;
+    setFont(context, item.size, "semibold");
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(item.text, x, y);
+    context.restore();
+    return;
+  }
   if (item.role === "player" && item.colour !== undefined) {
     const seat = palette.seats[item.colour % palette.seats.length];
     if (seat !== undefined) {
@@ -69,7 +90,7 @@ export function drawSheetText(
     }
   }
   context.fillStyle = item.role === "row" ? palette.text2 : palette.text;
-  setFont(context, item.size, item.semibold === true ? "medium" : item.bold ? "bold" : "regular");
+  setFont(context, item.size, item.semibold === true ? "semibold" : item.bold ? "bold" : "regular");
   context.textAlign = "left";
   context.textBaseline = "middle";
   const offset = item.role === "player" ? 0 : 2;
@@ -81,15 +102,27 @@ export function drawSheetCell(
   context: CanvasRenderingContext2D,
   item: SceneSheetCellItem,
   palette: TablePalette,
-  states: { hovered: boolean; focused: boolean; actionable: boolean; changed: boolean },
+  states: {
+    hovered: boolean;
+    focused: boolean;
+    actionable: boolean;
+    changed: boolean;
+    changedAlpha?: number;
+  },
 ): void {
   context.save();
-  if (states.changed || (states.actionable && (states.hovered || states.focused))) {
-    context.globalAlpha = states.changed ? 0.18 : 0.12;
-    context.fillStyle = states.changed ? palette.legal : palette.accent;
+  if (states.actionable) {
+    context.globalAlpha = tokens.play.sheetLegalAlpha;
+    context.fillStyle = palette.legal;
     context.fillRect(item.box.x + 1, item.box.y + 1, item.box.width - 2, item.box.height - 2);
-    context.globalAlpha = 1;
   }
+  const changedAlpha = states.changedAlpha ?? (states.changed ? 1 : 0);
+  if (changedAlpha > 0) {
+    context.globalAlpha = changedAlpha * tokens.play.sheetChangeAlpha;
+    context.fillStyle = palette.accent;
+    context.fillRect(item.box.x + 1, item.box.y + 1, item.box.width - 2, item.box.height - 2);
+  }
+  context.globalAlpha = 1;
   if (states.actionable && (states.hovered || states.focused)) {
     context.strokeStyle = palette.accent;
     context.lineWidth = 2;
@@ -105,12 +138,16 @@ export function drawSheetCell(
     );
     context.stroke();
   }
-  context.globalAlpha = item.preview ? 0.45 : 1;
+  context.globalAlpha = item.preview ? tokens.play.sheetPreviewAlpha : 1;
   context.fillStyle = palette.text;
   setFont(context, item.size, item.bold ? "bold" : "regular");
   context.textAlign = "right";
   context.textBaseline = "middle";
-  context.fillText(item.text, item.box.x + item.box.width - 12, item.box.y + item.box.height / 2);
+  context.fillText(
+    item.text,
+    item.box.x + item.box.width - item.padding,
+    item.box.y + item.box.height / 2,
+  );
   context.restore();
   if (states.focused) {
     context.save();
