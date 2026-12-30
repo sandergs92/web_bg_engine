@@ -63,6 +63,8 @@ export const tokens = {
     diePipRadiusRatio: 0.08,
     dieTextRatio: 0.55,
     dieTextPadding: 4,
+    cellCountWidth: 18,
+    cellCountHeight: 14,
   },
   play: {
     topInset: 75,

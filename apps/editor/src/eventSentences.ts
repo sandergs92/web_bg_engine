@@ -6,6 +6,7 @@ import type {
   PlayerView,
   SeatId,
 } from "@web-bg/engine";
+import { cellNameForState } from "./cellNames.js";
 import {
   componentName,
   moveTypeWords,
@@ -191,7 +192,21 @@ export function formatValue(
   }
   if (isRecord(value)) {
     if (typeof value.row === "number" && typeof value.column === "number") {
-      return `row ${value.row}, column ${value.column}`;
+      const cell = { row: value.row, column: value.column };
+      return typeof value.zoneId === "string"
+        ? cellNameForState(state, value.zoneId, cell)
+        : `row ${value.row + 1}, column ${value.column + 1}`;
+    }
+    if (
+      typeof value.zoneId === "string" &&
+      typeof value.cell === "object" &&
+      value.cell !== null &&
+      !Array.isArray(value.cell)
+    ) {
+      const cell = value.cell as { row?: unknown; column?: unknown };
+      if (typeof cell.row === "number" && typeof cell.column === "number") {
+        return cellNameForState(state, value.zoneId, { row: cell.row, column: cell.column });
+      }
     }
     if (value.kind === "game") return "the game";
     if (value.kind === "seat" && typeof value.seatId === "string") {

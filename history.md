@@ -768,3 +768,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### Speed of playouts, H2a, H2b (one review)
 
 - BLOCK, four findings. Fixed: a missing cell had neighbours. Not faults: generated modifier IDs differ between the two modes of `apply` (they are unique within a game and no rule sees them); neighbours of zones are not reported as read (the shape of the board is public); `groups` returns shared JSON (all expressions do since states are immutable; the contract said otherwise and is corrected).
+
+### H3a, six-sided boards on the table
+
+- After the first version: round outlines for round pieces, a calmer end bar, larger counters in the fixture.
+- Review: BLOCK, five findings, all fixed by the orchestrator with a test each: a target that is the whole board could not be hit; Shift moved diagonally on square grids; the end bar left out results the places do not tell; tokens without a look had square outlines; a highlighted empty six-sided cell had a rectangular outline.

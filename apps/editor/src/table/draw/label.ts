@@ -1,4 +1,5 @@
 import type { TablePalette } from "../../theme/palette.js";
+import { tokens } from "../../theme/tokens.js";
 import type { SceneCountItem, SceneLabelItem, ScenePinItem } from "../types.js";
 import { roundedRect, setFont } from "./primitives.js";
 import { drawSymbol, isSymbol } from "./symbols.js";
@@ -44,6 +45,15 @@ function drawName(
   item: SceneLabelItem,
   palette: TablePalette,
 ): void {
+  if (item.cellName === true) {
+    setFont(context, Number.parseFloat(tokens.type.caption.size), "medium");
+    context.fillStyle = palette.text2;
+    context.textAlign = item.align ?? "left";
+    context.textBaseline = "middle";
+    const x = item.align === "center" ? item.box.x + item.box.width / 2 : item.box.x;
+    context.fillText(item.text, x, item.box.y + item.box.height / 2);
+    return;
+  }
   setFont(context, 13, "medium");
   context.fillStyle = palette.text2;
   context.textAlign = "left";

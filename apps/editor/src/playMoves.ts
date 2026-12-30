@@ -1,4 +1,5 @@
 import { usesRuleRuntime, viewFor } from "@web-bg/engine";
+import { cellNameForState } from "./cellNames.js";
 import type { CellAddress, EntityId, GameState, Move, PlayerView, SeatId } from "@web-bg/engine";
 import { formatValue } from "./eventSentences.js";
 import { manualLegalMoves } from "./manualMoves.js";
@@ -113,7 +114,16 @@ function readableValue(
   }
   if (isRecord(value)) {
     const cell = cellAddress(value);
-    if (cell !== null) return `row ${cell.row}, column ${cell.column}`;
+    if (cell !== null) {
+      const zoneId = typeof value.zoneId === "string" ? value.zoneId : undefined;
+      return zoneId === undefined
+        ? `row ${cell.row + 1}, column ${cell.column + 1}`
+        : cellNameForState(state, zoneId, cell);
+    }
+    const nestedCell = cellAddress(value.cell);
+    if (nestedCell !== null && typeof value.zoneId === "string") {
+      return cellNameForState(state, value.zoneId, nestedCell);
+    }
     if (value.kind === "game") return "game";
     if (value.kind === "seat" && typeof value.seatId === "string") {
       return seatName(state, value.seatId);
@@ -165,6 +175,10 @@ function interpolateLabel(
 ): string {
   return label.replace(/\{([^{}]+)\}/g, (placeholder, field: string) => {
     if (!Object.prototype.hasOwnProperty.call(move.payload, field)) return placeholder;
+    if (field === "cell" && typeof move.payload.toZoneId === "string") {
+      const cell = cellAddress(move.payload.cell);
+      if (cell !== null) return cellNameForState(state, move.payload.toZoneId, cell);
+    }
     return readableValue(state, field, move.payload[field], visible) ?? placeholder;
   });
 }

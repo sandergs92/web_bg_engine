@@ -13,6 +13,7 @@ import type {
 import { applyPlayMove, lastMoveRefused } from "../playSession.js";
 import type { PlaySession } from "../playSession.js";
 import { playView } from "../playSession.js";
+import { cellNameForState } from "../cellNames.js";
 import { shownName, moveLabel, seatToAct, zoneName } from "../playMoves.js";
 import { layoutTable } from "../table/layout.js";
 import { pileSelectionKey } from "../table/types.js";
@@ -324,6 +325,7 @@ export function usePlay({
     return {
       piece: (id) => (canSeePiece(id) ? playPieceName(session.state, id, visible) : "Piece"),
       zone: (id) => zoneName(session.state, id) ?? "Zone",
+      cell: (zoneId, cell) => cellNameForState(session.state, zoneId, cell),
     };
   }, [canSeePiece, pendingForViewer, playerView.components, seeEverything, session.state]);
   const descriptionChoices = useMemo(

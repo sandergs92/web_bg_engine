@@ -19,7 +19,9 @@ import { drawLabel } from "./label.js";
 import { drawSheet, drawSheetCell, drawSheetText } from "./sheet.js";
 import { roundedPolygon, roundedRect, setFont } from "./primitives.js";
 import { drawToken } from "./token.js";
-import { drawCell, drawZone } from "./zone.js";
+import { drawCell, drawZone, polygonPath } from "./zone.js";
+import { roundTokenShape } from "../pieceShape.js";
+import type { RoundTokenShape } from "../pieceShape.js";
 
 export interface Interaction {
   selected: string | null;
@@ -187,6 +189,19 @@ function drawVisiblePiece(
   }
 }
 
+function circleOutline(
+  context: CanvasRenderingContext2D,
+  box: Box,
+  shape: RoundTokenShape,
+  lineWidth: number,
+): void {
+  const size = Math.min(box.width, box.height);
+  const actualRadius = shape === "ring" ? size * 0.38 : size / 2 - 2;
+  const radius = Math.max(0, actualRadius + 2 + lineWidth / 2);
+  context.beginPath();
+  context.arc(box.x + box.width / 2, box.y + box.height / 2, radius, 0, Math.PI * 2);
+}
+
 function drawPiece(
   context: CanvasRenderingContext2D,
   item: ScenePieceItem,
@@ -243,10 +258,13 @@ function drawPiece(
   }
   context.restore();
   if (selected || chosen || (legal && !chosen)) {
+    const lineWidth = selected || chosen ? 3 : 2;
+    const shape = roundTokenShape(state, componentId);
     context.save();
     context.strokeStyle = selected || chosen ? palette.accent : palette.legal;
-    context.lineWidth = selected || chosen ? 3 : 2;
-    roundedRect(context, liftedBox, 6);
+    context.lineWidth = lineWidth;
+    if (shape === null) roundedRect(context, liftedBox, 6);
+    else circleOutline(context, liftedBox, shape, lineWidth);
     context.stroke();
     context.restore();
   }
@@ -298,15 +316,34 @@ export function drawMovingPiece(
   drawPiece(context, item, state, interaction, palette, 1, diceFrames);
 }
 
-function drawFocus(context: CanvasRenderingContext2D, box: Box, palette: TablePalette): void {
+function drawFocus(
+  context: CanvasRenderingContext2D,
+  box: Box,
+  palette: TablePalette,
+  polygon?: readonly Point[],
+): void {
   context.save();
   context.strokeStyle = palette.accent;
   context.lineWidth = 2;
-  roundedRect(
-    context,
-    { x: box.x - 2, y: box.y - 2, width: box.width + 4, height: box.height + 4 },
-    8,
-  );
+  if (polygon !== undefined) {
+    const centreX = box.x + box.width / 2;
+    const centreY = box.y + box.height / 2;
+    const scaleX = (box.width + 4) / Math.max(1, box.width);
+    const scaleY = (box.height + 4) / Math.max(1, box.height);
+    polygonPath(
+      context,
+      polygon.map((point) => ({
+        x: centreX + (point.x - centreX) * scaleX,
+        y: centreY + (point.y - centreY) * scaleY,
+      })),
+    );
+  } else {
+    roundedRect(
+      context,
+      { x: box.x - 2, y: box.y - 2, width: box.width + 4, height: box.height + 4 },
+      8,
+    );
+  }
   context.stroke();
   context.restore();
 }
@@ -314,16 +351,20 @@ function drawFocus(context: CanvasRenderingContext2D, box: Box, palette: TablePa
 function targetPath(context: CanvasRenderingContext2D, item: SceneItem): void {
   if (item.kind === "zone") roundedPolygon(context, item.polygon, 10);
   else if (item.kind === "cell") {
-    roundedRect(
-      context,
-      {
-        x: item.box.x + 1,
-        y: item.box.y + 1,
-        width: Math.max(0, item.box.width - 2),
-        height: Math.max(0, item.box.height - 2),
-      },
-      4,
-    );
+    if (item.polygon !== undefined) {
+      polygonPath(context, item.polygon);
+    } else {
+      roundedRect(
+        context,
+        {
+          x: item.box.x + 1,
+          y: item.box.y + 1,
+          width: Math.max(0, item.box.width - 2),
+          height: Math.max(0, item.box.height - 2),
+        },
+        4,
+      );
+    }
   }
 }
 
@@ -358,7 +399,28 @@ function drawTarget(
   context.restore();
 }
 
-function drawMark(
+function drawMarkLine(
+  context: CanvasRenderingContext2D,
+  item: Extract<SceneItem, { kind: "mark" }>,
+  palette: TablePalette,
+): void {
+  if (item.line === null) return;
+  context.save();
+  context.strokeStyle = palette.legal;
+  context.lineCap = "round";
+  context.beginPath();
+  context.moveTo(item.line[0].x, item.line[0].y);
+  context.lineTo(item.line[1].x, item.line[1].y);
+  context.lineWidth = 8;
+  context.globalAlpha = 0.6;
+  context.stroke();
+  context.lineWidth = 4;
+  context.globalAlpha = 1;
+  context.stroke();
+  context.restore();
+}
+
+function drawMarkOutlines(
   context: CanvasRenderingContext2D,
   item: Extract<SceneItem, { kind: "mark" }>,
   palette: TablePalette,
@@ -367,27 +429,25 @@ function drawMark(
   context.strokeStyle = palette.legal;
   context.lineWidth = 4;
   context.lineCap = "round";
-  if (item.line !== null) {
-    context.beginPath();
-    context.moveTo(item.line[0].x, item.line[0].y);
-    context.lineTo(item.line[1].x, item.line[1].y);
-    context.lineWidth = 8;
-    context.globalAlpha = 0.6;
-    context.stroke();
-    context.lineWidth = 4;
-    context.globalAlpha = 1;
-  }
-  for (const box of item.boxes) {
-    roundedRect(
-      context,
-      {
-        x: box.x + 1,
-        y: box.y + 1,
-        width: Math.max(0, box.width - 2),
-        height: Math.max(0, box.height - 2),
-      },
-      4,
-    );
+  for (const [index, box] of item.boxes.entries()) {
+    const shape = item.tokenShapes?.[index] ?? null;
+    const polygon = item.polygons?.[index] ?? null;
+    if (shape !== null) {
+      circleOutline(context, box, shape, 4);
+    } else if (polygon !== null) {
+      polygonPath(context, polygon);
+    } else {
+      roundedRect(
+        context,
+        {
+          x: box.x + 1,
+          y: box.y + 1,
+          width: Math.max(0, box.width - 2),
+          height: Math.max(0, box.height - 2),
+        },
+        4,
+      );
+    }
     context.stroke();
   }
   context.restore();
@@ -467,9 +527,18 @@ export function drawScene(
     interaction.selected === null &&
     interaction.drag === undefined;
   const hoveredRow = hoveredSheetRow(scene, interaction);
-  for (const item of drawingOrder(scene.items, interaction)) {
+  const ordered = drawingOrder(scene.items, interaction);
+  const hasPieces = ordered.some((item) => item.kind === "piece");
+  let markLinesDrawn = false;
+  for (const item of ordered) {
+    if (hasPieces && !markLinesDrawn && (item.kind === "piece" || item.kind === "mark")) {
+      for (const mark of ordered) {
+        if (mark.kind === "mark") drawMarkLine(context, mark, palette);
+      }
+      markLinesDrawn = true;
+    }
     if (item.kind === "zone") {
-      if (!tiled.has(item.zoneId) || item.helper === true) {
+      if (item.hexGrid !== true && (!tiled.has(item.zoneId) || item.helper === true)) {
         drawZone(context, {
           polygon: item.polygon,
           box: item.box,
@@ -478,7 +547,7 @@ export function drawScene(
           helper: item.helper === true,
         });
       }
-      if (isLegalTarget(interaction, item)) {
+      if (item.hexGrid !== true && isLegalTarget(interaction, item)) {
         drawTarget(
           context,
           item,
@@ -490,7 +559,13 @@ export function drawScene(
       }
       if (targetMatches(interaction.focused, item)) drawFocus(context, item.box, palette);
     } else if (item.kind === "cell") {
-      drawCell(context, { box: item.box, palette });
+      drawCell(context, {
+        box: item.box,
+        palette,
+        ...(item.polygon === undefined ? {} : { polygon: item.polygon }),
+        ...(item.bands === undefined ? {} : { bands: item.bands }),
+        ...(item.count === undefined ? {} : { count: item.count }),
+      });
       if (isLegalTarget(interaction, item)) {
         drawTarget(
           context,
@@ -501,13 +576,16 @@ export function drawScene(
           palette,
         );
       }
-      if (targetMatches(interaction.focused, item)) drawFocus(context, item.box, palette);
+      if (targetMatches(interaction.focused, item)) {
+        drawFocus(context, item.box, palette, item.polygon);
+      }
     } else if (item.kind === "piece") {
       if (interaction.drag?.id !== item.id) {
         drawPiece(context, item, state, interaction, palette, 1, diceFrames);
       }
     } else if (item.kind === "mark") {
-      drawMark(context, item, palette);
+      if (!hasPieces) drawMarkLine(context, item, palette);
+      drawMarkOutlines(context, item, palette);
     } else if (item.kind === "sheet") {
       drawSheet(context, item, palette, hoveredRow);
     } else if (item.kind === "sheetText") {

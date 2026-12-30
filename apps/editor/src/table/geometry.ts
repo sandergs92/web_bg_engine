@@ -1,10 +1,25 @@
-import type { Point, Size, ZoneDefinition } from "@web-bg/engine";
+import type { CellAddress, GridSide, Point, Size, ZoneDefinition } from "@web-bg/engine";
 
 export interface Box {
   x: number;
   y: number;
   width: number;
   height: number;
+}
+
+export interface CellSideBand {
+  side: GridSide;
+  colour: string;
+  polygon: Point[];
+}
+
+export interface CellGeometry {
+  cell: CellAddress;
+  box: Box;
+  polygon?: Point[];
+  bands?: CellSideBand[];
+  /** Number of pieces in a hex cell; the top piece is laid out separately. */
+  count?: number;
 }
 
 export function required<T>(value: T | undefined, message: string): T {

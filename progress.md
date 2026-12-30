@@ -9,9 +9,19 @@
 - Part B: done. The user accepted Play on 28 December; Design mode is rebuilt (tree, inspector, table, sheet, card faces, pictures, templates, autosave).
 - S1 (faster playouts): done.
 - Yacht dice: done (`docs/reports/yacht-dice.md`). Dice, choosing several pieces, values that may be empty, score sheets.
-- Now: Hex, then Dice town, The King is Dead, Part D, Part E (`plan.md`). Nothing waits for the user.
-- Tests: 809 engine, 466 editor, 189 browser, all passing. Typecheck, lint and the editor build pass.
+- Hex: H1 to H3a done (rules and mapping, cells, six-sided grids, connected groups, boards drawn and played on the table). No sample yet.
+- Then Dice town, The King is Dead, Part D, Part E (`plan.md`). Nothing waits for the user.
+- Tests: 822 engine, 483 editor, 193 browser, all passing. Typecheck, lint and the editor build pass.
 - Speed for 2 players: Regicide about 11,700 steps/s, Yacht dice about 7,700.
+
+## Where to resume
+
+Paused by the user on 30 December, after H3a. No worker or reviewer is running and nothing is uncommitted, except the user's own PDFs in `example_rulebooks/`.
+
+- **Next task:** run H3b of `docs/tasks/h.md`: six-sided grids, outline, left-out cells, side colours and cell names edited in Design, and table layouts that leave a zone out. The look is described in `ui_design.md` section 6. Then H4a, H4b, H5, the Hex report in `docs/reports/`, and this file and `context.md` up to date.
+- **Half done:** Part H as a whole. The contract text for Dice town (`docs/tasks/t.md`) is in `rule_contract.md` but not built.
+- **Owed to the user:** the report on Hex (contract additions, changes in `apps/editor/src`, presentation needs), later the same for Dice town and The King is Dead, and the full summary at the stop in Part E. All earlier questions are answered.
+- **Asked of the user, blocks nothing:** a look at the card list at the top of `example_rulebooks/town_rules.md`.
 
 ## Blocked
 

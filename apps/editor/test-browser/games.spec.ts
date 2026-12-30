@@ -332,8 +332,8 @@ test("plays a tic-tac-toe win, reads the summary and restarts", async ({ page })
   const summary = page.getByRole("region", { name: "Game summary" });
   await expect(summary).toBeVisible();
   await expect(summary).toContainText("Player 1 wins");
-  await expect(summary).toContainText("Player 1: win");
-  await expect(summary).toContainText("Player 2: loss");
+  await expect(summary).toContainText("1st");
+  await expect(summary).toContainText("2nd");
   await summary.getByRole("button", { name: "Restart this deal", exact: true }).click();
   await expect(page.getByRole("region", { name: "Game summary" })).toHaveCount(0);
   await expect(page.getByText("Turn 1", { exact: true })).toBeVisible();

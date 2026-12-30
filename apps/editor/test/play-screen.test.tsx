@@ -134,6 +134,8 @@ describe("Play screen", () => {
       status: "ended",
       results: { s1: "win", s2: "loss" },
       scores: { s1: 1, s2: 0 },
+      ranking: ["s1", "s2"],
+      ranks: { s1: 1, s2: 2 },
       endReason: "Three in a row",
     };
     const html = renderToStaticMarkup(
@@ -149,10 +151,93 @@ describe("Play screen", () => {
     );
     expect(html).toContain("Player 1 wins");
     expect(html).toContain("Three in a row");
-    expect(html).toContain("Player 1: win");
-    expect(html).toContain("Player 2: loss");
+    expect(html).toContain("1st");
+    expect(html).toContain("2nd");
+    expect(html).toContain("Player 1");
+    expect(html).toContain("Player 2");
+    expect(html).not.toContain("summaryResult");
     expect(html).toContain("New game");
     expect(html).toContain("Restart this deal");
+  });
+
+  it("shows equal places once each with trophies and the reason once", () => {
+    const session = sessionFor("tic-tac-toe");
+    const view: PlayerView = {
+      ...viewFor(session.state, "s1"),
+      status: "ended",
+      results: { s1: "draw", s2: "draw" },
+      ranking: ["s2", "s1"],
+      ranks: { s1: 1, s2: 1 },
+      endReason: "Shared win",
+    };
+    const html = renderToStaticMarkup(
+      <ThemeProvider>
+        <Summary
+          state={session.state}
+          view={view}
+          bottom={0}
+          onNewGame={noop}
+          onRestartDeal={noop}
+        />
+      </ThemeProvider>,
+    );
+    expect(html.match(/>1st</g)).toHaveLength(2);
+    expect(html).not.toContain("Tied");
+    expect(html.match(/aria-label="First place"/g)).toHaveLength(2);
+    expect(html.match(/Shared win/g)).toHaveLength(1);
+    expect(html.indexOf("Player 2")).toBeLessThan(html.indexOf("Player 1"));
+  });
+
+  it("adds result words when the places do not tell them", () => {
+    const session = sessionFor("tic-tac-toe");
+    const view: PlayerView = {
+      ...viewFor(session.state, "s1"),
+      status: "ended",
+      results: { s1: "win", s2: "draw" },
+      ranking: ["s1", "s2"],
+      ranks: { s1: 1, s2: 2 },
+      endReason: "Result",
+    };
+    const html = renderToStaticMarkup(
+      <ThemeProvider>
+        <Summary
+          state={session.state}
+          view={view}
+          bottom={0}
+          onNewGame={noop}
+          onRestartDeal={noop}
+        />
+      </ThemeProvider>,
+    );
+    expect(html).toContain(">draw<");
+    expect(html).toContain("2nd");
+  });
+
+  it("keeps result words when no places are available", () => {
+    const session = sessionFor("tic-tac-toe");
+    const view: PlayerView = {
+      ...viewFor(session.state, "s1"),
+      status: "ended",
+      results: { s1: "win", s2: "loss" },
+      endReason: "Result",
+    };
+    delete view.ranking;
+    delete view.ranks;
+    const html = renderToStaticMarkup(
+      <ThemeProvider>
+        <Summary
+          state={session.state}
+          view={view}
+          bottom={0}
+          onNewGame={noop}
+          onRestartDeal={noop}
+        />
+      </ThemeProvider>,
+    );
+    expect(html).toContain("summaryResult");
+    expect(html).toContain("win");
+    expect(html).toContain("loss");
+    expect(html).not.toContain("summaryPlace");
   });
 
   it("shows only the scores the player view holds", () => {

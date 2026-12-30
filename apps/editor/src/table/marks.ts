@@ -3,6 +3,14 @@ import type { Box } from "./layout.js";
 import { derivedEntries } from "./pins.js";
 import type { DerivedEntry } from "./pins.js";
 import type { SceneMarkItem, ScreenZone } from "./types.js";
+import { roundTokenShape } from "./pieceShape.js";
+import type { RoundTokenShape } from "./pieceShape.js";
+
+interface MarkBox {
+  box: Box;
+  shape: RoundTokenShape | null;
+  polygon?: Point[];
+}
 
 function centre(box: Box): Point {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -50,8 +58,8 @@ function cellBoxes(
   zoneId: string,
   cell: CellAddress,
   state: GameState,
-): Box[] {
-  const result: Box[] = [];
+): MarkBox[] {
+  const result: MarkBox[] = [];
   for (const zone of zones) {
     if (zone.layout.zoneId !== zoneId && zone.layout.definition.id !== zoneId) continue;
     if (entry.seatId !== null) {
@@ -59,9 +67,27 @@ function cellBoxes(
       if (instance?.seatId !== entry.seatId) continue;
     }
     for (const candidate of zone.cells) {
-      if (candidate.cell.row === cell.row && candidate.cell.column === cell.column) {
-        result.push(candidate.box);
+      if (candidate.cell.row !== cell.row || candidate.cell.column !== cell.column) continue;
+      if (zone.layout.definition.grid?.cells === "hex") {
+        const pieces = zone.pieces.filter(
+          (piece) =>
+            piece.layout.cell?.row === cell.row && piece.layout.cell.column === cell.column,
+        );
+        if (pieces.length > 0) {
+          result.push(
+            ...pieces.map((piece) => ({
+              box: piece.box,
+              shape: roundTokenShape(state, piece.layout.componentId),
+            })),
+          );
+          continue;
+        }
       }
+      result.push({
+        box: candidate.box,
+        shape: null,
+        ...(candidate.polygon === undefined ? {} : { polygon: candidate.polygon }),
+      });
     }
   }
   return result;
@@ -73,13 +99,18 @@ function boxesForList(
   entry: DerivedEntry,
   list: readonly JsonValue[],
   defaultZoneId: string | null,
-): Box[] {
-  const result: Box[] = [];
+): MarkBox[] {
+  const result: MarkBox[] = [];
   for (const reference of list) {
     if (typeof reference === "string") {
       for (const zone of zones) {
         for (const piece of zone.pieces) {
-          if (piece.layout.componentId === reference) result.push(piece.box);
+          if (piece.layout.componentId === reference) {
+            result.push({
+              box: piece.box,
+              shape: roundTokenShape(state, piece.layout.componentId),
+            });
+          }
         }
       }
       continue;
@@ -118,13 +149,18 @@ export function makeMarks(
     const valueLists = lists(entry.value);
     if (valueLists === null) continue;
     for (const [listIndex, list] of valueLists.entries()) {
-      const boxes = boxesForList(state, zones, entry, list, defaultZoneId);
-      if (boxes.length === 0) continue;
+      const marked = boxesForList(state, zones, entry, list, defaultZoneId);
+      if (marked.length === 0) continue;
+      const boxes = marked.map((item) => item.box);
+      const tokenShapes = marked.map((item) => item.shape);
+      const polygons = marked.map((item) => item.polygon ?? null);
       result.push({
         kind: "mark",
         id: `mark:${entry.definition.id}:${listIndex}`,
         boxes,
         line: lineFor(boxes),
+        ...(tokenShapes.some((shape) => shape !== null) ? { tokenShapes } : {}),
+        ...(polygons.some((polygon) => polygon !== null) ? { polygons } : {}),
       });
     }
   }

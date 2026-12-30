@@ -24,7 +24,22 @@ function screenZone(zone: ZoneLayout, camera: Camera): ScreenZone {
     layout: zone,
     box: toScreen(camera, zone.box),
     polygon: zone.polygon.map((point) => screenPoint(camera, point)),
-    cells: zone.cells.map((cell) => ({ cell: cell.cell, box: toScreen(camera, cell.box) })),
+    cells: zone.cells.map((cell) => ({
+      cell: cell.cell,
+      box: toScreen(camera, cell.box),
+      ...(cell.polygon === undefined
+        ? {}
+        : { polygon: cell.polygon.map((point) => screenPoint(camera, point)) }),
+      ...(cell.bands === undefined
+        ? {}
+        : {
+            bands: cell.bands.map((band) => ({
+              ...band,
+              polygon: band.polygon.map((point) => screenPoint(camera, point)),
+            })),
+          }),
+      ...(cell.count === undefined ? {} : { count: cell.count }),
+    })),
     pieces: zone.pieces.map((piece) => ({
       layout: piece,
       box: toScreen(camera, piece.box),
@@ -47,6 +62,7 @@ function zoneItems(zone: ScreenZone): SceneItem[] {
       hidden: zone.layout.hidden,
       count: zone.layout.count,
       helper: zone.layout.definition.shownInPlay === false,
+      ...(zone.layout.definition.grid?.cells === "hex" ? { hexGrid: true as const } : {}),
     },
   ];
   for (const cell of zone.cells) {
@@ -56,6 +72,9 @@ function zoneItems(zone: ScreenZone): SceneItem[] {
       zoneId: id,
       cell: cell.cell,
       box: cell.box,
+      ...(cell.polygon === undefined ? {} : { polygon: cell.polygon }),
+      ...(cell.bands === undefined ? {} : { bands: cell.bands }),
+      ...(cell.count === undefined ? {} : { count: cell.count }),
     });
   }
   for (const piece of zone.pieces) {
@@ -225,9 +244,15 @@ export function hitTest(scene: Scene, point: Point): SceneItem | null {
   const sheetCells = scene.items.filter((item) => item.kind === "sheetCell").reverse();
   for (const cell of sheetCells) if (contains(cell.box, point)) return cell;
   const cells = scene.items.filter((item) => item.kind === "cell").reverse();
-  for (const cell of cells) if (contains(cell.box, point)) return cell;
+  for (const cell of cells) {
+    const hit =
+      cell.polygon === undefined ? contains(cell.box, point) : inside(point, cell.polygon);
+    if (hit) return cell;
+  }
   const zones = scene.items.filter((item) => item.kind === "zone").reverse();
-  for (const zone of zones) if (inside(point, zone.polygon)) return zone;
+  for (const zone of zones) {
+    if (zone.hexGrid !== true && inside(point, zone.polygon)) return zone;
+  }
   const sheets = scene.items.filter((item) => item.kind === "sheet").reverse();
   for (const sheet of sheets) if (contains(sheet.box, point)) return sheet;
   return null;

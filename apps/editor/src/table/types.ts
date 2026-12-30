@@ -11,6 +11,8 @@ import type {
 } from "@web-bg/engine";
 import type { Camera, Insets } from "./camera.js";
 import type { Box, PieceLayout, TableLayout, ZoneLayout } from "./layout.js";
+import type { CellGeometry } from "./geometry.js";
+import type { RoundTokenShape } from "./pieceShape.js";
 
 export interface SceneZoneItem {
   kind: "zone";
@@ -24,6 +26,8 @@ export interface SceneZoneItem {
   /** A helper is shown dashed in Design, where Play does not omit it. */
   helper?: boolean;
   pinText?: string;
+  /** A hex grid is hit through its cells, not its rectangular zone frame. */
+  hexGrid?: boolean;
 }
 export interface SceneCellItem {
   kind: "cell";
@@ -31,6 +35,9 @@ export interface SceneCellItem {
   zoneId: EntityId;
   cell: CellAddress;
   box: Box;
+  polygon?: Point[];
+  bands?: CellGeometry["bands"];
+  count?: number;
 }
 export interface DiceFrame {
   state: string | null;
@@ -57,6 +64,9 @@ export interface SceneLabelItem {
   helper?: boolean;
   /** Space reserved for the Design helper icon, in screen pixels. */
   iconBox?: Box;
+  /** A 12 px name outside a grid cell, rather than a zone strip label. */
+  cellName?: boolean;
+  align?: "left" | "center";
 }
 export interface SceneCountItem {
   kind: "count";
@@ -80,6 +90,10 @@ export interface SceneMarkItem {
   id: string;
   boxes: Box[];
   line: [Point, Point] | null;
+  /** Round token shapes aligned with boxes; absent for square and card marks. */
+  tokenShapes?: (RoundTokenShape | null)[];
+  /** Outlines of six-sided cells without a piece, aligned with boxes. */
+  polygons?: (Point[] | null)[];
 }
 export interface SceneSheetItem {
   kind: "sheet";
@@ -186,6 +200,9 @@ export interface ScreenPiece {
 export interface ScreenCell {
   cell: CellAddress;
   box: Box;
+  polygon?: Point[];
+  bands?: CellGeometry["bands"];
+  count?: number;
 }
 export interface ScreenZone {
   layout: ZoneLayout;

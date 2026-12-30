@@ -17,7 +17,7 @@
 - Tests: Vitest. Typecheck: TypeScript project references. Lint: ESLint.
 - Editor: React + Vite with Mantine 9 and Tabler icons for all controls, and a 2D canvas for the table. Design and Play share one view without a rebuild between them.
 - Online sync: WebSocket, planned for step 7.
-- Editor source: `src/shell` (top bar, menus, debug drawer; `Workspace.tsx` is the root), `src/play` (Play screen, choices, log), `src/table` (layout, scene, drawing, stage), `src/theme` (all colours and sizes), `src/design` (Design mode: `DesignScreen.tsx` with `surfaces.tsx`, `selection.ts`, `context.ts`; `edit.ts` and `edits/` for every change of a project; `tree/`, `inspectors/`, `fields/`; the surfaces `table/`, `sheet/`, `cardFace/`; `canvas/` for handles), `src/templates` (new projects), `src/samples`, `workspaceState.ts` and `playSession.ts` (pure state), `autosave.ts`, `assets.ts` (pictures).
+- Editor source: `src/shell` (top bar, menus, debug drawer; `Workspace.tsx` is the root), `src/play` (Play screen, choices, log), `src/table` (layout, scene, drawing, stage; `hex.ts` and `square.ts` for the cells of grids), `src/theme` (all colours and sizes), `src/design` (Design mode: `DesignScreen.tsx` with `surfaces.tsx`, `selection.ts`, `context.ts`; `edit.ts` and `edits/` for every change of a project; `tree/`, `inspectors/`, `fields/`; the surfaces `table/`, `sheet/`, `cardFace/`; `canvas/` for handles), `src/templates` (new projects), `src/samples`, `workspaceState.ts` and `playSession.ts` (pure state), `autosave.ts`, `assets.ts` (pictures).
 - Existing workspaces: `packages/engine` (standalone deterministic engine, no UI/network) and `apps/editor` (React/Vite Design and local Play).
 - Planned workspaces from the architecture: `packages/parser`, `packages/bot`, and `apps/server`.
 
@@ -132,4 +132,7 @@ npm run dev --workspace @web-bg/server
 - **A check mark shows a chosen piece;** what choosing means ("Keep") stands in the action bar and in the accessible name.
 - **Named values are calculated once per state** (`derived-memo.ts`). Values that count events are thrown away when `derived.changed` events are added. A working state inside a run never has a memo longer than one expression.
 - **Rules of a sample give IDs to things made in Design** (`ids` in `yacht-rules.json`, used by `mergeRules` in the tests), because designers never see or choose an ID.
+- **Connected groups instead of "a path from A to B".** `groups` gives the groups; what a group must touch is an ordinary condition, so that Hex, Y and five in a line use the same expression.
+- **Which cells and zones are neighbours is public,** and is not tracked as a read of a hidden zone.
+- **The end bar lists players by place;** "win", "draw" or "loss" stands there only when the places do not already say it.
 - **Hex, the swap:** the second player's counter goes to the mirrored cell, letter and number exchanged (user's decision).

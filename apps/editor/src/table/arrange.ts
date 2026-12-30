@@ -1,6 +1,8 @@
 import type { CellAddress, ComponentInstance, Point, Size, ZoneDefinition } from "@web-bg/engine";
 import { centroid, clamp, fit, inset, inside, required } from "./geometry.js";
-import type { Box } from "./geometry.js";
+import type { Box, CellGeometry } from "./geometry.js";
+import { hexGridCells } from "./hex.js";
+import { squareGridCells } from "./square.js";
 
 export interface Member {
   source: ComponentInstance;
@@ -28,7 +30,7 @@ export function arrange(
   members: readonly Member[],
   tray: boolean,
   hidden = false,
-): { pieces: Placed[]; cells: { cell: CellAddress; box: Box }[] } {
+): { pieces: Placed[]; cells: CellGeometry[] } {
   const inner = inset(box, PADDING);
   if (definition.type === "grid" && !hidden) return arrangeGrid(definition, box, inner, members);
   const prepared = members.map((member) => ({
@@ -186,7 +188,7 @@ function arrangeGrid(
   box: Box,
   inner: Box,
   members: readonly Member[],
-): { pieces: Placed[]; cells: { cell: CellAddress; box: Box }[] } {
+): { pieces: Placed[]; cells: CellGeometry[] } {
   const declared = definition.grid;
   if (declared !== undefined && (declared.rows <= 0 || declared.columns <= 0))
     throw new Error(`Grid zone "${definition.id}" must have positive rows and columns.`);
@@ -197,22 +199,16 @@ function arrangeGrid(
     }),
     { width: 0, height: 0 },
   );
+  const hex = declared?.cells === "hex";
   const cellWidth = declared === undefined ? largest.width || 1 : box.width / declared.columns,
     cellHeight = declared === undefined ? largest.height || 1 : box.height / declared.rows,
     origin = declared === undefined ? inner : box;
-  const cells: { cell: CellAddress; box: Box }[] = [];
-  if (declared !== undefined)
-    for (let row = 0; row < declared.rows; row += 1)
-      for (let column = 0; column < declared.columns; column += 1)
-        cells.push({
-          cell: { row, column },
-          box: {
-            x: origin.x + column * cellWidth,
-            y: origin.y + row * cellHeight,
-            width: cellWidth,
-            height: cellHeight,
-          },
-        });
+  let cells: CellGeometry[] = [];
+  if (hex) {
+    cells = hexGridCells(definition, box);
+  } else if (declared !== undefined) {
+    cells = squareGridCells(definition, box);
+  }
   const groups = new Map<string, { cell: CellAddress; members: Member[] }>();
   for (const member of members) {
     const cell = member.cell ?? { row: 0, column: 0 },
@@ -223,15 +219,44 @@ function arrangeGrid(
   }
   const pieces: Placed[] = [];
   for (const group of groups.values()) {
-    const fan = Math.max(0, group.members.length - 1) * 1.5,
-      prepared = group.members.map((member) => ({
-        member,
-        ...fit(member.size, cellWidth - 2 * PADDING - fan, cellHeight - 2 * PADDING - fan),
-      }));
-    const width = Math.max(0, ...prepared.map((piece, index) => index * 1.5 + piece.size.width)),
-      height = Math.max(0, ...prepared.map((piece, index) => index * 1.5 + piece.size.height));
-    const x = origin.x + group.cell.column * cellWidth + (cellWidth - width) / 2,
-      y = origin.y + group.cell.row * cellHeight + (cellHeight - height) / 2;
+    const geometry =
+      cells.find(
+        (candidate) =>
+          candidate.cell.row === group.cell.row && candidate.cell.column === group.cell.column,
+      ) ??
+      (declared === undefined
+        ? {
+            cell: group.cell,
+            box: {
+              x: origin.x + group.cell.column * cellWidth,
+              y: origin.y + group.cell.row * cellHeight,
+              width: cellWidth,
+              height: cellHeight,
+            },
+          }
+        : undefined);
+    if (geometry === undefined) continue;
+    const groupWidth = declared === undefined ? cellWidth : geometry.box.width;
+    const groupHeight = declared === undefined ? cellHeight : geometry.box.height;
+    const fan = hex ? 0 : Math.max(0, group.members.length - 1) * 1.5;
+    const limit = hex ? groupWidth * 0.8 : groupWidth - 2 * PADDING - fan;
+    const heightLimit = hex ? groupWidth * 0.8 : groupHeight - 2 * PADDING - fan;
+    const placedMembers = hex ? group.members.slice(-1) : group.members;
+    const prepared = placedMembers.map((member) => ({
+      member,
+      ...fit(member.size, limit, heightLimit),
+    }));
+    const width = Math.max(0, ...prepared.map((piece, index) => index * 1.5 + piece.size.width));
+    const height = Math.max(0, ...prepared.map((piece, index) => index * 1.5 + piece.size.height));
+    const x =
+      declared === undefined
+        ? origin.x + group.cell.column * cellWidth + (cellWidth - width) / 2
+        : geometry.box.x + (geometry.box.width - width) / 2;
+    const y =
+      declared === undefined
+        ? origin.y + group.cell.row * cellHeight + (cellHeight - height) / 2
+        : geometry.box.y + (geometry.box.height - height) / 2;
+    if (hex && group.members.length > 1) geometry.count = group.members.length;
     prepared.forEach((piece, index) =>
       pieces.push({
         member: piece.member,

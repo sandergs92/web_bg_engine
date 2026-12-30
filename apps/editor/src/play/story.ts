@@ -7,6 +7,7 @@ import type {
   PlayerView,
   SeatId,
 } from "@web-bg/engine";
+import { cellNameForState } from "../cellNames.js";
 import { formatValue } from "../eventSentences.js";
 import { shownName, zoneName } from "../playMoves.js";
 import { outcomeText } from "./outcome.js";
@@ -804,7 +805,7 @@ function directLine(
     text =
       cell === null
         ? `${player} placed ${name} on ${zonePhrase(state, last.to) ?? "a place"}.`
-        : `${player} placed ${name} on row ${cell.row + 1}, column ${cell.column + 1}.`;
+        : `${player} placed ${name} on ${cellNameForState(state, last.to, cell)}.`;
   } else {
     const path = [first.from, ...chain.map((movement) => movement.to)];
     const endpoints = compressPath(state, path);

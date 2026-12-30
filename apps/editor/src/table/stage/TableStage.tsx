@@ -9,6 +9,7 @@ import type {
   PlayerView,
   SeatId,
 } from "@web-bg/engine";
+import { directionalCell } from "../../cellNames.js";
 import { tablePalette } from "../../theme/palette.js";
 import type { Insets } from "../camera.js";
 import type { DiceFrames, Scene, SceneItem, ScenePieceItem, ScreenZone } from "../types.js";
@@ -231,6 +232,15 @@ export function TableStage({
     proxyRefs,
     handleCameraKey,
     activateScene,
+    cellTarget: (item, key, shift) => {
+      if (item.kind !== "cell") return null;
+      const zone = layout.zones.find((candidate) => candidate.zoneId === item.zoneId);
+      if (zone === undefined) return null;
+      const cell = directionalCell(zone.definition, item.cell, key, shift);
+      if (cell === null) return null;
+      const id = `cell:${item.zoneId}:${cell.row}:${cell.column}`;
+      return proxies.some((entry) => entry.item.id === id) ? id : null;
+    },
     onEscape: () => {
       pointer.cancelDrag();
       onClear?.();

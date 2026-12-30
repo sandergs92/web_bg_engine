@@ -90,7 +90,9 @@ export function targetAt(
         candidate.kind === "cell" &&
         candidate.zoneId === target.zoneId &&
         sameCell(candidate.cell, target.cell) &&
-        contains(candidate.box, point),
+        (candidate.polygon === undefined
+          ? contains(candidate.box, point)
+          : inside(point, candidate.polygon)),
     );
     if (item !== undefined) return { target, item };
   }
@@ -100,11 +102,23 @@ export function targetAt(
       (candidate): candidate is Extract<SceneItem, { kind: "zone" }> =>
         candidate.kind === "zone" &&
         candidate.zoneId === target.zoneId &&
-        inside(point, candidate.polygon),
+        insideZone(scene, candidate, point),
     );
     if (item !== undefined) return { target, item };
   }
   return null;
+}
+
+/** A six-sided board fills only part of its zone; a target there is the board itself. */
+function insideZone(scene: Scene, zone: Extract<SceneItem, { kind: "zone" }>, point: Point) {
+  if (zone.hexGrid !== true) return inside(point, zone.polygon);
+  return scene.items.some(
+    (item) =>
+      item.kind === "cell" &&
+      item.zoneId === zone.zoneId &&
+      item.polygon !== undefined &&
+      inside(point, item.polygon),
+  );
 }
 
 /** Hidden zone annotations are public; hidden piece identities are not. */
@@ -121,9 +135,7 @@ export function pieceMatches(value: string | null, item: ScenePieceItem): boolea
   const pileZone = pileZoneFromSelection(value);
   if (pileZone !== null) {
     return (
-      item.piece.componentId === null &&
-      item.piece.zoneId === pileZone &&
-      item.piece.top === true
+      item.piece.componentId === null && item.piece.zoneId === pileZone && item.piece.top === true
     );
   }
   return (

@@ -1,4 +1,5 @@
 import type { EntityId, GameState } from "@web-bg/engine";
+import { cellNameForState } from "../../cellNames.js";
 import type { TableLayout, ZoneLayout } from "../layout.js";
 import type { Scene, SceneItem } from "../types.js";
 
@@ -132,7 +133,7 @@ export function sceneTooltipText(
   if (item.kind === "cell") {
     const zone = names.zone(item.zoneId) || "Zone";
     return withPinText(
-      `${zone}, row ${item.cell.row + 1}, column ${item.cell.column + 1}`,
+      `${zone}, ${cellNameForState(state, item.zoneId, item.cell)}`,
       item,
       scene,
     );

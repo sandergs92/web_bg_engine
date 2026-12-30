@@ -6,6 +6,7 @@ import type { SceneItem } from "../table/types.js";
 export interface ResolveNames {
   piece(id: EntityId): string;
   zone(id: EntityId): string;
+  cell?(zoneId: EntityId, cell: CellAddress): string;
 }
 
 function sameCell(left: CellAddress | null, right: CellAddress | null): boolean {
@@ -95,7 +96,8 @@ export function describeItem(
     // Many cells share one label; the place tells them apart, also for a screen reader.
     const place =
       item.kind === "cell"
-        ? `row ${item.cell.row + 1}, column ${item.cell.column + 1}`
+        ? names.cell?.(item.zoneId, item.cell) ??
+          `row ${item.cell.row + 1}, column ${item.cell.column + 1}`
         : names.zone(item.zoneId);
     return place.length === 0 || authored.includes(place) ? authored : `${authored}: ${place}`;
   }
@@ -104,8 +106,11 @@ export function describeItem(
     const piece = pileZone === null ? names.piece(selected) || "Piece" : "top piece";
     const zone = names.zone(item.zoneId) || "Zone";
     if (item.kind === "zone") return `Move ${piece} to ${zone}`;
-    return `Place ${piece} on ${zone}, row ${item.cell.row + 1}, column ${item.cell.column + 1}`;
+    const place = names.cell?.(item.zoneId, item.cell) ??
+      `row ${item.cell.row + 1}, column ${item.cell.column + 1}`;
+    return `Place ${piece} on ${zone}, ${place}`;
   }
   if (item.kind === "zone") return names.zone(item.zoneId) || "Zone";
-  return `Row ${item.cell.row + 1}, column ${item.cell.column + 1}`;
+  return names.cell?.(item.zoneId, item.cell) ??
+    `Row ${item.cell.row + 1}, column ${item.cell.column + 1}`;
 }

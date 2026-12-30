@@ -253,7 +253,7 @@ From top to bottom, all inside the canvas area:
 
 **Log.** Grouped by turn ("Turn 5 · Player 2"), newest at the bottom. The first line of a move has the seat's initial in `--text`; its consequences are indented without an avatar in `--text-2`, beside a thin vertical rule. Turn headings stick while scrolling back and stay in flow at the newest position so they do not cover text. Examples: "Player 2 played the 4 of Spades.", "Damage 0 of 30 · Attack 15 · Immune to clubs", "Jack of Spades: Enemy → Tavern deck", "10 cards: Discard pile → Tavern deck". Zone names take no article; a player's own hand is "Player 2's hand". Movements of one move between the same two zones are one line; passing through a helper zone is left out and only the net movement is told. Details open under a line on click. Windows, rule checks, queued effects, step changes and helper values appear only with the debug drawer's complete log. No entry numbers.
 
-**End of a game.** The action bar grows into a summary: an icon and a headline ("Player 1 wins", "Draw", "You won together", "You lost together"), the reason, each seat's result when they differ, scores when they matter, and the buttons "New game" and "Restart this deal". The table stays visible, with highlights such as the winning line.
+**End of a game.** The action bar grows into a summary: an icon and a headline ("Player 1 wins", "Draw", "You won together", "You lost together"), the reason, one entry per player in the order of the places (place, badge, name, a trophy for the first, score when scores matter), the word "win", "draw" or "loss" only when the places do not already say it, and the buttons "New game" and "Restart this deal". The table stays visible, with highlights such as the winning line.
 
 ## 6. Design
 

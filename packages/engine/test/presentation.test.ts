@@ -132,6 +132,16 @@ describe("presentation data", () => {
     expect(result.state.project.derivedValues[1]?.pins?.[0]?.label).toBe("Total");
   });
 
+  it("accepts coloured sides and cell names on a fixed grid", () => {
+    const project = makeProject();
+    const grid = project.zoneDefinitions.find((zone) => zone.id === "grid")!;
+    grid.grid = { rows: 2, columns: 2, cells: "hex" };
+    grid.sides = { top: "red", bottom: "#ff0000", left: "blue", right: "#0000ff" };
+    grid.cellNames = { rows: "numbers", columns: "letters", fromBottom: true };
+    expect(() => validatePresentation(project)).not.toThrow();
+    expect(() => initializeGame(project, "layout", seats, 7)).not.toThrow();
+  });
+
   it("validates non-empty references on every authored rule kind", () => {
     const project = sample("regicide");
     project.standingRules.push({
@@ -182,6 +192,32 @@ describe("presentation data", () => {
     ["invalid zone visibility", (p) => {
       Reflect.set(p.zoneDefinitions[0]!, "shownInPlay", "yes");
     }, /Zone "shared" shownInPlay/],
+    ["sides without a fixed grid", (p) => {
+      Reflect.set(p.zoneDefinitions[0]!, "sides", { top: "red" });
+    }, /Zone "shared" sides.*set size/],
+    ["invalid side colour", (p) => {
+      const grid = p.zoneDefinitions.find((zone) => zone.id === "grid")!;
+      Reflect.set(grid, "sides", { top: "not-a-colour" });
+    }, /Zone "grid" sides top/],
+    ["cell names without a fixed grid", (p) => {
+      Reflect.set(p.zoneDefinitions[0]!, "cellNames", {
+        rows: "numbers", columns: "letters",
+      });
+    }, /Zone "shared" cellNames.*set size/],
+    ["same kind for rows and columns", (p) => {
+      const grid = p.zoneDefinitions.find((zone) => zone.id === "grid")!;
+      Reflect.set(grid, "cellNames", { rows: "numbers", columns: "numbers" });
+    }, /rows and columns must use different kinds/],
+    ["invalid cell name axis", (p) => {
+      const grid = p.zoneDefinitions.find((zone) => zone.id === "grid")!;
+      Reflect.set(grid, "cellNames", { rows: "roman", columns: "letters" });
+    }, /Zone "grid" cellNames rows/],
+    ["invalid fromBottom", (p) => {
+      const grid = p.zoneDefinitions.find((zone) => zone.id === "grid")!;
+      Reflect.set(grid, "cellNames", {
+        rows: "numbers", columns: "letters", fromBottom: "yes",
+      });
+    }, /cellNames fromBottom.*boolean/],
     ["invalid attribute audience", (p) => { Reflect.set(p.componentDefinitions[0]!.attributes[0]!, "audience", "everyone"); }, /Attribute "rank" audience/],
     ["invalid derived audience", (p) => { Reflect.set(p.derivedValues[0]!, "audience", "everyone"); }, /Derived value "base" audience/],
     ["non-boolean highlight", (p) => { Reflect.set(p.derivedValues[0]!, "highlight", 1); }, /Derived value "base" highlight/],

@@ -8,6 +8,7 @@ import type {
   Project,
   SymbolName,
   TokenShape,
+  ZoneDefinition,
 } from "./types.js";
 
 export const SYMBOL_NAMES = [
@@ -82,6 +83,29 @@ function colour(value: unknown, label: string): void {
   if (typeof value !== "string" || !(/^#[0-9a-fA-F]{6}$/.test(value) || CSS_COLOURS.has(value.toLowerCase()))) {
     fail(label, "must be #rrggbb or a CSS colour name.");
   }
+}
+
+function validateGridPresentation(zone: ZoneDefinition): void {
+  const label = `Zone "${zone.id}"`;
+  const sizedGrid = zone.type === "grid" && zone.grid !== undefined;
+  if (zone.sides !== undefined) {
+    const sides = object(zone.sides);
+    if (sides === null) fail(`${label} sides`, "must be an object.");
+    if (!sizedGrid) fail(`${label} sides`, "requires a grid with a set size.");
+    for (const side of ["top", "bottom", "left", "right"] as const) {
+      if (sides[side] !== undefined) colour(sides[side], `${label} sides ${side}`);
+    }
+  }
+  if (zone.cellNames === undefined) return;
+  const names = object(zone.cellNames);
+  if (names === null) fail(`${label} cellNames`, "must be an object.");
+  if (!sizedGrid) fail(`${label} cellNames`, "requires a grid with a set size.");
+  enumeration(names.rows, ["numbers", "letters"], `${label} cellNames rows`);
+  enumeration(names.columns, ["numbers", "letters"], `${label} cellNames columns`);
+  if (names.rows === names.columns) {
+    fail(`${label} cellNames`, "rows and columns must use different kinds.");
+  }
+  boolean(names.fromBottom, `${label} cellNames fromBottom`);
 }
 
 function validateFaceStyle(face: CardFace, label: string): void {
@@ -427,6 +451,7 @@ export function validatePresentation(
     if (shown !== undefined && shown !== true && shown !== false && shown !== "whenNotEmpty") {
       fail(`Zone "${zone.id}" shownInPlay`, 'must be a boolean or "whenNotEmpty".');
     }
+    validateGridPresentation(zone);
   }
   for (const derived of project.derivedValues) {
     audience(derived.audience, `Derived value "${derived.id}" audience`);

@@ -265,6 +265,21 @@ export interface GridDefinition {
   missing?: CellAddress[];
 }
 
+export type GridSide = "top" | "bottom" | "left" | "right";
+
+export interface ZoneSides {
+  top?: string;
+  bottom?: string;
+  left?: string;
+  right?: string;
+}
+
+export interface CellNames {
+  rows: "numbers" | "letters";
+  columns: "numbers" | "letters";
+  fromBottom?: boolean;
+}
+
 export interface ComponentInstance {
   id: EntityId;
   definitionId: EntityId;
@@ -324,6 +339,10 @@ export interface ZoneDefinition {
   owner: SeatId | null;
   adjacency: ZoneAdjacency[];
   shownInPlay?: boolean | "whenNotEmpty";
+  /** Colours along the outer edges of a grid with a fixed size. */
+  sides?: ZoneSides;
+  /** Row and column names used on the table and in player-facing text. */
+  cellNames?: CellNames;
 }
 
 export interface ZoneInstance {

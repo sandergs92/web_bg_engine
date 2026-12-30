@@ -256,6 +256,7 @@
 .summaryBar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--s3);
   min-height: var(--play-action-bar-height);
   padding: var(--s3);
@@ -264,16 +265,64 @@
 .summaryHeader {
   display: flex;
   align-items: center;
+  flex: 1;
   gap: var(--s2);
   min-width: 0;
 }
 
-.summaryDetails {
+.summaryHeading {
   display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  gap: var(--s2) var(--s4);
+  flex-direction: column;
   min-width: 0;
+}
+
+.summaryRanking {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: nowrap;
+  order: 3;
+  gap: var(--s5);
+  min-width: 0;
+}
+
+.summaryEntry {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.summaryPlace {
+  min-width: var(--s5);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.summaryBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--play-seat-avatar-size);
+  height: var(--play-seat-avatar-size);
+  flex: 0 0 auto;
+  border-radius: var(--mantine-radius-xl);
+  background: var(--seat-fill);
+  color: var(--seat-text);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+.summaryName {
+  max-width: var(--play-seat-name-width);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.summaryResult,
+.summaryScore {
+  color: var(--text-2);
+  white-space: nowrap;
 }
 
 .summaryActions {
@@ -282,6 +331,7 @@
   flex-wrap: nowrap;
   justify-content: flex-end;
   gap: var(--s2);
+  margin-left: auto;
 }
 
 @media (max-width: 75rem) {

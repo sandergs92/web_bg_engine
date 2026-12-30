@@ -1,3 +1,5 @@
+import { axisCellName } from "../cellNames.js";
+import { tokens } from "../theme/tokens.js";
 import type { Box } from "./layout.js";
 import type { SceneCountItem, SceneLabelItem, ScreenZone } from "./types.js";
 
@@ -19,6 +21,9 @@ const EXPAND_GAP = 2;
 const STRIP_GAP = 8;
 const HELPER_ICON_WIDTH = 18;
 const TRAY_INSET = 12;
+const CELL_NAME_SIZE = Number.parseFloat(tokens.type.caption.size);
+const CELL_NAME_HEIGHT = Number.parseFloat(tokens.type.caption.lineHeight);
+const CELL_NAME_GAP = Number.parseFloat(tokens.spacing.s1);
 
 function intersects(a: Box, b: Box): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -43,6 +48,82 @@ function showCount(zone: ScreenZone): boolean {
     zone.layout.hidden ||
     ((type === "pool" || type === "row") && zone.layout.count > 5)
   );
+}
+
+function cellNameAnnotations(
+  zone: ScreenZone,
+  measure: (text: string, size: number, bold: boolean) => number,
+  order: number,
+): Annotation[] {
+  const definition = zone.layout.definition;
+  const names = definition.cellNames;
+  const grid = definition.grid;
+  if (names === undefined || grid === undefined || zone.cells.length === 0) return [];
+  const result: Annotation[] = [];
+  const stride = Math.min(...zone.cells.map((cell) => cell.box.width)) < 20 ? 2 : 1;
+  const add = (
+    text: string,
+    cell: ScreenZone["cells"][number],
+    edge: "left" | "bottom",
+    key: string,
+  ): void => {
+    const width = measure(text, CELL_NAME_SIZE, false) + 4;
+    const centreX = cell.box.x + cell.box.width / 2;
+    const centreY = cell.box.y + cell.box.height / 2;
+    const box = edge === "left"
+      ? {
+          x: cell.box.x - width - CELL_NAME_GAP,
+          y: centreY - CELL_NAME_HEIGHT / 2,
+          width,
+          height: CELL_NAME_HEIGHT,
+        }
+      : {
+          x: centreX - width / 2,
+          y: cell.box.y + cell.box.height + CELL_NAME_GAP,
+          width,
+          height: CELL_NAME_HEIGHT,
+        };
+    result.push({
+      item: {
+        kind: "label",
+        id: `cell-name:${zone.layout.zoneId}:${key}`,
+        zoneId: zone.layout.zoneId,
+        text,
+        full: text,
+        box,
+        cellName: true,
+        align: edge === "bottom" ? "center" : "left",
+      },
+      zoneId: zone.layout.zoneId,
+      area: width * CELL_NAME_HEIGHT,
+      order: order + result.length,
+      tray: zone.tray,
+    });
+  };
+  for (let row = 0; row < grid.rows; row += 1) {
+    if (row % stride !== 0) continue;
+    const candidates = zone.cells.filter((cell) => cell.cell.row === row);
+    const cell = candidates.reduce<(typeof candidates)[number] | undefined>(
+      (left, candidate) =>
+        left === undefined || candidate.cell.column < left.cell.column ? candidate : left,
+      undefined,
+    );
+    if (cell === undefined) continue;
+    const index = names.fromBottom === true ? grid.rows - 1 - row : row;
+    add(axisCellName(names.rows, index), cell, "left", `row:${row}`);
+  }
+  for (let column = 0; column < grid.columns; column += 1) {
+    if (column % stride !== 0) continue;
+    const candidates = zone.cells.filter((cell) => cell.cell.column === column);
+    const cell = candidates.reduce<(typeof candidates)[number] | undefined>(
+      (left, candidate) =>
+        left === undefined || candidate.cell.row > left.cell.row ? candidate : left,
+      undefined,
+    );
+    if (cell === undefined) continue;
+    add(axisCellName(names.columns, column), cell, "bottom", `column:${column}`);
+  }
+  return result;
 }
 
 /** Make the two annotation frames for every zone before resolving collisions. */
@@ -119,6 +200,9 @@ export function makeAnnotations(
         tray: zone.tray,
       });
     }
+    const cellNames = cellNameAnnotations(zone, measure, order);
+    result.push(...cellNames);
+    order += cellNames.length;
   }
   return result;
 }

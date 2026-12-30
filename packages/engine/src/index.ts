@@ -24,6 +24,13 @@ export {
   TOKEN_SHAPES,
 } from "./presentation.js";
 export { automaticIterationCap, validateRuleDefinitions } from "./rules-schema.js";
+export {
+  adjacentGridCells,
+  cellExists,
+  gridCells,
+  isMissingCell,
+  sameCell,
+} from "./cells.js";
 export { valuesRulesNotice, valuesRulesRead } from "./rule-values.js";
 export { replayGame, replayMoves } from "./replay.js";
 export { usesRuleRuntime } from "./transaction.js";

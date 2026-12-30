@@ -16,7 +16,7 @@ import { automaticBackFace } from "./draw/defaults.js";
 import { arrange } from "./arrange.js";
 import type { Member, Placed } from "./arrange.js";
 import { bounds, fit, polygonFor, required, sameRectangle } from "./geometry.js";
-import type { Box } from "./geometry.js";
+import type { Box, CellGeometry } from "./geometry.js";
 
 export type { Box } from "./geometry.js";
 
@@ -36,7 +36,7 @@ export interface ZoneLayout {
   definition: ZoneDefinition;
   box: Box;
   polygon: Point[];
-  cells: { cell: CellAddress; box: Box }[];
+  cells: CellGeometry[];
   pieces: PieceLayout[];
   count: number;
   hidden: boolean;
@@ -58,7 +58,7 @@ interface ComputedZone {
   definition: ZoneDefinition;
   box: Box;
   polygon: Point[];
-  cells: { cell: CellAddress; box: Box }[];
+  cells: CellGeometry[];
   pieces: Placed[];
   tray: boolean;
   hidden: boolean;
