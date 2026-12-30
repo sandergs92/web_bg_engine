@@ -34,4 +34,10 @@ Still open: nothing that Yacht dice needs.
 
 ## Speed
 
-230 steps/s at first: named values that refer to each other were calculated again at every reference. They are now calculated once per state: about 3,500 steps/s for 2 players, Regicide from 7,600 to 9,500 on the same day. 1,000 bot iterations take about 9 s for Yacht dice (goal for Regicide was 3 s); its decisions branch widely, which the bots (step 6) have to handle.
+| Version | Steps/s, 2 players | 1,000 bot iterations |
+| --- | ---: | ---: |
+| First | 230 | about 130 s (calculated from the steps) |
+| Named values calculated once per state | 3,500 | 8.8 s |
+| Only changes that a rule can notice are reported in playouts; a move is matched with the values its state already has; shorter keys | 7,700 | 4.0 s |
+
+The time is step speed, not branching: 1,000 iterations of 30 moves. The three largest costs of a step before the last row were calculating all values that rules read, for every player, only to report changes (39 %), finding the played move among the actions again (16 %), and building keys for named values (9 %). All three had small general fixes. Regicide gained as well: 11,700 steps/s, 1.8 s. The goal of 3 s is still missed by about 1 s; reasons in `benchmarks.md`.

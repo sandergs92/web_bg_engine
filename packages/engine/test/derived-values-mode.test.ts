@@ -6,6 +6,7 @@ import {
   apply,
   initializeGame,
   possibleMoves,
+  valuesRulesNotice,
   valuesRulesRead,
 } from "../src/index.js";
 import type {
@@ -85,7 +86,7 @@ function replayRules(initial: ApplyResult, moves: readonly Move[]): ApplyResult 
 
 function checkPinnedGame(game: PinnedGame): void {
   const initial = start(game.seats, game.seed);
-  const read = valuesRulesRead(initial.state.project);
+  const noticed = valuesRulesNotice(initial.state.project);
   let allState = initial.state;
   let rulesState = initial.state;
   const rulesEvents = [...initial.events];
@@ -98,7 +99,7 @@ function checkPinnedGame(game: PinnedGame): void {
     expect(apply(allState, move, { values: "all" })).toEqual(allResult);
     const rulesResult = apply(rulesState, move, { values: "rules" });
     const expectedDerived = allResult.events.filter((event) =>
-      event.type === "derived.changed" && read.has(String(event.payload.derivedValueId)));
+      event.type === "derived.changed" && noticed.has(String(event.payload.derivedValueId)));
     expect(derivedIds(rulesResult.events)).toEqual(derivedIds(expectedDerived));
     expect(otherEventTypes(rulesResult.events)).toEqual(otherEventTypes(allResult.events));
     expect(semanticState(rulesResult.state)).toEqual(semanticState(allResult.state));
@@ -122,6 +123,11 @@ describe("derived value modes", () => {
     expect(unread).toHaveLength(8);
   });
 
+  it("reports no value changes in the samples, because none of their rules listens", () => {
+    expect([...valuesRulesNotice(regicideProject)]).toEqual([]);
+    expect([...valuesRulesNotice(ticTacToe)]).toEqual([]);
+  });
+
   for (const [key, game] of Object.entries(pinned)) {
     it(`plays and replays ${key} in both modes`, () => {
       checkPinnedGame(game);
@@ -143,8 +149,27 @@ describe("derived value modes", () => {
     expect({ state, events }).toEqual(expected);
   }, 60_000);
 
-  it("keeps both modes identical when every value is read", () => {
-    const initial = initializeGame(ticTacToe, "ttt-layout", ticTacToeSeats, 7);
+  it("keeps both modes identical when a rule counts all value changes", () => {
+    const listening = clone(ticTacToe);
+    listening.derivedValues.push({
+      id: "changes",
+      name: "Changes",
+      sourceId: listening.derivedValues[0]!.sourceId,
+      formula: { kind: "eventCount", eventType: "derived.changed" },
+    });
+    for (const action of listening.coreActions) {
+      action.condition = {
+        kind: "and",
+        args: [action.condition, {
+          kind: "neq",
+          args: [
+            { kind: "derived", derivedValueId: "changes" },
+            { kind: "literal", value: -1 },
+          ],
+        }],
+      };
+    }
+    const initial = initializeGame(listening, "ttt-layout", ticTacToeSeats, 7);
     const draw: Array<readonly [string, number, number]> = [
       ["s1", 0, 0], ["s2", 0, 1], ["s1", 0, 2], ["s2", 1, 1], ["s1", 1, 0],
       ["s2", 1, 2], ["s1", 2, 1], ["s2", 2, 0], ["s1", 2, 2],

@@ -1,6 +1,13 @@
 import type { EntityId, Project } from "./types.js";
 
-const rulesReadByProject = new WeakMap<Project, ReadonlySet<EntityId>>();
+interface RuleValues {
+  /** Values that some rule reads, directly or through another value. */
+  read: ReadonlySet<EntityId>;
+  /** Values whose change a rule can notice through a `derived.changed` event. */
+  noticed: ReadonlySet<EntityId>;
+}
+
+const ruleValuesByProject = new WeakMap<Project, RuleValues>();
 
 const presentationFields = new Set([
   "assets",
@@ -16,6 +23,7 @@ const presentationFields = new Set([
 interface Analysis {
   readonly universe: ReadonlySet<EntityId>;
   readonly read: Set<EntityId>;
+  readonly noticed: Set<EntityId>;
   all: boolean;
 }
 
@@ -96,7 +104,10 @@ function noticeDerivedChanges(condition: unknown, analysis: Analysis): void {
     analysis.all = true;
     return;
   }
-  for (const id of ids) analysis.read.add(id);
+  for (const id of ids) {
+    analysis.read.add(id);
+    analysis.noticed.add(id);
+  }
 }
 
 /** Collect expression reads without interpreting a second expression schema. */
@@ -134,13 +145,13 @@ function walk(value: unknown, analysis: Analysis): void {
   }
 }
 
-function analyze(project: Project): ReadonlySet<EntityId> {
+function analyze(project: Project): RuleValues {
   const definitions = new Map(project.derivedValues.map((definition) => [
     definition.id,
     definition,
   ] as const));
   const universe = new Set(definitions.keys());
-  const analysis: Analysis = { universe, read: new Set(), all: false };
+  const analysis: Analysis = { universe, read: new Set(), noticed: new Set(), all: false };
 
   // Adjacency evaluation can read a derived link without an adjacentZones expression.
   for (const zone of project.zoneDefinitions) {
@@ -151,7 +162,7 @@ function analyze(project: Project): ReadonlySet<EntityId> {
     }
   }
   walk(project, analysis);
-  if (analysis.all) return new Set(universe);
+  if (analysis.all) return { read: universe, noticed: universe };
 
   const pending = [...analysis.read];
   const queued = new Set(pending);
@@ -164,7 +175,7 @@ function analyze(project: Project): ReadonlySet<EntityId> {
     const definition = definitions.get(id);
     if (definition === undefined) continue;
     walk(definition.formula, analysis);
-    if (analysis.all) return new Set(universe);
+    if (analysis.all) return { read: universe, noticed: universe };
     for (const read of analysis.read) {
       if (visited.has(read) || queued.has(read)) continue;
       pending.push(read);
@@ -172,18 +183,28 @@ function analyze(project: Project): ReadonlySet<EntityId> {
     }
   }
 
-  const result = new Set<EntityId>();
-  for (const id of analysis.read) {
-    if (universe.has(id)) result.add(id);
-  }
+  const known = (ids: ReadonlySet<EntityId>): Set<EntityId> =>
+    new Set([...ids].filter((id) => universe.has(id)));
+  return { read: known(analysis.read), noticed: known(analysis.noticed) };
+}
+
+function ruleValues(project: Project): RuleValues {
+  const cached = ruleValuesByProject.get(project);
+  if (cached !== undefined) return cached;
+  const result = analyze(project);
+  ruleValuesByProject.set(project, result);
   return result;
 }
 
 /** Derived values that authored rules can observe, directly or transitively. */
 export function valuesRulesRead(project: Project): ReadonlySet<EntityId> {
-  const cached = rulesReadByProject.get(project);
-  if (cached !== undefined) return cached;
-  const result = analyze(project);
-  rulesReadByProject.set(project, result);
-  return result;
+  return ruleValues(project).read;
+}
+
+/**
+ * Derived values whose changes authored rules can observe. All others need no
+ * change report during playouts: they are calculated when something reads them.
+ */
+export function valuesRulesNotice(project: Project): ReadonlySet<EntityId> {
+  return ruleValues(project).noticed;
 }

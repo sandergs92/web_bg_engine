@@ -3,7 +3,7 @@ import { isMissingCell } from "./cells.js";
 import { createGenerator } from "./random.js";
 import { validateVisualDefinitions } from "./visual.js";
 import { validatePresentation, withoutAssets } from "./presentation.js";
-import { valuesRulesRead } from "./rule-values.js";
+import { valuesRulesNotice } from "./rule-values.js";
 import { validateRuleDefinitions } from "./rules-schema.js";
 import { possibleStates } from "./states.js";
 import { markProjectDefinitionsStable } from "./project-definitions.js";
@@ -870,7 +870,7 @@ export function initializeGame(
     result = { state, events: [event] };
   }
   // Once per game, so that the first step of a playout does not pay for it.
-  if (usesRuleRuntime(projectSnapshot)) valuesRulesRead(projectSnapshot);
+  if (usesRuleRuntime(projectSnapshot)) valuesRulesNotice(projectSnapshot);
   initializedProjects.add(projectSnapshot);
   initializedProjects.add(gameProject);
   markProjectDefinitionsStable(projectSnapshot);

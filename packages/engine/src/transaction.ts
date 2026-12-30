@@ -14,6 +14,7 @@ import {
   DerivedMemo,
   deleteDerivedMemo,
   derivedMemoForState,
+  derivedMemoKey,
 } from "./derived-memo.js";
 import { CollectedReads, readsPublic } from "./read-tracker.js";
 import { rejectMove } from "./events.js";
@@ -40,7 +41,7 @@ import { checkStandingRules } from "./standing-rules.js";
 import { updateScores } from "./scoring.js";
 import { openWindow, resolveEventTriggers } from "./windows.js";
 import type { WindowTrigger } from "./windows.js";
-import { valuesRulesRead } from "./rule-values.js";
+import { valuesRulesNotice } from "./rule-values.js";
 import { matchOfferedMove } from "./selections.js";
 import { projectFirstById } from "./project-definitions.js";
 
@@ -65,19 +66,19 @@ function jsonEquals(first: unknown, second: unknown): boolean {
 type DerivedValueSnapshot = DerivedRunSnapshot["values"][number];
 
 function derivedKey(entry: DerivedValueSnapshot): string {
-  return JSON.stringify([entry.derivedValueId, entry.seatId]);
+  return derivedMemoKey(entry.derivedValueId, entry.seatId);
 }
 
 function expectedSnapshotKeys(state: GameState, mode: DerivedValuesMode): Set<string> {
-  const read = mode === "rules" ? valuesRulesRead(state.project) : undefined;
+  const noticed = mode === "rules" ? valuesRulesNotice(state.project) : undefined;
   const keys = new Set<string>();
   for (const definition of state.project.derivedValues) {
-    if (read !== undefined && !read.has(definition.id)) continue;
+    if (noticed !== undefined && !noticed.has(definition.id)) continue;
     const seatIds: Array<string | null> = definition.perSeat === true
       ? state.seats.map((seat) => seat.id)
       : [null];
     for (const seatId of seatIds) {
-      keys.add(JSON.stringify([definition.id, seatId]));
+      keys.add(derivedMemoKey(definition.id, seatId));
     }
   }
   return keys;
@@ -127,10 +128,10 @@ function captureDerived(
   memo = new DerivedMemo(),
 ): DerivedRunSnapshot {
   const values: DerivedValueSnapshot[] = [];
-  const read = mode === "rules" ? valuesRulesRead(state.project) : undefined;
-  const definitions = read === undefined
+  const noticed = mode === "rules" ? valuesRulesNotice(state.project) : undefined;
+  const definitions = noticed === undefined
     ? state.project.derivedValues
-    : state.project.derivedValues.filter((definition) => read.has(definition.id));
+    : state.project.derivedValues.filter((definition) => noticed.has(definition.id));
   for (const definition of definitions) {
     const seatIds: Array<string | null> = definition.perSeat === true
       ? state.seats.map((seat) => seat.id)
@@ -354,6 +355,7 @@ export function executeRun(
   const run = createRun(stage, original, move, entries, mode);
   const before = snapshotDerived(originalState, move?.id ?? null, derivedBefore, mode);
   run.derivedBefore = before;
+  run.startMemo = derivedMemoForState(originalState);
   run.state.sequence = {
     ...run.state.sequence,
     nextMoveSequence: original.sequence.nextMoveSequence + 1,
@@ -454,7 +456,15 @@ function unsupportedMove(error: unknown): string | null {
 const moveBody: RunBody = (run) => {
   const originalMove = run.move;
   if (originalMove === null) throw new Error("A move run requires an original move.");
-  const matched = matchActionWithMove(run.state, originalMove, run.derivedStack, run.reads);
+  // Nothing has happened yet, so the values of the original state still hold.
+  const matched = matchActionWithMove(
+    run.state,
+    originalMove,
+    run.derivedStack,
+    run.reads,
+    run.startMemo,
+  );
+  delete run.startMemo;
   const move = matched?.move ?? originalMove;
   if (matched === null) {
     if (move.select !== undefined) throw new Error("Move is not available.");

@@ -85,7 +85,10 @@ export function derivedMemoKey(
   derivedValueId: EntityId,
   seatId: SeatId | null,
 ): string {
-  return JSON.stringify([derivedValueId, seatId]);
+  // The length keeps an ID that contains the separator apart from a seat.
+  return seatId === null
+    ? `${derivedValueId.length}:${derivedValueId}`
+    : `${derivedValueId.length}:${derivedValueId}:${seatId}`;
 }
 
 const memosByState = new WeakMap<GameState, DerivedMemo>();

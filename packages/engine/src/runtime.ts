@@ -1,3 +1,4 @@
+import type { DerivedMemo } from "./derived-memo.js";
 import { automaticIterationCap } from "./rules-schema.js";
 import { resolvePrimitive } from "./primitives.js";
 import type { EffectScope } from "./effects.js";
@@ -39,6 +40,8 @@ export interface Run {
   derivedBefore?: DerivedRunSnapshot;
   derivedAfter?: DerivedRunSnapshot;
   values: DerivedValuesMode;
+  /** Named values of the state the run starts from; gone once anything changes. */
+  startMemo?: DerivedMemo;
   /** Expression guards of the evaluation that started a scratch run. */
   derivedStack?: readonly EntityId[];
   reads?: ReadTracker;

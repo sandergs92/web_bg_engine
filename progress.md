@@ -10,8 +10,8 @@
 - S1 (faster playouts): done.
 - Yacht dice: done (`docs/reports/yacht-dice.md`). Dice, choosing several pieces, values that may be empty, score sheets.
 - Now: Hex, then Dice town, The King is Dead, Part D, Part E (`plan.md`). Nothing waits for the user.
-- Tests: 792 engine, 466 editor, 189 browser, all passing. Typecheck, lint and the editor build pass.
-- Speed for 2 players: Regicide about 9,500 steps/s, Yacht dice about 3,500.
+- Tests: 809 engine, 466 editor, 189 browser, all passing. Typecheck, lint and the editor build pass.
+- Speed for 2 players: Regicide about 11,700 steps/s, Yacht dice about 7,700.
 
 ## Blocked
 
@@ -24,5 +24,5 @@ None.
 - For online play (step 7): `cause.moveId` in redacted events holds the index of the chosen option ("play:generated:3"), which shows where a card was in a hand.
 - For online play (step 7): a rule may publish a hidden value itself: a move whose payload is calculated from a hidden card or die, or a trigger that writes it to a public attribute. The view leaves out moves that name a hidden piece, but not such results. The author decides this; a warning in the editor would help.
 - A piece in a visible zone is known to every viewer in the engine's view, also when its state shows its back. The interface then calls it "Face-down card".
-- 1,000 bot iterations of Yacht dice take about 9 s; the bots (step 6) need to deal with it.
+- 1,000 bot iterations of Yacht dice take 3.2 to 5.1 s, the goal is 3 s (`benchmarks.md`).
 - `npm install` reports three development-toolchain audit vulnerabilities; no automatic fix applied.

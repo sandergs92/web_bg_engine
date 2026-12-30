@@ -67,7 +67,7 @@ An item is a component, a seat or a plain value. Depth 0 is the innermost item, 
 
 `DerivedValueDefinition` is `{id,name,formula,sourceId,perSeat?}`. Derived values are evaluated on demand and never stored. With `perSeat`, `seatId` is required and is the formula's item; without it, `seatId` is forbidden. A formula does not see the caller's items, event, source component, answer or parameters. A derived value that depends on itself throws.
 
-With `apply(state, move, { values: "rules" })`, only values read by rules, including transitive dependencies and readers of `derived.changed`, are evaluated for change reporting; the default `"all"` is unchanged. A rule that can observe `derived.changed`, directly or through `eventCount`, makes the relevant values readable, and uncertain conditions conservatively read all values.
+With `apply(state, move, { values: "rules" })`, changes are reported only for values whose change a rule can notice: through a trigger on `derived.changed`, an `eventCount` of it, or a modifier that ends after a number of events. An uncertain condition counts as noticing all values. All other values are calculated when a rule reads them. The default `"all"` reports every value.
 
 ### `hasLegalMove`
 
@@ -300,7 +300,7 @@ Optional in `GameState`, with defaults for older states: `turn` 1, `turnEvents` 
 | `score.changed` | `seatId`, `previous`, `value` |
 | `game.ended` | `reason`, `ranking`, `ranks`, `results` |
 
-The step 1 events (`game.initialized`, `component.moved`, `attribute.changed`, `attribute.transferred`, `zone.shuffled`) are unchanged. In `"rules"` mode, `derived.changed` entries for values no rule reads are omitted; interfaces, `legalMoves`, and replay use `"all"`.
+The step 1 events (`game.initialized`, `component.moved`, `attribute.changed`, `attribute.transferred`, `zone.shuffled`) are unchanged. In `"rules"` mode, `derived.changed` entries for values whose change no rule can notice are omitted; interfaces, `legalMoves`, and replay use `"all"`.
 
 ### Which rule caused an event
 

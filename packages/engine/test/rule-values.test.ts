@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { valuesRulesRead } from "../src/index.js";
+import { valuesRulesNotice, valuesRulesRead } from "../src/index.js";
 import type {
   DerivedValueDefinition,
   EffectTemplateDefinition,
@@ -64,6 +64,37 @@ function template(trigger?: TriggerDefinition): EffectTemplateDefinition {
 function read(project: Project): string[] {
   return [...valuesRulesRead(project)].sort();
 }
+
+describe("valuesRulesNotice", () => {
+  const noticed = (project: Project): string[] => [...valuesRulesNotice(project)].sort();
+
+  it("leaves out values that rules only read", () => {
+    const project = projectWith("direct", "unused");
+    project.phases[0]!.endCondition = derived("direct");
+    expect(noticed(project)).toEqual([]);
+  });
+
+  it("finds a count of changes inside a value that a rule reads", () => {
+    const project = projectWith("counter", "watched", "unused");
+    project.phases[0]!.endCondition = derived("counter");
+    project.derivedValues[0]!.formula = {
+      kind: "eventCount",
+      eventType: "derived.changed",
+      condition: equalId("watched"),
+    };
+    expect(noticed(project)).toEqual(["watched"]);
+  });
+
+  it("takes all values when the condition is uncertain", () => {
+    const project = projectWith("first", "second");
+    project.phases[0]!.endCondition = {
+      kind: "eventCount",
+      eventType: "derived.changed",
+      condition: { kind: "eventPayload", path: ["value"] },
+    };
+    expect(noticed(project)).toEqual(["first", "second"]);
+  });
+});
 
 describe("valuesRulesRead", () => {
   it("includes direct and transitive rule reads and caches per project", () => {

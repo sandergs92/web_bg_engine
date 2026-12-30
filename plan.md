@@ -50,12 +50,12 @@ Before Part C:
 - Y3 done: dice and choices in Play (`play/useSelections.ts`, `stage/useDiceMotion.ts`), score sheets (`table/sheets.ts`, `draw/sheet.ts`, `play/sheetChoices.ts`), edited in Design (`design/edits/sheets.ts`, `SheetInspector.tsx`)
 - Y4 done: rules, the table built in Design (`npm run sample:yacht`)
 - Y5 done: whole games, clicking, bench, screenshots
-- Y6 done: named values once per state (3,500 steps/s); report in `docs/reports/yacht-dice.md`
+- Y6 done: named values once per state (7,700 steps/s); report in `docs/reports/yacht-dice.md`
 
 ## Part H: Hex, after Yacht dice and before Part C — no stop
 
 - H1 done, paper test (orchestrator): `example_rulebooks/hex_rules.md`, `hex_mapping.md`; source `HexCrossBoard.pdf`, page 2, boards of pages 1 and 2. Only Hex for two players with the swap rule. The mapping says whether the additions also express Y (page 3) and Pentalath (page 4); if not, they are too narrow. Then a short note to the user with what is missing, and on without waiting
-- H2 engine: a grid of six-sided cells with neighbours; an expression for a connected path through neighbouring cells or zones that meet a condition
+- H2 engine: a done (`cells.ts`: cells, neighbours, six-sided grids); b connected groups (`docs/tasks/h.md`)
 - H3 a hex board is one zone in Design, drawn and played like any other
 - H4 the sample for 7x7 and 11x11: rules by hand, the table built in Design by a browser test
 - H5 tests per rule, whole seeded games with exact replay, a game by clicking, bench; report of every change to `apps/editor/src` and every presentation need
@@ -75,6 +75,6 @@ Before Part C:
 - Part D: second paper test, for Yacht dice, Hex, Dice town and The King is Dead; then `design_doc.md` and `authoring_design.md` (orchestrator only). The user's instructions: `docs/tasks/part-d.md`.
 - Part E: the rule editors from `authoring_design.md`, as surfaces of `ui_design.md` section 6, with the presentation fields listed there for Part E and the rebuild test extended to them. **Stop for the user** once tic-tac-toe is authored in the editor. After the reply: Hex, Yacht dice, Dice town, Regicide, The King is Dead, each move for move the same as its sample.
   - Four additions so that a designer finds out why a rule misbehaves, all in `ui_design.md` before Part E starts. Before the stop: "Why can't I?" (a refused piece or action names what stopped it, from a general engine call that never reveals what the viewer may not see; reviewed like every change to player views) and test games after every edit (random games in the background: how many did not end, how each ended, what was never used, loop limits; each finding links to its thing and opens such a game). After the stop: "This is wrong" (saves deal and moves as a scenario with what should have happened; runs again after every edit) and replay after a fix (the first point where a saved game goes differently, in plain words).
-- After Part E, first the bots (step 6 of the design document): the view stays on the human seat by default; the generator is re-seeded for each iteration, so that a playout does not know future rolls; a bot knows what was shown to it (`letters_mapping.md`, point 3).
+- After Part E, first the bots (step 6 of the design document): the view stays on the human seat by default; a bot thinks for a set time with the number of iterations as an upper limit; the generator is re-seeded for each iteration, so that a playout does not know future rolls; a bot knows what was shown to it (`letters_mapping.md`, point 3).
 - Then the card text parser (step 5): from the card texts of Dice town it must produce the same clauses that are mapped by hand in Part T.
 - At the end of every part: `progress.md` and `context.md` up to date before the next one starts.
