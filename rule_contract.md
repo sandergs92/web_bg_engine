@@ -6,7 +6,7 @@ Nothing here executes generated code. Blockly workspaces and full template compi
 
 ## 1. Expressions
 
-An expression is plain JSON with a string `kind`. `evaluateExpression(expression, context)` is pure and deterministic and returns JSON without references into the state. Unknown IDs, wrong types, unsafe numbers and cycles throw.
+An expression is plain JSON with a string `kind`. `evaluateExpression(expression, context)` is pure and deterministic and returns JSON. The result may share parts with the state and is as immutable as the state; copy it before changing it. Unknown IDs, wrong types, unsafe numbers and cycles throw.
 
 ### Values and context
 
@@ -33,7 +33,7 @@ In core action conditions, costs and generated moves, and in the effects they st
 ### Reading the table
 
 - **Zones:** `components {zoneId}` and `zoneCount {zoneId}`; `cellComponents {zoneId,cell}` for one grid cell, where `cell` gives `{row,column}`; `perSeatZone {zoneId,seatId}` for a seat's copy of a per-seat zone; `adjacentZones {zoneId}`.
-- **Cells of a grid** with a set size: `cells {zoneId}` lists them row by row, without missing ones. `adjacentCells {zoneId,cell,axis?}` lists the cells that share an edge with one: up to four in a square grid, up to six in a hex grid. With `axis` only the two along one line: 0 is along the row; the others follow by turning, 0 to 2 in a hex grid, 0 to 3 in a square one, where 1 and 3 are the diagonals. `cellAt {row,column}` makes an address from two whole numbers; it may lie outside. `cellRow {cell}` and `cellColumn {cell}` read one. Cells are value items `{row,column}`; rows count from the top and columns from the left, from 0. For a per-player zone `zoneId` is the player's copy.
+- **Cells of a grid** with a set size: `cells {zoneId}` lists them row by row, without missing ones. `adjacentCells {zoneId,cell,axis?}` lists the cells that share an edge with one: up to four in a square grid, up to six in a hex grid. With `axis` only the two along one line: 0 is along the row; the others follow by turning, 0 to 2 in a hex grid, 0 to 3 in a square one, where 1 and 3 are the diagonals. A cell that is missing or outside has no neighbours. Which cells and zones are neighbours is public. `cellAt {row,column}` makes an address from two whole numbers; it may lie outside. `cellRow {cell}` and `cellColumn {cell}` read one. Cells are value items `{row,column}`; rows count from the top and columns from the left, from 0. For a per-player zone `zoneId` is the player's copy.
 - **What a piece shows:** `shownValue {componentId}` is the value of the face a die shows, or null when it was never rolled or the face has no value.
 - **Components:** `componentZone`, `componentOwner`, `componentState`, `componentDefinition`, `componentTraits`, `componentCell`, `componentCellRow`, `componentCellColumn` and `componentZoneRole`, each with `{componentId}`. `zoneSeat {zoneId}` is the player whose copy of a per-player zone it is, or null. Owner, state, cell, row, column and role can be null.
 - **Seats:** `seats`, `nextSeat {seatId}` and `previousSeat {seatId}`. Seat order wraps around.

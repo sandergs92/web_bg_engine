@@ -55,8 +55,8 @@ Before Part C:
 ## Part H: Hex, after Yacht dice and before Part C — no stop
 
 - H1 done, paper test (orchestrator): `example_rulebooks/hex_rules.md`, `hex_mapping.md`; source `HexCrossBoard.pdf`, page 2, boards of pages 1 and 2. Only Hex for two players with the swap rule. The mapping says whether the additions also express Y (page 3) and Pentalath (page 4); if not, they are too narrow. Then a short note to the user with what is missing, and on without waiting
-- H2 engine: a done (`cells.ts`: cells, neighbours, six-sided grids); b connected groups (`docs/tasks/h.md`)
-- H3 a hex board is one zone in Design, drawn and played like any other
+- H2 engine: a done (`cells.ts`: cells, neighbours, six-sided grids); b done: connected groups (`groups.ts`)
+- H3 (now, `docs/tasks/h.md`) a hex board is one zone in Design, drawn and played like any other
 - H4 the sample for 7x7 and 11x11: rules by hand, the table built in Design by a browser test
 - H5 tests per rule, whole seeded games with exact replay, a game by clicking, bench; report of every change to `apps/editor/src` and every presentation need
 

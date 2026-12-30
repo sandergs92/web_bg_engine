@@ -99,6 +99,8 @@ export function adjacentGridCells(
   ) {
     throw new RangeError(`Cell axis must be between 0 and ${axes.length - 1}.`);
   }
+  // A cell that does not exist is nobody's neighbour, in either direction.
+  if (!cellExists(definition, cell)) return [];
   const offsets = axis === undefined
     ? (hex ? HEX_NEIGHBOURS : SQUARE_NEIGHBOURS)
     : axes[axis]!;

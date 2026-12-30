@@ -75,6 +75,13 @@ describe("grid cells and neighbours", () => {
     expect(adjacentGridCells(implicitSquare, cell(1, 1))).toHaveLength(4);
   });
 
+  it.each(["square", "hex"] as const)("gives a cell that does not exist no neighbours (%s)", (kind) => {
+    const board = definition(2, 2, kind, [cell(1, 1)]);
+    expect(adjacentGridCells(board, cell(1, 1))).toEqual([]);
+    expect(adjacentGridCells(board, cell(1, 1), 0)).toEqual([]);
+    expect(adjacentGridCells(board, cell(2, 0))).toEqual([]);
+  });
+
   it("finds square corner, edge and inner neighbours", () => {
     const board = definition();
     expect(adjacentGridCells(board, cell(0, 0))).toEqual([

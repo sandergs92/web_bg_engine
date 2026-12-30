@@ -764,3 +764,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Y5: the first fixture held all events (8.5 MB); it now holds moves, totals and a checksum (102 KB).
 - Y6: review BLOCK. Fixed by the orchestrator: a value read from the memo did not pass on that it counts events, so a value built on it stayed old after `derived.changed`. The existing test for this proved nothing: its move was refused (wrong attribute ID); the helper now fails on a refused move. Not changed: replacing a definition inside the project of a running state is forbidden by the contract, so the index of definitions need not notice it.
 - Browser tests run in parallel (16 workers): 1.2 instead of 10.7 minutes.
+
+### Speed of playouts, H2a, H2b (one review)
+
+- BLOCK, four findings. Fixed: a missing cell had neighbours. Not faults: generated modifier IDs differ between the two modes of `apply` (they are unique within a game and no rule sees them); neighbours of zones are not reported as read (the shape of the board is public); `groups` returns shared JSON (all expressions do since states are immutable; the contract said otherwise and is corrected).
