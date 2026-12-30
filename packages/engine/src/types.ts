@@ -77,6 +77,11 @@ export type Expression =
   | { kind: "zoneCount"; zoneId: Expression }
   | { kind: "components"; zoneId: Expression }
   | { kind: "cellComponents"; zoneId: Expression; cell: Expression }
+  | { kind: "cells"; zoneId: Expression }
+  | { kind: "adjacentCells"; zoneId: Expression; cell: Expression; axis?: Expression }
+  | { kind: "cellAt"; row: Expression; column: Expression }
+  | { kind: "cellRow"; cell: Expression }
+  | { kind: "cellColumn"; cell: Expression }
   | { kind: "seats" }
   | { kind: "derived"; derivedValueId: EntityId; seatId?: Expression }
   | { kind: "hasLegalMove"; seatId: Expression }
@@ -247,8 +252,16 @@ export interface ComponentDefinition {
 }
 
 export interface CellAddress {
+  [key: string]: JsonValue;
   row: number;
   column: number;
+}
+
+export interface GridDefinition {
+  rows: number;
+  columns: number;
+  cells?: "square" | "hex";
+  missing?: CellAddress[];
 }
 
 export interface ComponentInstance {
@@ -300,7 +313,7 @@ export interface ZoneDefinition {
   id: EntityId;
   name: string;
   type: ZoneType;
-  grid?: { rows: number; columns: number };
+  grid?: GridDefinition;
   shape: ZoneShape;
   host: ZoneHost;
   perSeat: boolean;

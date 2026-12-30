@@ -1,3 +1,4 @@
+import { isMissingCell } from "./cells.js";
 import { NoChangeError } from "./no-change.js";
 import { projectById } from "./project-definitions.js";
 import type {
@@ -514,6 +515,12 @@ function assertValidTargetPlacement(
       (placement.cell.row >= grid.rows || placement.cell.column >= grid.columns)) {
       throw new RangeError(
         `cell ${placement.cell.row},${placement.cell.column} is outside grid "${definition.id}".`,
+      );
+    }
+    if (grid !== undefined && isMissingCell(definition, placement.cell)) {
+      throw new RangeError(
+        `cell ${placement.cell.row},${placement.cell.column} is missing ` +
+          `from grid "${definition.id}".`,
       );
     }
     return;

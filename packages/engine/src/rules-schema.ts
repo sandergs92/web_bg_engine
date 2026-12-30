@@ -105,6 +105,21 @@ function expression(value: unknown, context: Context, itemLevels = 0): JsonRecor
       idExpression(e.zoneId, context.zones, context, itemLevels);
       expression(e.cell, context, itemLevels);
       return e;
+    case "cells":
+      idExpression(e.zoneId, context.zones, context, itemLevels);
+      return e;
+    case "adjacentCells":
+      idExpression(e.zoneId, context.zones, context, itemLevels);
+      expression(e.cell, context, itemLevels);
+      if ("axis" in e) expression(e.axis, context, itemLevels);
+      return e;
+    case "cellAt":
+      expression(e.row, context, itemLevels);
+      expression(e.column, context, itemLevels);
+      return e;
+    case "cellRow": case "cellColumn":
+      expression(e.cell, context, itemLevels);
+      return e;
     case "item": checkItemDepth(e.depth, itemLevels, "item"); return e;
     case "at": expression(e.of, context, itemLevels); expression(e.index, context, itemLevels); return e;
     case "derived": assertReference(e.derivedValueId, context.derived, "derived value"); if ("seatId" in e) idExpression(e.seatId, context.seats, context, itemLevels); return e;
@@ -504,6 +519,25 @@ export function validateRuleDefinitions(project: Project, seats: readonly Seat[]
     const grid = asRecord(zone.grid);
     if (!nonNegative(grid.rows, true) || !nonNegative(grid.columns, true)) {
       throw new Error(`Zone "${zone.id}" grid rows and columns must be positive safe integers.`);
+    }
+    if (grid.cells !== undefined && grid.cells !== "square" && grid.cells !== "hex") {
+      throw new Error(`Zone "${zone.id}" grid cells must be "square" or "hex".`);
+    }
+    if (grid.missing !== undefined) {
+      if (!Array.isArray(grid.missing)) {
+        throw new Error(`Zone "${zone.id}" grid missing must be a cell array.`);
+      }
+      const rows = grid.rows as number;
+      const columns = grid.columns as number;
+      for (const value of grid.missing) {
+        const cell = asRecord(value);
+        if (!nonNegative(cell.row) || !nonNegative(cell.column)) {
+          throw new Error(`Zone "${zone.id}" grid missing cells need non-negative coordinates.`);
+        }
+        if ((cell.row as number) >= rows || (cell.column as number) >= columns) {
+          throw new Error(`Zone "${zone.id}" grid missing cell is outside the grid.`);
+        }
+      }
     }
   }
   const sources = uniqueIds(project.rulebook.sources, "rule source"), derived = uniqueIds(project.derivedValues, "derived value");

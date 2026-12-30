@@ -1,4 +1,5 @@
 import { assertValidAttributeValue } from "./attributes.js";
+import { isMissingCell } from "./cells.js";
 import { createGenerator } from "./random.js";
 import { validateVisualDefinitions } from "./visual.js";
 import { validatePresentation, withoutAssets } from "./presentation.js";
@@ -103,6 +104,12 @@ function validateCell(
     (cell.row >= grid.rows || cell.column >= grid.columns)) {
     throw new RangeError(
       `Component "${component.id}" cell ${cell.row},${cell.column} is outside grid "${zoneDefinition.id}".`,
+    );
+  }
+  if (grid !== undefined && isMissingCell(zoneDefinition, cell)) {
+    throw new RangeError(
+      `Component "${component.id}" cell ${cell.row},${cell.column} is missing ` +
+        `from grid "${zoneDefinition.id}".`,
     );
   }
 }

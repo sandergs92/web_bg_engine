@@ -456,6 +456,28 @@ describe("ordered and unordered zone moves", () => {
     expect(() => initializeGame(invalidStart, "layout", makeSeats(), 42)).toThrow(/cell/);
   });
 
+  it("refuses missing cells for moves and starting placements", () => {
+    const project = makeProject();
+    const grid = project.zoneDefinitions.find((zone) => zone.id === "grid-def")!;
+    grid.grid = { rows: 2, columns: 2, missing: [{ row: 1, column: 1 }] };
+    project.layouts[0]!.components.find((component) => component.id === "grid-c")!.cell = {
+      row: 0, column: 1,
+    };
+    const state = initializeGame(project, "layout", makeSeats(), 42).state;
+    const requested = move("a", "grid", null, { row: 1, column: 1 });
+    expect(() => resolveZoneMove(state, requested)).toThrow(/missing/);
+    const rejected = apply(state, requested);
+    expect(rejected.events[0]).toMatchObject({
+      type: "move.rejected", payload: { reason: "placement" },
+    });
+
+    const invalidStart = makeProject();
+    invalidStart.zoneDefinitions.find((zone) => zone.id === "grid-def")!.grid = {
+      rows: 2, columns: 2, missing: [{ row: 1, column: 1 }],
+    };
+    expect(() => initializeGame(invalidStart, "layout", makeSeats(), 42)).toThrow(/missing/);
+  });
+
   it("validates declared grid dimensions and shapes", () => {
     for (const rows of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
       const project = makeProject();

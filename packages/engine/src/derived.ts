@@ -1,3 +1,4 @@
+import { adjacentGridCells, gridCells } from "./cells.js";
 import { hasLegalMove } from "./core-actions.js";
 import {
   DerivedMemo,
@@ -227,6 +228,21 @@ function concreteZone(expression: Expression, context: ExpressionContext) {
   return byId(context.state.zones, id, "concrete zone");
 }
 
+function gridZone(zoneExpression: Expression, context: ExpressionContext) {
+  const zone = concreteZone(zoneExpression, context);
+  const definition = projectById(
+    context.state.project,
+    "zoneDefinitions",
+    context.state.project.zoneDefinitions,
+    zone.definitionId,
+    "zone definition",
+  );
+  if (definition.type !== "grid") {
+    throw new Error(`Zone "${zone.id}" is not a concrete grid zone.`);
+  }
+  return { zone, definition };
+}
+
 function componentFor(expression: Expression, context: ExpressionContext) {
   const id = readId(expression, context, "Component ID");
   const component = byId(context.state.components, id, "component");
@@ -252,9 +268,9 @@ function componentCellFor(
   return { row, column };
 }
 
-function evaluatedCell(value: JsonValue): CellAddress {
+function evaluatedCell(value: JsonValue, label = "cellComponents"): CellAddress {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new TypeError("cellComponents cell must evaluate to a cell object.");
+    throw new TypeError(`${label} must evaluate to a cell object.`);
   }
   const record = value as Record<string, JsonValue>;
   if (
@@ -262,14 +278,25 @@ function evaluatedCell(value: JsonValue): CellAddress {
     !Object.prototype.hasOwnProperty.call(record, "row") ||
     !Object.prototype.hasOwnProperty.call(record, "column")
   ) {
-    throw new Error("cellComponents cell must contain exactly row and column.");
+    throw new Error(`${label} must contain exactly row and column.`);
   }
-  const row = integer(record.row as JsonValue, "cellComponents row");
-  const column = integer(record.column as JsonValue, "cellComponents column");
+  const row = integer(record.row as JsonValue, `${label} row`);
+  const column = integer(record.column as JsonValue, `${label} column`);
   if (row < 0 || column < 0) {
-    throw new RangeError("cellComponents row and column must be non-negative.");
+    throw new RangeError(`${label} row and column must be non-negative.`);
   }
   return { row, column };
+}
+
+function cellAtFor(
+  rowExpression: Expression,
+  columnExpression: Expression,
+  context: ExpressionContext,
+): CellAddress {
+  return evaluatedCell({
+    row: evaluateExpression(rowExpression, context),
+    column: evaluateExpression(columnExpression, context),
+  }, "cellAt");
 }
 
 function cellComponentsFor(
@@ -309,6 +336,33 @@ function cellComponentsFor(
     }
   }
   return result;
+}
+
+function cellsFor(
+  zoneExpression: Expression,
+  context: ExpressionContext,
+): CellAddress[] {
+  const { zone, definition } = gridZone(zoneExpression, context);
+  context.reads?.zone(zone.id);
+  return gridCells(definition);
+}
+
+function adjacentCellsFor(
+  zoneExpression: Expression,
+  cellExpression: Expression,
+  axisExpression: Expression | undefined,
+  context: ExpressionContext,
+): CellAddress[] {
+  const { zone, definition } = gridZone(zoneExpression, context);
+  context.reads?.zone(zone.id);
+  const cell = evaluatedCell(
+    evaluateExpression(cellExpression, context),
+    "adjacentCells cell",
+  );
+  const axis = axisExpression === undefined
+    ? undefined
+    : integer(evaluateExpression(axisExpression, context), "adjacentCells axis");
+  return adjacentGridCells(definition, cell, axis);
 }
 
 function adjacentZonesFor(
@@ -707,6 +761,24 @@ function evaluateExpressionImpl(
     }
     case "cellComponents":
       return cellComponentsFor(expression.zoneId, expression.cell, context);
+    case "cells":
+      return cellsFor(expression.zoneId, context);
+    case "adjacentCells":
+      return adjacentCellsFor(
+        expression.zoneId,
+        expression.cell,
+        expression.axis,
+        context,
+      );
+    case "cellAt":
+      return cellAtFor(expression.row, expression.column, context);
+    case "cellRow": case "cellColumn": {
+      const cell = evaluatedCell(
+        evaluateExpression(expression.cell, context),
+        expression.kind,
+      );
+      return expression.kind === "cellRow" ? cell.row : cell.column;
+    }
     case "adjacentZones":
       return adjacentZonesFor(expression.zoneId, context);
     case "componentZone": {
