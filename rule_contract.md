@@ -101,7 +101,7 @@ Every record names a `sourceId` registered in `rulebook.sources`.
 - **Tied to a phase by the phase.** `PhaseDefinition.legalMoveIds` lists core action IDs. An action is available only while a phase that lists it is the current, innermost phase, and only to that phase's active seats. Listing it on a parent phase does not make it available in the children. Without phases, every core action is available to every seat.
 - **Recognised by content.** A player's move belongs to an action when its actor, type and payload equal one of the moves the action currently offers. Move IDs are not trusted.
 - **Move types** are primitive (`component.move`, `attribute.set`, `attribute.transfer`, `zone.shuffle`) or any custom name. A custom move changes nothing itself; its effect template does the work.
-- **Cost.** `cost` is null or the nonnegative amount shown to the player. `costEffect` pays it: to the bank or a seat with `transferAttribute`, to a zone with `moveComponent`. An amount above 0 without `costEffect` makes the action unavailable.
+- **Cost.** `cost` is null or the nonnegative amount shown to the player. `costEffect` pays it: to the bank or a seat with `transferAttribute`, to a zone with `moveComponent`. An amount above 0 without `costEffect` makes the action unavailable. When the price depends on the piece chosen in a generated move, `cost` is null: only moves the player can pay are generated, the label names the price from the payload, and `costEffect` pays the price it reads from the piece itself.
 - **Effect.** `effectTemplateId` runs right after the move itself.
 - **Budget.** Taking an action emits `action.taken {actionId,budgetExempt}`. The number of nonexempt ones since the phase was entered counts against its `actionBudget`.
 
