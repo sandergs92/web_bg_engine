@@ -75,7 +75,7 @@ function gridProject(): GameState {
   return state;
 }
 
-describe("second review fixes", () => {
+describe("choosing face-down pieces", () => {
   it("retains lower offered grid members and chooses the topmost offered one", () => {
     const state = gridProject();
     const cell = { row: 0, column: 0 };

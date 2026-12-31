@@ -36,7 +36,7 @@ function withTown(project: Project): Project {
   return project;
 }
 
-describe("T3b Design presentation", () => {
+describe("other players' zones, piles and looks in Design", () => {
   it("creates, moves, resizes and validates ghost rectangles", () => {
     let project = withTown(createDefaultProject());
     project = setOtherPlacesEnabled(project, "town", true, 3);
