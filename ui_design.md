@@ -213,6 +213,15 @@ function drawScene(context: CanvasRenderingContext2D, scene: Scene, state: GameS
 - **Targets** fill the cell itself, in its shape, and only the cell's own area reacts to the pointer. A highlighted chain gets an outline around each piece; a line is drawn only when the cells form a straight line.
 - **Keyboard:** with a target focused, the arrow keys go to the neighbour in that direction; in a six-sided grid up and down go to the right one of the two cells above and the left one below, and with Shift to the other.
 
+### Many cards and other players
+
+- **Zones of the other players** (`otherPlaces`): each copy is drawn like the own zone, as large as its place allows, with its player's badge and name in the label ("2 Player 2's town"). The places are filled in seat order from the player who looks, so the next player always sits in the first place; when the view changes the zones change places without a movement. A place without a player stays empty and invisible. The own zone keeps its place and full size. Pieces in the zones of others react to hover, tooltips and choices like all others.
+- **Equal pieces on one pile** (`stackEqual`): pieces with the same definition and state lie on one pile with a number badge ("3") at the top right of the top piece, two edges showing beneath. The row then has one place per kind, in the order in which the first of each kind came. A choice marks the pile; clicking takes the top piece. When several of a pile can be chosen, each click chooses one more and the badge reads "2 of 3". Moving pieces fly to and from the pile.
+- **A cell with several pieces** shows the top one with the same number badge.
+- **Looks of a state** (`look`): *faded*: the piece at 45% colour on a lighter paper, text at 4.5:1 contrast at least, with a dashed edge, so that it reads as "not there yet" and never as disabled by the interface. *Turned*: a quarter turn clockwise; its place in a row is as wide as the piece is high. The name of the state stands in the tooltip.
+- **Card text from the card's rules:** a text region without text of its own shows the texts of the card's clauses, one paragraph each, in the largest size that fits between 2.2 and 3.4 mm; below 9 px on screen the text is left out and the tooltip shows it.
+- **Tooltip of a card:** name, text, the values players may see, the state. It appears beside the card, never over it.
+
 ### Interaction states
 
 | State | Look |
@@ -308,6 +317,10 @@ Fields of `rule_contract.md` section 7, in the words of the interface. Part B co
 | `ComponentStateDefinition.side` | Piece › Sides and states: "Shows its front / back" | B |
 | `grid.cells`, `grid.missing` | Zone › Cells: shape, outline, leave out cells | B |
 | `ZoneDefinition.sides`, `cellNames` | Zone › Cells: Sides, Names of the cells | B |
+| `otherPlaces` | Zone › Other players' copies; the ghosts on the table | B |
+| `stackEqual` | Zone › Holds: "Equal pieces on one pile" | B |
+| `ComponentStateDefinition.look` | Piece › Sides and states: "Looks: normal / faded / turned", three small pictures | B |
+| Card text from clauses | Region › Text: "From the card's rules" when empty; own text wins | B |
 | `ZoneDefinition.shownInPlay` | Zone › In play: "On the table: always / only when something is in it / never (a helper)" | B |
 | `Project.sheets` | Score sheets › place, size, in play, rows and actions | B |
 | `audience` of a piece's attribute | Sheet, column menu: "Players see this" | B |
@@ -338,6 +351,8 @@ A project without any presentation data plays with the same finish. Nobody has t
 - **Zone › Holds:** pile, row, group, grid (rows and columns), track or hand, each with a picture. **Zone › Who sees it:** everybody, its player, nobody. **Per player** makes a copy for each. **Borders:** neighbouring zones, picked from a list or by clicking them.
 - **A grid's cells:** Zone › Cells: "Square / Six-sided", rows and columns. For six-sided cells an **Outline**: slanted board, triangle, hexagon, rectangle; choosing one leaves out the cells that do not belong to it. **Leave out cells** is a mode: a click on a cell takes it away or brings it back, left-out cells are dotted while it is on, Escape or Done ends it. **Sides:** four colours, each may be empty. **Names of the cells:** none, or letters and numbers, which of them runs along the rows, and from the top or from the bottom. Six-sided cells stay regular when the zone is resized; the cells of a square grid divide the zone evenly, as wide and high as it makes them, so that cards fit.
 - **Zones that a table layout leaves out:** a zone's menu has "Not in this layout". It then stands in the tree in grey under "In other layouts", with "Bring back". Deleting a zone that several layouts use asks first and names them.
+- **The same zone of the other players:** Zone › Other players' copies: "Not on the table" or "On the table". When on, one ghost per further player appears on the table, with a dashed outline and "Next player", "Player after that", "Third player after"; each is moved and resized like a zone and belongs to its zone (moving the zone leaves them). As many are drawn as the largest number of players needs. New ones are placed above the zone in a row at half size, where there is room.
+- **Equal pieces on one pile:** a switch in Zone › Holds, for rows, groups and hands.
 - **Starting pieces:** dragging from the tree places one; Zone › Starts with lists pieces and their number with plus and minus; a placed piece can be dragged to another zone or cell. Pressing a piece drags it, while pressing free space in a zone drags the zone. With Alt, or when the zone is already selected, a piece as large as its zone drags the zone instead.
 - **Score sheets:** select one in the tree or on the table, move and resize it with the same
   handles and keyboard as a zone, and edit its rows in the inspector. A new sheet starts with
