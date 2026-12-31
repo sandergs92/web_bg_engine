@@ -317,6 +317,33 @@ describe("mergeRules references", () => {
     expect(merged).not.toHaveProperty("setupScripts");
   });
 
+  it("adds card attributes and clauses by visible name", () => {
+    const project = createDefaultProject();
+    project.componentDefinitions[0]!.name = "Visible card";
+    const rules = rulesFor(project, { "card-new": "Visible card" });
+    rules.cards = {
+      "card-new": {
+        attributes: [
+          { id: "colour", name: "Colour", type: "string", defaultValue: "blue" },
+        ],
+        clauses: [
+          {
+            id: "card-text",
+            sourceText: "When anyone rolls 1, get 1 coin from the bank.",
+            effectTemplateId: null,
+            parameters: {},
+            status: "unmapped",
+          },
+        ],
+      },
+    };
+    const merged = mergeRules(project, rules);
+    const card = merged.componentDefinitions.find((piece) => piece.id === "card-new");
+    expect(card?.attributes).toEqual(rules.cards["card-new"]!.attributes);
+    expect(card?.clauses).toEqual(rules.cards["card-new"]!.clauses);
+    expect(project.componentDefinitions[0]?.clauses).toEqual([]);
+  });
+
   it("remaps component pin targets in the table", () => {
     const project = createDefaultProject();
     project.vocabulary.push({

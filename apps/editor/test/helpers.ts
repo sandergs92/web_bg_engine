@@ -6,6 +6,7 @@ import type {
   ComponentAppearance,
   ComponentDefinition,
   ComponentStateDefinition,
+  ClauseDefinition,
   Project,
   SheetDefinition,
   SetupStep,
@@ -190,6 +191,10 @@ export type RuleSet = Pick<
   ids: Record<string, string>;
   setupScript?: SetupStep[];
   setupScripts?: Record<string, SetupStep[]>;
+  cards?: Record<string, {
+    attributes: AttributeDefinition[];
+    clauses: ClauseDefinition[];
+  }>;
 };
 
 interface RuleReferences {
@@ -578,12 +583,26 @@ export function mergeRules(table: Project, rules: RuleSet): Project {
       throw new Error(`Missing score sheet ID “${id}” required by the rules.`);
     }
   }
-  const { id, setupScript, setupScripts, ids: _ids, ...fields } = rules;
+  const { id, setupScript, setupScripts, ids: _ids, cards, ...fields } = rules;
   void _ids;
   if (setupScripts !== undefined) assertSetupLayouts(renamed, setupScripts);
+  for (const cardId of Object.keys(cards ?? {})) {
+    if (!renamed.componentDefinitions.some((piece) => piece.id === cardId)) {
+      throw new Error(`Missing piece ID “${cardId}” required by the cards.`);
+    }
+  }
   return {
     ...renamed,
     ...structuredClone(fields),
+    componentDefinitions: renamed.componentDefinitions.map((piece) => {
+      const card = cards?.[piece.id];
+      if (card === undefined) return piece;
+      return {
+        ...piece,
+        attributes: structuredClone(card.attributes),
+        clauses: structuredClone(card.clauses),
+      };
+    }),
     id,
     layouts: renamed.layouts.map((layout) => ({
       ...layout,

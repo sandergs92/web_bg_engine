@@ -1,0 +1,5116 @@
+{
+  "id": "dice-town",
+  "ids": {
+    "wheat-field": "Wheat Field",
+    "ranch": "Ranch",
+    "bakery": "Bakery",
+    "cafe": "Café",
+    "convenience-store": "Convenience Store",
+    "forest": "Forest",
+    "cheese-factory": "Cheese Factory",
+    "furniture-factory": "Furniture Factory",
+    "mine": "Mine",
+    "family-restaurant": "Family Restaurant",
+    "apple-orchard": "Apple Orchard",
+    "fruit-vegetable-market": "Fruit and Vegetable Market",
+    "stadium": "Stadium",
+    "tv-station": "TV Station",
+    "business-center": "Business Center",
+    "train-station": "Train Station",
+    "shopping-mall": "Shopping Mall",
+    "amusement-park": "Amusement Park",
+    "radio-tower": "Radio Tower",
+    "market": "Market",
+    "town": "Town",
+    "landmarks": "Landmarks",
+    "dice": "Dice",
+    "box": "Box",
+    "die-1": "Die 1",
+    "die-2": "Die 2"
+  },
+  "cards": {
+    "wheat-field": {
+      "attributes": [
+        {
+          "id": "colour",
+          "name": "Colour",
+          "type": "string",
+          "defaultValue": "blue"
+        },
+        {
+          "id": "symbol",
+          "name": "Symbol",
+          "type": "string",
+          "defaultValue": "wheat"
+        },
+        {
+          "id": "rolls",
+          "name": "Rolls",
+          "type": "string",
+          "defaultValue": "1"
+        },
+        {
+          "id": "low",
+          "name": "Low roll",
+          "type": "number",
+          "defaultValue": 1
+        },
+        {
+          "id": "high",
+          "name": "High roll",
+          "type": "number",
+          "defaultValue": 1
+        },
+        {
+          "id": "cost",
+          "name": "Cost",
+          "type": "number",
+          "defaultValue": 1
+        }
+      ],
+      "clauses": [
+        {
+          "id": "wheat-field-text",
+          "sourceText": "When anyone rolls 1, get 1 coin from the bank.",
+          "effectTemplateId": "card-t1",
+          "parameters": {
+            "bonus": false,
+            "low": 1,
+            "high": 1,
+            "n": 1,
+            "roll": "1",
+            "amount": "1 coin"
+          },
+          "status": "mapped"
+        }
+      ]
+    },
+    "ranch": {
+      "attributes": [
+        {
+          "id": "colour",
+          "name": "Colour",
+          "type": "string",
+          "defaultValue": "blue"
+        },
+        {
+          "id": "symbol",
+          "name": "Symbol",
+          "type": "string",
+          "defaultValue": "cow"
+        },
+        {
+          "id": "rolls",
+          "name": "Rolls",
+          "type": "string",
+          "defaultValue": "2"
+        },
+        {
+          "id": "low",
+          "name": "Low roll",
+          "type": "number",
+          "defaultValue": 2
+        },
+        {
+          "id": "high",
+          "name": "High roll",
+          "type": "number",
+          "defaultValue": 2
+        },
+        {
+          "id": "cost",
+          "name": "Cost",
+          "type": "number",
+          "defaultValue": 1
+        }
+      ],
+      "clauses": [
+        {
+          "id": "ranch-text",
+          "sourceText": "When anyone rolls 2, get 1 coin from the bank.",
+          "effectTemplateId": "card-t1",
+          "parameters": {
+            "bonus": false,
+            "low": 2,
+            "high": 2,
+            "n": 1,
+            "roll": "2",
+            "amount": "1 coin"
+          },
+          "status": "mapped"
+        }
+      ]
+    },
+    "bakery": {
+      "attributes": [
+        {
+          "id": "colour",
+          "name": "Colour",
+          "type": "string",
+          "defaultValue": "green"
+        },
+        {
+          "id": "symbol",
+          "name": "Symbol",
+          "type": "string",
+          "defaultValue": "bread"
+        },
+        {
+          "id": "rolls",
+          "name": "Rolls",
+          "type": "string",
+          "defaultValue": "2–3"
+        },
+        {
+          "id": "low",
+          "name": "Low roll",
+          "type": "number",
+          "defaultValue": 2
+        },
+        {
+          "id": "high",
+          "name": "High roll",
+          "type": "number",
+          "defaultValue": 3
+        },
+        {
+          "id": "cost",
+          "name": "Cost",
+          "type": "number",
+          "defaultValue": 1
+        }
+      ],
+      "clauses": [
+        {
+          "id": "bakery-text",
+          "sourceText": "When you roll 2 to 3, get 1 coin from the bank.",
+          "effectTemplateId": "card-t2",
+          "parameters": {
+            "bonus": true,
+            "low": 2,
+            "high": 3,
+            "n": 1,
+            "roll": "2 to 3",
+            "amount": "1 coin"
+          },
+          "status": "mapped"
+        }
+      ]
+    },
+    "cafe": {
+      "attributes": [
+        {
+          "id": "colour",
+          "name": "Colour",
+          "type": "string",
+          "defaultValue": "red"
+        },
+        {
+          "id": "symbol",
+          "name": "Symbol",
+          "type": "string",
+          "defaultValue": "cup"
+        },
+        {
+          "id": "rolls",
+          "name": "Rolls",
+          "type": "string",
+          "defaultValue": "3"
+        },
+        {
+          "id": "low",
+          "name": "Low roll",
+          "type": "number",
+          "defaultValue": 3
+        },
+        {
+          "id": "high",
+          "name": "High roll",
+          "type": "number",
+          "defaultValue": 3
+        },
+        {
+          "id": "cost",
+          "name": "Cost",
+          "type": "number",
+          "defaultValue": 2
+        }
+      ],
+      "clauses": [
+        {
+          "id": "cafe-text",
+          "sourceText": "When another player rolls 3, take 1 coin from that player.",
+          "effectTemplateId": "card-t4",
+          "parameters": {
+            "bonus": true,
+            "low": 3,
+            "high": 3,
+            "n": 1,
+            "roll": "3",
+            "amount": "1 coin"
+          },
+          "status": "mapped"
+        }
+      ]
+    },
+    "convenience-store": {
+      "attributes": [
+        {
+          "id": "colour",
+          "name": "Colour",
+          "type": "string",
+          "defaultValue": "green"
+        },
+        {
+          "id": "symbol",
+          "name": "Symbol",
+          "type": "string",
+          "defaultValue": "bread"
+        },
+        {
+          "id": "rolls",
+          "name": "Rolls",
+          "type": "string",
+          "defaultValue": "4"
+        },
+        {
+          "id": "low",
+          "name": "Low roll",
+          "type": "number",
+          "defaultValue": 4
+        },
+        {
+          "id": "high",
+          "name": "High roll",
+          "type": "number",
+          "defaultValue": 4
+        },
+        {
+          "id": "cost",
+          "name": "Cost",
+          "type": "number",
+          "defaultValue": 2
+        }
+      ],
+      "clauses": [
+        {
+          "id": "convenience-store-text",
+          "sourceText": "When you roll 4, get 3 coins from the bank.",
+          "effectTemplateId": "card-t2",
+          "parameters": {
+            "bonus": true,
+            "low": 4,
+            "high": 4,
+            "n": 3,
+            "roll": "4",
+            "amount": "3 coins"
+          },
+          "status": "mapped"
+        }
+      ]
+    },
+    "forest": {
+      "attributes": [
+        {
+          "id": "colour",
+          "name": "Colour",
+          "type": "string",
+          "defaultValue": "blue"
+        },
+        {
+          "id": "symbol",
+          "name": "Symbol",
+          "type": "string",
+          "defaultValue": "gear"
+        },
+        {
+          "id": "rolls",
+          "name": "Rolls",
+          "type": "string",
+          "defaultValue": "5"
+        },
+        {
+          "id": "low",
+          "name": "Low roll",
+          "type": "number",
+          "defaultValue": 5
+        },
+        {
+          "id": "high",
+          "name": "High roll",
+          "type": "number",
+          "defaultValue": 5
+        },
+        {
+          "id": "cost",
+          "name": "Cost",
+          "type": "number",
+          "defaultValue": 3
+        }
+      ],
+      "clauses": [
+        {
+          "id": "forest-text",
+          "sourceText": "When anyone rolls 5, get 1 coin from the bank.",
+          "effectTemplateId": "card-t1",
+          "parameters": {
+            "bonus": false,
+            "low": 5,
+            "high": 5,
+            "n": 1,
+            "roll": "5",
+            "amount": "1 coin"
+          },
+          "status": "mapped"
+        }
+      ]
+    },
+    "cheese-factory": {
+      "attributes": [
+        {
+          "id": "colour",
+          "name": "Colour",
+          "type": "string",
+          "defaultValue": "green"
+        },
+        {
+          "id": "symbol",
+          "name": "Symbol",
+          "type": "string",
+          "defaultValue": "factory"
+        },
+        {
+          "id": "rolls",
+          "name": "Rolls",
+          "type": "string",
+          "defaultValue": "7"
+        },
+        {
+          "id": "low",
+          "name": "Low roll",
+          "type": "number",
+          "defaultValue": 7
+        },
+        {
+          "id": "high",
+          "name": "High roll",
+          "type": "number",
+          "defaultValue": 7
+        },
+        {
+          "id": "cost",
+          "name": "Cost",
+          "type": "number",
+          "defaultValue": 5
+        }
+      ],
+      "clauses": [
+        {
+          "id": "cheese-factory-text",
+          "sourceText": "When you roll 7, get 3 coins from the bank for each cow card you own.",
+          "effectTemplateId": "card-t3",
+          "parameters": {
+            "bonus": false,
+            "low": 7,
+            "high": 7,
+            "n": 3,
+            "roll": "7",
+            "amount": "3 coins",
+            "symbol": "cow"
+          },
+          "status": "mapped"
+        }
+      ]
+    },
+    "furniture-factory": {
+      "attributes": [
+        {
+          "id": "colour",
+          "name": "Colour",
+          "type": "string",
+          "defaultValue": "green"
+        },
+        {
+          "id": "symbol",
+          "name": "Symbol",
+          "type": "string",
+          "defaultValue": "factory"
+        },
+        {
+          "id": "rolls",
+          "name": "Rolls",
+          "type": "string",
+          "defaultValue": "8"
+        },
+        {
+          "id": "low",
+          "name": "Low roll",
+          "type": "number",
+          "defaultValue": 8
+        },
+        {
+          "id": "high",
+          "name": "High roll",
+          "type": "number",
+          "defaultValue": 8
+        },
+        {
+          "id": "cost",
+          "name": "Cost",
+          "type": "number",
+          "defaultValue": 3
+        }
+      ],
+      "clauses": [
+        {
+          "id": "furniture-factory-text",
+          "sourceText": "When you roll 8, get 3 coins from the bank for each gear card you own.",
+          "effectTemplateId": "card-t3",
+          "parameters": {
+            "bonus": false,
+            "low": 8,
+            "high": 8,
+            "n": 3,
+            "roll": "8",
+            "amount": "3 coins",
+            "symbol": "gear"
+          },
+          "status": "mapped"
+        }
+      ]
+    },
+    "mine": {
+      "attributes": [
+        {
+          "id": "colour",
+          "name": "Colour",
+          "type": "string",
+          "defaultValue": "blue"
+        },
+        {
+          "id": "symbol",
+          "name": "Symbol",
+          "type": "string",
+          "defaultValue": "gear"
+        },
+        {
+          "id": "rolls",
+          "name": "Rolls",
+          "type": "string",
+          "defaultValue": "9"
+        },
+        {
+          "id": "low",
+          "name": "Low roll",
+          "type": "number",
+          "defaultValue": 9
+        },
+        {
+          "id": "high",
+          "name": "High roll",
+          "type": "number",
+          "defaultValue": 9
+        },
+        {
+          "id": "cost",
+          "name": "Cost",
+          "type": "number",
+          "defaultValue": 6
+        }
+      ],
+      "clauses": [
+        {
+          "id": "mine-text",
+          "sourceText": "When anyone rolls 9, get 5 coins from the bank.",
+          "effectTemplateId": "card-t1",
+          "parameters": {
+            "bonus": false,
+            "low": 9,
+            "high": 9,
+            "n": 5,
+            "roll": "9",
+            "amount": "5 coins"
+          },
+          "status": "mapped"
+        }
+      ]
+    },
+    "family-restaurant": {
+      "attributes": [
+        {
+          "id": "colour",
+          "name": "Colour",
+          "type": "string",
+          "defaultValue": "red"
+        },
+        {
+          "id": "symbol",
+          "name": "Symbol",
+          "type": "string",
+          "defaultValue": "cup"
+        },
+        {
+          "id": "rolls",
+          "name": "Rolls",
+          "type": "string",
+          "defaultValue": "9–10"
+        },
+        {
+          "id": "low",
+          "name": "Low roll",
+          "type": "number",
+          "defaultValue": 9
+        },
+        {
+          "id": "high",
+          "name": "High roll",
+          "type": "number",
+          "defaultValue": 10
+        },
+        {
+          "id": "cost",
+          "name": "Cost",
+          "type": "number",
+          "defaultValue": 3
+        }
+      ],
+      "clauses": [
+        {
+          "id": "family-restaurant-text",
+          "sourceText": "When another player rolls 9 to 10, take 2 coins from that player.",
+          "effectTemplateId": "card-t4",
+          "parameters": {
+            "bonus": true,
+            "low": 9,
+            "high": 10,
+            "n": 2,
+            "roll": "9 to 10",
+            "amount": "2 coins"
+          },
+          "status": "mapped"
+        }
+      ]
+    },
+    "apple-orchard": {
+      "attributes": [
+        {
+          "id": "colour",
+          "name": "Colour",
+          "type": "string",
+          "defaultValue": "blue"
+        },
+        {
+          "id": "symbol",
+          "name": "Symbol",
+          "type": "string",
+          "defaultValue": "wheat"
+        },
+        {
+          "id": "rolls",
+          "name": "Rolls",
+          "type": "string",
+          "defaultValue": "10"
+        },
+        {
+          "id": "low",
+          "name": "Low roll",
+          "type": "number",
+          "defaultValue": 10
+        },
+        {
+          "id": "high",
+          "name": "High roll",
+          "type": "number",
+          "defaultValue": 10
+        },
+        {
+          "id": "cost",
+          "name": "Cost",
+          "type": "number",
+          "defaultValue": 3
+        }
+      ],
+      "clauses": [
+        {
+          "id": "apple-orchard-text",
+          "sourceText": "When anyone rolls 10, get 3 coins from the bank.",
+          "effectTemplateId": "card-t1",
+          "parameters": {
+            "bonus": false,
+            "low": 10,
+            "high": 10,
+            "n": 3,
+            "roll": "10",
+            "amount": "3 coins"
+          },
+          "status": "mapped"
+        }
+      ]
+    },
+    "fruit-vegetable-market": {
+      "attributes": [
+        {
+          "id": "colour",
+          "name": "Colour",
+          "type": "string",
+          "defaultValue": "green"
+        },
+        {
+          "id": "symbol",
+          "name": "Symbol",
+          "type": "string",
+          "defaultValue": "fruit"
+        },
+        {
+          "id": "rolls",
+          "name": "Rolls",
+          "type": "string",
+          "defaultValue": "11–12"
+        },
+        {
+          "id": "low",
+          "name": "Low roll",
+          "type": "number",
+          "defaultValue": 11
+        },
+        {
+          "id": "high",
+          "name": "High roll",
+          "type": "number",
+          "defaultValue": 12
+        },
+        {
+          "id": "cost",
+          "name": "Cost",
+          "type": "number",
+          "defaultValue": 2
+        }
+      ],
+      "clauses": [
+        {
+          "id": "fruit-vegetable-market-text",
+          "sourceText": "When you roll 11 to 12, get 2 coins from the bank for each wheat card you own.",
+          "effectTemplateId": "card-t3",
+          "parameters": {
+            "bonus": false,
+            "low": 11,
+            "high": 12,
+            "n": 2,
+            "roll": "11 to 12",
+            "amount": "2 coins",
+            "symbol": "wheat"
+          },
+          "status": "mapped"
+        }
+      ]
+    },
+    "stadium": {
+      "attributes": [
+        {
+          "id": "colour",
+          "name": "Colour",
+          "type": "string",
+          "defaultValue": "purple"
+        },
+        {
+          "id": "symbol",
+          "name": "Symbol",
+          "type": "string",
+          "defaultValue": "tower"
+        },
+        {
+          "id": "rolls",
+          "name": "Rolls",
+          "type": "string",
+          "defaultValue": "6"
+        },
+        {
+          "id": "low",
+          "name": "Low roll",
+          "type": "number",
+          "defaultValue": 6
+        },
+        {
+          "id": "high",
+          "name": "High roll",
+          "type": "number",
+          "defaultValue": 6
+        },
+        {
+          "id": "cost",
+          "name": "Cost",
+          "type": "number",
+          "defaultValue": 6
+        }
+      ],
+      "clauses": [
+        {
+          "id": "stadium-text",
+          "sourceText": "When you roll 6, take 2 coins from each other player.",
+          "effectTemplateId": "card-t5",
+          "parameters": {
+            "bonus": false,
+            "low": 6,
+            "high": 6,
+            "n": 2,
+            "roll": "6",
+            "amount": "2 coins"
+          },
+          "status": "mapped"
+        }
+      ]
+    },
+    "tv-station": {
+      "attributes": [
+        {
+          "id": "colour",
+          "name": "Colour",
+          "type": "string",
+          "defaultValue": "purple"
+        },
+        {
+          "id": "symbol",
+          "name": "Symbol",
+          "type": "string",
+          "defaultValue": "tower"
+        },
+        {
+          "id": "rolls",
+          "name": "Rolls",
+          "type": "string",
+          "defaultValue": "6"
+        },
+        {
+          "id": "low",
+          "name": "Low roll",
+          "type": "number",
+          "defaultValue": 6
+        },
+        {
+          "id": "high",
+          "name": "High roll",
+          "type": "number",
+          "defaultValue": 6
+        },
+        {
+          "id": "cost",
+          "name": "Cost",
+          "type": "number",
+          "defaultValue": 7
+        }
+      ],
+      "clauses": [
+        {
+          "id": "tv-station-text",
+          "sourceText": "When you roll 6, take 5 coins from one other player.",
+          "effectTemplateId": "card-t6",
+          "parameters": {
+            "bonus": false,
+            "low": 6,
+            "high": 6,
+            "n": 5,
+            "roll": "6",
+            "amount": "5 coins"
+          },
+          "status": "mapped"
+        }
+      ]
+    },
+    "business-center": {
+      "attributes": [
+        {
+          "id": "colour",
+          "name": "Colour",
+          "type": "string",
+          "defaultValue": "purple"
+        },
+        {
+          "id": "symbol",
+          "name": "Symbol",
+          "type": "string",
+          "defaultValue": "tower"
+        },
+        {
+          "id": "rolls",
+          "name": "Rolls",
+          "type": "string",
+          "defaultValue": "6"
+        },
+        {
+          "id": "low",
+          "name": "Low roll",
+          "type": "number",
+          "defaultValue": 6
+        },
+        {
+          "id": "high",
+          "name": "High roll",
+          "type": "number",
+          "defaultValue": 6
+        },
+        {
+          "id": "cost",
+          "name": "Cost",
+          "type": "number",
+          "defaultValue": 8
+        }
+      ],
+      "clauses": [
+        {
+          "id": "business-center-text",
+          "sourceText": "When you roll 6, exchange one of your cards for a card of one other player, not tower cards.",
+          "effectTemplateId": "card-t7",
+          "parameters": {
+            "bonus": false,
+            "low": 6,
+            "high": 6,
+            "n": 0,
+            "roll": "6",
+            "amount": "",
+            "symbol": "tower"
+          },
+          "status": "mapped"
+        }
+      ]
+    },
+    "train-station": {
+      "attributes": [
+        {
+          "id": "colour",
+          "name": "Colour",
+          "type": "string",
+          "defaultValue": "landmark"
+        },
+        {
+          "id": "symbol",
+          "name": "Symbol",
+          "type": "string",
+          "defaultValue": "tower"
+        },
+        {
+          "id": "rolls",
+          "name": "Rolls",
+          "type": "string",
+          "defaultValue": "–"
+        },
+        {
+          "id": "low",
+          "name": "Low roll",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "high",
+          "name": "High roll",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "cost",
+          "name": "Cost",
+          "type": "number",
+          "defaultValue": 4
+        }
+      ],
+      "clauses": [
+        {
+          "id": "train-station-text",
+          "sourceText": "You may roll two dice.",
+          "effectTemplateId": "card-t8",
+          "parameters": {
+            "bonus": false,
+            "low": 0,
+            "high": 0
+          },
+          "status": "mapped"
+        }
+      ]
+    },
+    "shopping-mall": {
+      "attributes": [
+        {
+          "id": "colour",
+          "name": "Colour",
+          "type": "string",
+          "defaultValue": "landmark"
+        },
+        {
+          "id": "symbol",
+          "name": "Symbol",
+          "type": "string",
+          "defaultValue": "tower"
+        },
+        {
+          "id": "rolls",
+          "name": "Rolls",
+          "type": "string",
+          "defaultValue": "–"
+        },
+        {
+          "id": "low",
+          "name": "Low roll",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "high",
+          "name": "High roll",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "cost",
+          "name": "Cost",
+          "type": "number",
+          "defaultValue": 10
+        }
+      ],
+      "clauses": [
+        {
+          "id": "shopping-mall-text",
+          "sourceText": "Your bread and cup cards earn 1 more.",
+          "effectTemplateId": "card-t9",
+          "parameters": {
+            "bonus": false,
+            "low": 0,
+            "high": 0,
+            "n": 1,
+            "firstSymbol": "bread",
+            "secondSymbol": "cup"
+          },
+          "status": "mapped"
+        }
+      ]
+    },
+    "amusement-park": {
+      "attributes": [
+        {
+          "id": "colour",
+          "name": "Colour",
+          "type": "string",
+          "defaultValue": "landmark"
+        },
+        {
+          "id": "symbol",
+          "name": "Symbol",
+          "type": "string",
+          "defaultValue": "tower"
+        },
+        {
+          "id": "rolls",
+          "name": "Rolls",
+          "type": "string",
+          "defaultValue": "–"
+        },
+        {
+          "id": "low",
+          "name": "Low roll",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "high",
+          "name": "High roll",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "cost",
+          "name": "Cost",
+          "type": "number",
+          "defaultValue": 16
+        }
+      ],
+      "clauses": [
+        {
+          "id": "amusement-park-text",
+          "sourceText": "After a turn in which you rolled doubles, take another turn.",
+          "effectTemplateId": "card-t10",
+          "parameters": {
+            "bonus": false,
+            "low": 0,
+            "high": 0
+          },
+          "status": "mapped"
+        }
+      ]
+    },
+    "radio-tower": {
+      "attributes": [
+        {
+          "id": "colour",
+          "name": "Colour",
+          "type": "string",
+          "defaultValue": "landmark"
+        },
+        {
+          "id": "symbol",
+          "name": "Symbol",
+          "type": "string",
+          "defaultValue": "tower"
+        },
+        {
+          "id": "rolls",
+          "name": "Rolls",
+          "type": "string",
+          "defaultValue": "–"
+        },
+        {
+          "id": "low",
+          "name": "Low roll",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "high",
+          "name": "High roll",
+          "type": "number",
+          "defaultValue": 0
+        },
+        {
+          "id": "cost",
+          "name": "Cost",
+          "type": "number",
+          "defaultValue": 22
+        }
+      ],
+      "clauses": [
+        {
+          "id": "radio-tower-text",
+          "sourceText": "Once each turn, you may roll again.",
+          "effectTemplateId": "card-t11",
+          "parameters": {
+            "bonus": false,
+            "low": 0,
+            "high": 0
+          },
+          "status": "mapped"
+        }
+      ]
+    }
+  },
+  "rulebook": {
+    "markdown": "# Dice town\n\nTwo to four players build a town and try to finish all four landmarks first.\n\n## Setup\n\nEach player receives a Wheat Field, a Bakery and one of each landmark. Landmarks begin under construction. Every player starts with 3 coins. The other cards form the market, with one pile for each kind of card. Player 1 begins and play proceeds clockwise.\n\n## Rolling\n\nOn your turn, roll one die. A finished Train Station lets you roll two dice instead and use their sum. A finished Radio Tower lets you roll once more in the same turn; only the second roll counts.\n\n## Income\n\nEvery card in a town whose printed roll matches the total works once for each copy. Blue cards work on anybody's roll and receive coins from the bank. Green and purple cards work only on their owner's roll. Red cards take coins from the player who rolled and never work on their owner's own roll. Red cards are paid from right to left; a player who cannot pay everything pays what they have and never goes below 0. The bank is endless.\n\nA finished Shopping Mall adds 1 coin to each of its owner's bread and cup cards that works.\n\n## Building\n\nAfter income, you may build one market card or finish one landmark, then pass. Pay its cost to the bank. A market card moves to your town; an empty pile stays empty. You may have several copies of an ordinary card but only one of each purple card. Landmarks can be finished in any order and work as soon as they are turned over.\n\n## Another turn\n\nA finished Amusement Park gives you another turn after a turn in which you rolled doubles. Doubles in that further turn count again.\n\nThe first player with all four landmarks built wins immediately.\n",
+    "version": "2016-08-17",
+    "sources": [
+      {
+        "id": "town-rulebook",
+        "title": "Dice town: rules",
+        "version": "2016-08-17",
+        "kind": "rulebook"
+      },
+      {
+        "id": "town-cards",
+        "title": "Dice town: cards",
+        "version": "2016-08-17",
+        "kind": "component"
+      }
+    ]
+  },
+  "attributes": [
+    {
+      "id": "currentSeat",
+      "name": "Current player",
+      "type": "string",
+      "defaultValue": "",
+      "audience": "helper"
+    },
+    {
+      "id": "diceCount",
+      "name": "Dice count",
+      "type": "number",
+      "defaultValue": 1,
+      "audience": "helper"
+    },
+    {
+      "id": "rolledAgain",
+      "name": "Rolled again",
+      "type": "boolean",
+      "defaultValue": false,
+      "audience": "helper"
+    },
+    {
+      "id": "extraTurn",
+      "name": "Another turn",
+      "type": "boolean",
+      "defaultValue": false,
+      "audience": "helper"
+    },
+    {
+      "id": "coins",
+      "name": "Bank balance",
+      "type": "number",
+      "defaultValue": 0,
+      "audience": "helper"
+    },
+    {
+      "id": "exchangeOwn",
+      "name": "Card to exchange",
+      "type": "string",
+      "defaultValue": "",
+      "audience": "helper"
+    },
+    {
+      "id": "exchangeSeat",
+      "name": "Exchange player",
+      "type": "string",
+      "defaultValue": "",
+      "audience": "helper"
+    }
+  ],
+  "seatAttributes": [
+    {
+      "id": "coins",
+      "name": "Coins",
+      "type": "number",
+      "defaultValue": 0
+    }
+  ],
+  "seatRange": {
+    "minimum": 2,
+    "maximum": 4
+  },
+  "derivedValues": [
+    {
+      "id": "total",
+      "name": "Dice total",
+      "formula": {
+        "kind": "sum",
+        "of": {
+          "kind": "filter",
+          "of": {
+            "kind": "components",
+            "zoneId": {
+              "kind": "literal",
+              "value": "dice"
+            }
+          },
+          "by": {
+            "kind": "neq",
+            "args": [
+              {
+                "kind": "shownValue",
+                "componentId": {
+                  "kind": "item"
+                }
+              },
+              {
+                "kind": "literal",
+                "value": null
+              }
+            ]
+          }
+        },
+        "by": {
+          "kind": "shownValue",
+          "componentId": {
+            "kind": "item"
+          }
+        }
+      },
+      "sourceId": "town-rulebook",
+      "reference": "3.1",
+      "audience": "helper"
+    },
+    {
+      "id": "isDoubles",
+      "name": "Doubles",
+      "formula": {
+        "kind": "and",
+        "args": [
+          {
+            "kind": "eq",
+            "args": [
+              {
+                "kind": "attribute",
+                "holder": {
+                  "kind": "game"
+                },
+                "attributeId": "diceCount"
+              },
+              {
+                "kind": "literal",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "kind": "neq",
+            "args": [
+              {
+                "kind": "shownValue",
+                "componentId": {
+                  "kind": "at",
+                  "of": {
+                    "kind": "components",
+                    "zoneId": {
+                      "kind": "literal",
+                      "value": "dice"
+                    }
+                  },
+                  "index": {
+                    "kind": "literal",
+                    "value": 0
+                  }
+                }
+              },
+              {
+                "kind": "literal",
+                "value": null
+              }
+            ]
+          },
+          {
+            "kind": "eq",
+            "args": [
+              {
+                "kind": "shownValue",
+                "componentId": {
+                  "kind": "at",
+                  "of": {
+                    "kind": "components",
+                    "zoneId": {
+                      "kind": "literal",
+                      "value": "dice"
+                    }
+                  },
+                  "index": {
+                    "kind": "literal",
+                    "value": 0
+                  }
+                }
+              },
+              {
+                "kind": "shownValue",
+                "componentId": {
+                  "kind": "at",
+                  "of": {
+                    "kind": "components",
+                    "zoneId": {
+                      "kind": "literal",
+                      "value": "dice"
+                    }
+                  },
+                  "index": {
+                    "kind": "literal",
+                    "value": 1
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "sourceId": "town-rulebook",
+      "reference": "6.1",
+      "audience": "helper"
+    },
+    {
+      "id": "builtLandmarks",
+      "name": "Built landmarks",
+      "formula": {
+        "kind": "count",
+        "of": {
+          "kind": "filter",
+          "of": {
+            "kind": "components",
+            "zoneId": {
+              "kind": "perSeatZone",
+              "zoneId": {
+                "kind": "literal",
+                "value": "landmarks"
+              },
+              "seatId": {
+                "kind": "item"
+              }
+            }
+          },
+          "by": {
+            "kind": "eq",
+            "args": [
+              {
+                "kind": "componentState",
+                "componentId": {
+                  "kind": "item"
+                }
+              },
+              {
+                "kind": "literal",
+                "value": "built"
+              }
+            ]
+          }
+        }
+      },
+      "sourceId": "town-rulebook",
+      "reference": "1.2",
+      "perSeat": true,
+      "audience": "players"
+    },
+    {
+      "id": "mayRollTwo",
+      "name": "May roll two dice",
+      "formula": {
+        "kind": "literal",
+        "value": false
+      },
+      "sourceId": "town-rulebook",
+      "reference": "3.2",
+      "perSeat": true,
+      "audience": "helper"
+    },
+    {
+      "id": "mayRollAgain",
+      "name": "May roll again",
+      "formula": {
+        "kind": "literal",
+        "value": false
+      },
+      "sourceId": "town-rulebook",
+      "reference": "3.3",
+      "perSeat": true,
+      "audience": "helper"
+    },
+    {
+      "id": "againOnDoubles",
+      "name": "Another turn on doubles",
+      "formula": {
+        "kind": "gt",
+        "args": [
+          {
+            "kind": "count",
+            "of": {
+              "kind": "filter",
+              "of": {
+                "kind": "components",
+                "zoneId": {
+                  "kind": "perSeatZone",
+                  "zoneId": {
+                    "kind": "literal",
+                    "value": "landmarks"
+                  },
+                  "seatId": {
+                    "kind": "item"
+                  }
+                }
+              },
+              "by": {
+                "kind": "and",
+                "args": [
+                  {
+                    "kind": "eq",
+                    "args": [
+                      {
+                        "kind": "componentDefinition",
+                        "componentId": {
+                          "kind": "item"
+                        }
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "amusement-park"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "eq",
+                    "args": [
+                      {
+                        "kind": "componentState",
+                        "componentId": {
+                          "kind": "item"
+                        }
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "built"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "literal",
+            "value": 0
+          }
+        ]
+      },
+      "sourceId": "town-rulebook",
+      "reference": "6.1",
+      "perSeat": true,
+      "audience": "helper"
+    },
+    {
+      "id": "symbolBonus",
+      "name": "Symbol bonus",
+      "formula": {
+        "kind": "literal",
+        "value": 0
+      },
+      "sourceId": "town-rulebook",
+      "reference": "4.9",
+      "perSeat": true,
+      "audience": "helper"
+    },
+    {
+      "id": "marketBuildCards",
+      "name": "Cards that can be built",
+      "formula": {
+        "kind": "if",
+        "condition": {
+          "kind": "neq",
+          "args": [
+            {
+              "kind": "attribute",
+              "holder": {
+                "kind": "game"
+              },
+              "attributeId": "currentSeat"
+            },
+            {
+              "kind": "literal",
+              "value": ""
+            }
+          ]
+        },
+        "then": {
+          "kind": "filter",
+          "of": {
+            "kind": "components",
+            "zoneId": {
+              "kind": "literal",
+              "value": "market"
+            }
+          },
+          "by": {
+            "kind": "and",
+            "args": [
+              {
+                "kind": "eq",
+                "args": [
+                  {
+                    "kind": "item"
+                  },
+                  {
+                    "kind": "at",
+                    "of": {
+                      "kind": "cellComponents",
+                      "zoneId": {
+                        "kind": "literal",
+                        "value": "market"
+                      },
+                      "cell": {
+                        "kind": "componentCell",
+                        "componentId": {
+                          "kind": "item"
+                        }
+                      }
+                    },
+                    "index": {
+                      "kind": "literal",
+                      "value": -1
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "lte",
+                "args": [
+                  {
+                    "kind": "attribute",
+                    "holder": {
+                      "kind": "component",
+                      "componentId": {
+                        "kind": "item"
+                      }
+                    },
+                    "attributeId": "cost"
+                  },
+                  {
+                    "kind": "attribute",
+                    "holder": {
+                      "kind": "seat",
+                      "seatId": {
+                        "kind": "attribute",
+                        "holder": {
+                          "kind": "game"
+                        },
+                        "attributeId": "currentSeat"
+                      }
+                    },
+                    "attributeId": "coins"
+                  }
+                ]
+              },
+              {
+                "kind": "or",
+                "args": [
+                  {
+                    "kind": "neq",
+                    "args": [
+                      {
+                        "kind": "attribute",
+                        "holder": {
+                          "kind": "component",
+                          "componentId": {
+                            "kind": "item"
+                          }
+                        },
+                        "attributeId": "colour"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "purple"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "eq",
+                    "args": [
+                      {
+                        "kind": "count",
+                        "of": {
+                          "kind": "filter",
+                          "of": {
+                            "kind": "components",
+                            "zoneId": {
+                              "kind": "perSeatZone",
+                              "zoneId": {
+                                "kind": "literal",
+                                "value": "town"
+                              },
+                              "seatId": {
+                                "kind": "attribute",
+                                "holder": {
+                                  "kind": "game"
+                                },
+                                "attributeId": "currentSeat"
+                              }
+                            }
+                          },
+                          "by": {
+                            "kind": "eq",
+                            "args": [
+                              {
+                                "kind": "componentDefinition",
+                                "componentId": {
+                                  "kind": "item"
+                                }
+                              },
+                              {
+                                "kind": "componentDefinition",
+                                "componentId": {
+                                  "kind": "item",
+                                  "depth": 1
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "kind": "literal",
+                        "value": 0
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "else": {
+          "kind": "literal",
+          "value": []
+        }
+      },
+      "sourceId": "town-rulebook",
+      "reference": "5.1",
+      "audience": "helper"
+    },
+    {
+      "id": "finishableLandmarks",
+      "name": "Landmarks that can be finished",
+      "formula": {
+        "kind": "if",
+        "condition": {
+          "kind": "neq",
+          "args": [
+            {
+              "kind": "attribute",
+              "holder": {
+                "kind": "game"
+              },
+              "attributeId": "currentSeat"
+            },
+            {
+              "kind": "literal",
+              "value": ""
+            }
+          ]
+        },
+        "then": {
+          "kind": "filter",
+          "of": {
+            "kind": "components",
+            "zoneId": {
+              "kind": "perSeatZone",
+              "zoneId": {
+                "kind": "literal",
+                "value": "landmarks"
+              },
+              "seatId": {
+                "kind": "attribute",
+                "holder": {
+                  "kind": "game"
+                },
+                "attributeId": "currentSeat"
+              }
+            }
+          },
+          "by": {
+            "kind": "and",
+            "args": [
+              {
+                "kind": "eq",
+                "args": [
+                  {
+                    "kind": "componentState",
+                    "componentId": {
+                      "kind": "item"
+                    }
+                  },
+                  {
+                    "kind": "literal",
+                    "value": "building"
+                  }
+                ]
+              },
+              {
+                "kind": "lte",
+                "args": [
+                  {
+                    "kind": "attribute",
+                    "holder": {
+                      "kind": "component",
+                      "componentId": {
+                        "kind": "item"
+                      }
+                    },
+                    "attributeId": "cost"
+                  },
+                  {
+                    "kind": "attribute",
+                    "holder": {
+                      "kind": "seat",
+                      "seatId": {
+                        "kind": "attribute",
+                        "holder": {
+                          "kind": "game"
+                        },
+                        "attributeId": "currentSeat"
+                      }
+                    },
+                    "attributeId": "coins"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "else": {
+          "kind": "literal",
+          "value": []
+        }
+      },
+      "sourceId": "town-rulebook",
+      "reference": "5.4",
+      "audience": "helper"
+    },
+    {
+      "id": "exchangeCards",
+      "name": "Cards available to exchange",
+      "formula": {
+        "kind": "count",
+        "of": {
+          "kind": "filter",
+          "of": {
+            "kind": "components",
+            "zoneId": {
+              "kind": "perSeatZone",
+              "zoneId": {
+                "kind": "literal",
+                "value": "town"
+              },
+              "seatId": {
+                "kind": "item"
+              }
+            }
+          },
+          "by": {
+            "kind": "neq",
+            "args": [
+              {
+                "kind": "attribute",
+                "holder": {
+                  "kind": "component",
+                  "componentId": {
+                    "kind": "item"
+                  }
+                },
+                "attributeId": "symbol"
+              },
+              {
+                "kind": "literal",
+                "value": "tower"
+              }
+            ]
+          }
+        }
+      },
+      "sourceId": "town-rulebook",
+      "reference": "4.5",
+      "perSeat": true,
+      "audience": "helper"
+    },
+    {
+      "id": "exchangeTargets",
+      "name": "Players available to exchange with",
+      "formula": {
+        "kind": "if",
+        "condition": {
+          "kind": "neq",
+          "args": [
+            {
+              "kind": "attribute",
+              "holder": {
+                "kind": "game"
+              },
+              "attributeId": "currentSeat"
+            },
+            {
+              "kind": "literal",
+              "value": ""
+            }
+          ]
+        },
+        "then": {
+          "kind": "filter",
+          "of": {
+            "kind": "seats"
+          },
+          "by": {
+            "kind": "and",
+            "args": [
+              {
+                "kind": "neq",
+                "args": [
+                  {
+                    "kind": "item"
+                  },
+                  {
+                    "kind": "attribute",
+                    "holder": {
+                      "kind": "game"
+                    },
+                    "attributeId": "currentSeat"
+                  }
+                ]
+              },
+              {
+                "kind": "gt",
+                "args": [
+                  {
+                    "kind": "derived",
+                    "derivedValueId": "exchangeCards",
+                    "seatId": {
+                      "kind": "item"
+                    }
+                  },
+                  {
+                    "kind": "literal",
+                    "value": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "else": {
+          "kind": "literal",
+          "value": []
+        }
+      },
+      "sourceId": "town-rulebook",
+      "reference": "4.5",
+      "audience": "helper"
+    },
+    {
+      "id": "hasWinner",
+      "name": "A player has won",
+      "formula": {
+        "kind": "gt",
+        "args": [
+          {
+            "kind": "count",
+            "of": {
+              "kind": "filter",
+              "of": {
+                "kind": "seats"
+              },
+              "by": {
+                "kind": "eq",
+                "args": [
+                  {
+                    "kind": "derived",
+                    "derivedValueId": "builtLandmarks",
+                    "seatId": {
+                      "kind": "item"
+                    }
+                  },
+                  {
+                    "kind": "literal",
+                    "value": 4
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "literal",
+            "value": 0
+          }
+        ]
+      },
+      "sourceId": "town-rulebook",
+      "reference": "1.2",
+      "audience": "helper"
+    }
+  ],
+  "coreActions": [
+    {
+      "id": "roll-one",
+      "name": "Roll one die",
+      "condition": {
+        "kind": "literal",
+        "value": true
+      },
+      "cost": {
+        "kind": "literal",
+        "value": 0
+      },
+      "effectTemplateId": "effect-roll-one",
+      "sourceId": "town-rulebook",
+      "moves": [
+        {
+          "type": "town.roll-one",
+          "label": "Roll one die",
+          "payload": {}
+        }
+      ],
+      "budgetExempt": false,
+      "reference": "3.1"
+    },
+    {
+      "id": "roll-two",
+      "name": "Roll two dice",
+      "condition": {
+        "kind": "derived",
+        "derivedValueId": "mayRollTwo",
+        "seatId": {
+          "kind": "eventActor"
+        }
+      },
+      "cost": {
+        "kind": "literal",
+        "value": 0
+      },
+      "effectTemplateId": "effect-roll-two",
+      "sourceId": "town-rulebook",
+      "moves": [
+        {
+          "type": "town.roll-two",
+          "label": "Roll two dice",
+          "payload": {}
+        }
+      ],
+      "budgetExempt": false,
+      "reference": "3.2"
+    },
+    {
+      "id": "roll-again",
+      "name": "Roll again",
+      "condition": {
+        "kind": "and",
+        "args": [
+          {
+            "kind": "derived",
+            "derivedValueId": "mayRollAgain",
+            "seatId": {
+              "kind": "eventActor"
+            }
+          },
+          {
+            "kind": "not",
+            "arg": {
+              "kind": "attribute",
+              "holder": {
+                "kind": "game"
+              },
+              "attributeId": "rolledAgain"
+            }
+          }
+        ]
+      },
+      "cost": {
+        "kind": "literal",
+        "value": 0
+      },
+      "effectTemplateId": "effect-roll-again",
+      "sourceId": "town-rulebook",
+      "moves": [
+        {
+          "type": "town.roll-again",
+          "label": "Roll again",
+          "payload": {}
+        }
+      ],
+      "budgetExempt": false,
+      "reference": "3.3"
+    },
+    {
+      "id": "go-on",
+      "name": "Continue",
+      "condition": {
+        "kind": "literal",
+        "value": true
+      },
+      "cost": {
+        "kind": "literal",
+        "value": 0
+      },
+      "effectTemplateId": "effect-go-on",
+      "sourceId": "town-rulebook",
+      "moves": [
+        {
+          "type": "town.go-on",
+          "label": "Continue",
+          "payload": {}
+        }
+      ],
+      "budgetExempt": false,
+      "reference": "3.3"
+    },
+    {
+      "id": "build",
+      "name": "Build a card",
+      "condition": {
+        "kind": "literal",
+        "value": true
+      },
+      "cost": {
+        "kind": "literal",
+        "value": null
+      },
+      "costEffect": {
+        "kind": "template",
+        "effectTemplateId": "effect-build-cost",
+        "parameters": {
+          "componentId": {
+            "kind": "eventPayload",
+            "path": [
+              "componentId"
+            ]
+          }
+        }
+      },
+      "sourceId": "town-rulebook",
+      "reference": "5.1",
+      "moves": [],
+      "generatedMoves": {
+        "of": {
+          "kind": "derived",
+          "derivedValueId": "marketBuildCards"
+        },
+        "move": {
+          "type": "component.move",
+          "label": "Build {componentId} for {price}",
+          "payload": {
+            "componentId": {
+              "kind": "item"
+            },
+            "price": {
+              "kind": "attribute",
+              "holder": {
+                "kind": "component",
+                "componentId": {
+                  "kind": "item"
+                }
+              },
+              "attributeId": "cost"
+            },
+            "toZoneId": {
+              "kind": "perSeatZone",
+              "zoneId": {
+                "kind": "literal",
+                "value": "town"
+              },
+              "seatId": {
+                "kind": "eventActor"
+              }
+            },
+            "position": {
+              "kind": "literal",
+              "value": null
+            },
+            "cell": {
+              "kind": "literal",
+              "value": null
+            }
+          }
+        }
+      },
+      "budgetExempt": false
+    },
+    {
+      "id": "finish",
+      "name": "Finish a landmark",
+      "condition": {
+        "kind": "literal",
+        "value": true
+      },
+      "cost": {
+        "kind": "literal",
+        "value": null
+      },
+      "costEffect": {
+        "kind": "template",
+        "effectTemplateId": "effect-build-cost",
+        "parameters": {
+          "componentId": {
+            "kind": "eventPayload",
+            "path": [
+              "componentId"
+            ]
+          }
+        }
+      },
+      "effectTemplateId": "effect-finish-landmark",
+      "sourceId": "town-rulebook",
+      "reference": "5.4",
+      "moves": [],
+      "generatedMoves": {
+        "of": {
+          "kind": "derived",
+          "derivedValueId": "finishableLandmarks"
+        },
+        "move": {
+          "type": "town.finish-landmark",
+          "label": "Finish {componentId} for {price}",
+          "payload": {
+            "componentId": {
+              "kind": "item"
+            },
+            "price": {
+              "kind": "attribute",
+              "holder": {
+                "kind": "component",
+                "componentId": {
+                  "kind": "item"
+                }
+              },
+              "attributeId": "cost"
+            }
+          }
+        }
+      },
+      "budgetExempt": false
+    },
+    {
+      "id": "build-nothing",
+      "name": "Do nothing",
+      "condition": {
+        "kind": "literal",
+        "value": true
+      },
+      "cost": {
+        "kind": "literal",
+        "value": 0
+      },
+      "effectTemplateId": null,
+      "sourceId": "town-rulebook",
+      "moves": [
+        {
+          "type": "town.build-nothing",
+          "label": "Do nothing",
+          "payload": {}
+        }
+      ],
+      "budgetExempt": false,
+      "reference": "5.1"
+    }
+  ],
+  "standingRules": [
+    {
+      "id": "win",
+      "name": "All four landmarks",
+      "condition": {
+        "kind": "derived",
+        "derivedValueId": "hasWinner"
+      },
+      "effectTemplateId": "effect-win",
+      "sourceId": "town-rulebook",
+      "reference": "1.2"
+    }
+  ],
+  "phases": [
+    {
+      "id": "match",
+      "name": "Match",
+      "kind": "phase",
+      "parentId": null,
+      "active": null,
+      "legalMoveIds": [],
+      "endCondition": null,
+      "nextPhaseId": "game",
+      "sourceId": "town-rulebook",
+      "reference": "1.1"
+    },
+    {
+      "id": "game",
+      "name": "Game",
+      "kind": "round",
+      "parentId": "match",
+      "active": null,
+      "legalMoveIds": [],
+      "endCondition": null,
+      "nextPhaseId": "end",
+      "sourceId": "town-rulebook",
+      "reference": "1.1"
+    },
+    {
+      "id": "turn",
+      "name": "Turn",
+      "kind": "turn",
+      "parentId": "game",
+      "active": {
+        "kind": "attribute",
+        "holder": {
+          "kind": "game"
+        },
+        "attributeId": "currentSeat"
+      },
+      "legalMoveIds": [],
+      "endCondition": null,
+      "nextPhaseId": "turn",
+      "sourceId": "town-rulebook",
+      "reference": "3.1"
+    },
+    {
+      "id": "roll",
+      "name": "Roll",
+      "kind": "step",
+      "parentId": "turn",
+      "active": {
+        "kind": "attribute",
+        "holder": {
+          "kind": "game"
+        },
+        "attributeId": "currentSeat"
+      },
+      "legalMoveIds": [
+        "roll-one",
+        "roll-two"
+      ],
+      "endCondition": null,
+      "nextPhaseId": "again",
+      "sourceId": "town-rulebook",
+      "reference": "3.1",
+      "actionBudget": 1
+    },
+    {
+      "id": "again",
+      "name": "Another roll",
+      "kind": "step",
+      "parentId": "turn",
+      "active": {
+        "kind": "attribute",
+        "holder": {
+          "kind": "game"
+        },
+        "attributeId": "currentSeat"
+      },
+      "legalMoveIds": [
+        "roll-again",
+        "go-on"
+      ],
+      "endCondition": {
+        "kind": "not",
+        "arg": {
+          "kind": "derived",
+          "derivedValueId": "mayRollAgain",
+          "seatId": {
+            "kind": "attribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "currentSeat"
+          }
+        }
+      },
+      "nextPhaseId": "income",
+      "sourceId": "town-rulebook",
+      "reference": "3.3",
+      "actionBudget": 2
+    },
+    {
+      "id": "income",
+      "name": "Income",
+      "kind": "step",
+      "parentId": "turn",
+      "active": {
+        "kind": "attribute",
+        "holder": {
+          "kind": "game"
+        },
+        "attributeId": "currentSeat"
+      },
+      "legalMoveIds": [],
+      "endCondition": null,
+      "nextPhaseId": "build",
+      "sourceId": "town-rulebook",
+      "reference": "4.1"
+    },
+    {
+      "id": "build",
+      "name": "Build",
+      "kind": "step",
+      "parentId": "turn",
+      "active": {
+        "kind": "attribute",
+        "holder": {
+          "kind": "game"
+        },
+        "attributeId": "currentSeat"
+      },
+      "legalMoveIds": [
+        "build",
+        "finish",
+        "build-nothing"
+      ],
+      "endCondition": null,
+      "nextPhaseId": "turn",
+      "sourceId": "town-rulebook",
+      "reference": "5.1",
+      "actionBudget": 1
+    },
+    {
+      "id": "end",
+      "name": "End",
+      "kind": "end",
+      "parentId": "match",
+      "active": null,
+      "legalMoveIds": [],
+      "endCondition": null,
+      "nextPhaseId": null,
+      "sourceId": "town-rulebook",
+      "reference": "1.2"
+    }
+  ],
+  "effectTemplates": [
+    {
+      "id": "effect-bank-income",
+      "name": "Get coins from the bank",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "sequence",
+        "nodes": [
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "seat",
+              "seatId": {
+                "kind": "parameter",
+                "name": "recipient"
+              }
+            },
+            "attributeId": "coins",
+            "value": {
+              "kind": "add",
+              "args": [
+                {
+                  "kind": "attribute",
+                  "holder": {
+                    "kind": "seat",
+                    "seatId": {
+                      "kind": "parameter",
+                      "name": "recipient"
+                    }
+                  },
+                  "attributeId": "coins"
+                },
+                {
+                  "kind": "parameter",
+                  "name": "amount"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "coins",
+            "value": {
+              "kind": "sub",
+              "args": [
+                {
+                  "kind": "attribute",
+                  "holder": {
+                    "kind": "game"
+                  },
+                  "attributeId": "coins"
+                },
+                {
+                  "kind": "parameter",
+                  "name": "amount"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "sourceId": "town-rulebook"
+    },
+    {
+      "id": "effect-take-coins",
+      "name": "Take coins from a player",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "if",
+        "condition": {
+          "kind": "and",
+          "args": [
+            {
+              "kind": "gt",
+              "args": [
+                {
+                  "kind": "parameter",
+                  "name": "amount"
+                },
+                {
+                  "kind": "literal",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "kind": "gt",
+              "args": [
+                {
+                  "kind": "attribute",
+                  "holder": {
+                    "kind": "seat",
+                    "seatId": {
+                      "kind": "parameter",
+                      "name": "payer"
+                    }
+                  },
+                  "attributeId": "coins"
+                },
+                {
+                  "kind": "literal",
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        "then": {
+          "kind": "transferAttribute",
+          "fromHolder": {
+            "kind": "seat",
+            "seatId": {
+              "kind": "parameter",
+              "name": "payer"
+            }
+          },
+          "fromAttributeId": "coins",
+          "toHolder": {
+            "kind": "seat",
+            "seatId": {
+              "kind": "parameter",
+              "name": "recipient"
+            }
+          },
+          "toAttributeId": "coins",
+          "amount": {
+            "kind": "if",
+            "condition": {
+              "kind": "lt",
+              "args": [
+                {
+                  "kind": "parameter",
+                  "name": "amount"
+                },
+                {
+                  "kind": "attribute",
+                  "holder": {
+                    "kind": "seat",
+                    "seatId": {
+                      "kind": "parameter",
+                      "name": "payer"
+                    }
+                  },
+                  "attributeId": "coins"
+                }
+              ]
+            },
+            "then": {
+              "kind": "parameter",
+              "name": "amount"
+            },
+            "else": {
+              "kind": "attribute",
+              "holder": {
+                "kind": "seat",
+                "seatId": {
+                  "kind": "parameter",
+                  "name": "payer"
+                }
+              },
+              "attributeId": "coins"
+            }
+          }
+        }
+      },
+      "sourceId": "town-rulebook"
+    },
+    {
+      "id": "effect-deal-card",
+      "name": "Deal one card to each player",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "forEach",
+        "of": {
+          "kind": "seats"
+        },
+        "do": {
+          "kind": "moveComponent",
+          "componentId": {
+            "kind": "at",
+            "of": {
+              "kind": "filter",
+              "of": {
+                "kind": "components",
+                "zoneId": {
+                  "kind": "literal",
+                  "value": "box"
+                }
+              },
+              "by": {
+                "kind": "eq",
+                "args": [
+                  {
+                    "kind": "componentDefinition",
+                    "componentId": {
+                      "kind": "item"
+                    }
+                  },
+                  {
+                    "kind": "parameter",
+                    "name": "definition"
+                  }
+                ]
+              }
+            },
+            "index": {
+              "kind": "literal",
+              "value": -1
+            }
+          },
+          "toZoneId": {
+            "kind": "perSeatZone",
+            "zoneId": {
+              "kind": "parameter",
+              "name": "zone"
+            },
+            "seatId": {
+              "kind": "item"
+            }
+          },
+          "position": null,
+          "cell": null
+        }
+      },
+      "sourceId": "town-rulebook"
+    },
+    {
+      "id": "effect-landmark-building",
+      "name": "Put a landmark under construction",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "forEach",
+        "of": {
+          "kind": "seats"
+        },
+        "do": {
+          "kind": "setState",
+          "componentId": {
+            "kind": "at",
+            "of": {
+              "kind": "filter",
+              "of": {
+                "kind": "components",
+                "zoneId": {
+                  "kind": "literal",
+                  "value": "box"
+                }
+              },
+              "by": {
+                "kind": "eq",
+                "args": [
+                  {
+                    "kind": "componentDefinition",
+                    "componentId": {
+                      "kind": "item"
+                    }
+                  },
+                  {
+                    "kind": "parameter",
+                    "name": "definition"
+                  }
+                ]
+              }
+            },
+            "index": {
+              "kind": "literal",
+              "value": -1
+            }
+          },
+          "state": {
+            "kind": "literal",
+            "value": "building"
+          }
+        }
+      },
+      "sourceId": "town-rulebook"
+    },
+    {
+      "id": "effect-build-cost",
+      "name": "Pay the card cost",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "transferAttribute",
+        "fromHolder": {
+          "kind": "seat",
+          "seatId": {
+            "kind": "eventActor"
+          }
+        },
+        "fromAttributeId": "coins",
+        "toHolder": {
+          "kind": "game"
+        },
+        "toAttributeId": "coins",
+        "amount": {
+          "kind": "attribute",
+          "holder": {
+            "kind": "component",
+            "componentId": {
+              "kind": "parameter",
+              "name": "componentId"
+            }
+          },
+          "attributeId": "cost"
+        }
+      },
+      "sourceId": "town-rulebook"
+    },
+    {
+      "id": "effect-finish-landmark",
+      "name": "Turn over a landmark",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "setState",
+        "componentId": {
+          "kind": "eventPayload",
+          "path": [
+            "componentId"
+          ]
+        },
+        "state": {
+          "kind": "literal",
+          "value": "built"
+        }
+      },
+      "sourceId": "town-rulebook"
+    },
+    {
+      "id": "effect-choose-next",
+      "name": "Choose the next player",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "setAttribute",
+        "holder": {
+          "kind": "game"
+        },
+        "attributeId": "currentSeat",
+        "value": {
+          "kind": "if",
+          "condition": {
+            "kind": "attribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "extraTurn"
+          },
+          "then": {
+            "kind": "attribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "currentSeat"
+          },
+          "else": {
+            "kind": "nextSeat",
+            "seatId": {
+              "kind": "attribute",
+              "holder": {
+                "kind": "game"
+              },
+              "attributeId": "currentSeat"
+            }
+          }
+        }
+      },
+      "sourceId": "town-rulebook",
+      "reference": "6.1",
+      "trigger": {
+        "eventType": "phase.exited",
+        "timing": "after",
+        "optional": false,
+        "order": 0,
+        "equalOrder": "any",
+        "condition": {
+          "kind": "eq",
+          "args": [
+            {
+              "kind": "eventPayload",
+              "path": [
+                "phaseId"
+              ]
+            },
+            {
+              "kind": "literal",
+              "value": "build"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "effect-win",
+      "name": "Win with all four landmarks",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "endGame",
+        "reason": "All four landmarks are built"
+      },
+      "sourceId": "town-rulebook",
+      "reference": "1.2"
+    },
+    {
+      "id": "card-t1",
+      "name": "Card template T1",
+      "textPattern": "When anyone rolls {roll}, get {amount} from the bank.",
+      "parameters": {
+        "bonus": false
+      },
+      "workspace": {},
+      "compiled": {
+        "kind": "template",
+        "effectTemplateId": "effect-bank-income",
+        "parameters": {
+          "recipient": {
+            "kind": "zoneSeat",
+            "zoneId": {
+              "kind": "componentZone",
+              "componentId": {
+                "kind": "sourceComponent"
+              }
+            }
+          },
+          "amount": {
+            "kind": "add",
+            "args": [
+              {
+                "kind": "parameter",
+                "name": "n"
+              },
+              {
+                "kind": "if",
+                "condition": {
+                  "kind": "parameter",
+                  "name": "bonus"
+                },
+                "then": {
+                  "kind": "derived",
+                  "derivedValueId": "symbolBonus",
+                  "seatId": {
+                    "kind": "zoneSeat",
+                    "zoneId": {
+                      "kind": "componentZone",
+                      "componentId": {
+                        "kind": "sourceComponent"
+                      }
+                    }
+                  }
+                },
+                "else": {
+                  "kind": "literal",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        }
+      },
+      "sourceId": "town-cards",
+      "reference": "4.1",
+      "trigger": {
+        "eventType": "phase",
+        "timing": "after",
+        "optional": false,
+        "order": 3,
+        "equalOrder": "any",
+        "condition": {
+          "kind": "and",
+          "args": [
+            {
+              "kind": "and",
+              "args": [
+                {
+                  "kind": "eq",
+                  "args": [
+                    {
+                      "kind": "eventPayload",
+                      "path": [
+                        "phaseId"
+                      ]
+                    },
+                    {
+                      "kind": "literal",
+                      "value": "income"
+                    }
+                  ]
+                },
+                {
+                  "kind": "neq",
+                  "args": [
+                    {
+                      "kind": "zoneSeat",
+                      "zoneId": {
+                        "kind": "componentZone",
+                        "componentId": {
+                          "kind": "sourceComponent"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "literal",
+                      "value": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "gte",
+              "args": [
+                {
+                  "kind": "derived",
+                  "derivedValueId": "total"
+                },
+                {
+                  "kind": "parameter",
+                  "name": "low"
+                }
+              ]
+            },
+            {
+              "kind": "lte",
+              "args": [
+                {
+                  "kind": "derived",
+                  "derivedValueId": "total"
+                },
+                {
+                  "kind": "parameter",
+                  "name": "high"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "card-t2",
+      "name": "Card template T2",
+      "textPattern": "When you roll {roll}, get {amount} from the bank.",
+      "parameters": {
+        "bonus": false
+      },
+      "workspace": {},
+      "compiled": {
+        "kind": "template",
+        "effectTemplateId": "effect-bank-income",
+        "parameters": {
+          "recipient": {
+            "kind": "zoneSeat",
+            "zoneId": {
+              "kind": "componentZone",
+              "componentId": {
+                "kind": "sourceComponent"
+              }
+            }
+          },
+          "amount": {
+            "kind": "add",
+            "args": [
+              {
+                "kind": "parameter",
+                "name": "n"
+              },
+              {
+                "kind": "if",
+                "condition": {
+                  "kind": "parameter",
+                  "name": "bonus"
+                },
+                "then": {
+                  "kind": "derived",
+                  "derivedValueId": "symbolBonus",
+                  "seatId": {
+                    "kind": "zoneSeat",
+                    "zoneId": {
+                      "kind": "componentZone",
+                      "componentId": {
+                        "kind": "sourceComponent"
+                      }
+                    }
+                  }
+                },
+                "else": {
+                  "kind": "literal",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        }
+      },
+      "sourceId": "town-cards",
+      "reference": "4.4",
+      "trigger": {
+        "eventType": "phase",
+        "timing": "after",
+        "optional": false,
+        "order": 3,
+        "equalOrder": "any",
+        "condition": {
+          "kind": "and",
+          "args": [
+            {
+              "kind": "and",
+              "args": [
+                {
+                  "kind": "and",
+                  "args": [
+                    {
+                      "kind": "eq",
+                      "args": [
+                        {
+                          "kind": "eventPayload",
+                          "path": [
+                            "phaseId"
+                          ]
+                        },
+                        {
+                          "kind": "literal",
+                          "value": "income"
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "neq",
+                      "args": [
+                        {
+                          "kind": "zoneSeat",
+                          "zoneId": {
+                            "kind": "componentZone",
+                            "componentId": {
+                              "kind": "sourceComponent"
+                            }
+                          }
+                        },
+                        {
+                          "kind": "literal",
+                          "value": null
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "kind": "eq",
+                  "args": [
+                    {
+                      "kind": "zoneSeat",
+                      "zoneId": {
+                        "kind": "componentZone",
+                        "componentId": {
+                          "kind": "sourceComponent"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "game"
+                      },
+                      "attributeId": "currentSeat"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "gte",
+              "args": [
+                {
+                  "kind": "derived",
+                  "derivedValueId": "total"
+                },
+                {
+                  "kind": "parameter",
+                  "name": "low"
+                }
+              ]
+            },
+            {
+              "kind": "lte",
+              "args": [
+                {
+                  "kind": "derived",
+                  "derivedValueId": "total"
+                },
+                {
+                  "kind": "parameter",
+                  "name": "high"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "card-t3",
+      "name": "Card template T3",
+      "textPattern": "When you roll {roll}, get {amount} from the bank for each {symbol} card you own.",
+      "parameters": {
+        "bonus": false
+      },
+      "workspace": {},
+      "compiled": {
+        "kind": "template",
+        "effectTemplateId": "effect-bank-income",
+        "parameters": {
+          "recipient": {
+            "kind": "zoneSeat",
+            "zoneId": {
+              "kind": "componentZone",
+              "componentId": {
+                "kind": "sourceComponent"
+              }
+            }
+          },
+          "amount": {
+            "kind": "add",
+            "args": [
+              {
+                "kind": "mul",
+                "args": [
+                  {
+                    "kind": "parameter",
+                    "name": "n"
+                  },
+                  {
+                    "kind": "count",
+                    "of": {
+                      "kind": "filter",
+                      "of": {
+                        "kind": "components",
+                        "zoneId": {
+                          "kind": "perSeatZone",
+                          "zoneId": {
+                            "kind": "literal",
+                            "value": "town"
+                          },
+                          "seatId": {
+                            "kind": "zoneSeat",
+                            "zoneId": {
+                              "kind": "componentZone",
+                              "componentId": {
+                                "kind": "sourceComponent"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "by": {
+                        "kind": "eq",
+                        "args": [
+                          {
+                            "kind": "attribute",
+                            "holder": {
+                              "kind": "component",
+                              "componentId": {
+                                "kind": "item"
+                              }
+                            },
+                            "attributeId": "symbol"
+                          },
+                          {
+                            "kind": "parameter",
+                            "name": "symbol"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "if",
+                "condition": {
+                  "kind": "parameter",
+                  "name": "bonus"
+                },
+                "then": {
+                  "kind": "derived",
+                  "derivedValueId": "symbolBonus",
+                  "seatId": {
+                    "kind": "zoneSeat",
+                    "zoneId": {
+                      "kind": "componentZone",
+                      "componentId": {
+                        "kind": "sourceComponent"
+                      }
+                    }
+                  }
+                },
+                "else": {
+                  "kind": "literal",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        }
+      },
+      "sourceId": "town-cards",
+      "reference": "4.4",
+      "trigger": {
+        "eventType": "phase",
+        "timing": "after",
+        "optional": false,
+        "order": 3,
+        "equalOrder": "any",
+        "condition": {
+          "kind": "and",
+          "args": [
+            {
+              "kind": "and",
+              "args": [
+                {
+                  "kind": "and",
+                  "args": [
+                    {
+                      "kind": "eq",
+                      "args": [
+                        {
+                          "kind": "eventPayload",
+                          "path": [
+                            "phaseId"
+                          ]
+                        },
+                        {
+                          "kind": "literal",
+                          "value": "income"
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "neq",
+                      "args": [
+                        {
+                          "kind": "zoneSeat",
+                          "zoneId": {
+                            "kind": "componentZone",
+                            "componentId": {
+                              "kind": "sourceComponent"
+                            }
+                          }
+                        },
+                        {
+                          "kind": "literal",
+                          "value": null
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "kind": "eq",
+                  "args": [
+                    {
+                      "kind": "zoneSeat",
+                      "zoneId": {
+                        "kind": "componentZone",
+                        "componentId": {
+                          "kind": "sourceComponent"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "game"
+                      },
+                      "attributeId": "currentSeat"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "gte",
+              "args": [
+                {
+                  "kind": "derived",
+                  "derivedValueId": "total"
+                },
+                {
+                  "kind": "parameter",
+                  "name": "low"
+                }
+              ]
+            },
+            {
+              "kind": "lte",
+              "args": [
+                {
+                  "kind": "derived",
+                  "derivedValueId": "total"
+                },
+                {
+                  "kind": "parameter",
+                  "name": "high"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "card-t4",
+      "name": "Card template T4",
+      "textPattern": "When another player rolls {roll}, take {amount} from that player.",
+      "parameters": {
+        "bonus": false
+      },
+      "workspace": {},
+      "compiled": {
+        "kind": "template",
+        "effectTemplateId": "effect-take-coins",
+        "parameters": {
+          "payer": {
+            "kind": "attribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "currentSeat"
+          },
+          "recipient": {
+            "kind": "zoneSeat",
+            "zoneId": {
+              "kind": "componentZone",
+              "componentId": {
+                "kind": "sourceComponent"
+              }
+            }
+          },
+          "amount": {
+            "kind": "add",
+            "args": [
+              {
+                "kind": "parameter",
+                "name": "n"
+              },
+              {
+                "kind": "if",
+                "condition": {
+                  "kind": "parameter",
+                  "name": "bonus"
+                },
+                "then": {
+                  "kind": "derived",
+                  "derivedValueId": "symbolBonus",
+                  "seatId": {
+                    "kind": "zoneSeat",
+                    "zoneId": {
+                      "kind": "componentZone",
+                      "componentId": {
+                        "kind": "sourceComponent"
+                      }
+                    }
+                  }
+                },
+                "else": {
+                  "kind": "literal",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        }
+      },
+      "sourceId": "town-cards",
+      "reference": "4.8",
+      "trigger": {
+        "eventType": "phase",
+        "timing": "after",
+        "optional": false,
+        "order": {
+          "kind": "if",
+          "condition": {
+            "kind": "eq",
+            "args": [
+              {
+                "kind": "zoneSeat",
+                "zoneId": {
+                  "kind": "componentZone",
+                  "componentId": {
+                    "kind": "sourceComponent"
+                  }
+                }
+              },
+              {
+                "kind": "previousSeat",
+                "seatId": {
+                  "kind": "attribute",
+                  "holder": {
+                    "kind": "game"
+                  },
+                  "attributeId": "currentSeat"
+                }
+              }
+            ]
+          },
+          "then": {
+            "kind": "literal",
+            "value": 0
+          },
+          "else": {
+            "kind": "if",
+            "condition": {
+              "kind": "eq",
+              "args": [
+                {
+                  "kind": "zoneSeat",
+                  "zoneId": {
+                    "kind": "componentZone",
+                    "componentId": {
+                      "kind": "sourceComponent"
+                    }
+                  }
+                },
+                {
+                  "kind": "previousSeat",
+                  "seatId": {
+                    "kind": "previousSeat",
+                    "seatId": {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "game"
+                      },
+                      "attributeId": "currentSeat"
+                    }
+                  }
+                }
+              ]
+            },
+            "then": {
+              "kind": "literal",
+              "value": 1
+            },
+            "else": {
+              "kind": "literal",
+              "value": 2
+            }
+          }
+        },
+        "equalOrder": "any",
+        "condition": {
+          "kind": "and",
+          "args": [
+            {
+              "kind": "and",
+              "args": [
+                {
+                  "kind": "and",
+                  "args": [
+                    {
+                      "kind": "eq",
+                      "args": [
+                        {
+                          "kind": "eventPayload",
+                          "path": [
+                            "phaseId"
+                          ]
+                        },
+                        {
+                          "kind": "literal",
+                          "value": "income"
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "neq",
+                      "args": [
+                        {
+                          "kind": "zoneSeat",
+                          "zoneId": {
+                            "kind": "componentZone",
+                            "componentId": {
+                              "kind": "sourceComponent"
+                            }
+                          }
+                        },
+                        {
+                          "kind": "literal",
+                          "value": null
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "kind": "neq",
+                  "args": [
+                    {
+                      "kind": "zoneSeat",
+                      "zoneId": {
+                        "kind": "componentZone",
+                        "componentId": {
+                          "kind": "sourceComponent"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "game"
+                      },
+                      "attributeId": "currentSeat"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "gte",
+              "args": [
+                {
+                  "kind": "derived",
+                  "derivedValueId": "total"
+                },
+                {
+                  "kind": "parameter",
+                  "name": "low"
+                }
+              ]
+            },
+            {
+              "kind": "lte",
+              "args": [
+                {
+                  "kind": "derived",
+                  "derivedValueId": "total"
+                },
+                {
+                  "kind": "parameter",
+                  "name": "high"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "card-t5",
+      "name": "Card template T5",
+      "textPattern": "When you roll {roll}, take {amount} from each other player.",
+      "parameters": {
+        "bonus": false
+      },
+      "workspace": {},
+      "compiled": {
+        "kind": "forEach",
+        "of": {
+          "kind": "filter",
+          "of": {
+            "kind": "seats"
+          },
+          "by": {
+            "kind": "neq",
+            "args": [
+              {
+                "kind": "item"
+              },
+              {
+                "kind": "attribute",
+                "holder": {
+                  "kind": "game"
+                },
+                "attributeId": "currentSeat"
+              }
+            ]
+          }
+        },
+        "do": {
+          "kind": "template",
+          "effectTemplateId": "effect-take-coins",
+          "parameters": {
+            "payer": {
+              "kind": "item"
+            },
+            "recipient": {
+              "kind": "zoneSeat",
+              "zoneId": {
+                "kind": "componentZone",
+                "componentId": {
+                  "kind": "sourceComponent"
+                }
+              }
+            },
+            "amount": {
+              "kind": "add",
+              "args": [
+                {
+                  "kind": "parameter",
+                  "name": "n"
+                },
+                {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "parameter",
+                    "name": "bonus"
+                  },
+                  "then": {
+                    "kind": "derived",
+                    "derivedValueId": "symbolBonus",
+                    "seatId": {
+                      "kind": "zoneSeat",
+                      "zoneId": {
+                        "kind": "componentZone",
+                        "componentId": {
+                          "kind": "sourceComponent"
+                        }
+                      }
+                    }
+                  },
+                  "else": {
+                    "kind": "literal",
+                    "value": 0
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "sourceId": "town-cards",
+      "reference": "4.5",
+      "trigger": {
+        "eventType": "phase",
+        "timing": "after",
+        "optional": false,
+        "order": 4,
+        "equalOrder": "ask",
+        "condition": {
+          "kind": "and",
+          "args": [
+            {
+              "kind": "and",
+              "args": [
+                {
+                  "kind": "and",
+                  "args": [
+                    {
+                      "kind": "eq",
+                      "args": [
+                        {
+                          "kind": "eventPayload",
+                          "path": [
+                            "phaseId"
+                          ]
+                        },
+                        {
+                          "kind": "literal",
+                          "value": "income"
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "neq",
+                      "args": [
+                        {
+                          "kind": "zoneSeat",
+                          "zoneId": {
+                            "kind": "componentZone",
+                            "componentId": {
+                              "kind": "sourceComponent"
+                            }
+                          }
+                        },
+                        {
+                          "kind": "literal",
+                          "value": null
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "kind": "eq",
+                  "args": [
+                    {
+                      "kind": "zoneSeat",
+                      "zoneId": {
+                        "kind": "componentZone",
+                        "componentId": {
+                          "kind": "sourceComponent"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "game"
+                      },
+                      "attributeId": "currentSeat"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "gte",
+              "args": [
+                {
+                  "kind": "derived",
+                  "derivedValueId": "total"
+                },
+                {
+                  "kind": "parameter",
+                  "name": "low"
+                }
+              ]
+            },
+            {
+              "kind": "lte",
+              "args": [
+                {
+                  "kind": "derived",
+                  "derivedValueId": "total"
+                },
+                {
+                  "kind": "parameter",
+                  "name": "high"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "card-t6",
+      "name": "Card template T6",
+      "textPattern": "When you roll {roll}, take {amount} from one other player.",
+      "parameters": {
+        "bonus": false
+      },
+      "workspace": {},
+      "compiled": {
+        "kind": "prompt",
+        "seatId": {
+          "kind": "attribute",
+          "holder": {
+            "kind": "game"
+          },
+          "attributeId": "currentSeat"
+        },
+        "prompt": "Choose a player to pay.",
+        "required": true,
+        "options": [],
+        "generatedOptions": {
+          "of": {
+            "kind": "filter",
+            "of": {
+              "kind": "seats"
+            },
+            "by": {
+              "kind": "neq",
+              "args": [
+                {
+                  "kind": "item"
+                },
+                {
+                  "kind": "attribute",
+                  "holder": {
+                    "kind": "game"
+                  },
+                  "attributeId": "currentSeat"
+                }
+              ]
+            }
+          },
+          "move": {
+            "type": "town.choose-payer",
+            "label": "{seatId}",
+            "payload": {
+              "seatId": {
+                "kind": "item"
+              }
+            }
+          }
+        },
+        "then": {
+          "kind": "template",
+          "effectTemplateId": "effect-take-coins",
+          "parameters": {
+            "payer": {
+              "kind": "answer",
+              "path": [
+                "seatId"
+              ]
+            },
+            "recipient": {
+              "kind": "zoneSeat",
+              "zoneId": {
+                "kind": "componentZone",
+                "componentId": {
+                  "kind": "sourceComponent"
+                }
+              }
+            },
+            "amount": {
+              "kind": "add",
+              "args": [
+                {
+                  "kind": "parameter",
+                  "name": "n"
+                },
+                {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "parameter",
+                    "name": "bonus"
+                  },
+                  "then": {
+                    "kind": "derived",
+                    "derivedValueId": "symbolBonus",
+                    "seatId": {
+                      "kind": "zoneSeat",
+                      "zoneId": {
+                        "kind": "componentZone",
+                        "componentId": {
+                          "kind": "sourceComponent"
+                        }
+                      }
+                    }
+                  },
+                  "else": {
+                    "kind": "literal",
+                    "value": 0
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "sourceId": "town-cards",
+      "reference": "4.5",
+      "trigger": {
+        "eventType": "phase",
+        "timing": "after",
+        "optional": false,
+        "order": 4,
+        "equalOrder": "ask",
+        "condition": {
+          "kind": "and",
+          "args": [
+            {
+              "kind": "and",
+              "args": [
+                {
+                  "kind": "and",
+                  "args": [
+                    {
+                      "kind": "eq",
+                      "args": [
+                        {
+                          "kind": "eventPayload",
+                          "path": [
+                            "phaseId"
+                          ]
+                        },
+                        {
+                          "kind": "literal",
+                          "value": "income"
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "neq",
+                      "args": [
+                        {
+                          "kind": "zoneSeat",
+                          "zoneId": {
+                            "kind": "componentZone",
+                            "componentId": {
+                              "kind": "sourceComponent"
+                            }
+                          }
+                        },
+                        {
+                          "kind": "literal",
+                          "value": null
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "kind": "eq",
+                  "args": [
+                    {
+                      "kind": "zoneSeat",
+                      "zoneId": {
+                        "kind": "componentZone",
+                        "componentId": {
+                          "kind": "sourceComponent"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "game"
+                      },
+                      "attributeId": "currentSeat"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "gte",
+              "args": [
+                {
+                  "kind": "derived",
+                  "derivedValueId": "total"
+                },
+                {
+                  "kind": "parameter",
+                  "name": "low"
+                }
+              ]
+            },
+            {
+              "kind": "lte",
+              "args": [
+                {
+                  "kind": "derived",
+                  "derivedValueId": "total"
+                },
+                {
+                  "kind": "parameter",
+                  "name": "high"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "card-t7",
+      "name": "Card template T7",
+      "textPattern": "When you roll {roll}, exchange one of your cards for a card of one other player, not {symbol} cards.",
+      "parameters": {
+        "bonus": false
+      },
+      "workspace": {},
+      "compiled": {
+        "kind": "sequence",
+        "nodes": [
+          {
+            "kind": "prompt",
+            "seatId": {
+              "kind": "attribute",
+              "holder": {
+                "kind": "game"
+              },
+              "attributeId": "currentSeat"
+            },
+            "prompt": "Choose a player and one of your cards.",
+            "required": true,
+            "options": [],
+            "generatedOptions": {
+              "of": {
+                "kind": "derived",
+                "derivedValueId": "exchangeTargets"
+              },
+              "move": {
+                "type": "town.choose-exchange-player",
+                "label": "Choose a player and your card",
+                "payload": {
+                  "seatId": {
+                    "kind": "item"
+                  }
+                },
+                "select": {
+                  "field": "ownCard",
+                  "of": {
+                    "kind": "filter",
+                    "of": {
+                      "kind": "components",
+                      "zoneId": {
+                        "kind": "perSeatZone",
+                        "zoneId": {
+                          "kind": "literal",
+                          "value": "town"
+                        },
+                        "seatId": {
+                          "kind": "attribute",
+                          "holder": {
+                            "kind": "game"
+                          },
+                          "attributeId": "currentSeat"
+                        }
+                      }
+                    },
+                    "by": {
+                      "kind": "neq",
+                      "args": [
+                        {
+                          "kind": "attribute",
+                          "holder": {
+                            "kind": "component",
+                            "componentId": {
+                              "kind": "item"
+                            }
+                          },
+                          "attributeId": "symbol"
+                        },
+                        {
+                          "kind": "literal",
+                          "value": "tower"
+                        }
+                      ]
+                    }
+                  },
+                  "minimum": {
+                    "kind": "literal",
+                    "value": 1
+                  },
+                  "maximum": {
+                    "kind": "literal",
+                    "value": 1
+                  },
+                  "label": "Your card"
+                }
+              }
+            },
+            "then": {
+              "kind": "sequence",
+              "nodes": [
+                {
+                  "kind": "setAttribute",
+                  "holder": {
+                    "kind": "game"
+                  },
+                  "attributeId": "exchangeSeat",
+                  "value": {
+                    "kind": "answer",
+                    "path": [
+                      "seatId"
+                    ]
+                  }
+                },
+                {
+                  "kind": "setAttribute",
+                  "holder": {
+                    "kind": "game"
+                  },
+                  "attributeId": "exchangeOwn",
+                  "value": {
+                    "kind": "at",
+                    "of": {
+                      "kind": "answer",
+                      "path": [
+                        "ownCard"
+                      ]
+                    },
+                    "index": {
+                      "kind": "literal",
+                      "value": 0
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "kind": "prompt",
+            "seatId": {
+              "kind": "attribute",
+              "holder": {
+                "kind": "game"
+              },
+              "attributeId": "currentSeat"
+            },
+            "prompt": "Choose one of their cards.",
+            "required": true,
+            "options": [],
+            "generatedOptions": {
+              "of": {
+                "kind": "filter",
+                "of": {
+                  "kind": "components",
+                  "zoneId": {
+                    "kind": "perSeatZone",
+                    "zoneId": {
+                      "kind": "literal",
+                      "value": "town"
+                    },
+                    "seatId": {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "game"
+                      },
+                      "attributeId": "exchangeSeat"
+                    }
+                  }
+                },
+                "by": {
+                  "kind": "neq",
+                  "args": [
+                    {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "component",
+                        "componentId": {
+                          "kind": "item"
+                        }
+                      },
+                      "attributeId": "symbol"
+                    },
+                    {
+                      "kind": "literal",
+                      "value": "tower"
+                    }
+                  ]
+                }
+              },
+              "move": {
+                "type": "town.choose-exchange-card",
+                "label": "Choose this card",
+                "payload": {
+                  "componentId": {
+                    "kind": "item"
+                  }
+                }
+              }
+            },
+            "then": {
+              "kind": "sequence",
+              "nodes": [
+                {
+                  "kind": "moveComponent",
+                  "componentId": {
+                    "kind": "attribute",
+                    "holder": {
+                      "kind": "game"
+                    },
+                    "attributeId": "exchangeOwn"
+                  },
+                  "toZoneId": {
+                    "kind": "perSeatZone",
+                    "zoneId": {
+                      "kind": "literal",
+                      "value": "town"
+                    },
+                    "seatId": {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "game"
+                      },
+                      "attributeId": "exchangeSeat"
+                    }
+                  },
+                  "position": null,
+                  "cell": null
+                },
+                {
+                  "kind": "moveComponent",
+                  "componentId": {
+                    "kind": "answer",
+                    "path": [
+                      "componentId"
+                    ]
+                  },
+                  "toZoneId": {
+                    "kind": "perSeatZone",
+                    "zoneId": {
+                      "kind": "literal",
+                      "value": "town"
+                    },
+                    "seatId": {
+                      "kind": "attribute",
+                      "holder": {
+                        "kind": "game"
+                      },
+                      "attributeId": "currentSeat"
+                    }
+                  },
+                  "position": null,
+                  "cell": null
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "sourceId": "town-cards",
+      "reference": "4.5",
+      "trigger": {
+        "eventType": "phase",
+        "timing": "after",
+        "optional": false,
+        "order": 4,
+        "equalOrder": "ask",
+        "condition": {
+          "kind": "and",
+          "args": [
+            {
+              "kind": "and",
+              "args": [
+                {
+                  "kind": "and",
+                  "args": [
+                    {
+                      "kind": "and",
+                      "args": [
+                        {
+                          "kind": "eq",
+                          "args": [
+                            {
+                              "kind": "eventPayload",
+                              "path": [
+                                "phaseId"
+                              ]
+                            },
+                            {
+                              "kind": "literal",
+                              "value": "income"
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "neq",
+                          "args": [
+                            {
+                              "kind": "zoneSeat",
+                              "zoneId": {
+                                "kind": "componentZone",
+                                "componentId": {
+                                  "kind": "sourceComponent"
+                                }
+                              }
+                            },
+                            {
+                              "kind": "literal",
+                              "value": null
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "eq",
+                      "args": [
+                        {
+                          "kind": "zoneSeat",
+                          "zoneId": {
+                            "kind": "componentZone",
+                            "componentId": {
+                              "kind": "sourceComponent"
+                            }
+                          }
+                        },
+                        {
+                          "kind": "attribute",
+                          "holder": {
+                            "kind": "game"
+                          },
+                          "attributeId": "currentSeat"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "kind": "gte",
+                  "args": [
+                    {
+                      "kind": "derived",
+                      "derivedValueId": "total"
+                    },
+                    {
+                      "kind": "parameter",
+                      "name": "low"
+                    }
+                  ]
+                },
+                {
+                  "kind": "lte",
+                  "args": [
+                    {
+                      "kind": "derived",
+                      "derivedValueId": "total"
+                    },
+                    {
+                      "kind": "parameter",
+                      "name": "high"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "gt",
+              "args": [
+                {
+                  "kind": "derived",
+                  "derivedValueId": "exchangeCards",
+                  "seatId": {
+                    "kind": "attribute",
+                    "holder": {
+                      "kind": "game"
+                    },
+                    "attributeId": "currentSeat"
+                  }
+                },
+                {
+                  "kind": "literal",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "kind": "gt",
+              "args": [
+                {
+                  "kind": "count",
+                  "of": {
+                    "kind": "derived",
+                    "derivedValueId": "exchangeTargets"
+                  }
+                },
+                {
+                  "kind": "literal",
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "card-t8",
+      "name": "Card template T8",
+      "textPattern": "You may roll two dice.",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "startModifier",
+        "modifier": {
+          "id": "modifier-t8",
+          "sourceId": {
+            "kind": "sourceComponent"
+          },
+          "ruleId": "mayRollTwo",
+          "ruleSourceId": "town-cards",
+          "scope": {
+            "kind": "seat",
+            "seatId": {
+              "kind": "zoneSeat",
+              "zoneId": {
+                "kind": "componentZone",
+                "componentId": {
+                  "kind": "sourceComponent"
+                }
+              }
+            }
+          },
+          "duration": {
+            "kind": "source"
+          },
+          "sourceZoneId": {
+            "kind": "componentZone",
+            "componentId": {
+              "kind": "sourceComponent"
+            }
+          },
+          "value": {
+            "kind": "literal",
+            "value": true
+          }
+        }
+      },
+      "sourceId": "town-cards",
+      "reference": "3.2",
+      "trigger": {
+        "eventType": "component.stateChanged",
+        "timing": "after",
+        "optional": false,
+        "order": 0,
+        "equalOrder": "any",
+        "condition": {
+          "kind": "and",
+          "args": [
+            {
+              "kind": "eq",
+              "args": [
+                {
+                  "kind": "componentState",
+                  "componentId": {
+                    "kind": "sourceComponent"
+                  }
+                },
+                {
+                  "kind": "literal",
+                  "value": "built"
+                }
+              ]
+            },
+            {
+              "kind": "neq",
+              "args": [
+                {
+                  "kind": "zoneSeat",
+                  "zoneId": {
+                    "kind": "componentZone",
+                    "componentId": {
+                      "kind": "sourceComponent"
+                    }
+                  }
+                },
+                {
+                  "kind": "literal",
+                  "value": null
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "card-t9",
+      "name": "Card template T9",
+      "textPattern": "Your {firstSymbol} and {secondSymbol} cards earn {n} more.",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "startModifier",
+        "modifier": {
+          "id": "modifier-t9",
+          "sourceId": {
+            "kind": "sourceComponent"
+          },
+          "ruleId": "symbolBonus",
+          "ruleSourceId": "town-cards",
+          "scope": {
+            "kind": "seat",
+            "seatId": {
+              "kind": "zoneSeat",
+              "zoneId": {
+                "kind": "componentZone",
+                "componentId": {
+                  "kind": "sourceComponent"
+                }
+              }
+            }
+          },
+          "duration": {
+            "kind": "source"
+          },
+          "sourceZoneId": {
+            "kind": "componentZone",
+            "componentId": {
+              "kind": "sourceComponent"
+            }
+          },
+          "value": {
+            "kind": "literal",
+            "value": 1
+          }
+        }
+      },
+      "sourceId": "town-cards",
+      "reference": "4.9",
+      "trigger": {
+        "eventType": "component.stateChanged",
+        "timing": "after",
+        "optional": false,
+        "order": 0,
+        "equalOrder": "any",
+        "condition": {
+          "kind": "and",
+          "args": [
+            {
+              "kind": "eq",
+              "args": [
+                {
+                  "kind": "componentState",
+                  "componentId": {
+                    "kind": "sourceComponent"
+                  }
+                },
+                {
+                  "kind": "literal",
+                  "value": "built"
+                }
+              ]
+            },
+            {
+              "kind": "neq",
+              "args": [
+                {
+                  "kind": "zoneSeat",
+                  "zoneId": {
+                    "kind": "componentZone",
+                    "componentId": {
+                      "kind": "sourceComponent"
+                    }
+                  }
+                },
+                {
+                  "kind": "literal",
+                  "value": null
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "card-t10",
+      "name": "Card template T10",
+      "textPattern": "After a turn in which you rolled doubles, take another turn.",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "setAttribute",
+        "holder": {
+          "kind": "game"
+        },
+        "attributeId": "extraTurn",
+        "value": {
+          "kind": "literal",
+          "value": true
+        }
+      },
+      "sourceId": "town-cards",
+      "reference": "6.1",
+      "trigger": {
+        "eventType": "phase",
+        "timing": "after",
+        "optional": false,
+        "order": 5,
+        "equalOrder": "any",
+        "condition": {
+          "kind": "and",
+          "args": [
+            {
+              "kind": "eq",
+              "args": [
+                {
+                  "kind": "eventPayload",
+                  "path": [
+                    "phaseId"
+                  ]
+                },
+                {
+                  "kind": "literal",
+                  "value": "income"
+                }
+              ]
+            },
+            {
+              "kind": "derived",
+              "derivedValueId": "isDoubles"
+            },
+            {
+              "kind": "eq",
+              "args": [
+                {
+                  "kind": "derived",
+                  "derivedValueId": "againOnDoubles",
+                  "seatId": {
+                    "kind": "attribute",
+                    "holder": {
+                      "kind": "game"
+                    },
+                    "attributeId": "currentSeat"
+                  }
+                },
+                {
+                  "kind": "literal",
+                  "value": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "card-t11",
+      "name": "Card template T11",
+      "textPattern": "Once each turn, you may roll again.",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "startModifier",
+        "modifier": {
+          "id": "modifier-t11",
+          "sourceId": {
+            "kind": "sourceComponent"
+          },
+          "ruleId": "mayRollAgain",
+          "ruleSourceId": "town-cards",
+          "scope": {
+            "kind": "seat",
+            "seatId": {
+              "kind": "zoneSeat",
+              "zoneId": {
+                "kind": "componentZone",
+                "componentId": {
+                  "kind": "sourceComponent"
+                }
+              }
+            }
+          },
+          "duration": {
+            "kind": "source"
+          },
+          "sourceZoneId": {
+            "kind": "componentZone",
+            "componentId": {
+              "kind": "sourceComponent"
+            }
+          },
+          "value": {
+            "kind": "literal",
+            "value": true
+          }
+        }
+      },
+      "sourceId": "town-cards",
+      "reference": "3.3",
+      "trigger": {
+        "eventType": "component.stateChanged",
+        "timing": "after",
+        "optional": false,
+        "order": 0,
+        "equalOrder": "any",
+        "condition": {
+          "kind": "and",
+          "args": [
+            {
+              "kind": "eq",
+              "args": [
+                {
+                  "kind": "componentState",
+                  "componentId": {
+                    "kind": "sourceComponent"
+                  }
+                },
+                {
+                  "kind": "literal",
+                  "value": "built"
+                }
+              ]
+            },
+            {
+              "kind": "neq",
+              "args": [
+                {
+                  "kind": "zoneSeat",
+                  "zoneId": {
+                    "kind": "componentZone",
+                    "componentId": {
+                      "kind": "sourceComponent"
+                    }
+                  }
+                },
+                {
+                  "kind": "literal",
+                  "value": null
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "effect-setup",
+      "name": "Set up the town",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "sequence",
+        "nodes": [
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "currentSeat",
+            "value": {
+              "kind": "at",
+              "of": {
+                "kind": "seats"
+              },
+              "index": {
+                "kind": "literal",
+                "value": 0
+              }
+            }
+          },
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "diceCount",
+            "value": {
+              "kind": "literal",
+              "value": 1
+            }
+          },
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "rolledAgain",
+            "value": {
+              "kind": "literal",
+              "value": false
+            }
+          },
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "extraTurn",
+            "value": {
+              "kind": "literal",
+              "value": false
+            }
+          },
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "coins",
+            "value": {
+              "kind": "literal",
+              "value": 0
+            }
+          },
+          {
+            "kind": "forEach",
+            "of": {
+              "kind": "seats"
+            },
+            "do": {
+              "kind": "setAttribute",
+              "holder": {
+                "kind": "item"
+              },
+              "attributeId": "coins",
+              "value": {
+                "kind": "literal",
+                "value": 3
+              }
+            }
+          },
+          {
+            "kind": "template",
+            "effectTemplateId": "effect-deal-card",
+            "parameters": {
+              "definition": {
+                "kind": "literal",
+                "value": "wheat-field"
+              },
+              "zone": {
+                "kind": "literal",
+                "value": "town"
+              }
+            }
+          },
+          {
+            "kind": "template",
+            "effectTemplateId": "effect-deal-card",
+            "parameters": {
+              "definition": {
+                "kind": "literal",
+                "value": "bakery"
+              },
+              "zone": {
+                "kind": "literal",
+                "value": "town"
+              }
+            }
+          },
+          {
+            "kind": "template",
+            "effectTemplateId": "effect-landmark-building",
+            "parameters": {
+              "definition": {
+                "kind": "literal",
+                "value": "train-station"
+              }
+            }
+          },
+          {
+            "kind": "template",
+            "effectTemplateId": "effect-deal-card",
+            "parameters": {
+              "definition": {
+                "kind": "literal",
+                "value": "train-station"
+              },
+              "zone": {
+                "kind": "literal",
+                "value": "landmarks"
+              }
+            }
+          },
+          {
+            "kind": "template",
+            "effectTemplateId": "effect-landmark-building",
+            "parameters": {
+              "definition": {
+                "kind": "literal",
+                "value": "shopping-mall"
+              }
+            }
+          },
+          {
+            "kind": "template",
+            "effectTemplateId": "effect-deal-card",
+            "parameters": {
+              "definition": {
+                "kind": "literal",
+                "value": "shopping-mall"
+              },
+              "zone": {
+                "kind": "literal",
+                "value": "landmarks"
+              }
+            }
+          },
+          {
+            "kind": "template",
+            "effectTemplateId": "effect-landmark-building",
+            "parameters": {
+              "definition": {
+                "kind": "literal",
+                "value": "amusement-park"
+              }
+            }
+          },
+          {
+            "kind": "template",
+            "effectTemplateId": "effect-deal-card",
+            "parameters": {
+              "definition": {
+                "kind": "literal",
+                "value": "amusement-park"
+              },
+              "zone": {
+                "kind": "literal",
+                "value": "landmarks"
+              }
+            }
+          },
+          {
+            "kind": "template",
+            "effectTemplateId": "effect-landmark-building",
+            "parameters": {
+              "definition": {
+                "kind": "literal",
+                "value": "radio-tower"
+              }
+            }
+          },
+          {
+            "kind": "template",
+            "effectTemplateId": "effect-deal-card",
+            "parameters": {
+              "definition": {
+                "kind": "literal",
+                "value": "radio-tower"
+              },
+              "zone": {
+                "kind": "literal",
+                "value": "landmarks"
+              }
+            }
+          }
+        ]
+      },
+      "sourceId": "town-rulebook",
+      "reference": "2.1"
+    },
+    {
+      "id": "effect-roll-one",
+      "name": "Roll one die",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "sequence",
+        "nodes": [
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "diceCount",
+            "value": {
+              "kind": "literal",
+              "value": 1
+            }
+          },
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "rolledAgain",
+            "value": {
+              "kind": "literal",
+              "value": false
+            }
+          },
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "extraTurn",
+            "value": {
+              "kind": "literal",
+              "value": false
+            }
+          },
+          {
+            "kind": "setState",
+            "componentId": {
+              "kind": "literal",
+              "value": "die-2"
+            },
+            "state": {
+              "kind": "literal",
+              "value": null
+            }
+          },
+          {
+            "kind": "roll",
+            "componentId": {
+              "kind": "literal",
+              "value": "die-1"
+            }
+          }
+        ]
+      },
+      "sourceId": "town-rulebook",
+      "reference": "3.1"
+    },
+    {
+      "id": "effect-roll-two",
+      "name": "Roll two dice",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "sequence",
+        "nodes": [
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "diceCount",
+            "value": {
+              "kind": "literal",
+              "value": 2
+            }
+          },
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "rolledAgain",
+            "value": {
+              "kind": "literal",
+              "value": false
+            }
+          },
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "extraTurn",
+            "value": {
+              "kind": "literal",
+              "value": false
+            }
+          },
+          {
+            "kind": "roll",
+            "componentId": {
+              "kind": "literal",
+              "value": "die-1"
+            }
+          },
+          {
+            "kind": "roll",
+            "componentId": {
+              "kind": "literal",
+              "value": "die-2"
+            }
+          }
+        ]
+      },
+      "sourceId": "town-rulebook",
+      "reference": "3.2"
+    },
+    {
+      "id": "effect-roll-again",
+      "name": "Roll again",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "sequence",
+        "nodes": [
+          {
+            "kind": "if",
+            "condition": {
+              "kind": "eq",
+              "args": [
+                {
+                  "kind": "attribute",
+                  "holder": {
+                    "kind": "game"
+                  },
+                  "attributeId": "diceCount"
+                },
+                {
+                  "kind": "literal",
+                  "value": 2
+                }
+              ]
+            },
+            "then": {
+              "kind": "sequence",
+              "nodes": [
+                {
+                  "kind": "roll",
+                  "componentId": {
+                    "kind": "literal",
+                    "value": "die-1"
+                  }
+                },
+                {
+                  "kind": "roll",
+                  "componentId": {
+                    "kind": "literal",
+                    "value": "die-2"
+                  }
+                }
+              ]
+            },
+            "else": {
+              "kind": "sequence",
+              "nodes": [
+                {
+                  "kind": "setState",
+                  "componentId": {
+                    "kind": "literal",
+                    "value": "die-2"
+                  },
+                  "state": {
+                    "kind": "literal",
+                    "value": null
+                  }
+                },
+                {
+                  "kind": "roll",
+                  "componentId": {
+                    "kind": "literal",
+                    "value": "die-1"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "kind": "setAttribute",
+            "holder": {
+              "kind": "game"
+            },
+            "attributeId": "rolledAgain",
+            "value": {
+              "kind": "literal",
+              "value": true
+            }
+          },
+          {
+            "kind": "endPhase",
+            "nextPhaseId": "income"
+          }
+        ]
+      },
+      "sourceId": "town-rulebook",
+      "reference": "3.3"
+    },
+    {
+      "id": "effect-go-on",
+      "name": "Continue to income",
+      "textPattern": "",
+      "parameters": {},
+      "workspace": {},
+      "compiled": {
+        "kind": "endPhase",
+        "nextPhaseId": "income"
+      },
+      "sourceId": "town-rulebook",
+      "reference": "3.3"
+    }
+  ],
+  "vocabulary": [],
+  "scoring": {
+    "sourceId": "town-rulebook",
+    "score": {
+      "kind": "derived",
+      "derivedValueId": "builtLandmarks",
+      "seatId": {
+        "kind": "item"
+      }
+    },
+    "result": {
+      "kind": "if",
+      "condition": {
+        "kind": "eq",
+        "args": [
+          {
+            "kind": "derived",
+            "derivedValueId": "builtLandmarks",
+            "seatId": {
+              "kind": "item"
+            }
+          },
+          {
+            "kind": "literal",
+            "value": 4
+          }
+        ]
+      },
+      "then": {
+        "kind": "literal",
+        "value": "win"
+      },
+      "else": {
+        "kind": "literal",
+        "value": "loss"
+      }
+    },
+    "endReason": "All four landmarks are built",
+    "showScores": false
+  },
+  "ruleConfig": {
+    "maxAutomaticIterations": 1000
+  },
+  "setupScript": [
+    {
+      "id": "setup-town",
+      "effectTemplateId": "effect-setup",
+      "parameters": {}
+    }
+  ]
+}
