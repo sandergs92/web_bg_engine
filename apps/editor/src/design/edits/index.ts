@@ -1,6 +1,7 @@
 export { newId } from "./common.js";
 export * from "./project.js";
 export * from "./zones.js";
+export * from "./otherPlaces.js";
 export * from "./cells.js";
 export * from "./gridRules.js";
 export * from "./pieces.js";

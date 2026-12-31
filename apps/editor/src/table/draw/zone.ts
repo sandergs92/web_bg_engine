@@ -1,8 +1,7 @@
 import type { Point } from "@web-bg/engine";
 import type { TablePalette } from "../../theme/palette.js";
-import { tokens } from "../../theme/tokens.js";
 import type { Box } from "../layout.js";
-import { roundedPolygon, roundedRect, setFont } from "./primitives.js";
+import { roundedPolygon, roundedRect } from "./primitives.js";
 
 export interface DrawZoneInput {
   polygon: readonly Point[];
@@ -10,6 +9,7 @@ export interface DrawZoneInput {
   tray: boolean;
   palette: TablePalette;
   helper?: boolean;
+  ghost?: boolean;
 }
 
 export interface DrawCellInput {
@@ -17,7 +17,6 @@ export interface DrawCellInput {
   palette: TablePalette;
   polygon?: readonly Point[];
   bands?: readonly { colour: string; polygon: readonly Point[] }[];
-  count?: number;
 }
 
 /** Draw a zone surface, including the raised hand tray and its upward shadow. */
@@ -39,7 +38,7 @@ export function drawZone(context: CanvasRenderingContext2D, input: DrawZoneInput
   context.save();
   context.strokeStyle = tray ? palette.border : palette.zoneLine;
   context.lineWidth = 1;
-  if (input.helper === true) context.setLineDash([6, 4]);
+  if (input.helper === true || input.ghost === true) context.setLineDash([6, 4]);
   if (tray) roundedRect(context, box, radius);
   else roundedPolygon(context, polygon, radius);
   context.stroke();
@@ -53,36 +52,6 @@ export function polygonPath(context: CanvasRenderingContext2D, points: readonly 
   context.moveTo(first.x, first.y);
   for (const point of points.slice(1)) context.lineTo(point.x, point.y);
   context.closePath();
-}
-
-function drawCellCount(
-  context: CanvasRenderingContext2D,
-  box: Box,
-  count: number,
-  palette: TablePalette,
-): void {
-  const width = Math.min(tokens.tableStage.cellCountWidth, box.width * 0.35);
-  const height = Math.min(tokens.tableStage.cellCountHeight, box.height * 0.25);
-  const badge = {
-    x: box.x + box.width * 0.65 - width / 2,
-    y: box.y + box.height / 2 - height / 2,
-    width,
-    height,
-  };
-  context.save();
-  context.fillStyle = palette.surface;
-  roundedRect(context, badge, height / 2);
-  context.fill();
-  context.strokeStyle = palette.border;
-  context.lineWidth = 1;
-  roundedRect(context, badge, height / 2);
-  context.stroke();
-  setFont(context, Number.parseFloat(tokens.type.caption.size), "bold");
-  context.fillStyle = palette.text;
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.fillText(String(count), badge.x + width / 2, badge.y + height / 2);
-  context.restore();
 }
 
 /** Inset square cells by one pixel; hex cells share their exact polygon edges. */
@@ -104,9 +73,6 @@ export function drawCell(context: CanvasRenderingContext2D, input: DrawCellInput
     polygonPath(context, input.polygon);
     context.stroke();
     context.restore();
-    if (input.count !== undefined && input.count > 1) {
-      drawCellCount(context, box, input.count, palette);
-    }
     return;
   }
   const inset = {

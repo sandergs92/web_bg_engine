@@ -142,6 +142,27 @@ describe("presentation data", () => {
     expect(() => initializeGame(project, "layout", seats, 7)).not.toThrow();
   });
 
+  it("accepts one to five places on a public per-player zone", () => {
+    const project = makeProject();
+    const seatZone = project.zoneDefinitions.find((zone) => zone.id === "seats")!;
+    seatZone.otherPlaces = Array.from({ length: 5 }, (_, index) => ({
+      x: index * 20,
+      y: 30,
+      width: 10,
+      height: 10,
+    }));
+    expect(() => validatePresentation(project)).not.toThrow();
+    expect(() => initializeGame(project, "layout", seats, 7)).not.toThrow();
+  });
+
+  it("accepts equal piles and state looks", () => {
+    const project = makeProject();
+    project.componentDefinitions[0]!.states[0]!.look = "faded";
+    project.zoneDefinitions.find((zone) => zone.id === "seats")!.stackEqual = true;
+    expect(() => validatePresentation(project)).not.toThrow();
+    expect(() => initializeGame(project, "layout", seats, 7)).not.toThrow();
+  });
+
   it("validates non-empty references on every authored rule kind", () => {
     const project = sample("regicide");
     project.standingRules.push({
@@ -232,6 +253,45 @@ describe("presentation data", () => {
     }, /highlight zoneId/],
     ["non-boolean showScores", (p) => { Reflect.set(p.scoring!, "showScores", 1); }, /Scoring "source" showScores/],
     ["non-boolean shared", (p) => { Reflect.set(p.scoring!, "shared", 1); }, /Scoring "source" shared/],
+    ["otherPlaces on a shared zone", (p) => {
+      p.zoneDefinitions[0]!.otherPlaces = [{ x: 0, y: 0, width: 10, height: 10 }];
+    }, /otherPlaces.*public per-player zone/],
+    ["otherPlaces on a private zone", (p) => {
+      const seats = p.zoneDefinitions.find((zone) => zone.id === "seats")!;
+      seats.visibility = "owner-only";
+      seats.otherPlaces = [{ x: 0, y: 0, width: 10, height: 10 }];
+    }, /otherPlaces.*public per-player zone/],
+    ["otherPlaces not an array", (p) => {
+      Reflect.set(p.zoneDefinitions.find((zone) => zone.id === "seats")!, "otherPlaces", {});
+    }, /otherPlaces.*one to five rectangles/],
+    ["otherPlaces empty", (p) => {
+      p.zoneDefinitions.find((zone) => zone.id === "seats")!.otherPlaces = [];
+    }, /otherPlaces.*one to five rectangles/],
+    ["otherPlaces too many", (p) => {
+      p.zoneDefinitions.find((zone) => zone.id === "seats")!.otherPlaces = Array.from(
+        { length: 6 },
+        () => ({ x: 0, y: 0, width: 10, height: 10 }),
+      );
+    }, /otherPlaces.*one to five rectangles/],
+    ["otherPlaces invalid rectangle", (p) => {
+      Reflect.set(p.zoneDefinitions.find((zone) => zone.id === "seats")!, "otherPlaces", [null]);
+    }, /otherPlaces 0.*rectangle/],
+    ["otherPlaces non-finite coordinate", (p) => {
+      p.zoneDefinitions.find((zone) => zone.id === "seats")!.otherPlaces = [
+        { x: Number.POSITIVE_INFINITY, y: 0, width: 10, height: 10 },
+      ];
+    }, /otherPlaces 0 x.*finite number/],
+    ["otherPlaces empty size", (p) => {
+      p.zoneDefinitions.find((zone) => zone.id === "seats")!.otherPlaces = [
+        { x: 0, y: 0, width: 0, height: 10 },
+      ];
+    }, /otherPlaces 0.*positive size/],
+    ["invalid state look", (p) => {
+      Reflect.set(p.componentDefinitions[0]!.states[0]!, "look", "sideways");
+    }, /state "back" look/],
+    ["non-boolean stackEqual", (p) => {
+      Reflect.set(p.zoneDefinitions.find((zone) => zone.id === "seats")!, "stackEqual", "yes");
+    }, /Zone "seats" stackEqual.*boolean/],
     ["invalid state side", (p) => { Reflect.set(p.componentDefinitions[0]!.states[0]!, "side", "side"); }, /state "back" side/],
     ["invalid token shape", (p) => { record(tokenAppearance(p)).shape = "unknown"; }, /Component "token" token appearance/],
     ["custom shape on built-in token", (p) => { record(tokenAppearance(p)).customShape = []; }, /customShape must be null/],

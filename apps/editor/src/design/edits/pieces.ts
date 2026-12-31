@@ -5,6 +5,7 @@ import type {
   AttributeDefinition,
   AttributeType,
   ComponentDefinition,
+  ComponentStateLook,
   ComponentType,
   EntityId,
   JsonValue,
@@ -140,6 +141,23 @@ export function setPieceStateSide(
       updatePiece(next, id, {
         states: requireOne(next.componentDefinitions, id, "piece").states.map((state) =>
           state.name === name ? { ...state, side } : state,
+        ),
+      }),
+    project,
+  );
+}
+
+export function setPieceStateLook(
+  project: Project,
+  pieceIds: readonly EntityId[],
+  name: string,
+  look: ComponentStateLook,
+): Project {
+  return pieceIds.reduce(
+    (next, id) =>
+      updatePiece(next, id, {
+        states: requireOne(next.componentDefinitions, id, "piece").states.map((state) =>
+          state.name === name ? { ...state, look } : state,
         ),
       }),
     project,

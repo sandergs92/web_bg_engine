@@ -89,7 +89,7 @@ These are project data and general. No component checks which game is running. A
 - A **pin** is `{target, label, icon?, outOf?}`. `target` is `{kind:"zone",zoneId}` or `{kind:"component",componentDefinitionId}`. `outOf` names a second derived value, so that a pin can read "12 / 20" with a bar. A per-seat value pins to the matching copy of a per-seat zone.
 - **Symbols** are a fixed set drawn as vector paths: heart, diamond, club, spade, star, crown, shield, sword, skull, coin, drop, flame, leaf, bolt. Any other string is drawn as text.
 - `"helper"` keeps a value out of lists and the log. A pin, a highlight and a value named in a prompt's text are put there on purpose, so they show a helper value as well.
-- The size and back of a hidden piece are public, as on a real table. Its name, front, state and grid cell are not, and zones lying on it are left out.
+- The size and back of a hidden piece are public, as on a real table. Its name, front and state are not, and zones lying on it are left out. Its grid cell is public in a zone everybody sees (a face-down card keeps its place), and hidden in a zone the player cannot see into.
 - A pin, highlight or value follows the visibility of `viewFor`: when the viewer may not know the value, it is not drawn.
 
 ## 3. The shell

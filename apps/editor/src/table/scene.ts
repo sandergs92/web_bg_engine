@@ -9,6 +9,7 @@ import { makePins, placePinsDetailed } from "./pins.js";
 import { makeSheetItems } from "./sheets.js";
 import type { PinObstacle } from "./pins.js";
 import { makeTray } from "./tray.js";
+import { tokens } from "../theme/tokens.js";
 import type { BuildSceneInput, Scene, SceneItem, ScreenZone } from "./types.js";
 
 export type { BuildSceneInput, Scene, SceneItem } from "./types.js";
@@ -63,6 +64,10 @@ function zoneItems(zone: ScreenZone): SceneItem[] {
       count: zone.layout.count,
       helper: zone.layout.definition.shownInPlay === false,
       ...(zone.layout.definition.grid?.cells === "hex" ? { hexGrid: true as const } : {}),
+      ...(zone.layout.player === undefined
+        ? {}
+        : { player: zone.layout.player, label: zone.layout.label }),
+      ...(zone.layout.ghost === undefined ? {} : { ghost: zone.layout.ghost }),
     },
   ];
   for (const cell of zone.cells) {
@@ -75,6 +80,7 @@ function zoneItems(zone: ScreenZone): SceneItem[] {
       ...(cell.polygon === undefined ? {} : { polygon: cell.polygon }),
       ...(cell.bands === undefined ? {} : { bands: cell.bands }),
       ...(cell.count === undefined ? {} : { count: cell.count }),
+      ...(zone.layout.label === undefined ? {} : { label: zone.layout.label }),
     });
   }
   for (const piece of zone.pieces) {
@@ -84,6 +90,40 @@ function zoneItems(zone: ScreenZone): SceneItem[] {
       piece: piece.layout,
       box: piece.box,
       tray: zone.tray,
+      ...(piece.layout.pileTop === false ? { motionOnly: true } : {}),
+    });
+  }
+  for (const cell of zone.cells) {
+    if ((cell.count ?? 0) <= 1) continue;
+    const top = zone.pieces
+      .filter(
+        (piece) =>
+          piece.layout.cell?.row === cell.cell.row &&
+          piece.layout.cell.column === cell.cell.column,
+      )
+      .at(-1);
+    if (top === undefined || top.layout.pile !== undefined) continue;
+    const width = Math.min(
+      tokens.tableStage.cellCountWidth,
+      top.box.width,
+    );
+    const height = Math.min(
+      tokens.tableStage.cellCountHeight,
+      top.box.height,
+    );
+    const gap = Number.parseFloat(tokens.spacing.s1);
+    result.push({
+      kind: "count",
+      id: `cell-count:${id}:${cell.cell.row}:${cell.cell.column}`,
+      zoneId: id,
+      text: String(cell.count),
+      box: {
+        x: top.box.x + top.box.width - width - gap,
+        y: top.box.y + gap,
+        width,
+        height,
+      },
+      cell: cell.cell,
     });
   }
   return result;
@@ -235,7 +275,10 @@ export function buildScene(input: BuildSceneInput): Scene {
 
 /** Hit pieces first, then cells, then zone polygons; annotations are not interactive. */
 export function hitTest(scene: Scene, point: Point): SceneItem | null {
-  const pieces = scene.items.filter((item) => item.kind === "piece");
+  const pieces = scene.items.filter(
+    (item): item is Extract<SceneItem, { kind: "piece" }> =>
+      item.kind === "piece" && item.motionOnly !== true,
+  );
   const trayPieces = pieces.filter((item) => item.tray).reverse();
   const tablePieces = pieces.filter((item) => !item.tray).reverse();
   for (const piece of [...trayPieces, ...tablePieces]) {

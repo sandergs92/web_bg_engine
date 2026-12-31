@@ -65,7 +65,7 @@ export function useStagePointer({
       const targets = targetsFor?.(item);
       if (targets === undefined || targets.length === 0 || !itemIsUsable(item)) return false;
       const componentId = item.piece.componentId;
-      if (componentId !== null) return onDrop !== undefined;
+      if (componentId !== null || item.piece.choosable === true) return onDrop !== undefined;
       return (
         onPileDrop !== undefined && pileZones?.has(item.piece.zoneId) === true
       );
@@ -146,18 +146,20 @@ export function useStagePointer({
       const targets = targetsFor?.(activeDrag.item) ?? [];
       const target = current === null ? null : targetAt(current, point, targets);
       const componentId = activeDrag.item.piece.componentId;
+      const choiceKey =
+        componentId ?? (activeDrag.item.piece.choosable === true ? activeDrag.item.piece.key : null);
       const pileZoneId =
-        componentId === null && pileZones?.has(activeDrag.item.piece.zoneId) === true
+        choiceKey === null && pileZones?.has(activeDrag.item.piece.zoneId) === true
           ? activeDrag.item.piece.zoneId
           : null;
-      if (target !== null && componentId !== null) {
-        onDrop?.(componentId, target.target.zoneId, target.target.cell);
+      if (target !== null && choiceKey !== null) {
+        onDrop?.(choiceKey, target.target.zoneId, target.target.cell);
       } else if (target !== null && pileZoneId !== null) {
         onPileDrop?.(pileZoneId, target.target.zoneId, target.target.cell);
-      } else if (componentId !== null || pileZoneId !== null) {
+      } else if (choiceKey !== null || pileZoneId !== null) {
         onDropError?.();
       }
-      if (componentId !== null) onDragEnd?.(componentId, point, target?.target ?? null);
+      if (choiceKey !== null) onDragEnd?.(choiceKey, point, target?.target ?? null);
     } else if (press.mode !== "pan" && distance < DRAG_THRESHOLD) {
       const current = sceneRef.current;
       activate(current === null ? null : hitTest(current, point));
@@ -170,9 +172,12 @@ export function useStagePointer({
   const handlePointerCancel = (event: ReactPointerEvent<HTMLCanvasElement>): void => {
     if (pressRef.current?.pointerId !== event.pointerId) return;
     const activeDrag = dragRef.current;
-    if (activeDrag?.item.piece.componentId != null) {
+    const choiceKey =
+      activeDrag?.item.piece.componentId ??
+      (activeDrag?.item.piece.choosable === true ? activeDrag.item.piece.key : null);
+    if (choiceKey != null) {
       const point = canvasPoint(event.currentTarget, event.clientX, event.clientY);
-      onDragEnd?.(activeDrag.item.piece.componentId, point, null);
+      onDragEnd?.(choiceKey, point, null);
     }
     clearPress(event.currentTarget, event.pointerId);
   };

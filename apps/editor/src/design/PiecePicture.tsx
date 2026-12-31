@@ -4,6 +4,7 @@ import type {
   CardSide,
   ComponentAppearance,
   ComponentDefinition,
+  ComponentStateLook,
   Project,
 } from "@web-bg/engine";
 
@@ -27,6 +28,7 @@ export interface PiecePictureProps {
   token?: TokenAppearance;
   face?: CardFace;
   side?: CardSide;
+  look?: ComponentStateLook;
   /** Width and height of the square it stands in, in points. */
   size?: number;
 }
@@ -69,6 +71,7 @@ export function PiecePicture({
   token,
   face,
   side = "front",
+  look = "normal",
   size = tokens.design.piecePictureSize,
 }: PiecePictureProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -104,6 +107,13 @@ export function PiecePicture({
       return;
     }
     if (definition.type === "card") {
+      const turned = look === "turned";
+      context.save();
+      if (turned) {
+        context.translate(size / 2, size / 2);
+        context.rotate(Math.PI / 2);
+        context.translate(-size / 2, -size / 2);
+      }
       drawCard(context, {
         definition: withFace(definition, face, side),
         attributes: {},
@@ -111,7 +121,9 @@ export function PiecePicture({
         side,
         box,
         palette,
+        ...(look === "faded" ? { look: "faded" as const } : {}),
       });
+      context.restore();
       return;
     }
     if (definition.type === "die") {

@@ -138,10 +138,13 @@ export type ComponentType = "board" | "card" | "token" | "die";
 
 export type CardSide = "front" | "back";
 
+export type ComponentStateLook = "normal" | "faded" | "turned";
+
 export interface ComponentStateDefinition {
   id: EntityId;
   name: string;
   side?: CardSide;
+  look?: ComponentStateLook;
 }
 
 export interface IconDefinition {
@@ -311,6 +314,14 @@ export type PolygonZoneShape = {
 
 export type ZoneShape = RectangleZoneShape | PolygonZoneShape;
 
+/** A table place for a copy of another player's public per-seat zone. */
+export interface OtherPlace {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export type ZoneHost =
   | { kind: "table" }
   | { kind: "board"; componentId: EntityId }
@@ -341,6 +352,10 @@ export interface ZoneDefinition {
   owner: SeatId | null;
   adjacency: ZoneAdjacency[];
   shownInPlay?: boolean | "whenNotEmpty";
+  /** Group equal visible pieces into numbered piles in rows, groups and hands. */
+  stackEqual?: boolean;
+  /** Places for the other players' copies, in seat order from the viewer. */
+  otherPlaces?: OtherPlace[];
   /** Colours along the outer edges of a grid with a fixed size. */
   sides?: ZoneSides;
   /** Row and column names used on the table and in player-facing text. */

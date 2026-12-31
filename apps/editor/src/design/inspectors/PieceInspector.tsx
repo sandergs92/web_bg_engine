@@ -18,6 +18,7 @@ import type {
   CardSide,
   ComponentAppearance,
   ComponentDefinition,
+  ComponentStateLook,
   EntityId,
   Project,
 } from "@web-bg/engine";
@@ -43,6 +44,7 @@ import {
   givePieceStateToAll,
   removePieceState,
   renamePieceState,
+  setPieceStateLook,
   setPieceStateSide,
   updatePiece,
 } from "../edits/pieces.js";
@@ -739,7 +741,7 @@ function States({
   pieces: readonly ComponentDefinition[];
   endEdit: () => void;
 }) {
-  const { edit } = useDesign();
+  const { edit, project, scheme } = useDesign();
   const ids = pieces.map((piece) => piece.id);
   const stateNames = [
     ...new Set(pieces.flatMap((piece) => piece.states.map((state) => state.name))),
@@ -771,6 +773,7 @@ function States({
         const matching = statesNamed(name);
         const sides = commonValue(matching.map((state) => state.side ?? "front"));
         const partial = matching.length < pieces.length;
+        const look = commonValue(matching.map((state) => state.look ?? "normal"));
         return (
           <Group key={name} align="flex-end" wrap="wrap">
             <TextField
@@ -794,6 +797,34 @@ function States({
                 edit(
                   (current) => setPieceStateSide(current, ids, name, side as "front" | "back"),
                   "piece-state-side",
+                )
+              }
+            />
+            <PictureChoice
+              label="Looks"
+              value={look.value ?? "normal"}
+              mixed={look.mixed}
+              options={(["normal", "faded", "turned"] as const).map((value) => ({
+                value,
+                label: value === "normal" ? "Normal" : value === "faded" ? "Faded" : "Turned",
+                picture: (
+                  <PiecePicture
+                    definition={
+                      pieces.find((piece) =>
+                        piece.states.some((state) => state.name === name),
+                      )!
+                    }
+                    project={project}
+                    scheme={scheme}
+                    look={value}
+                  />
+                ),
+              }))}
+              onEndEdit={endEdit}
+              onChange={(next) =>
+                edit(
+                  (current) => setPieceStateLook(current, ids, name, next as ComponentStateLook),
+                  "piece-state-look",
                 )
               }
             />

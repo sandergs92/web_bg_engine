@@ -198,9 +198,9 @@ describe("six-sided table grids", () => {
       (piece) => piece.cell?.row === 0 && piece.cell.column === 0,
     );
     expect(cell.count).toBe(2);
-    expect(pieces).toHaveLength(1);
-    expect(pieces[0]?.componentId).toBe("red-extra");
-    expect(pieces[0]!.box.width).toBeCloseTo(cell.box.width * 0.8);
+    expect(pieces).toHaveLength(2);
+    expect(pieces.at(-1)?.componentId).toBe("red-extra");
+    expect(pieces.at(-1)!.box.width).toBeCloseTo(cell.box.width * 0.8);
   });
 
   it("outlines pieces in a straight highlighted chain", () => {

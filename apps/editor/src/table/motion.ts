@@ -63,7 +63,7 @@ function hiddenPiece(item: PieceItem): boolean {
 }
 
 function visiblePiece(item: PieceItem): boolean {
-  return !hiddenPiece(item);
+  return !hiddenPiece(item) || item.piece.choosable === true;
 }
 
 function position(scene: Scene, item: PieceItem): Point {

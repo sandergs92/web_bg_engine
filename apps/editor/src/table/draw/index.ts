@@ -9,7 +9,7 @@ import type {
 import type { TablePalette } from "../../theme/palette.js";
 import { tokens } from "../../theme/tokens.js";
 import type { Box } from "../layout.js";
-import { pileZoneFromSelection } from "../types.js";
+import { pileChoiceCount, pileZoneFromSelection } from "../types.js";
 import type { DiceFrame, DiceFrames, Scene, SceneItem, ScenePieceItem } from "../types.js";
 import { drawBoard } from "./board.js";
 import { drawCard, drawHiddenCard } from "./card.js";
@@ -36,6 +36,7 @@ export interface Interaction {
   sheetHighlights?: ReadonlySet<string>;
   sheetHighlightStarted?: number;
   reducedMotion?: boolean;
+  resolvePiece?: (key: string) => EntityId | null;
 }
 export interface StageInteraction extends Interaction {
   drag?: { id: string; point: Point };
@@ -46,7 +47,11 @@ function sameCell(first: CellAddress | null, second: CellAddress | null): boolea
   return first.row === second.row && first.column === second.column;
 }
 
-function pieceMatches(value: string | null, item: ScenePieceItem): boolean {
+function pieceMatches(
+  value: string | null,
+  item: ScenePieceItem,
+  resolvePiece?: (key: string) => EntityId | null,
+): boolean {
   if (value === null) return false;
   const pileZone = pileZoneFromSelection(value);
   if (pileZone !== null) {
@@ -54,11 +59,10 @@ function pieceMatches(value: string | null, item: ScenePieceItem): boolean {
       item.piece.componentId === null && item.piece.zoneId === pileZone && item.piece.top === true
     );
   }
-  return (
-    value === item.id ||
-    value === item.piece.key ||
-    (item.piece.componentId !== null && value === item.piece.componentId)
-  );
+  if (value === item.id || value === item.piece.key) return true;
+  const selectedId = resolvePiece?.(value) ?? value;
+  const itemId = resolvePiece?.(item.piece.key) ?? item.piece.componentId;
+  return itemId !== null && selectedId === itemId;
 }
 
 function targetMatches(value: string | null, item: SceneItem): boolean {
@@ -79,7 +83,8 @@ function isLegalTarget(interaction: Interaction, item: SceneItem): boolean {
 function activePiece(item: SceneItem, interaction: Interaction): boolean {
   return (
     item.kind === "piece" &&
-    (pieceMatches(interaction.selected, item) || pieceMatches(interaction.hovered, item))
+    (pieceMatches(interaction.selected, item, interaction.resolvePiece) ||
+      pieceMatches(interaction.hovered, item, interaction.resolvePiece))
   );
 }
 
@@ -144,13 +149,44 @@ function attributesFor(
   return result;
 }
 
+function drawDashedPiece(context: CanvasRenderingContext2D, box: Box, palette: TablePalette): void {
+  context.save();
+  context.strokeStyle = palette.text2;
+  context.lineWidth = 1;
+  context.setLineDash([4, 3]);
+  roundedRect(context, box, 6);
+  context.stroke();
+  context.restore();
+}
+
 function drawVisiblePiece(
   context: CanvasRenderingContext2D,
   item: ScenePieceItem,
   state: GameState,
   palette: TablePalette,
   diceFrame?: DiceFrame,
+  ignoreTurn = false,
 ): void {
+  if (item.piece.look === "turned" && !ignoreTurn) {
+    const centreX = item.box.x + item.box.width / 2;
+    const centreY = item.box.y + item.box.height / 2;
+    const turnedItem: ScenePieceItem = {
+      ...item,
+      box: {
+        x: centreX - item.box.height / 2,
+        y: centreY - item.box.width / 2,
+        width: item.box.height,
+        height: item.box.width,
+      },
+    };
+    context.save();
+    context.translate(centreX, centreY);
+    context.rotate(Math.PI / 2);
+    context.translate(-centreX, -centreY);
+    drawVisiblePiece(context, turnedItem, state, palette, diceFrame, true);
+    context.restore();
+    return;
+  }
   const componentId = item.piece.componentId;
   if (componentId === null) return;
   const component = state.components.find((candidate) => candidate.id === componentId);
@@ -160,6 +196,9 @@ function drawVisiblePiece(
   );
   if (definition === undefined) return;
   const appearance = definition.appearance;
+  const faded = item.piece.look === "faded" && definition.type !== "card";
+  context.save();
+  if (faded) context.globalAlpha *= 0.45;
   if (definition.type === "card") {
     drawCard(context, {
       definition,
@@ -168,6 +207,7 @@ function drawVisiblePiece(
       side: item.piece.face,
       box: item.box,
       palette,
+      ...(item.piece.look === "faded" ? { look: "faded" as const } : {}),
     });
   } else if (definition.type === "token") {
     const appearance = defaultTokenAppearance(
@@ -187,6 +227,8 @@ function drawVisiblePiece(
     const board = appearance?.kind === "board" ? appearance : { kind: "board" as const, image: "" };
     drawBoard(context, { appearance: board, box: item.box, palette });
   }
+  context.restore();
+  if (faded) drawDashedPiece(context, item.box, palette);
 }
 
 function circleOutline(
@@ -202,6 +244,54 @@ function circleOutline(
   context.arc(box.x + box.width / 2, box.y + box.height / 2, radius, 0, Math.PI * 2);
 }
 
+function drawPileEdges(context: CanvasRenderingContext2D, box: Box, palette: TablePalette): void {
+  context.save();
+  context.fillStyle = palette.surface2;
+  context.strokeStyle = palette.border;
+  context.lineWidth = 1;
+  for (const offset of [6, 3]) {
+    roundedRect(context, { ...box, x: box.x + offset, y: box.y + offset }, 6);
+    context.fill();
+    context.stroke();
+  }
+  context.restore();
+}
+
+function drawPileBadge(
+  context: CanvasRenderingContext2D,
+  item: ScenePieceItem,
+  box: Box,
+  interaction: Interaction,
+  palette: TablePalette,
+): void {
+  const pile = item.piece.pile;
+  if (pile === undefined || pile.count <= 1) return;
+  const choice = pileChoiceCount(item, interaction.choiceOptions, interaction.resolvePiece);
+  const text = choice.select ? `${choice.chosen} of ${choice.total}` : String(choice.total);
+  context.save();
+  setFont(context, 13, "bold");
+  const width = Math.max(tokens.tableStage.cellCountWidth, context.measureText(text).width + 12);
+  const height = tokens.tableStage.cellCountHeight;
+  const badge = {
+    x: box.x + box.width - width / 2,
+    y: box.y - height / 2,
+    width,
+    height,
+  };
+  context.fillStyle = palette.surface;
+  roundedRect(context, badge, height / 2);
+  context.fill();
+  context.strokeStyle = palette.border;
+  context.lineWidth = 1;
+  roundedRect(context, badge, height / 2);
+  context.stroke();
+  context.fillStyle = palette.text;
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText(text, badge.x + width / 2, badge.y + height / 2);
+  context.restore();
+}
+
 function drawPiece(
   context: CanvasRenderingContext2D,
   item: ScenePieceItem,
@@ -213,13 +303,17 @@ function drawPiece(
 ): void {
   if (item.box.width <= 0 || item.box.height <= 0 || item.opacity === 0) return;
   const componentId = item.piece.componentId;
+  const resolvedId = componentId ?? interaction.resolvePiece?.(item.piece.key) ?? null;
   const hidden = componentId === null || item.piece.back !== null;
-  const legal = !hidden && componentId !== null && interaction.legalPieces.has(componentId);
-  const selected = pieceMatches(interaction.selected, item);
-  const choice = componentId === null ? undefined : interaction.choiceOptions?.get(componentId);
-  const diceFrame = componentId === null ? undefined : diceFrames?.get(componentId);
+  const legal =
+    resolvedId !== null &&
+    (!hidden || item.piece.choosable === true) &&
+    interaction.legalPieces.has(resolvedId);
+  const selected = pieceMatches(interaction.selected, item, interaction.resolvePiece);
+  const choice = resolvedId === null ? undefined : interaction.choiceOptions?.get(resolvedId);
+  const diceFrame = resolvedId === null ? undefined : diceFrames?.get(resolvedId);
   const chosen = choice?.checked === true;
-  const hovered = pieceMatches(interaction.hovered, item);
+  const hovered = pieceMatches(interaction.hovered, item, interaction.resolvePiece);
   const lift = selected || chosen ? 10 : hovered ? 4 : 0;
   const dim = item.tray && interaction.legalPieces.size > 0 && !legal;
   const liftedBox = { ...item.box, y: item.box.y - lift };
@@ -233,6 +327,9 @@ function drawPiece(
     roundedRect(context, liftedBox, 6);
     context.fill();
     context.restore();
+  }
+  if (item.piece.pileTop === true && item.piece.pile !== undefined) {
+    drawPileEdges(context, liftedBox, palette);
   }
   context.save();
   context.globalAlpha = (dim ? 0.6 : 1) * opacity * (item.opacity ?? 1);
@@ -259,7 +356,7 @@ function drawPiece(
   context.restore();
   if (selected || chosen || (legal && !chosen)) {
     const lineWidth = selected || chosen ? 3 : 2;
-    const shape = roundTokenShape(state, componentId);
+    const shape = roundTokenShape(state, resolvedId);
     context.save();
     context.strokeStyle = selected || chosen ? palette.accent : palette.legal;
     context.lineWidth = lineWidth;
@@ -269,9 +366,10 @@ function drawPiece(
     context.restore();
   }
   if (chosen) drawChoiceCheck(context, liftedBox, palette);
-  if (pieceMatches(interaction.focused, item)) {
+  if (pieceMatches(interaction.focused, item, interaction.resolvePiece)) {
     drawFocus(context, liftedBox, palette);
   }
+  if (item.piece.pileTop === true) drawPileBadge(context, item, liftedBox, interaction, palette);
 }
 
 function drawChoiceCheck(context: CanvasRenderingContext2D, box: Box, palette: TablePalette): void {
@@ -545,6 +643,7 @@ export function drawScene(
           tray: item.tray,
           palette,
           helper: item.helper === true,
+          ghost: item.ghost !== undefined,
         });
       }
       if (item.hexGrid !== true && isLegalTarget(interaction, item)) {
@@ -564,7 +663,6 @@ export function drawScene(
         palette,
         ...(item.polygon === undefined ? {} : { polygon: item.polygon }),
         ...(item.bands === undefined ? {} : { bands: item.bands }),
-        ...(item.count === undefined ? {} : { count: item.count }),
       });
       if (isLegalTarget(interaction, item)) {
         drawTarget(
@@ -580,6 +678,7 @@ export function drawScene(
         drawFocus(context, item.box, palette, item.polygon);
       }
     } else if (item.kind === "piece") {
+      if (item.motionOnly === true) continue;
       if (interaction.drag?.id !== item.id) {
         drawPiece(context, item, state, interaction, palette, 1, diceFrames);
       }

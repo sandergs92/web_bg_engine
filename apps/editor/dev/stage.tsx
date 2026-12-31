@@ -20,7 +20,7 @@ import type { PlaySession } from "../src/playSession.js";
 import { instruction, legalTargetsFor, readChoices } from "../src/play/choices.js";
 import { describeItem, moveForPiece, moveForPlace } from "../src/play/resolve.js";
 import { componentName, moveLabel, zoneName } from "../src/playMoves.js";
-import { layoutTable } from "../src/table/layout.js";
+import { layoutTable, visiblePieceIds } from "../src/table/layout.js";
 import { TableStage } from "../src/table/stage/TableStage.js";
 import type { SceneItem } from "../src/table/scene.js";
 import { ThemeProvider } from "../src/theme/ThemeProvider.js";
@@ -31,11 +31,7 @@ function shownFor(state: GameState, viewer: SeatId) {
   const view = viewFor(state, viewer);
   const layout = layoutTable(state, { viewer, view, play: true });
   return {
-    pieces: new Set(
-      layout.zones.flatMap((zone) =>
-        zone.pieces.flatMap((piece) => (piece.componentId === null ? [] : [piece.componentId])),
-      ),
-    ),
+    pieces: visiblePieceIds(state, layout),
     zones: new Set(layout.zones.map((zone) => zone.zoneId)),
   };
 }

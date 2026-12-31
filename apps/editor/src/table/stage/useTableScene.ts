@@ -140,7 +140,7 @@ export function useTableScene({
     if (describe === undefined) return [];
     const result: ProxyEntry[] = [];
     for (const item of scene.items) {
-      if (!("box" in item)) continue;
+      if (!("box" in item) || (item.kind === "piece" && item.motionOnly === true)) continue;
       const hiddenPile =
         item.kind === "piece" &&
         item.piece.componentId === null &&
@@ -154,7 +154,9 @@ export function useTableScene({
   }, [scene, describe, pileZones]);
   const itemIsUsable = useCallback(
     (item: SceneItem): boolean => {
-      if (describe === undefined) return false;
+      if (describe === undefined || (item.kind === "piece" && item.motionOnly === true)) {
+        return false;
+      }
       const hiddenPile =
         item.kind === "piece" &&
         item.piece.componentId === null &&

@@ -10,7 +10,7 @@ import type {
   Size,
 } from "@web-bg/engine";
 import type { Camera, Insets } from "./camera.js";
-import type { Box, PieceLayout, TableLayout, ZoneLayout } from "./layout.js";
+import type { Box, PieceLayout, TableLayout, ZoneLayout, ZonePlayer } from "./layout.js";
 import type { CellGeometry } from "./geometry.js";
 import type { RoundTokenShape } from "./pieceShape.js";
 
@@ -28,6 +28,9 @@ export interface SceneZoneItem {
   pinText?: string;
   /** A hex grid is hit through its cells, not its rectangular zone frame. */
   hexGrid?: boolean;
+  player?: ZonePlayer;
+  label?: string;
+  ghost?: { index: number };
 }
 export interface SceneCellItem {
   kind: "cell";
@@ -38,6 +41,7 @@ export interface SceneCellItem {
   polygon?: Point[];
   bands?: CellGeometry["bands"];
   count?: number;
+  label?: string;
 }
 export interface DiceFrame {
   state: string | null;
@@ -53,6 +57,8 @@ export interface ScenePieceItem {
   box: Box;
   tray: boolean;
   opacity?: number;
+  /** A non-top pile member used only to animate identity-preserving motion. */
+  motionOnly?: boolean;
 }
 export interface SceneLabelItem {
   kind: "label";
@@ -67,6 +73,7 @@ export interface SceneLabelItem {
   /** A 12 px name outside a grid cell, rather than a zone strip label. */
   cellName?: boolean;
   align?: "left" | "center";
+  player?: ZonePlayer;
 }
 export interface SceneCountItem {
   kind: "count";
@@ -74,6 +81,7 @@ export interface SceneCountItem {
   zoneId: EntityId;
   text: string;
   box: Box;
+  cell?: CellAddress;
 }
 export interface ScenePinItem {
   kind: "pin";
@@ -190,6 +198,42 @@ export function pileSelectionKey(zoneId: EntityId): string {
 export function pileZoneFromSelection(value: string | null): EntityId | null {
   if (value === null || !value.startsWith(PILE_SELECTION_PREFIX)) return null;
   return value.slice(PILE_SELECTION_PREFIX.length);
+}
+
+export function nextPilePiece(
+  item: ScenePieceItem,
+  options?: ReadonlyMap<EntityId, { label: string; checked: boolean }>,
+  resolvePiece?: (key: string) => EntityId | null,
+): EntityId | null {
+  const pile = item.piece.pile;
+  if (item.piece.pileTop !== true || pile === undefined || options === undefined) return null;
+  const candidates = pile.members.filter((key) =>
+    options.has(resolvePiece?.(key) ?? key),
+  );
+  if (candidates.length === 0) return null;
+  return (
+    candidates.find((key) => options.get(resolvePiece?.(key) ?? key)?.checked !== true) ??
+    candidates[0]!
+  );
+}
+
+export function pileChoiceCount(
+  item: ScenePieceItem,
+  options?: ReadonlyMap<EntityId, { label: string; checked: boolean }>,
+  resolvePiece?: (key: string) => EntityId | null,
+): { chosen: number; total: number; select: boolean } {
+  const pile = item.piece.pile;
+  if (pile === undefined) return { chosen: 0, total: 0, select: false };
+  const candidates = pile.members.filter(
+    (key) => options?.has(resolvePiece?.(key) ?? key) === true,
+  );
+  return {
+    chosen: candidates.filter(
+      (key) => options?.get(resolvePiece?.(key) ?? key)?.checked === true,
+    ).length,
+    total: pile.count,
+    select: candidates.length > 0,
+  };
 }
 
 export interface ScreenPiece {

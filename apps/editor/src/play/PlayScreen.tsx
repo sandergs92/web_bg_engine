@@ -8,6 +8,7 @@ import type { DebugMoveControls } from "../shell/DebugDrawer.js";
 import { tokens } from "../theme/tokens.js";
 import { TableStage } from "../table/stage/TableStage.js";
 import type { ScreenZone } from "../table/types.js";
+import { resolvePieceKey } from "../table/pieceKeys.js";
 import { ActionBar } from "./ActionBar.js";
 import { OffTableCards } from "./OffTableCards.js";
 import type { OffTableChoice } from "./OffTableCards.js";
@@ -141,13 +142,19 @@ export function PlayScreen({
           onShuffle={play.onShuffle}
           onDropError={play.onRefuse}
           onClear={play.onClear}
-          targetsFor={(item) =>
-            item.piece.componentId !== null
-              ? (play.choices.sources.get(item.piece.componentId) ?? [])
+          resolvePiece={(key) => resolvePieceKey(session.state, key)}
+          targetsFor={(item) => {
+            const id =
+              item.piece.componentId ??
+              (item.piece.choosable === true
+                ? resolvePieceKey(session.state, item.piece.key)
+                : null);
+            return id !== null
+              ? (play.choices.sources.get(id) ?? [])
               : (play.choices.piles.get(item.piece.zoneId) ?? []).filter(
                   (target) => target.action !== "shuffle",
-                )
-          }
+                );
+          }}
         />
         <TopDock
           onHeightChange={onTopDockHeightChange}

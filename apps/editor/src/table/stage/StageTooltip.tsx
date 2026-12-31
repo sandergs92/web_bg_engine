@@ -33,6 +33,7 @@ function previewInput(
     attributes,
     project: state.project,
     side: item.piece.face,
+    ...(item.piece.look === "faded" ? { look: "faded" as const } : {}),
   };
 }
 

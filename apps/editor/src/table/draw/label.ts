@@ -54,13 +54,31 @@ function drawName(
     context.fillText(item.text, x, item.box.y + item.box.height / 2);
     return;
   }
+  const player = item.player;
+  const badgeWidth = player === undefined ? 0 : 20;
+  if (player !== undefined) {
+    const seat = palette.seats[player.seatIndex % palette.seats.length] ?? {
+      fill: palette.accent,
+      text: palette.onAccent,
+    };
+    context.save();
+    context.fillStyle = seat.fill;
+    roundedRect(context, { x: item.box.x, y: item.box.y + 1, width: 16, height: 16 }, 8);
+    context.fill();
+    setFont(context, Number.parseFloat(tokens.type.caption.size), "bold");
+    context.fillStyle = seat.text;
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(player.badge, item.box.x + 8, item.box.y + 9);
+    context.restore();
+  }
   setFont(context, 13, "medium");
   context.fillStyle = palette.text2;
   context.textAlign = "left";
   context.textBaseline = "middle";
-  const text = ellipsize(context, item.text, item.box.width);
+  const text = ellipsize(context, item.text, Math.max(0, item.box.width - badgeWidth));
   if (text.length > 0) {
-    context.fillText(text, item.box.x, item.box.y + item.box.height / 2);
+    context.fillText(text, item.box.x + badgeWidth, item.box.y + item.box.height / 2);
   }
 }
 
@@ -74,7 +92,7 @@ function drawCount(
   context.fillStyle = palette.text;
   context.textAlign = "center";
   context.textBaseline = "middle";
-  const text = ellipsize(context, item.text, item.box.width - 12);
+  const text = ellipsize(context, item.text, item.box.width - (item.cell === undefined ? 12 : 8));
   if (text.length > 0) {
     context.fillText(text, item.box.x + item.box.width / 2, item.box.y + item.box.height / 2);
   }

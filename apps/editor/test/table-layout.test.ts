@@ -176,7 +176,7 @@ describe("table layout", () => {
       expect(contains(polygonZone.box, piece.box, 3)).toBe(true);
   });
 
-  it("lists declared grid cells, derives undeclared cells, and fans pieces in a cell", () => {
+  it("lists declared grid cells and shows only the top piece and count in a cell", () => {
     const project = createDefaultProject();
     definition(project, "grid").grid = { rows: 2, columns: 2 };
     const state = game(project);
@@ -190,14 +190,31 @@ describe("table layout", () => {
       "grid layout",
     );
     expect(laidOut.cells).toHaveLength(4);
+    const inCell = laidOut.pieces.filter(
+      (piece) => piece.cell?.row === 0 && piece.cell?.column === 0,
+    );
+    expect(inCell).toHaveLength(2);
+    expect(inCell.at(-1)?.componentId).toBe("grid-b");
     expect(
-      laidOut.pieces.filter((piece) => piece.cell?.row === 0 && piece.cell?.column === 0),
-    ).toHaveLength(2);
+      laidOut.cells.find((cell) => cell.cell.row === 0 && cell.cell.column === 0)?.count,
+    ).toBe(2);
     const undeclared = game();
     const grid = layoutTable(undeclared, { viewer: null, view: null, play: false }).zones.find(
       (item) => item.zoneId === "grid",
     );
     expect(grid?.cells).toEqual([]);
+
+    const piled = game();
+    clearZone(piled, "grid");
+    add(piled, "piled-a", "grid", { row: 0, column: 0 });
+    add(piled, "piled-b", "grid", { row: 0, column: 0 });
+    const piledGrid = layoutTable(piled, { viewer: null, view: null, play: false }).zones.find(
+      (item) => item.zoneId === "grid",
+    );
+    expect(piledGrid?.cells).toHaveLength(1);
+    expect(piledGrid?.cells[0]?.count).toBe(2);
+    expect(piledGrid?.pieces).toHaveLength(2);
+    expect(piledGrid?.pieces.at(-1)?.componentId).toBe("piled-b");
   });
 
   it("redacts hidden zones and hidden components for both Regicide seats", () => {
@@ -419,12 +436,16 @@ describe("table layout", () => {
     expect(laidOut.pieces).toHaveLength(1);
     expect(laidOut.pieces[0]?.componentId).toBeNull();
     expect(laidOut.pieces[0]?.face).toBe("back");
-    const cardDefinition = state.project.componentDefinitions.find(
-      (candidate) => candidate.id === "card",
-    );
-    expect(laidOut.pieces[0]?.back).toEqual(
-      cardDefinition?.appearance?.kind === "card" ? cardDefinition.appearance.back : null,
-    );
+    expect(laidOut.pieces[0]?.back).toMatchObject({
+      layoutId: "",
+      title: "Verso",
+      text: "",
+      image: "card-back.png",
+      icons: [],
+      fields: {},
+    });
+    expect(laidOut.pieces[0]?.back?.style).toBeDefined();
+    expect(JSON.stringify(laidOut.pieces[0]?.back)).not.toContain(" Dos ");
     for (const zone of result.zones)
       for (const piece of zone.pieces)
         if (piece.componentId !== null) expect(piece.back).toBeNull();

@@ -33,6 +33,7 @@ export interface DrawCardInput {
   box: Box;
   palette: TablePalette;
   showIcons?: boolean;
+  look?: "faded";
 }
 
 interface TextOptions {
@@ -43,6 +44,7 @@ interface TextOptions {
   valign: "top" | "middle" | "bottom";
   color: string;
   allowTiny: boolean;
+  minimumScreenSize?: number;
 }
 
 interface RegionValue {
@@ -252,7 +254,8 @@ function drawText(
   options: TextOptions,
 ): void {
   const layout = layoutText(context, text, box, options);
-  if (layout.lines.length === 0 || (layout.size < 7 && !options.allowTiny)) return;
+  const minimumScreenSize = options.minimumScreenSize ?? 7;
+  if (layout.lines.length === 0 || (layout.size < minimumScreenSize && !options.allowTiny)) return;
   setFont(context, layout.size, options.weight);
   context.fillStyle = options.color;
   context.textAlign = options.align;
@@ -290,6 +293,48 @@ function textOptions(
     valign: regionStyle(region).valign,
     color,
     allowTiny,
+  };
+}
+
+function fillTextPattern(pattern: string, parameters: Record<string, JsonValue>): string {
+  return pattern.replace(/\{([^{}]+)\}/g, (_placeholder, key: string) => {
+    const value = parameters[key];
+    if (value === undefined || value === null) return "";
+    return typeof value === "string" ? value : String(value);
+  });
+}
+
+/** Clause source text is player-facing; a mapped template is only a fallback. */
+export function clauseParagraphs(
+  definition: ComponentDefinition,
+  project: Project,
+): string[] {
+  return definition.clauses
+    .map((clause) => {
+      if (clause.sourceText.length > 0) return clause.sourceText;
+      if (clause.effectTemplateId === null) return "";
+      const template = project.effectTemplates.find(
+        (candidate) => candidate.id === clause.effectTemplateId,
+      );
+      return template === undefined ? "" : fillTextPattern(template.textPattern, clause.parameters);
+    })
+    .filter((text) => text.length > 0);
+}
+
+export function clauseText(definition: ComponentDefinition, project: Project): string {
+  return clauseParagraphs(definition, project).join("\n");
+}
+
+function clauseTextOptions(
+  region: CardRegionDefinition,
+  scale: number,
+  color: string,
+): TextOptions {
+  return {
+    ...textOptions(region, scale, color, false),
+    size: 3.4 * scale,
+    minimumSize: 2.2 * scale,
+    minimumScreenSize: 9,
   };
 }
 
@@ -390,6 +435,7 @@ function drawBody(
   face: CardFace,
   box: Box,
   scale: number,
+  faded = false,
 ): number {
   const radius = Math.max(3, 3 * scale);
   context.save();
@@ -401,13 +447,27 @@ function drawBody(
   roundedRect(context, box, radius);
   context.fill();
   context.restore();
+  if (faded) {
+    context.save();
+    context.globalAlpha *= 0.55;
+    context.fillStyle = cardColors.background;
+    roundedRect(context, box, radius);
+    context.fill();
+    context.restore();
+  }
   return radius;
 }
 
-function drawEdge(context: CanvasRenderingContext2D, box: Box, radius: number): void {
+function drawEdge(
+  context: CanvasRenderingContext2D,
+  box: Box,
+  radius: number,
+  faded = false,
+): void {
   context.save();
   context.strokeStyle = cardColors.edge;
   context.lineWidth = 1;
+  if (faded) context.setLineDash([4, 3]);
   roundedRect(context, box, radius);
   context.stroke();
   context.restore();
@@ -556,9 +616,23 @@ function drawRegion(
   } else if (region.kind === "field") {
     drawField(context, layout, face, input.attributes, region, box, scale);
   } else {
-    const text = region.kind === "title" ? face.title : face.text;
-    const color = colourFor(layout, face, input.attributes, region, undefined);
-    drawText(context, text, box, textOptions(region, scale, color, region.kind === "title"));
+    const fromClauses =
+      region.kind === "text" &&
+      input.side === "front" &&
+      face.text.length === 0 &&
+      input.definition.clauses.length > 0;
+    const text = fromClauses
+      ? clauseText(input.definition, input.project)
+      : region.kind === "title"
+        ? face.title
+        : face.text;
+    const color = input.look === "faded"
+      ? cardColors.text
+      : colourFor(layout, face, input.attributes, region, undefined);
+    const options = fromClauses
+      ? clauseTextOptions(region, scale, color)
+      : textOptions(region, scale, color, region.kind === "title");
+    drawText(context, text, box, options);
   }
   context.restore();
 }
@@ -598,7 +672,10 @@ function drawSmallCard(
   layout: CardFaceLayoutDefinition,
 ): void {
   const { box } = input;
-  const { text, symbol } = cardIndex(layout, face, input.attributes);
+  const { text: indexedText, symbol } = cardIndex(layout, face, input.attributes);
+  const text = input.look === "faded" && indexedText !== null
+    ? { ...indexedText, color: cardColors.text }
+    : indexedText;
   const padding = Math.min(4, box.width * 0.08);
   let y = box.y + padding;
   if (text !== null && text.text !== null && box.height >= SMALL_TEXT_PX + 2 * padding) {
@@ -628,11 +705,19 @@ export function drawCard(context: CanvasRenderingContext2D, input: DrawCardInput
   if (drawing === null || input.box.width <= 0 || input.box.height <= 0) return;
   const { face, layout } = drawing;
   const scale = input.box.width / Math.max(input.definition.size.width, 0.001);
-  const radius = drawBody(context, face, input.box, scale);
+  const faded = input.look === "faded";
+  const radius = drawBody(context, face, input.box, scale, faded);
   context.save();
   roundedRect(context, input.box, radius);
   context.clip();
-  drawPattern(context, face, input.box, scale, input.palette);
+  if (faded) {
+    context.save();
+    context.globalAlpha *= 0.45;
+    drawPattern(context, face, input.box, scale, input.palette);
+    context.restore();
+  } else {
+    drawPattern(context, face, input.box, scale, input.palette);
+  }
   const needsImage =
     face.image !== null && layout.regions.some((region) => region.kind === "image");
   const image = needsImage ? getImage(face.image ?? "") : null;
@@ -647,7 +732,7 @@ export function drawCard(context: CanvasRenderingContext2D, input: DrawCardInput
     }
   }
   context.restore();
-  drawEdge(context, input.box, radius);
+  drawEdge(context, input.box, radius, faded);
 }
 
 /** Draw only the public surface of a hidden card, never its front or text. */

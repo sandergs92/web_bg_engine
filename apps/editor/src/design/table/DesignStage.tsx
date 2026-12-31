@@ -395,7 +395,7 @@ export function DesignStage() {
         return (
           <Overlay
             key={zone.zoneId}
-            name={zone.definition.name || "Zone"}
+            name={zone.label ?? zone.definition.name ?? "Zone"}
             size={size}
             box={screenBox(zone.box, scene.camera)}
             {...(polygon ? { points: screenPoints(zone.polygon, scene.camera) } : {})}
@@ -403,7 +403,16 @@ export function DesignStage() {
             bodyInteractive={false}
             showPoints={polygon}
             onResize={(handle, delta, phase, shift) =>
-              gestures.overlayResize(zone.definition.id, handle, delta, phase, shift)
+              gestures.overlayResize(
+                zone.definition.id,
+                handle,
+                delta,
+                phase,
+                shift,
+                zone.ghost === undefined
+                  ? undefined
+                  : { zoneId: zone.zoneId, index: zone.ghost.index },
+              )
             }
             onPointMove={(index, delta, phase, shift) =>
               gestures.overlayPointMove(zone.definition.id, index, delta, phase, shift)

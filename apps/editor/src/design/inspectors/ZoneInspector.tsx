@@ -13,6 +13,7 @@ import { zoneIcons } from "../icons.js";
 import { polygonToRectangle, rectangleToPolygon } from "../table/tools.js";
 import { EditError } from "../edit.js";
 import { newId } from "../edits/common.js";
+import { setOtherPlacesEnabled, updateOtherPlace } from "../edits/otherPlaces.js";
 import {
   setBorders,
   setPerPlayer,
@@ -47,6 +48,13 @@ const holds: readonly PictureOption[] = [
   { value: "track", label: "Track", icon: zoneIcons.track },
   { value: "hand", label: "Hand", icon: zoneIcons.hand },
 ];
+
+function ghostName(index: number): string {
+  return (
+    ["Next player", "Player after that", "Third player after"][index] ??
+    `Player ${index + 1} after`
+  );
+}
 
 function holdsValue(zone: ZoneDefinition): string {
   if (zone.type === "stack") return "pile";
@@ -148,6 +156,8 @@ export function ZoneInspector() {
     }
   }
   const targets = borderTargets(project, zoneId);
+  const placeCount = Math.max(0, (project.seatRange?.maximum ?? seats.length) - 1);
+  const places = zone.otherPlaces?.slice(0, placeCount) ?? [];
   const derived = zone.adjacency.filter((link) => link.kind === "derived");
   const derivedOptions = [
     { value: "", label: "No value" },
@@ -181,6 +191,16 @@ export function ZoneInspector() {
             }))
           }
         />
+        {zone.type === "row" || zone.type === "track" || zone.type === "hand" || zone.type === "pool" ? (
+          <SwitchField
+            label="Equal pieces on one pile"
+            value={zone.stackEqual === true}
+            onEndEdit={endEdit}
+            onChange={(stackEqual) =>
+              change("zone-stack-equal", () => ({ stackEqual }))
+            }
+          />
+        ) : null}
         <SwitchField
           label="Per player"
           value={zone.perSeat}
@@ -214,6 +234,86 @@ export function ZoneInspector() {
       </FieldGroup>
 
       <CellFields zone={zone} />
+
+      <FieldGroup title="Other players' copies">
+        <SwitchField
+          label="On the table"
+          value={zone.otherPlaces !== undefined}
+          onEndEdit={endEdit}
+          onChange={(enabled) =>
+            edit(
+              (current) =>
+                setOtherPlacesEnabled(
+                  current,
+                  zoneId,
+                  enabled,
+                  current.seatRange?.maximum ?? seats.length,
+                ),
+              "zone-other-places",
+            )
+          }
+        />
+        {places.map((place, index) => (
+          <FieldGroup title={ghostName(index)} key={index}>
+            <Pair>
+              <NumberField
+                label="X"
+                value={place.x}
+                unit="mm"
+                min={0}
+                onEndEdit={endEdit}
+                onChange={(value) =>
+                  edit(
+                    (current) => updateOtherPlace(current, zoneId, index, { x: value }),
+                    `zone-ghost-x-${index}`,
+                  )
+                }
+              />
+              <NumberField
+                label="Y"
+                value={place.y}
+                unit="mm"
+                min={0}
+                onEndEdit={endEdit}
+                onChange={(value) =>
+                  edit(
+                    (current) => updateOtherPlace(current, zoneId, index, { y: value }),
+                    `zone-ghost-y-${index}`,
+                  )
+                }
+              />
+            </Pair>
+            <Pair>
+              <NumberField
+                label="Width"
+                value={place.width}
+                unit="mm"
+                min={0.1}
+                onEndEdit={endEdit}
+                onChange={(value) =>
+                  edit(
+                    (current) => updateOtherPlace(current, zoneId, index, { width: value }),
+                    `zone-ghost-width-${index}`,
+                  )
+                }
+              />
+              <NumberField
+                label="Height"
+                value={place.height}
+                unit="mm"
+                min={0.1}
+                onEndEdit={endEdit}
+                onChange={(value) =>
+                  edit(
+                    (current) => updateOtherPlace(current, zoneId, index, { height: value }),
+                    `zone-ghost-height-${index}`,
+                  )
+                }
+              />
+            </Pair>
+          </FieldGroup>
+        ))}
+      </FieldGroup>
 
       <FieldGroup title="Position and size">
         {zone.type !== "grid" ? (

@@ -113,12 +113,27 @@ export function makeTray(
       width: Math.max(0, box.width - 2 * sidePadding),
       height: cardHeight,
     };
-    const cards = placeCards(desiredCards(zone, cardHeight), area, tray);
-    const pieces: ScreenPiece[] = zone.pieces.map((piece, pieceIndex) => ({
-      layout: piece,
-      box: cards[pieceIndex] ?? { x: area.x, y: area.y, width: 0, height: 0 },
-      tray: true,
-    }));
+    const trayPieces = zone.pieces.filter((piece) => piece.pileTop !== false);
+    const cards = placeCards(
+      desiredCards({ ...zone, pieces: trayPieces }, cardHeight),
+      area,
+      tray,
+    );
+    const pieces: ScreenPiece[] = zone.pieces.map((piece) => {
+      const top =
+        piece.pileTop === false
+          ? trayPieces.find(
+              (candidate) =>
+                candidate.pileTop === true && candidate.pile?.key === piece.pile?.key,
+            )
+          : piece;
+      const index = top === undefined ? -1 : trayPieces.indexOf(top);
+      return {
+        layout: piece,
+        box: cards[index] ?? { x: area.x, y: area.y, width: 0, height: 0 },
+        tray: true,
+      };
+    });
     return {
       layout: zone,
       box,

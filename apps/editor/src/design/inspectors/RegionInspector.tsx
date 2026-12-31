@@ -5,12 +5,13 @@ import { regionStyle } from "../../table/draw/defaults.js";
 import { useDesign } from "../context.js";
 import { PictureField } from "../fields/PictureField.js";
 import { EditError } from "../edit.js";
-import { deleteRegion, moveRegion, updateRegion } from "../edits/cardFaces.js";
+import { deleteRegion, moveRegion, updateCardAppearance, updateRegion } from "../edits/cardFaces.js";
 import { addCardFacePicture, setCardFacePicture } from "../edits/pictures.js";
 import { faceUsers } from "../cardFace/data.js";
 import {
   ColorField,
   FieldGroup,
+  LongTextField,
   NumberField,
   Pair,
   PictureChoice,
@@ -21,6 +22,7 @@ import {
 } from "../fields/Fields.js";
 import type { PictureOption } from "../fields/Fields.js";
 import { attributeOptions } from "../cardFace/labels.js";
+import { commonValue } from "./shared.js";
 import { regionIcons } from "../cardFace/icons.js";
 import { ValueStylesEditor } from "./ValueStylesEditor.js";
 
@@ -55,6 +57,27 @@ export function RegionInspector() {
     (piece) =>
       piece.appearance?.kind === "card" && (piece.appearance[cardSide].image ?? "") !== picture,
   );
+  const ownText = commonValue(
+    users.map((piece) =>
+      piece.appearance?.kind === "card" ? piece.appearance[cardSide].text : "",
+    ),
+  );
+  const hasClauses = users.some((piece) => piece.clauses.length > 0);
+
+  function changeOwnText(text: string): string | null {
+    return edit(
+      (current) =>
+        users.reduce(
+          (next, piece) =>
+            updateCardAppearance(next, piece.id, (appearance) => ({
+              ...appearance,
+              [cardSide]: { ...appearance[cardSide], text },
+            })),
+          current,
+        ),
+      "region-own-text",
+    );
+  }
 
   function change(patch: Partial<CardRegionDefinition>, key: string): string | null {
     return edit((current) => updateRegion(current, faceId, regionId, patch), key);
@@ -203,6 +226,16 @@ export function RegionInspector() {
           </Button>
         }
       >
+        {region.kind === "text" ? (
+          <LongTextField
+            label="Text"
+            value={ownText.value ?? ""}
+            mixed={ownText.mixed}
+            {...(hasClauses ? { placeholder: "From the card's rules" } : {})}
+            onEndEdit={endEdit}
+            onChange={changeOwnText}
+          />
+        ) : null}
         {region.kind === "title" ||
         region.kind === "text" ||
         region.kind === "field" ||

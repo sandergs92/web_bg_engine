@@ -40,13 +40,27 @@ export function selectionHint(choice: SelectionChoice, chosen: readonly EntityId
   return `${label}: ${count}. Click a piece to choose it or take it back.`;
 }
 
-function proposedValues(choice: SelectionChoice): readonly EntityId[] {
+function orderIds(
+  ids: readonly EntityId[],
+  pieceOrder?: ReadonlyMap<EntityId, number>,
+): EntityId[] {
+  return [...ids].sort(
+    (left, right) =>
+      (pieceOrder?.get(left) ?? Number.MAX_SAFE_INTEGER) -
+      (pieceOrder?.get(right) ?? Number.MAX_SAFE_INTEGER),
+  );
+}
+
+function proposedValues(
+  choice: SelectionChoice,
+  pieceOrder?: ReadonlyMap<EntityId, number>,
+): readonly EntityId[] {
   const value = choice.move.payload[choice.select.field];
   if (!Array.isArray(value)) return [];
   const ids = value.filter(
     (item): item is EntityId => typeof item === "string" && choice.select.of.includes(item),
   );
-  return ids.filter((id, index) => ids.indexOf(id) === index);
+  return orderIds(ids.filter((id, index) => ids.indexOf(id) === index), pieceOrder);
 }
 
 function sharesPieces(left: SelectionChoice, right: SelectionChoice): boolean {
@@ -77,6 +91,7 @@ export function useSelections({
   viewer,
   choices,
   visiblePieces,
+  pieceOrder,
   labelView,
   finishMotion,
   onRefusal,
@@ -85,6 +100,7 @@ export function useSelections({
   viewer: SeatId;
   choices: Choices;
   visiblePieces: ReadonlySet<EntityId>;
+  pieceOrder?: ReadonlyMap<EntityId, number>;
   labelView: PlayerView | undefined;
   finishMotion(): void;
   onRefusal(): void;
@@ -97,8 +113,10 @@ export function useSelections({
     if (selectionDraft?.state === state && selectionDraft.seat === viewer) {
       return selectionDraft.values;
     }
-    return new Map(choices.selections.map((choice) => [choice.move.id, proposedValues(choice)]));
-  }, [choices.selections, selectionDraft, state, viewer]);
+    return new Map(
+      choices.selections.map((choice) => [choice.move.id, proposedValues(choice, pieceOrder)]),
+    );
+  }, [choices.selections, pieceOrder, selectionDraft, state, viewer]);
   const selectionGroups = useMemo(
     () => makeSelectionGroups(choices.selections),
     [choices.selections],
@@ -193,7 +211,10 @@ export function useSelections({
         onRefusal();
         return;
       }
-      const next = choosing ? [...current, pieceId] : current.filter((id) => id !== pieceId);
+      const next = orderIds(
+        choosing ? [...current, pieceId] : current.filter((id) => id !== pieceId),
+        pieceOrder,
+      );
       const values = new Map(selectionValues);
       values.set(moveId, next);
       setSelectionDraft({ state, seat: viewer, values });
@@ -206,6 +227,7 @@ export function useSelections({
       selectionValues,
       state,
       visiblePieces,
+      pieceOrder,
       viewer,
     ],
   );

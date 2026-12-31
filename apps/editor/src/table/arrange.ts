@@ -1,4 +1,13 @@
-import type { CellAddress, ComponentInstance, Point, Size, ZoneDefinition } from "@web-bg/engine";
+import type {
+  CardFace,
+  CellAddress,
+  ComponentInstance,
+  ComponentStateLook,
+  EntityId,
+  Point,
+  Size,
+  ZoneDefinition,
+} from "@web-bg/engine";
 import { centroid, clamp, fit, inset, inside, required } from "./geometry.js";
 import type { Box, CellGeometry } from "./geometry.js";
 import { hexGridCells } from "./hex.js";
@@ -8,16 +17,67 @@ export interface Member {
   source: ComponentInstance;
   size: Size;
   revealed: boolean;
+  /** Whether the viewer sees where the piece lies, though perhaps not what it is. */
+  placeKnown: boolean;
   key: string;
   cell: CellAddress | null;
   face: "front" | "back";
+  back: CardFace | null;
+  look: ComponentStateLook;
+  stateName?: string;
+  choosable: boolean;
+}
+export interface PiecePile {
+  key: string;
+  count: number;
+  /** Choice keys; hidden component identities never enter the scene. */
+  members: EntityId[];
 }
 export interface Placed {
   member: Member;
   box: Box;
   scale: number;
+  pile?: PiecePile;
+  pileTop?: boolean;
 }
 type Prepared = { member: Member; size: Size; scale: number };
+type PreparedGroup = { key: string; members: Prepared[] };
+
+function footprint(member: Member): Size {
+  return member.look === "turned"
+    ? { width: member.size.height, height: member.size.width }
+    : member.size;
+}
+
+function pileKey(member: Member): string {
+  if (!member.revealed) {
+    const back = JSON.stringify(member.back) ?? "null";
+    return `back:${back}:${member.size.width}x${member.size.height}`;
+  }
+  return `equal:${member.source.definitionId}:${member.source.state ?? ""}:${member.revealed}`;
+}
+
+function equalGroups(members: readonly Prepared[]): PreparedGroup[] {
+  const groups: PreparedGroup[] = [];
+  for (const member of members) {
+    const key = pileKey(member.member);
+    const group = groups.find((candidate) => candidate.key === key);
+    if (group === undefined) groups.push({ key, members: [member] });
+    else group.members.push(member);
+  }
+  return groups;
+}
+
+function pileFor(group: PreparedGroup): PiecePile {
+  return {
+    key: group.key,
+    count: group.members.length,
+    members: [...group.members]
+      .reverse()
+      .filter((piece) => piece.member.choosable)
+      .map((piece) => piece.member.key),
+  };
+}
 
 const PADDING = 4;
 const GAP = 3;
@@ -30,12 +90,15 @@ export function arrange(
   members: readonly Member[],
   tray: boolean,
   hidden = false,
+  redactHidden = false,
 ): { pieces: Placed[]; cells: CellGeometry[] } {
   const inner = inset(box, PADDING);
-  if (definition.type === "grid" && !hidden) return arrangeGrid(definition, box, inner, members);
+  if (definition.type === "grid" && !hidden) {
+    return arrangeGrid(definition, box, inner, members, redactHidden);
+  }
   const prepared = members.map((member) => ({
     member,
-    ...fit(member.size, inner.width, inner.height),
+    ...fit(footprint(member), inner.width, inner.height),
   }));
   if (definition.type === "grid") {
     // Which cell a hidden piece is in is hidden as well, so the backs lie together.
@@ -47,7 +110,7 @@ export function arrange(
       offset = Math.max(0, shown.length - 1);
     const scaled = shown.map((piece) => ({
       ...piece,
-      ...fit(piece.member.size, inner.width - offset, inner.height - offset),
+      ...fit(footprint(piece.member), inner.width - offset, inner.height - offset),
     }));
     const width = Math.max(0, ...scaled.map((piece, index) => index + piece.size.width)),
       height = Math.max(0, ...scaled.map((piece, index) => index + piece.size.height));
@@ -61,6 +124,15 @@ export function arrange(
         box: { x: x + index, y: y + index, width: piece.size.width, height: piece.size.height },
       })),
     };
+  }
+  if (
+    definition.stackEqual === true &&
+    (definition.type === "row" ||
+      definition.type === "track" ||
+      definition.type === "hand" ||
+      definition.type === "pool")
+  ) {
+    return arrangeEqual(definition, inner, prepared, polygon);
   }
   if (definition.type === "row" || definition.type === "track" || definition.type === "hand") {
     const total = prepared.reduce((sum, piece) => sum + piece.size.width, 0);
@@ -91,6 +163,109 @@ export function arrange(
     return { cells: [], pieces: arrangePolygon(inner, polygon, prepared) };
   return { cells: [], pieces: arrangePool(inner, prepared) };
 }
+function arrangeEqual(
+  definition: ZoneDefinition,
+  inner: Box,
+  members: readonly Prepared[],
+  polygon: readonly Point[],
+): { pieces: Placed[]; cells: CellGeometry[] } {
+  const ordered = equalGroups(members);
+  if (definition.type === "row" || definition.type === "track" || definition.type === "hand") {
+    return { cells: [], pieces: arrangeEqualRow(inner, ordered) };
+  }
+  return {
+    cells: [],
+    pieces: arrangeEqualPool(
+      inner,
+      ordered,
+      definition.shape.kind === "polygon" ? polygon : [],
+    ),
+  };
+}
+
+function arrangeEqualRow(
+  inner: Box,
+  groups: readonly PreparedGroup[],
+): Placed[] {
+  const desired = groups.map((group) =>
+    Math.max(...group.members.map((piece) => piece.size.width)),
+  );
+  const total = desired.reduce((sum, width) => sum + width, 0);
+  const factor =
+    groups.length > 1 && total + GAP * (groups.length - 1) > inner.width
+      ? Math.max(0.01, (inner.width - GAP * (groups.length - 1)) / total)
+      : 1;
+  const scaled = groups.map((group) => ({
+    ...group,
+    members: group.members.map((piece) => ({
+      ...piece,
+      size: { width: piece.size.width * factor, height: piece.size.height * factor },
+      scale: piece.scale * factor,
+    })),
+  }));
+  const slots = scaled.map((group) => ({
+    group,
+    width: Math.max(...group.members.map((piece) => piece.size.width)),
+  }));
+  const gap = GAP;
+  let x = inner.x;
+  const result: Placed[] = [];
+  for (const { group, width } of slots) {
+    const pile = group.members.length > 1 ? pileFor(group) : undefined;
+    const topIndex = group.members.length - 1;
+    const top = group.members[topIndex]!;
+    const y = inner.y + (inner.height - top.size.height) / 2;
+    group.members.forEach((piece, index) => {
+      const depth = topIndex - index;
+      result.push({
+        member: piece.member,
+        scale: piece.scale,
+        box: {
+          x: x + depth * 1.5,
+          y: y + depth * 1.5,
+          width: piece.size.width,
+          height: piece.size.height,
+        },
+        ...(pile === undefined ? {} : { pile, pileTop: index === topIndex }),
+      });
+    });
+    x += width + gap;
+  }
+  return result;
+}
+
+function arrangeEqualPool(
+  inner: Box,
+  groups: readonly PreparedGroup[],
+  polygon: readonly Point[],
+): Placed[] {
+  const tops = groups.map((group) => group.members.at(-1)!);
+  const placedTops =
+    polygon.length > 0 ? arrangePolygon(inner, polygon, tops) : arrangePool(inner, tops);
+  const result: Placed[] = [];
+  placedTops.forEach((top, groupIndex) => {
+    const group = groups[groupIndex];
+    if (group === undefined) return;
+    const pile = group.members.length > 1 ? pileFor(group) : undefined;
+    const topIndex = group.members.length - 1;
+    group.members.forEach((piece, index) => {
+      const depth = topIndex - index;
+      result.push({
+        member: piece.member,
+        scale: piece.scale,
+        box: {
+          x: top.box.x + depth * 1.5,
+          y: top.box.y + depth * 1.5,
+          width: piece.size.width,
+          height: piece.size.height,
+        },
+        ...(pile === undefined ? {} : { pile, pileTop: index === topIndex }),
+      });
+    });
+  });
+  return result;
+}
+
 function arrangePool(inner: Box, pieces: readonly Prepared[]): Placed[] {
   if (pieces.length === 0) return [];
   const widest = Math.max(...pieces.map((piece) => piece.size.width)),
@@ -188,6 +363,7 @@ function arrangeGrid(
   box: Box,
   inner: Box,
   members: readonly Member[],
+  redactHidden = false,
 ): { pieces: Placed[]; cells: CellGeometry[] } {
   const declared = definition.grid;
   if (declared !== undefined && (declared.rows <= 0 || declared.columns <= 0))
@@ -211,6 +387,7 @@ function arrangeGrid(
   }
   const groups = new Map<string, { cell: CellAddress; members: Member[] }>();
   for (const member of members) {
+    if (redactHidden && !member.placeKnown) continue;
     const cell = member.cell ?? { row: 0, column: 0 },
       key = `${cell.row}:${cell.column}`,
       group = groups.get(key) ?? { cell, members: [] };
@@ -236,15 +413,29 @@ function arrangeGrid(
           }
         : undefined);
     if (geometry === undefined) continue;
+    if (declared === undefined && group.members.length > 1 && !cells.includes(geometry)) {
+      cells.push(geometry);
+    }
     const groupWidth = declared === undefined ? cellWidth : geometry.box.width;
     const groupHeight = declared === undefined ? cellHeight : geometry.box.height;
-    const fan = hex ? 0 : Math.max(0, group.members.length - 1) * 1.5;
-    const limit = hex ? groupWidth * 0.8 : groupWidth - 2 * PADDING - fan;
-    const heightLimit = hex ? groupWidth * 0.8 : groupHeight - 2 * PADDING - fan;
-    const placedMembers = hex ? group.members.slice(-1) : group.members;
-    const prepared = placedMembers.map((member) => ({
+    // The zone's order decides what lies on top, open or face down.
+    const topIndex = group.members.length - 1;
+    const cellPile: PiecePile | undefined =
+      group.members.length > 1
+        ? {
+            key: `cell:${definition.id}:${group.cell.row}:${group.cell.column}`,
+            count: group.members.length,
+            members: [...group.members]
+              .reverse()
+              .filter((member) => member.choosable)
+              .map((member) => member.key),
+          }
+        : undefined;
+    const limit = hex ? groupWidth * 0.8 : groupWidth - 2 * PADDING;
+    const heightLimit = hex ? groupWidth * 0.8 : groupHeight - 2 * PADDING;
+    const prepared = group.members.map((member) => ({
       member,
-      ...fit(member.size, limit, heightLimit),
+      ...fit(footprint(member), limit, heightLimit),
     }));
     const width = Math.max(0, ...prepared.map((piece, index) => index * 1.5 + piece.size.width));
     const height = Math.max(0, ...prepared.map((piece, index) => index * 1.5 + piece.size.height));
@@ -256,19 +447,29 @@ function arrangeGrid(
       declared === undefined
         ? origin.y + group.cell.row * cellHeight + (cellHeight - height) / 2
         : geometry.box.y + (geometry.box.height - height) / 2;
-    if (hex && group.members.length > 1) geometry.count = group.members.length;
-    prepared.forEach((piece, index) =>
+    if (group.members.length > 1) geometry.count = group.members.length;
+    prepared.forEach((piece, index) => {
+      const depth = topIndex - index;
       pieces.push({
         member: piece.member,
         scale: piece.scale,
         box: {
-          x: x + index * 1.5,
-          y: y + index * 1.5,
+          x: x + depth * 1.5,
+          y: y + depth * 1.5,
           width: piece.size.width,
           height: piece.size.height,
         },
-      }),
-    );
+        ...(cellPile === undefined ? {} : { pile: cellPile, pileTop: index === topIndex }),
+      });
+    });
+  }
+  if (redactHidden) {
+    const concealed = members.filter((member) => !member.placeKnown);
+    const prepared = concealed.map((member) => ({
+      member,
+      ...fit(footprint(member), inner.width, inner.height),
+    }));
+    pieces.unshift(...arrangePool(inner, prepared));
   }
   return { pieces, cells };
 }

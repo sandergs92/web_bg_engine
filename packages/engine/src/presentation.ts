@@ -85,6 +85,30 @@ function colour(value: unknown, label: string): void {
   }
 }
 
+function validateOtherPlaces(zone: ZoneDefinition): void {
+  const places: unknown = zone.otherPlaces;
+  if (places === undefined) return;
+  const label = `Zone "${zone.id}" otherPlaces`;
+  if (zone.perSeat !== true || zone.visibility !== "public") {
+    fail(label, "requires a public per-player zone.");
+  }
+  if (!Array.isArray(places) || places.length < 1 || places.length > 5) {
+    fail(label, "must contain one to five rectangles.");
+  }
+  for (const [index, value] of (places as unknown[]).entries()) {
+    const place = object(value);
+    if (place === null) fail(`${label} ${index}`, "must be a rectangle.");
+    for (const key of ["x", "y", "width", "height"] as const) {
+      if (!finiteNumber(place[key])) {
+        fail(`${label} ${index} ${key}`, "must be a finite number.");
+      }
+    }
+    if ((place.width as number) <= 0 || (place.height as number) <= 0) {
+      fail(`${label} ${index}`, "must have positive size.");
+    }
+  }
+}
+
 function validateGridPresentation(zone: ZoneDefinition): void {
   const label = `Zone "${zone.id}"`;
   const sizedGrid = zone.type === "grid" && zone.grid !== undefined;
@@ -435,7 +459,20 @@ export function validatePresentation(
   for (const definition of project.componentDefinitions) {
     if (definition.name !== undefined) nonEmpty(definition.name, `Component "${definition.id}" name`);
     for (const state of definition.states) {
-      if (state.side !== undefined) enumeration(state.side, ["front", "back"], `Component "${definition.id}" state "${state.id}" side`);
+      if (state.side !== undefined) {
+        enumeration(
+          state.side,
+          ["front", "back"],
+          `Component "${definition.id}" state "${state.id}" side`,
+        );
+      }
+      if (state.look !== undefined) {
+        enumeration(
+          state.look,
+          ["normal", "faded", "turned"],
+          `Component "${definition.id}" state "${state.id}" look`,
+        );
+      }
     }
     for (const attribute of definition.attributes) audience(attribute.audience, `Attribute "${attribute.id}" audience`);
     if (definition.appearance?.kind === "card") {
@@ -451,6 +488,8 @@ export function validatePresentation(
     if (shown !== undefined && shown !== true && shown !== false && shown !== "whenNotEmpty") {
       fail(`Zone "${zone.id}" shownInPlay`, 'must be a boolean or "whenNotEmpty".');
     }
+    boolean(zone.stackEqual, `Zone "${zone.id}" stackEqual`);
+    validateOtherPlaces(zone);
     validateGridPresentation(zone);
   }
   for (const derived of project.derivedValues) {

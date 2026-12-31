@@ -60,6 +60,7 @@
   font-size: var(--mantine-font-size-sm);
   line-height: var(--mantine-line-height-sm);
   overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 .tooltipActions {

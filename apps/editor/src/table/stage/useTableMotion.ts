@@ -143,7 +143,10 @@ function dragAdjustedMotion(
   start: number,
 ): Motion | null {
   const matches = (item: MotionItem): boolean =>
-    item.item.piece.componentId === pending.id || item.fromItem?.piece.componentId === pending.id;
+    item.item.piece.componentId === pending.id ||
+    item.item.piece.key === pending.id ||
+    item.fromItem?.piece.componentId === pending.id ||
+    item.fromItem?.piece.key === pending.id;
   if (planned !== null) {
     const draft = planned.items.find(matches);
     if (draft !== undefined) {
@@ -156,9 +159,12 @@ function dragAdjustedMotion(
     }
   }
   const beforeItem = pieces(pending.before).find(
-    (item) => item.piece.componentId === pending.id || item.id === pending.id,
+    (item) =>
+      item.piece.componentId === pending.id || item.piece.key === pending.id || item.id === pending.id,
   );
-  const afterItem = pieces(after).find((item) => item.piece.componentId === pending.id);
+  const afterItem = pieces(after).find(
+    (item) => item.piece.componentId === pending.id || item.piece.key === pending.id,
+  );
   const toItem = afterItem ?? beforeItem;
   if (toItem === undefined) return planned;
   const fromItem = beforeItem ?? toItem;
@@ -307,7 +313,10 @@ export function useTableMotion({
     (id: EntityId, point: Point, target: DropTarget | null): void => {
       if (reducedRef.current) return;
       const item = pieces(scene).find(
-        (candidate) => candidate.piece.componentId === id || candidate.id === id,
+        (candidate) =>
+          candidate.piece.componentId === id ||
+          candidate.piece.key === id ||
+          candidate.id === id,
       );
       if (item === undefined) return;
       const start = now();

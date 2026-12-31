@@ -1,6 +1,6 @@
 import type { CellAddress, EntityId, Move } from "@web-bg/engine";
 import type { Choices, SelectionChoice } from "./choices.js";
-import { pileZoneFromSelection } from "../table/types.js";
+import { pileChoiceCount, pileZoneFromSelection } from "../table/types.js";
 import type { SceneItem } from "../table/types.js";
 
 export interface ResolveNames {
@@ -12,6 +12,23 @@ export interface ResolveNames {
 function sameCell(left: CellAddress | null, right: CellAddress | null): boolean {
   if (left === null || right === null) return left === right;
   return left.row === right.row && left.column === right.column;
+}
+
+function sceneZoneName(
+  item: Extract<SceneItem, { kind: "zone" | "cell" }>,
+  names: ResolveNames,
+): string {
+  return item.label || names.zone(item.zoneId) || "Zone";
+}
+
+function sceneCellName(
+  item: Extract<SceneItem, { kind: "cell" }>,
+  names: ResolveNames,
+  capitalize = true,
+): string {
+  const cell = names.cell?.(item.zoneId, item.cell) ??
+    `${capitalize ? "Row" : "row"} ${item.cell.row + 1}, column ${item.cell.column + 1}`;
+  return item.label === undefined ? cell : `${item.label}, ${cell}`;
 }
 
 function targetAt(
@@ -64,9 +81,14 @@ export function describeItem(
   selected: EntityId | null,
   names: ResolveNames,
   label?: (move: Move) => string | null,
+  choiceOptions?: ReadonlyMap<EntityId, { label: string; checked: boolean }>,
+  resolvePiece?: (key: string) => EntityId | null,
 ): string | null {
   if (item.kind === "piece") {
-    const id = item.piece.componentId;
+    const id =
+      item.piece.componentId ??
+      (item.piece.choosable === true ? resolvePiece?.(item.piece.key) : null) ??
+      null;
     if (id === null) {
       if (item.piece.top !== true) return null;
       const pile = choices.piles.get(item.piece.zoneId);
@@ -77,7 +99,20 @@ export function describeItem(
       if (canDraw) return `Draw from ${zone}`;
       return canMove ? `Pick up from ${zone}` : zone;
     }
-    const name = names.piece(id) || "Piece";
+    const name = item.piece.componentId === null ? "Face-down card" : names.piece(id) || "Piece";
+    const pile = item.piece.pile;
+    if (pile !== undefined && pile.count > 1 && item.piece.pileTop === true) {
+      const choice = pileChoiceCount(item, choiceOptions, resolvePiece);
+      const countText = `${name}, ${pile.count} pieces`;
+      const selection = choices.selections.find((candidate) =>
+        candidate.select.of.some((pieceId) => pile.members.includes(pieceId)),
+      );
+      if (selection !== undefined) {
+        const label = selection.select.label ?? "Choose";
+        return `${label}: ${countText} (${choice.chosen} of ${pile.count} chosen)`;
+      }
+      return countText;
+    }
     const selection = choices.selections.find((candidate) => candidate.select.of.includes(id));
     if (selection !== undefined) {
       return `${selection.select.label ?? "Choose"}: ${name}`;
@@ -96,21 +131,19 @@ export function describeItem(
     // Many cells share one label; the place tells them apart, also for a screen reader.
     const place =
       item.kind === "cell"
-        ? names.cell?.(item.zoneId, item.cell) ??
-          `row ${item.cell.row + 1}, column ${item.cell.column + 1}`
-        : names.zone(item.zoneId);
+        ? sceneCellName(item, names, false)
+        : sceneZoneName(item, names);
     return place.length === 0 || authored.includes(place) ? authored : `${authored}: ${place}`;
   }
   if (selected !== null) {
     const pileZone = pileZoneFromSelection(selected);
     const piece = pileZone === null ? names.piece(selected) || "Piece" : "top piece";
-    const zone = names.zone(item.zoneId) || "Zone";
+    const zone = sceneZoneName(item, names);
     if (item.kind === "zone") return `Move ${piece} to ${zone}`;
     const place = names.cell?.(item.zoneId, item.cell) ??
       `row ${item.cell.row + 1}, column ${item.cell.column + 1}`;
     return `Place ${piece} on ${zone}, ${place}`;
   }
-  if (item.kind === "zone") return names.zone(item.zoneId) || "Zone";
-  return names.cell?.(item.zoneId, item.cell) ??
-    `Row ${item.cell.row + 1}, column ${item.cell.column + 1}`;
+  if (item.kind === "zone") return sceneZoneName(item, names);
+  return sceneCellName(item, names);
 }

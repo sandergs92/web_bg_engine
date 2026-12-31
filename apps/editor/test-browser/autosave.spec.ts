@@ -49,6 +49,19 @@ async function rawValue(page: Page, key: string): Promise<unknown> {
   }, key);
 }
 
+/** Wait for the fixture import's debounced write before replacing the raw value. */
+async function waitForInitialSave(page: Page): Promise<void> {
+  await expect
+    .poll(async () => {
+      const saved = (await rawValue(page, mainKey)) as SavedWorkspace | undefined;
+      return saved?.project.name === "Untitled project";
+    })
+    .toBe(true);
+  await page.getByRole("button", { name: /^Project:/ }).click();
+  await expect(page.getByText("Saved in this browser", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+}
+
 async function boardPieceCount(page: Page): Promise<number> {
   return page.evaluate(() => {
     const getScene = window.__tableScene;
@@ -189,6 +202,7 @@ test("keeps the project when the saved running game cannot continue", async ({ p
 
 test("damaged saved data falls back with a notice and is kept separately", async ({ page }) => {
   await loadEditor(page);
+  await waitForInitialSave(page);
   await putRaw(page, mainKey, "damaged workspace");
   await page.reload();
   await expect(

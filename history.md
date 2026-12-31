@@ -793,3 +793,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 ### T2, whose zone, one per kind, order of effects
 
 - Review: BLOCK, five findings. Fixed: a literal that looks like an expression was counted as reading a value; "moved … from D2 to D2" in the log. Not taken: three cases in which an author calculates an order from something hidden and so publishes it; the same is true for conditions and is a known limit for online play (`progress.md`).
+
+### T3, the table of Dice town
+
+- First review (T3a): BLOCK, six findings; four fixed, among them a leak: face-down cards of one kind formed a pile. Then the orchestrator corrected that face-down cards in an open grid had lost their cells.
+- Second review (T3a, T3b): BLOCK, six findings, all fixed: choosing face-down pieces outside piles, text of a back in the scene, zones on face-down pieces, the picture of a turned state, a ghost that stayed selected, missing ghosts after raising the number of players. To be looked at once more with the finished sample.

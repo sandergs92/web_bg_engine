@@ -2,6 +2,7 @@ import type { Project, Size } from "@web-bg/engine";
 
 import { EditError } from "../edit.js";
 import { positiveNumber, wholeNumber } from "./common.js";
+import { reconcileOtherPlaces } from "./otherPlaces.js";
 
 export type ProjectField =
   | "name"
@@ -110,7 +111,7 @@ export function setProjectField(
   }
   const range = playerRange(next, patch);
   if (range !== undefined && range !== next.seatRange) {
-    next = { ...next, seatRange: range };
+    next = reconcileOtherPlaces({ ...next, seatRange: range }, range.maximum);
   }
   return next;
 }

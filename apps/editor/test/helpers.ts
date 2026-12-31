@@ -21,6 +21,7 @@ function stripAttribute(attribute: AttributeDefinition): AttributeDefinition {
 function stripState(state: ComponentStateDefinition): ComponentStateDefinition {
   const copy = { ...state };
   delete copy.side;
+  delete copy.look;
   return copy;
 }
 
@@ -71,6 +72,8 @@ function stripZone(zone: ZoneDefinition): ZoneDefinition {
   delete copy.shownInPlay;
   delete copy.sides;
   delete copy.cellNames;
+  delete copy.otherPlaces;
+  delete copy.stackEqual;
   if (copy.grid !== undefined) {
     const grid = { ...copy.grid };
     delete grid.cells;
@@ -133,7 +136,7 @@ export function presentationSnapshot(project: Project): unknown {
         id: attribute.id,
         audience: attribute.audience,
       })),
-      states: piece.states.map((state) => ({ id: state.id, side: state.side })),
+      states: piece.states.map((state) => ({ id: state.id, side: state.side, look: state.look })),
       appearance: appearanceSnapshot(piece.appearance),
     })),
     zones: project.zoneDefinitions.map((zone) => ({
@@ -150,6 +153,8 @@ export function presentationSnapshot(project: Project): unknown {
             },
       sides: zone.sides ?? {},
       cellNames: zone.cellNames ?? null,
+      otherPlaces: zone.otherPlaces,
+      stackEqual: zone.stackEqual,
     })),
     cardLayouts: project.cardLayouts?.map((face) => ({
       id: face.id,

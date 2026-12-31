@@ -1,4 +1,13 @@
-import type { EntityId, GameState, Point, Project, Size, ZoneShape } from "@web-bg/engine";
+import type {
+  EntityId,
+  GameState,
+  OtherPlace,
+  Point,
+  Project,
+  RectangleZoneShape,
+  Size,
+  ZoneShape,
+} from "@web-bg/engine";
 
 import { bounds } from "../../table/geometry.js";
 import type { Box, SheetLayout, TableLayout, ZoneLayout } from "../../table/layout.js";
@@ -9,6 +18,7 @@ import { shapePointToTable, shapeToTable, tableToShape, zoneShapeSpace } from ".
 export interface ShapeChange {
   zoneId: EntityId;
   shape: ZoneShape;
+  otherPlace?: { index: number; rectangle: OtherPlace };
 }
 
 export interface DraftResult {
@@ -89,8 +99,18 @@ export function applyShapeChanges(project: Project, changes: readonly ShapeChang
   return {
     ...project,
     zoneDefinitions: project.zoneDefinitions.map((zone) => {
-      const shape = byId.get(zone.id);
-      return shape === undefined ? zone : { ...zone, shape };
+      let next = zone;
+      for (const change of changes) {
+        if (change.zoneId !== zone.id) continue;
+        if (change.otherPlace === undefined) {
+          next = { ...next, shape: change.shape };
+          continue;
+        }
+        const places = [...(next.otherPlaces ?? [])];
+        places[change.otherPlace.index] = change.otherPlace.rectangle;
+        next = { ...next, otherPlaces: places };
+      }
+      return next;
     }),
     ...(project.sheets === undefined
       ? {}
@@ -241,6 +261,94 @@ export function resizeZone(
   }
   return {
     changes: [{ zoneId, shape: tableToShape(next, space) }],
+    guides,
+  };
+}
+
+function otherPlaceRectangle(zone: ZoneLayout): { index: number; place: OtherPlace } | null {
+  const index = zone.ghost?.index;
+  const place = index === undefined ? undefined : zone.definition.otherPlaces?.[index];
+  return index === undefined || place === undefined ? null : { index, place };
+}
+
+function otherPlaceChange(
+  zone: ZoneLayout,
+  shape: RectangleZoneShape,
+  index: number,
+): ShapeChange {
+  return {
+    zoneId: zone.definition.id,
+    shape: zone.definition.shape,
+    otherPlace: {
+      index,
+      rectangle: { x: shape.x, y: shape.y, width: shape.width, height: shape.height },
+    },
+  };
+}
+
+/** Move one ghost rectangle without changing the zone's own shape. */
+export function moveOtherPlace(
+  project: Project,
+  layout: TableLayout,
+  zone: ZoneLayout,
+  delta: Point,
+  options: DraftOptions,
+): DraftResult {
+  const current = otherPlaceRectangle(zone);
+  if (current === null) return { changes: [], guides: { ...NO_GUIDES } };
+  const tableShape: RectangleZoneShape = { kind: "rectangle", ...current.place };
+  let movement = delta;
+  let guides: SnapGuides = { vertical: [], horizontal: [] };
+  if (options.snap !== false) {
+    const result = snap(
+      moveShape(tableShape, delta),
+      otherBoxes(layout, [zone.definition.id]),
+      tableFor(project),
+      options.step,
+      options.scale,
+    );
+    const snapped = bounds(result.shape);
+    movement = { x: snapped.x - current.place.x, y: snapped.y - current.place.y };
+    guides = result.guides;
+  }
+  const next = moveShape(tableShape, movement) as RectangleZoneShape;
+  return {
+    changes: [otherPlaceChange(zone, next, current.index)],
+    guides,
+  };
+}
+
+/** Resize one ghost rectangle while keeping its opposite edges fixed. */
+export function resizeOtherPlace(
+  project: Project,
+  layout: TableLayout,
+  zone: ZoneLayout,
+  handle: ResizeHandle,
+  delta: Point,
+  options: DraftOptions,
+): DraftResult {
+  const current = otherPlaceRectangle(zone);
+  if (current === null) return { changes: [], guides: { ...NO_GUIDES } };
+  const tableShape: RectangleZoneShape = { kind: "rectangle", ...current.place };
+  let next = tableShape;
+  let guides: SnapGuides = { vertical: [], horizontal: [] };
+  if (options.snap === false) {
+    next = resizeShape(tableShape, handle, delta) as RectangleZoneShape;
+  } else {
+    const result = snapResize(
+      tableShape,
+      handle,
+      delta,
+      otherBoxes(layout, [zone.definition.id]),
+      tableFor(project),
+      options.step,
+      options.scale,
+    );
+    next = result.shape as RectangleZoneShape;
+    guides = result.guides;
+  }
+  return {
+    changes: [otherPlaceChange(zone, next, current.index)],
     guides,
   };
 }

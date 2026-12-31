@@ -15,7 +15,8 @@ import type { PlaySession } from "../playSession.js";
 import { playView } from "../playSession.js";
 import { cellNameForState } from "../cellNames.js";
 import { shownName, moveLabel, seatToAct, zoneName } from "../playMoves.js";
-import { layoutTable } from "../table/layout.js";
+import { layoutTable, visiblePieceIds } from "../table/layout.js";
+import { resolvePieceKey } from "../table/pieceKeys.js";
 import { pileSelectionKey } from "../table/types.js";
 import type { Choices } from "./choices.js";
 import { instruction, legalTargetsFor, readChoices } from "./choices.js";
@@ -108,6 +109,20 @@ function firstSeat(session: PlaySession): SeatId {
   return session.seats[0]?.id ?? "";
 }
 
+function backStatePieces(state: GameState): ReadonlySet<EntityId> {
+  const result = new Set<EntityId>();
+  for (const zone of state.zones) {
+    for (const id of zone.componentIds) {
+      const component = state.components.find((candidate) => candidate.id === id);
+      const side = state.project.componentDefinitions
+        .find((candidate) => candidate.id === component?.definitionId)
+        ?.states.find((candidate) => candidate.id === component?.state);
+      if (side?.side === "back") result.add(id);
+    }
+  }
+  return result;
+}
+
 /** The prompt seat is public turn order; no prompt content is read from it. */
 function actorFor(state: GameState, fallback: SeatId): SeatId {
   if (state.pendingDecision !== null) return state.pendingDecision.seatId;
@@ -118,14 +133,19 @@ function shownFor(state: GameState, viewer: SeatId, seeEverything: boolean) {
   const playerView = viewFor(state, viewer);
   const view = seeEverything ? null : playerView;
   const layout = layoutTable(state, { viewer, view, play: true });
+  const pieceOrder = new Map<EntityId, number>();
+  for (const zone of layout.zones) {
+    for (const piece of zone.pieces) {
+      if (piece.pileTop !== true) continue;
+      for (const [index, key] of (piece.pile?.members ?? []).entries()) {
+        const id = resolvePieceKey(state, key);
+        if (id !== null && !pieceOrder.has(id)) pieceOrder.set(id, index);
+      }
+    }
+  }
   return {
-    pieces: new Set(
-      layout.zones.flatMap((zone) =>
-        zone.pieces.flatMap((piece) =>
-          piece.componentId === null || zone.hidden ? [] : [piece.componentId],
-        ),
-      ),
-    ),
+    pieces: visiblePieceIds(state, layout),
+    pieceOrder,
     zones: new Set(layout.zones.filter((zone) => !zone.hidden).map((zone) => zone.zoneId)),
     sheets: layout.sheets,
     filterSheetActions: false,
@@ -279,6 +299,7 @@ export function usePlay({
     viewer: validViewer,
     choices,
     visiblePieces: shown.pieces,
+    pieceOrder: shown.pieceOrder,
     labelView,
     finishMotion: diceMotion.finish,
     onRefusal: () => setRefusal(REFUSAL_TEXT),
@@ -311,12 +332,17 @@ export function usePlay({
       return ids;
     });
   }, []);
+  const hiddenBackPieces = useMemo(() => backStatePieces(session.state), [session.state]);
   const canSeePiece = useCallback(
-    (id: EntityId): boolean =>
-      seeEverything ||
-      pendingForViewer ||
-      playerView.components.some((component) => component.id === id),
-    [pendingForViewer, playerView.components, seeEverything],
+    (id: EntityId): boolean => {
+      if (!seeEverything && !pendingForViewer && hiddenBackPieces.has(id)) return false;
+      return (
+        seeEverything ||
+        pendingForViewer ||
+        playerView.components.some((component) => component.id === id)
+      );
+    },
+    [hiddenBackPieces, pendingForViewer, playerView.components, seeEverything],
   );
   const names = useMemo<ResolveNames>(() => {
     const visible = seeEverything
@@ -382,7 +408,9 @@ export function usePlay({
     [play, sheetActions],
   );
   const onPiece = useCallback(
-    (id: EntityId): void => {
+    (key: EntityId): void => {
+      const id = resolvePieceKey(session.state, key);
+      if (id === null) return;
       const selection = choices.selections.find(
         (candidate) => candidate.select.of.includes(id) && selectionIsActive(candidate),
       );
@@ -397,7 +425,7 @@ export function usePlay({
       }
       if (choices.sources.has(id)) setSelected(id);
     },
-    [choices, onToggleChoice, play, selectionIsActive],
+    [choices, onToggleChoice, play, selectionIsActive, session.state],
   );
   const onPlace = useCallback(
     (zoneId: EntityId, cell: CellAddress | null): void => {
@@ -406,10 +434,12 @@ export function usePlay({
     [choices, play, selected],
   );
   const onDrop = useCallback(
-    (id: EntityId, zoneId: EntityId, cell: CellAddress | null): void => {
+    (key: EntityId, zoneId: EntityId, cell: CellAddress | null): void => {
+      const id = resolvePieceKey(session.state, key);
+      if (id === null) return;
       play(moveForPlace(choices, id, zoneId, cell) ?? undefined);
     },
-    [choices, play],
+    [choices, play, session.state],
   );
   const onPile = useCallback(
     (zoneId: EntityId): void => {
@@ -531,7 +561,15 @@ export function usePlay({
   const display = pending && displayRef.current !== null ? displayRef.current : currentSnapshot;
   const displayDescribe = useCallback(
     (item: SceneItem): string | null => {
-      const ordinary = describeItem(item, descriptionChoices, selected, display.names, labelFor);
+      const ordinary = describeItem(
+        item,
+        descriptionChoices,
+        selected,
+        display.names,
+        labelFor,
+        choiceOptions,
+        (key) => resolvePieceKey(session.state, key),
+      );
       if (ordinary !== null) return ordinary;
       if (item.kind === "sheetCell" && sheetActions.has(item.id)) {
         return sheetActionDescription(item);

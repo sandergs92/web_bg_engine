@@ -12,6 +12,7 @@ import type {
 import { directionalCell } from "../../cellNames.js";
 import { tablePalette } from "../../theme/palette.js";
 import type { Insets } from "../camera.js";
+import { nextPilePiece } from "../types.js";
 import type { DiceFrames, Scene, SceneItem, ScenePieceItem, ScreenZone } from "../types.js";
 import { drawMovingPiece, drawScene } from "../draw/index.js";
 import type { Interaction, StageInteraction } from "../draw/index.js";
@@ -79,6 +80,7 @@ export interface TableStageProps {
   targetsFor?(
     item: ScenePieceItem,
   ): readonly { zoneId: EntityId; cell: CellAddress | null }[] | undefined;
+  resolvePiece?(key: string): EntityId | null;
 }
 
 /** The interactive, redacted table scene and its keyboard and pointer controls. */
@@ -115,6 +117,7 @@ export function TableStage({
   onDropError,
   onClear,
   targetsFor,
+  resolvePiece,
 }: TableStageProps) {
   const scheme = useComputedColorScheme("light");
   const reducedMotion = useReducedMotion() === true;
@@ -177,6 +180,7 @@ export function TableStage({
   const motion = useTableMotion({ scene, state, viewer, play, viewGiven: !!view, reducedMotion });
   const activate = useCallback(
     (item: SceneItem | null): void => {
+      if (item?.kind === "piece" && item.motionOnly === true) return;
       if (item === null) {
         onClear?.();
         return;
@@ -188,8 +192,12 @@ export function TableStage({
         pileZones?.has(item.piece.zoneId) === true;
       if (!itemIsVisible(item) && !hiddenPile) return;
       if ("zoneId" in item && hiddenZones.has(item.zoneId) && !itemIsUsable(item)) return;
-      if (item.kind === "piece" && item.piece.componentId !== null) {
-        onPiece?.(item.piece.componentId);
+      if (
+        item.kind === "piece" &&
+        (item.piece.componentId !== null || item.piece.choosable === true)
+      ) {
+        const pilePiece = nextPilePiece(item, interaction.choiceOptions, resolvePiece);
+        onPiece?.(pilePiece ?? item.piece.key);
       } else if (
         item.kind === "piece" &&
         item.piece.top === true &&
@@ -252,13 +260,14 @@ export function TableStage({
   const drawInteraction = useMemo<StageInteraction>(
     () => ({
       ...interaction,
+      ...(resolvePiece === undefined ? {} : { resolvePiece }),
       hovered: drag === null ? hovered : (dragTarget?.item.id ?? null),
       focused,
       legalTargets: drag === null ? interaction.legalTargets : dragTargets,
       quietTargets: drag === null && (interaction.quietTargets ?? interaction.selected === null),
       ...(drag === null ? {} : { drag: { id: drag.item.id, point: drag.point } }),
     }),
-    [interaction, drag, dragTarget, hovered, focused, dragTargets],
+    [interaction, drag, dragTarget, hovered, focused, dragTargets, resolvePiece],
   );
   const render = useCallback(
     (context: CanvasRenderingContext2D, time: number): void => {
@@ -316,6 +325,8 @@ export function TableStage({
     focused,
     selected: interaction.selected,
     pileZones,
+    view,
+    ...(resolvePiece === undefined ? {} : { resolvePiece }),
   });
   const { percentage, controlsBottom } = stageMetrics(scene, insets, size, aboveTrayInset);
   const hoveredUsable = proxies.some((entry) => entry.item.id === hovered);
@@ -360,6 +371,7 @@ export function TableStage({
         onActivate={activate}
         onShuffle={shuffleItem}
         choiceOptions={interaction.choiceOptions}
+        {...(resolvePiece === undefined ? {} : { resolvePiece })}
       />
       <ZoomControls
         percentage={percentage}

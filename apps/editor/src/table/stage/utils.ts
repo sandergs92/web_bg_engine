@@ -123,14 +123,22 @@ function insideZone(scene: Scene, zone: Extract<SceneItem, { kind: "zone" }>, po
 
 /** Hidden zone annotations are public; hidden piece identities are not. */
 export function itemIsVisible(item: SceneItem): boolean {
-  return item.kind !== "piece" || (item.piece.componentId !== null && item.piece.back === null);
+  if (item.kind !== "piece") return true;
+  return (
+    (item.piece.componentId !== null && item.piece.back === null) ||
+    item.piece.choosable === true
+  );
 }
 
 export function fallbackMeasure(text: string, size: number, bold: boolean): number {
   return Array.from(text).length * size * (bold ? 0.6 : 0.55);
 }
 
-export function pieceMatches(value: string | null, item: ScenePieceItem): boolean {
+export function pieceMatches(
+  value: string | null,
+  item: ScenePieceItem,
+  resolvePiece?: (key: string) => EntityId | null,
+): boolean {
   if (value === null) return false;
   const pileZone = pileZoneFromSelection(value);
   if (pileZone !== null) {
@@ -138,9 +146,8 @@ export function pieceMatches(value: string | null, item: ScenePieceItem): boolea
       item.piece.componentId === null && item.piece.zoneId === pileZone && item.piece.top === true
     );
   }
-  return (
-    value === item.id ||
-    value === item.piece.key ||
-    (item.piece.componentId !== null && value === item.piece.componentId)
-  );
+  if (value === item.id || value === item.piece.key) return true;
+  const selectedId = resolvePiece?.(value) ?? value;
+  const itemId = resolvePiece?.(item.piece.key) ?? item.piece.componentId;
+  return itemId !== null && selectedId === itemId;
 }

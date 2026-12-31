@@ -24,6 +24,7 @@ const TRAY_INSET = 12;
 const CELL_NAME_SIZE = Number.parseFloat(tokens.type.caption.size);
 const CELL_NAME_HEIGHT = Number.parseFloat(tokens.type.caption.lineHeight);
 const CELL_NAME_GAP = Number.parseFloat(tokens.spacing.s1);
+const PLAYER_BADGE_WIDTH = 20;
 
 function intersects(a: Box, b: Box): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -137,8 +138,12 @@ export function makeAnnotations(
   for (const zone of zones) {
     const id = zone.layout.zoneId;
     const full =
-      zone.tray && trayLabel !== undefined ? trayLabel(zone) : zone.layout.definition.name;
+      zone.tray && trayLabel !== undefined
+        ? trayLabel(zone)
+        : (zone.layout.label ?? zone.layout.definition.name);
     const withCount = showCount(zone);
+    const player = zone.layout.ghost === undefined ? zone.layout.player : undefined;
+    const badgeWidth = player === undefined ? 0 : PLAYER_BADGE_WIDTH;
     const countText = String(zone.layout.count);
     const countWidth = withCount ? Math.max(24, measure(countText, 13, false) + COUNT_PADDING) : 0;
     const inset = zone.tray ? TRAY_INSET : 0;
@@ -146,7 +151,10 @@ export function makeAnnotations(
     const helperWidth = helper ? HELPER_ICON_WIDTH : 0;
     const nameWidth = Math.max(
       0,
-      zone.box.width - 2 * inset - (withCount ? countWidth + NAME_GAP : 0) - helperWidth,
+      zone.box.width -
+        2 * inset -
+        (withCount ? countWidth + NAME_GAP : 0) -
+        helperWidth,
     );
     // The names of table zones keep a little distance from the zone below them.
     const y = zone.tray ? zone.box.y + 6 : zone.box.y - STRIP_HEIGHT - 2;
@@ -156,9 +164,12 @@ export function makeAnnotations(
         kind: "label",
         id: `label:${id}`,
         zoneId: id,
-        text: ellipsis(full, nameWidth, (text) => measure(text, 13, false)),
+        text: ellipsis(full, Math.max(0, nameWidth - badgeWidth), (text) =>
+          measure(text, 13, false),
+        ),
         full,
         box: { x: zone.box.x + inset, y, width: nameWidth, height: STRIP_HEIGHT },
+        ...(player === undefined ? {} : { player }),
         ...(helper
           ? {
               helper: true,
@@ -227,7 +238,9 @@ function widenNames(
   for (const [index, annotation] of annotations.entries()) {
     const item = annotation.item;
     if (item.kind !== "label" || item.text === item.full) continue;
-    const width = Math.ceil(measure(item.full, 13, false)) + 1;
+    const width =
+      Math.ceil(measure(item.full, 13, false)) + 1 +
+      (item.player === undefined ? 0 : PLAYER_BADGE_WIDTH);
     const iconWidth = item.iconBox === undefined ? 0 : HELPER_ICON_WIDTH;
     const countIndex = result.findIndex(
       (other) => other.item.kind === "count" && other.zoneId === annotation.zoneId,

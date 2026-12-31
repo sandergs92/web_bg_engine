@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { EntityId, GameState } from "@web-bg/engine";
+import type { EntityId, GameState, PlayerView } from "@web-bg/engine";
 import type { Box, TableLayout } from "../layout.js";
 import type { Scene } from "../types.js";
 import { sceneTooltipText } from "./tooltipText.js";
@@ -16,6 +16,8 @@ interface StageTooltipOptions {
   focused: string | null;
   selected: string | null;
   pileZones?: ReadonlySet<EntityId> | undefined;
+  view?: PlayerView | null;
+  resolvePiece?: (key: string) => EntityId | null;
 }
 
 /** Delay the tooltip and keep its text and preview anchored to the final scene. */
@@ -29,6 +31,8 @@ export function useStageTooltip({
   focused,
   selected,
   pileZones,
+  view,
+  resolvePiece,
 }: StageTooltipOptions) {
   const [tooltipId, setTooltipId] = useState<string | null>(null);
   const activeTooltipId = hovered ?? focused;
@@ -50,13 +54,13 @@ export function useStageTooltip({
   const text =
     item === undefined
       ? null
-      : sceneTooltipText(state, layout, hiddenZones, item, names, scene, pileZones);
+      : sceneTooltipText(state, layout, hiddenZones, item, names, scene, pileZones, view);
   const box: Box | null = item !== undefined && "box" in item ? item.box : null;
   const lift =
     item?.kind === "piece"
-      ? pieceMatches(selected, item)
+      ? pieceMatches(selected, item, resolvePiece)
         ? 10
-        : pieceMatches(hovered, item)
+        : pieceMatches(hovered, item, resolvePiece)
           ? 4
           : 0
       : 0;
