@@ -5,12 +5,19 @@ import type { EffectScope } from "./effects.js";
 import { modifierValue } from "./modifier-values.js";
 import { projectFirstById } from "./project-definitions.js";
 import { askPrompt } from "./prompts.js";
-import { isVisible } from "./read-tracker.js";
+import {
+  audienceFor,
+  combineAudiences,
+  CollectedReads,
+  isVisible,
+  readsPublic,
+} from "./read-tracker.js";
 import { EMITTED_EVENT_TYPES } from "./rules-schema.js";
 import { countIteration, emit } from "./runtime.js";
 import type { Run } from "./runtime.js";
 import type {
   ComponentDefinition,
+  EventAudience,
   EventCause,
   EffectTemplateDefinition,
   GameEvent,
@@ -29,6 +36,8 @@ export interface WindowTrigger {
   isEmitted?: boolean;
   event: GameEvent;
   cause: EventCause;
+  /** A hidden order on an event emitted by an earlier effect. */
+  audience?: EventAudience;
 }
 
 interface EventVisibility {
@@ -42,7 +51,12 @@ interface CollectedEffect {
   parameters: JsonObject;
   optional: boolean;
   order: number;
+  equalOrder: "ask" | "any";
+  orderAudience?: EventAudience;
+  orderReadZoneIds?: string[];
+  orderReadAudiences?: EventAudience[];
   sourceComponentId?: string;
+  componentIndex?: number;
   visibility: EventVisibility;
 }
 
@@ -166,6 +180,21 @@ function references(
   return result;
 }
 
+function triggerScope(
+  trigger: WindowTrigger,
+  template: EffectTemplateDefinition,
+  clauseId: string | null,
+  componentId: string | null,
+  parameters: JsonObject,
+): EffectScope {
+  return {
+    sourceComponentId: componentId,
+    event: trigger.event,
+    parameters,
+    cause: effectCause(trigger, template, clauseId, componentId, trigger.event.sequence),
+  };
+}
+
 function conditionMatches(
   run: Run,
   trigger: WindowTrigger,
@@ -174,16 +203,51 @@ function conditionMatches(
   componentId: string | null,
   parameters: JsonObject,
 ): boolean {
-  if (template.trigger?.condition === undefined) return true;
-  const scope: EffectScope = {
-    sourceComponentId: componentId,
-    event: trigger.event,
-    parameters,
-    cause: effectCause(trigger, template, clauseId, componentId, trigger.event.sequence),
-  };
-  const result = evaluateExpression(template.trigger.condition, expressionContext(run, scope));
+  const condition = template.trigger?.condition;
+  if (condition === undefined) return true;
+  const scope = triggerScope(trigger, template, clauseId, componentId, parameters);
+  const result = evaluateExpression(condition, expressionContext(run, scope));
   if (typeof result !== "boolean") throw new TypeError("Trigger condition must be boolean.");
   return result;
+}
+
+function expressionOrder(
+  run: Run,
+  trigger: WindowTrigger,
+  template: EffectTemplateDefinition,
+  clauseId: string | null,
+  componentId: string | null,
+  parameters: JsonObject,
+): { order: number; reads?: CollectedReads } {
+  const authored = template.trigger!.order;
+  if (typeof authored === "number") {
+    if (!Number.isSafeInteger(authored)) {
+      throw new RangeError("Trigger order must be a safe integer.");
+    }
+    return { order: authored === 0 ? 0 : authored };
+  }
+  const reads = new CollectedReads(run.reads);
+  const scope = triggerScope(trigger, template, clauseId, componentId, parameters);
+  const context = expressionContext(run, scope);
+  context.reads = reads;
+  const value = evaluateExpression(authored, context);
+  if (typeof value !== "number" || !Number.isSafeInteger(value)) {
+    throw new RangeError("Trigger order expression must evaluate to a safe integer.");
+  }
+  return { order: value === 0 ? 0 : value, reads };
+}
+
+function orderReadFields(reads: CollectedReads | undefined): Partial<CollectedEffect> {
+  if (reads === undefined) return {};
+  return {
+    ...(reads.zones.size === 0 ? {} : { orderReadZoneIds: [...reads.zones] }),
+    ...(reads.events.length === 0 ? {} : {
+      orderReadAudiences: reads.events.map((event) => ({
+        visibility: event.visibility,
+        viewers: [...event.viewers],
+      })),
+    }),
+  };
 }
 
 function collect(run: Run, timing: "when" | "after", trigger: WindowTrigger): CollectedEffect[] {
@@ -224,14 +288,32 @@ function collect(run: Run, timing: "when" | "after", trigger: WindowTrigger): Co
       const parameters = { ...template.parameters, ...candidate.parameters };
       if (!templateAllowed(run, trigger, template, candidate.componentId)) continue;
       if (!conditionMatches(run, trigger, template, candidate.clauseId, candidate.componentId, parameters)) continue;
+      const evaluated = expressionOrder(
+        run, trigger, template, candidate.clauseId, candidate.componentId, parameters,
+      );
+      const reads = evaluated.reads;
+      const componentIndex = definition.equalOrder === "any" && candidate.componentId !== null
+        ? run.state.components.findIndex(
+          (component) => component.id === candidate.componentId,
+        )
+        : undefined;
+      const orderAudience = reads === undefined || readsPublic(run.state, reads)
+        ? undefined
+        : audienceFor(run.state, reads);
       collected.push({
         template,
         clauseId: candidate.clauseId,
         parameters,
         optional: definition.optional,
-        order: definition.order,
+        order: evaluated.order,
+        equalOrder: definition.equalOrder ?? "ask",
+        ...(orderAudience === undefined ? {} : { orderAudience }),
+        ...(reads === undefined ? {} : orderReadFields(reads)),
         ...(candidate.componentId === null ? {} : { sourceComponentId: candidate.componentId }),
-        visibility: candidate.componentId === null ? publicVisibility() : componentVisibility(run, candidate.componentId),
+        ...(componentIndex === undefined ? {} : { componentIndex }),
+        visibility: candidate.componentId === null
+          ? publicVisibility()
+          : componentVisibility(run, candidate.componentId),
       });
     }
   }
@@ -278,6 +360,17 @@ function componentShownTo(run: Run, componentId: string | undefined, seatId: Sea
   return component !== undefined && zone !== undefined && isVisible(run.state, zone, seatId)
     ? component.id
     : null;
+}
+
+function automaticEffect(candidates: ReadyEffect[]): ReadyEffect | undefined {
+  if (!candidates.some((effect) => effect.equalOrder === "any")) return undefined;
+  const automatic = candidates.filter((effect) => effect.equalOrder === "any");
+  if (automatic.length === 0) return undefined;
+  return [...automatic].sort((first, second) => {
+    if (first.componentIndex === undefined) return second.componentIndex === undefined ? 0 : -1;
+    if (second.componentIndex === undefined) return 1;
+    return first.componentIndex - second.componentIndex;
+  })[0];
 }
 
 function chooseNext(run: Run, trigger: WindowTrigger, window: OpenWindow, candidates: ReadyEffect[]): ReadyEffect {
@@ -365,7 +458,7 @@ export function openWindow(run: Run, timing: "when" | "after", trigger: WindowTr
     timing,
     moveType: trigger.type,
   };
-  const opened = emit(run, {
+  let opened = emit(run, {
     type: "window.opened",
     actor: trigger.event.actor,
     cause: trigger.cause,
@@ -381,7 +474,39 @@ export function openWindow(run: Run, timing: "when" | "after", trigger: WindowTr
   };
   run.state.openWindows = [...run.state.openWindows, window];
 
-  const ready: ReadyEffect[] = collect(run, timing, trigger).map((effect) => {
+  const collected = collect(run, timing, trigger);
+  let windowAudience = trigger.audience;
+  for (const effect of collected) {
+    if (effect.orderAudience !== undefined) {
+      windowAudience = combineAudiences(windowAudience, effect.orderAudience);
+    }
+  }
+  if (windowAudience !== undefined && windowAudience.visibility !== "public") {
+    const audience = combineAudiences({
+      visibility: opened.visibility,
+      viewers: opened.viewers,
+    }, windowAudience)!;
+    const restricted = {
+      ...opened,
+      visibility: audience.visibility,
+      viewers: [...audience.viewers],
+    };
+    run.events = run.events.map((event) => event.sequence === opened.sequence ? restricted : event);
+    run.state.turnEvents = (run.state.turnEvents ?? []).map(
+      (event) => event.sequence === opened.sequence ? restricted : event,
+    );
+    if (run.orderAudiences?.has(opened.sequence) === true) {
+      run.orderAudiences.set(opened.sequence, {
+        visibility: restricted.visibility,
+        viewers: [...restricted.viewers],
+      });
+    }
+    opened = restricted;
+    run.state.openWindows = run.state.openWindows.map((candidate) =>
+      candidate.id === windowId ? { ...candidate, orderAudience: windowAudience } : candidate);
+  }
+
+  const ready: ReadyEffect[] = collected.map((effect) => {
     const queued: QueuedEffect = {
       id: `effect:${run.state.sequence.nextEventSequence}`,
       clauseId: effect.clauseId,
@@ -390,7 +515,19 @@ export function openWindow(run: Run, timing: "when" | "after", trigger: WindowTr
       parameters: effect.parameters,
       order: effect.order,
       ...(effect.sourceComponentId === undefined ? {} : { sourceComponentId: effect.sourceComponentId }),
+      ...(effect.orderReadZoneIds === undefined ? {} : {
+        orderReadZoneIds: [...effect.orderReadZoneIds],
+      }),
+      ...(effect.orderReadAudiences === undefined ? {} : {
+        orderReadAudiences: effect.orderReadAudiences.map((audience) => ({
+          visibility: audience.visibility,
+          viewers: [...audience.viewers],
+        })),
+      }),
     };
+    const audience = windowAudience === undefined
+      ? effect.visibility
+      : combineAudiences(effect.visibility, windowAudience)!;
     const event = emit(run, {
       type: "effect.queued",
       actor: trigger.event.actor,
@@ -405,8 +542,8 @@ export function openWindow(run: Run, timing: "when" | "after", trigger: WindowTr
         order: effect.order,
         answer: null,
       },
-      visibility: effect.visibility.visibility,
-      viewers: effect.visibility.viewers,
+      visibility: audience.visibility,
+      viewers: audience.viewers,
     });
     updateQueuedEffects(run, windowId, (effects) => [...effects, queued]);
     return { ...effect, queued, event };
@@ -417,10 +554,27 @@ export function openWindow(run: Run, timing: "when" | "after", trigger: WindowTr
     const lowest = Math.min(...queued.map((effect) => effect.order ?? 0));
     const candidates = ready.filter((effect) =>
       queued.some((candidate) => candidate.id === effect.queued.id) && effect.order === lowest);
-    const selected = chooseNext(run, trigger, currentWindow(run, windowId), candidates);
+    const automatic = automaticEffect(candidates);
+    const selected = automatic ?? chooseNext(
+      run,
+      trigger,
+      currentWindow(run, windowId),
+      candidates,
+    );
     const accepted = selected.optional ? acceptOptional(run, trigger, selected) : true;
-    resolveEffect(run, trigger, selected, accepted);
-    removeQueued(run, windowId, selected.queued.id);
+    const previousAudience = run.eventAudience;
+    const nextAudience = previousAudience === undefined || windowAudience === undefined
+      ? previousAudience ?? windowAudience
+      : combineAudiences(previousAudience, windowAudience);
+    if (nextAudience === undefined) delete run.eventAudience;
+    else run.eventAudience = nextAudience;
+    try {
+      resolveEffect(run, trigger, selected, accepted);
+      removeQueued(run, windowId, selected.queued.id);
+    } finally {
+      if (previousAudience === undefined) delete run.eventAudience;
+      else run.eventAudience = previousAudience;
+    }
   }
 
   emit(run, {
@@ -428,6 +582,10 @@ export function openWindow(run: Run, timing: "when" | "after", trigger: WindowTr
     actor: trigger.event.actor,
     cause: { ...trigger.cause, parentSequence: opened.sequence },
     payload,
+    ...(windowAudience === undefined ? {} : {
+      visibility: windowAudience.visibility,
+      viewers: windowAudience.viewers,
+    }),
   });
   run.state.openWindows = run.state.openWindows.filter((candidate) => candidate.id !== windowId);
 }
@@ -455,6 +613,9 @@ export function resolveEventTriggers(run: Run, fromIndex = 0): boolean {
       isEmitted: true,
       event,
       cause,
+      ...(run.orderAudiences?.get(event.sequence) === undefined ? {} : {
+        audience: run.orderAudiences.get(event.sequence)!,
+      }),
     });
     opened = true;
   }

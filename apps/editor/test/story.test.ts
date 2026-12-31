@@ -171,6 +171,23 @@ describe("tellStory", () => {
     expect(lines).toMatch(/D2 (→|to) D4/);
     expect(lines).not.toContain("D3");
 
+    const direct = (cells: { row: number; column: number }[]) => [
+      moved(1, "supply::s1", board, { row: 5, column: 3 }),
+      storyEvent(2, "move.applied", { moveType: "component.move" }, "s1", "m2"),
+      ...cells.map((cell, index) => ({
+        ...moved(3 + index, board, board, cell, "m2"),
+        cause: { moveId: "m2", clauseId: null, effectId: null, parentSequence: null },
+      })),
+    ];
+    const step = texts(tellStory(session.state, direct([{ row: 3, column: 3 }]), null));
+    expect(step).toContain("Player 1 moved Red counter from D2 to D4.");
+    const there = [
+      { row: 4, column: 3 },
+      { row: 5, column: 3 },
+    ];
+    const back = texts(tellStory(session.state, direct(there), null));
+    expect(back).toContain("Player 1 moved Red counter back to D2.");
+
     // The event that brought the piece back to the board is missing.
     const gap = [
       moved(1, "supply::s1", board, { row: 5, column: 3 }, "m0"),

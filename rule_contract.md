@@ -141,7 +141,7 @@ Who triggers:
 - A template whose source kind is not `component` is a rulebook rule. It triggers once per matching window, with no source component.
 - A template whose source kind is `component` triggers once for each component whose definition refers to it through a mapped clause, an icon or a keyword ID equal to the template ID. Components in a zone hidden from all do not trigger. Clause and icon parameters override the template's own.
 
-Resolution order: a lower `order` first. In a tie, the first active seat picks the next effect. Effects whose trigger says `"any"` are not asked about: they resolve in the order of the pieces in the state, rulebook rules first, before those of the same order that ask. Say so only where the order makes no difference. An optional effect asks its controller: the source component's owner, else the event actor, else the first active seat, else the first seat. Forced effects never ask.
+Resolution order: a lower `order` first. In a tie, the first active seat picks the next effect. Effects whose trigger says `"any"` are not asked about: they resolve in the order of the pieces in the state, rulebook rules first, before those of the same order that ask. Say so only where the order makes no difference. An order calculated from something hidden would tell it by the order of the effects; the events of such a window, and of the effects in it, reach only players who may see everything the order was calculated from. Avoid it where others need to follow what happens. An optional effect asks its controller: the source component's owner, else the event actor, else the first active seat, else the first seat. Forced effects never ask.
 
 ### Modifiers
 

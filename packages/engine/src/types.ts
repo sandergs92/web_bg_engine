@@ -106,7 +106,9 @@ export type Expression =
   | { kind: "componentCellColumn"; componentId: Expression }
   | { kind: "componentZoneRole"; componentId: Expression }
   | { kind: "adjacentZones"; zoneId: Expression }
+  | { kind: "zoneSeat"; zoneId: Expression }
   | { kind: "groups"; of: Expression; neighbours: Expression }
+  | { kind: "distinct"; of: Expression; by: Expression }
   | { kind: "perSeatZone"; zoneId: Expression; seatId: Expression }
   | { kind: "nextSeat"; seatId: Expression }
   | { kind: "previousSeat"; seatId: Expression }
@@ -431,7 +433,8 @@ export interface TriggerDefinition {
   eventType: string;
   timing: "when" | "after";
   optional: boolean;
-  order: number;
+  order: number | Expression;
+  equalOrder?: "ask" | "any";
   condition?: Expression;
 }
 
@@ -673,6 +676,9 @@ export interface QueuedEffect {
   parameters: JsonObject;
   order?: number;
   sourceComponentId?: EntityId;
+  /** Reads used to calculate an expression order, for redacting its events. */
+  orderReadZoneIds?: EntityId[];
+  orderReadAudiences?: EventAudience[];
 }
 
 export type ContinuationEntry =
@@ -707,6 +713,8 @@ export interface OpenWindow {
   eventSequence: number;
   cause: EventCause;
   queuedEffects: QueuedEffect[];
+  /** Restriction caused by an expression order, hidden from other viewers. */
+  orderAudience?: EventAudience;
 }
 
 /** The complete persisted state of the Mulberry32 generator. */

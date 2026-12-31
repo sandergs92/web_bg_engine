@@ -789,3 +789,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - By the orchestrator after the worker: the log told the cell a piece came from also for zones the viewer cannot see; the rules took the bottom counter of a pile; moves in zones with many pieces searched all pieces for each piece; the browser tests got a finished build instead of the development server (random hangs of up to five minutes).
 - Review of the finished sample: BLOCK, six findings. Fixed by the orchestrator: a piece that moved twice was told with the wrong starting cell, an older move could name a cell the piece had left, a setup for a layout that does not exist was ignored, two sentences of the player rules. New at the same time: moves from cell to cell of one board are told, and pieces that go to different cells are no longer put in one line. Not faults: the log gets events that are already redacted for its viewer; a zone that lists a piece twice is invalid. The log changes are to be reviewed again together with T3a.
+
+### T2, whose zone, one per kind, order of effects
+
+- Review: BLOCK, five findings. Fixed: a literal that looks like an expression was counted as reading a value; "moved … from D2 to D2" in the log. Not taken: three cases in which an author calculates an order from something hidden and so publishes it; the same is true for conditions and is a known limit for online play (`progress.md`).

@@ -117,6 +117,8 @@ function walk(value: unknown, analysis: Analysis): void {
     return;
   }
   if (!isRecord(value)) return;
+  // A literal is data, even when it looks like an expression.
+  if (value.kind === "literal") return;
   if (value.kind === "derived" && typeof value.derivedValueId === "string") {
     analysis.read.add(value.derivedValueId);
   }

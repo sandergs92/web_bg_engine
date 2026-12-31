@@ -2,7 +2,7 @@ import type { DerivedMemo } from "./derived-memo.js";
 import { automaticIterationCap } from "./rules-schema.js";
 import { resolvePrimitive } from "./primitives.js";
 import type { EffectScope } from "./effects.js";
-import { reportMovePayloadReads } from "./read-tracker.js";
+import { combineAudiences, reportMovePayloadReads } from "./read-tracker.js";
 import type { ReadTracker } from "./read-tracker.js";
 import type {
   ContinuationEntry,
@@ -10,6 +10,7 @@ import type {
   DerivedValuesMode,
   EffectNode,
   EntityId,
+  EventAudience,
   EventCause,
   GameEvent,
   GameState,
@@ -46,6 +47,10 @@ export interface Run {
   /** Expression guards of the evaluation that started a scratch run. */
   derivedStack?: readonly EntityId[];
   reads?: ReadTracker;
+  /** Restriction while an effect with a hidden expression order is running. */
+  eventAudience?: EventAudience;
+  /** Audiences of events emitted under that restriction, for nested windows. */
+  orderAudiences?: Map<number, EventAudience>;
 }
 
 export function createRun(
@@ -95,15 +100,33 @@ function appendEvent(run: Run, event: GameEvent): void {
 }
 
 export function emit(run: Run, input: EmitEvent): GameEvent {
+  // A prompt belongs to its asked seat, even when its order read is hidden.
+  const eventAudience = run.eventAudience !== undefined &&
+    run.eventAudience.visibility !== "public" && !input.type.startsWith("decision.")
+    ? run.eventAudience
+    : undefined;
+  const visibility = eventAudience === undefined
+    ? { visibility: input.visibility ?? "public", viewers: input.viewers ?? [] }
+    : combineAudiences({
+      visibility: input.visibility ?? "public",
+      viewers: input.viewers ?? [],
+    }, eventAudience)!;
   const event: GameEvent = {
     sequence: run.state.sequence.nextEventSequence,
     actor: input.actor,
     type: input.type,
     cause: input.cause,
     payload: input.payload,
-    visibility: input.visibility ?? "public",
-    viewers: input.viewers ?? [],
+    visibility: visibility.visibility,
+    viewers: visibility.viewers,
   };
+  if (eventAudience !== undefined && eventAudience.visibility !== "public") {
+    run.orderAudiences ??= new Map();
+    run.orderAudiences.set(event.sequence, {
+      visibility: event.visibility,
+      viewers: [...event.viewers],
+    });
+  }
   appendEvent(run, event);
   return event;
 }
@@ -113,6 +136,14 @@ export function emitRecorded(run: Run, event: GameEvent): void {
   const expected = run.state.sequence.nextEventSequence;
   if (event.sequence !== expected) {
     throw new Error(`Replay divergence: expected event sequence ${expected}, got ${event.sequence}.`);
+  }
+  if (run.eventAudience !== undefined && run.eventAudience.visibility !== "public" &&
+    event.visibility !== "public") {
+    run.orderAudiences ??= new Map();
+    run.orderAudiences.set(event.sequence, {
+      visibility: event.visibility,
+      viewers: [...event.viewers],
+    });
   }
   appendEvent(run, event);
 }

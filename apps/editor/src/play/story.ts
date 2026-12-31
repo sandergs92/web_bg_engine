@@ -847,6 +847,27 @@ function directChain(
   return chain;
 }
 
+/** A piece put on a board, or moved from one of its cells to another. */
+function boardText(
+  state: GameState,
+  player: string,
+  name: string,
+  first: Movement,
+  last: Movement,
+  cell: CellAddress | null,
+): string {
+  const end = last.cell ?? cell;
+  if (end === null)
+    return `${player} placed ${name} on ${zonePhrase(state, last.to) ?? "a place"}.`;
+  const target = cellNameForState(state, last.to, end);
+  if (first.from !== last.to || first.fromCell == null) {
+    return `${player} placed ${name} on ${target}.`;
+  }
+  const start = cellNameForState(state, first.from, first.fromCell);
+  if (start === target) return `${player} moved ${name} back to ${target}.`;
+  return `${player} moved ${name} from ${start} to ${target}.`;
+}
+
 function directLine(
   state: GameState,
   group: Group,
@@ -869,12 +890,7 @@ function directLine(
     text = `${player} played ${articleFor(name, type)}.`;
   } else if (targetDefinition?.type === "grid") {
     const cell = cellField(event);
-    text =
-      cell === null
-        ? `${player} placed ${name} on ${zonePhrase(state, last.to) ?? "a place"}.`
-        : first.from === last.to && first.fromCell != null
-          ? `${player} moved ${name} from ${cellNameForState(state, first.from, first.fromCell)} to ${cellNameForState(state, last.to, last.cell ?? cell)}.`
-          : `${player} placed ${name} on ${cellNameForState(state, last.to, cell)}.`;
+    text = boardText(state, player, name, first, last, cell);
   } else {
     const path = [first.from, ...chain.map((movement) => movement.to)];
     const endpoints = compressPath(state, path);

@@ -236,9 +236,13 @@ function pendingDecisionFor(
 function openWindowsFor(
   state: GameState,
   memberships: readonly Membership[],
+  player: SeatId,
 ): PlayerView["openWindows"] {
   const hidden = hiddenComponentIds(state, memberships);
   return state.openWindows.flatMap((window) => {
+    if (window.orderAudience?.visibility === "hidden-from-all") return [];
+    if (window.orderAudience?.visibility === "owner-only" &&
+      !window.orderAudience.viewers.includes(player)) return [];
     const projected = {
       id: window.id,
       name: window.name,
@@ -324,7 +328,7 @@ export function viewFor(state: GameState, player: SeatId): PlayerView {
       .map((modifier) => cloneJson(modifier)),
     pendingDecision: pendingDecisionFor(state, player, includedMemberships),
     ...(pendingDecision === null ? {} : { waitingFor: pendingDecision.seatId }),
-    openWindows: openWindowsFor(state, includedMemberships),
+    openWindows: openWindowsFor(state, includedMemberships, player),
     sequence: cloneJson(state.sequence),
     derivedValues: derivedValuesFor(state, player, derivedMemo),
     scores: showOutcome ? cloneJson(state.scores ?? {}) : {},

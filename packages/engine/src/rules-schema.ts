@@ -137,13 +137,15 @@ function expression(value: unknown, context: Context, itemLevels = 0): JsonRecor
     case "componentCell": case "componentCellRow": case "componentCellColumn":
     case "componentZoneRole": idExpression(e.componentId, context.components, context, itemLevels); return e;
     case "adjacentZones": idExpression(e.zoneId, context.zones, context, itemLevels); return e;
+    case "zoneSeat": idExpression(e.zoneId, context.zones, context, itemLevels); return e;
     case "groups":
       expression(e.of, context, itemLevels);
       expression(e.neighbours, context, itemLevels + 1);
       return e;
     case "perSeatZone": idExpression(e.zoneId, context.zones, context, itemLevels); idExpression(e.seatId, context.seats, context, itemLevels); return e;
     case "nextSeat": case "previousSeat": idExpression(e.seatId, context.seats, context, itemLevels); return e;
-    case "filter": case "most": case "ties": expression(e.of, context, itemLevels); expression(e.by, context, itemLevels + 1); return e;
+    case "filter": case "most": case "ties": case "distinct":
+      expression(e.of, context, itemLevels); expression(e.by, context, itemLevels + 1); return e;
     case "count": expression(e.of, context, itemLevels); return e;
     case "sum":
       expression(e.of, context, itemLevels);
@@ -557,7 +559,16 @@ export function validateRuleDefinitions(project: Project, seats: readonly Seat[]
   validatePhases(project);
   validateSeatRange(project);
   const zones = new Set(project.zoneDefinitions.map((zone) => zone.id)), components = new Set(project.componentDefinitions.map((component) => component.id));
-  for (const layout of project.layouts) { for (const zone of layout.zones) zones.add(zone.id); for (const component of layout.components) components.add(component.id); }
+  for (const layout of project.layouts) {
+    for (const zone of layout.zones) {
+      zones.add(zone.id);
+      const definition = project.zoneDefinitions.find((candidate) => candidate.id === zone.definitionId);
+      if (definition?.perSeat === true) {
+        for (const seat of seats) zones.add(`${zone.id}::${seat.id}`);
+      }
+    }
+    for (const component of layout.components) components.add(component.id);
+  }
   const attributes = new Set<string>(); addAttributes(attributes, project.attributes); addAttributes(attributes, seatAttributes);
   for (const definition of project.componentDefinitions) addAttributes(attributes, definition.attributes);
   for (const seat of seats) addAttributes(attributes, seat.attributes);
@@ -627,7 +638,15 @@ export function validateRuleDefinitions(project: Project, seats: readonly Seat[]
       if (trigger.timing === "when" && typeof trigger.eventType === "string" && EMITTED_EVENT_TYPES.includes(trigger.eventType)) {
         throw new Error(`Emitted event "${trigger.eventType}" cannot use a when trigger.`);
       }
-      if (typeof trigger.optional !== "boolean" || typeof trigger.order !== "number" || !Number.isFinite(trigger.order)) throw new Error("Invalid trigger optional/order.");
+      if (typeof trigger.optional !== "boolean") throw new Error("Invalid trigger optional.");
+      if (typeof trigger.order === "number") {
+        if (!Number.isSafeInteger(trigger.order)) throw new Error("Invalid trigger order.");
+      } else {
+        expression(trigger.order, context);
+      }
+      if ("equalOrder" in trigger && trigger.equalOrder !== "ask" && trigger.equalOrder !== "any") {
+        throw new Error("Invalid trigger equalOrder.");
+      }
       if ("condition" in trigger) expression(trigger.condition, context); replacementAllowed = trigger.timing === "when" && trigger.eventType !== "phase" && trigger.eventType !== "any";
     }
     if (replacementAllowed) context.directMoveWhen.add(template.id);

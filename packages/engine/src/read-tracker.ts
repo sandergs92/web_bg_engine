@@ -79,6 +79,24 @@ function zonePublicById(state: GameState, zoneId: EntityId): boolean {
   return definitionFor(state, zones[0]!)?.visibility === "public";
 }
 
+/** Restrict an event to the viewers who can see both audiences. */
+export function combineAudiences(
+  first: EventAudience | undefined,
+  second: EventAudience | undefined,
+): EventAudience | undefined {
+  if (first === undefined) return second;
+  if (second === undefined) return first;
+  if (first.visibility === "hidden-from-all" || second.visibility === "hidden-from-all") {
+    return { visibility: "hidden-from-all", viewers: [] };
+  }
+  if (first.visibility === "public") return second;
+  if (second.visibility === "public") return first;
+  const viewers = first.viewers.filter((viewer) => second.viewers.includes(viewer));
+  return viewers.length === 0
+    ? { visibility: "hidden-from-all", viewers: [] }
+    : { visibility: "owner-only", viewers };
+}
+
 export function readsVisibleTo(
   state: GameState,
   reads: CollectedReads,

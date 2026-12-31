@@ -97,6 +97,15 @@ describe("valuesRulesNotice", () => {
 });
 
 describe("valuesRulesRead", () => {
+  it("takes a literal as data, also when it looks like an expression", () => {
+    const project = projectWith("read", "unused");
+    project.phases[0]!.endCondition = {
+      kind: "eq",
+      args: [derived("read"), literal(derived("unused"))],
+    };
+    expect(read(project)).toEqual(["read"]);
+  });
+
   it("includes direct and transitive rule reads and caches per project", () => {
     const project = projectWith("direct", "through", "unused");
     project.phases[0]!.endCondition = derived("through");

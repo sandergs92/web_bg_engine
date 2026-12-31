@@ -21,8 +21,8 @@ export function jsonEqual(left: JsonValue, right: JsonValue): boolean {
   );
 }
 
-/** A canonical key lets neighbour lookup stay linear in the number of values. */
-function valueKey(value: JsonValue): string {
+/** A canonical key keeps JSON equality checks linear for groups and distinct. */
+export function valueKey(value: JsonValue): string {
   if (value === null) return "null";
   if (Array.isArray(value)) {
     return `[${value.map((item) => valueKey(item)).join(",")}]`;

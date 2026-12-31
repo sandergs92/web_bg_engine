@@ -8,7 +8,7 @@ import {
   derivedMemoKey,
   reportMemoReads,
 } from "./derived-memo.js";
-import { connectedGroups, jsonEqual } from "./groups.js";
+import { connectedGroups, jsonEqual, valueKey } from "./groups.js";
 import {
   expressionCacheEnabled,
   expressionIsInvariant,
@@ -462,8 +462,11 @@ function sourceItemKind(expression: Expression): ExpressionItem["kind"] {
     return "component";
   }
   if (expression.kind === "seats") return "seat";
-  return expression.kind === "filter" || expression.kind === "most"
-    ? sourceItemKind(expression.of) : "value";
+  if (expression.kind === "filter" || expression.kind === "most" ||
+    expression.kind === "distinct") {
+    return sourceItemKind(expression.of);
+  }
+  return "value";
 }
 function arrayValue(value: JsonValue, label: string): JsonValue[] {
   if (!Array.isArray(value)) throw new TypeError(`${label} must evaluate to an array.`);
@@ -816,6 +819,28 @@ function evaluateExpressionImpl(
       const component = componentFor(expression.componentId, context);
       const zone = byId(context.state.zones, component.zoneId, "concrete zone");
       return zone.id;
+    }
+    case "zoneSeat": {
+      const zone = concreteZone(expression.zoneId, context);
+      context.reads?.zone(zone.id);
+      return zone.seatId === null
+        ? null
+        : byId(context.state.seats, zone.seatId, "seat").id;
+    }
+    case "distinct": {
+      const items = evaluateItems(expression.of, context);
+      const seen = new Set<string>();
+      const distinct: ExpressionItem[] = [];
+      for (const item of items) {
+        const key = valueKey(evaluateExpression(
+          expression.by,
+          withItem(context, item),
+        ));
+        if (seen.has(key)) continue;
+        seen.add(key);
+        distinct.push(item);
+      }
+      return distinct.map(itemValue);
     }
     case "componentOwner": {
       const component = componentFor(expression.componentId, context);
