@@ -69,6 +69,14 @@ Before Part C:
 - T4 done: the cards through the text path (`samples/town-rules.json`), the table built in Design (`npm run sample:town`)
 - T5 done: whole games, clicking, bench, report
 
+## Part C: The King is Dead, second edition — no stop (`docs/tasks/c.md`)
+
+- C1 (now) engine: a visible top piece of a pile, the effect of a card run by another effect
+- C2 the same on the table and in Design; a map of free shapes
+- C3 rules as JSON: a base game for 2 to 4 players, b the advanced game with 12 cunning cards
+- C4 the table built in Design by a browser test, own simple map, sample
+- C5 whole games to a coronation and an invasion, clicking, bench, report
+
 ## Later parts
 
 - Part C: The King is Dead, second edition, as project JSON. At its end: a report of every change to `apps/editor/src` it needed, and every presentation need the data could not express, each solved generally. The user confirmed the 13 borders.

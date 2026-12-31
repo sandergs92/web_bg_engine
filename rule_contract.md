@@ -186,6 +186,7 @@ The most recently started modifier that applies wins.
 | `roll` | `componentId`; one of its faces, or of its states for another piece, each with the same chance, from the seeded generator |
 | `prompt` | `seatId`, `prompt`, `required`, `options`, `generatedOptions?`, `then?` |
 | `startModifier`, `endModifier` | `modifier`; `modifierId` |
+| `componentEffect` | `componentId`: runs the effects of the templates without a trigger that the piece's definition refers to, clauses first, then icons, then keywords, each with its parameters and with that piece as source. Without such a template nothing happens. It is how a card is played, and how one card copies another |
 | `endPhase` | `nextPhaseId?` |
 | `endGame` | `reason` |
 | `replaceEvent` | `effect`, or null to cancel |
@@ -338,13 +339,14 @@ The step 1 events (`game.initialized`, `component.moved`, `attribute.changed`, `
 Project data that decides how a game is shown. It never changes the rules, the events or a player's view; the engine only validates it. All fields are optional, and older projects without them stay valid. `ui_design.md` section 2 says what each one looks like.
 
 - `ComponentDefinition.name?`: a non-empty string.
+- `ZoneDefinition.topVisible?`: true on a zone of type `stack` that not everybody may look into. The top piece is seen by everybody, as if it lay in a public zone, unless its state shows its back; the pieces under it follow the zone's own visibility. A piece put on top is told to everybody, and so is the one that then lies on top when a piece is taken away. Reading the top piece, for example with `at` of `components` and index -1, is reading something public; reading any other piece, or the whole list, is not. The number of pieces is public as always.
 - `ZoneDefinition.shownInPlay?`: true (default), false, or `"whenNotEmpty"`.
 - `AttributeDefinition.audience?` and `DerivedValueDefinition.audience?`: `"players"` (default) or `"helper"`.
 - `DerivedValueDefinition.pins?`: a list of `{target,label,icon?,outOf?}`. `target` is `{kind:"zone",zoneId}` with a zone definition ID, or `{kind:"component",componentDefinitionId}`. `label` is a non-empty string. `outOf` is the ID of another derived value with the same `perSeat`. A per-seat value may only be pinned to a per-seat zone.
 - `DerivedValueDefinition.highlight?`: boolean, or `{zoneId}` of a grid zone definition; then `{row,column}` records mean cells of that zone. The value must give an array of component IDs, of `{zoneId,cell}` records, or of lists of these; other values are not marked.
 - `ScoringDefinition.showScores?` and `shared?`: booleans, default false.
 - `ComponentStateDefinition.side?`: `"front"` (default) or `"back"`: which side of a card shows in that state. `look?`: `"normal"` (default), `"faded"` (pale and without colour, but readable), or `"turned"` (a quarter turn). A state with the front side hides nothing, whatever its look.
-- `ZoneDefinition.otherPlaces?`: for a public per-player zone, up to five rectangles `{x,y,width,height}` where the copies of the other players are shown, in seat order from the player who looks. Without them only the copy of the player who looks is on the table. A copy fills its place and carries its player's name: the pieces of a row, group or hand are arranged anew in it, in several lines if needed; grids, tracks and free shapes keep their arrangement and are scaled.
+- `ZoneDefinition.otherPlaces?`: for a per-player zone that is public or has a visible top piece (`topVisible`), up to five rectangles `{x,y,width,height}` where the copies of the other players are shown, in seat order from the player who looks. Without them only the copy of the player who looks is on the table. A copy fills its place and carries its player's name: the pieces of a row, group or hand are arranged anew in it, in several lines if needed; grids, tracks and free shapes keep their arrangement and are scaled.
 - `ZoneDefinition.stackEqual?`: true lays pieces with the same definition and state in a row, a group or a hand on one pile with their number. Rules do not notice it; each piece can still be chosen, the top one first.
 - A region of kind `text` of a card face shows the texts of the card's clauses when the face's own `text` is empty, one below the other.
 - A cell of a grid with several pieces shows the top one and their number.

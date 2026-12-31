@@ -216,6 +216,7 @@ function drawScene(context: CanvasRenderingContext2D, scene: Scene, state: GameS
 ### Many cards and other players
 
 - **Zones of the other players** (`otherPlaces`): each copy fills its place, with its player's badge and name in the label ("2 Player 2's town"). The pieces of a row, group or hand break into lines there, in the largest size at which all fit, never larger than in the own zone. The size goes in steps (full height of the place, then 4/5, 2/3, 1/2, 2/5, 1/3 …), so that it does not change with every piece. Values pinned to such a zone stand in its label strip, right of the name, and always win over the number of pieces; a long name is shortened first. Grids, tracks and free shapes are scaled as a whole. The places are filled in seat order from the player who looks, so the next player always sits in the first place; when the view changes the zones change places without a movement. A place without a player stays empty and invisible. The own zone keeps its place and full size. Pieces in the zones of others react to hover, tooltips and choices like all others.
+- **A pile with an open top** (`topVisible`): the top piece is drawn with its front, the pile's edges and number as always; the owner sees the whole pile in a list when clicking it ("Look through"), all others only the top. The list is a popover with the cards in order, newest first.
 - **Equal pieces on one pile** (`stackEqual`): pieces with the same definition and state lie on one pile with a number badge ("3") at the top right of the top piece, two edges showing beneath. The row then has one place per kind, in the order in which the first of each kind came. A choice marks the pile; clicking takes the top piece. When several of a pile can be chosen, each click chooses one more and the badge reads "2 of 3". Moving pieces fly to and from the pile.
 - **A cell with several pieces** shows the top one with the same number badge.
 - **Looks of a state** (`look`): *faded*: the piece at 45% colour on a lighter paper, text at 4.5:1 contrast at least, with a dashed edge, so that it reads as "not there yet" and never as disabled by the interface. *Turned*: a quarter turn clockwise; its place in a row is as wide as the piece is high. The name of the state stands in the tooltip.
@@ -317,6 +318,7 @@ Fields of `rule_contract.md` section 7, in the words of the interface. Part B co
 | `ComponentStateDefinition.side` | Piece › Sides and states: "Shows its front / back" | B |
 | `grid.cells`, `grid.missing` | Zone › Cells: shape, outline, leave out cells | B |
 | `ZoneDefinition.sides`, `cellNames` | Zone › Cells: Sides, Names of the cells | B |
+| `topVisible` | Zone › Who sees it: for a pile "Everybody sees the top piece" | B |
 | `otherPlaces` | Zone › Other players' copies; the ghosts on the table | B |
 | `stackEqual` | Zone › Holds: "Equal pieces on one pile" | B |
 | `ComponentStateDefinition.look` | Piece › Sides and states: "Looks: normal / faded / turned", three small pictures | B |
