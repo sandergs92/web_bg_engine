@@ -197,7 +197,7 @@ function drawScene(context: CanvasRenderingContext2D, scene: Scene, state: GameS
 
 ### Pieces
 
-- **Cards:** rounded corners (3 mm), a thin edge, a soft shadow, and the designed face from the card layout. Below 48 px wide a card shows only its index: its first text field (else its title) and its first symbol. A back uses the back face's style. A stack shows up to three edges and its count.
+- **Cards:** rounded corners (3 mm), a thin edge, a soft shadow, and the designed face from the card layout. Below 48 px wide a card shows only its index: its first text field (else its title) and its first symbol. A filled region keeps its place and colour, so that the colour of a small card can still be seen. A back uses the back face's style. A stack shows up to three edges and its count.
 - **Tokens:** the shape in the token's colour with a darker edge. `cross` and `ring` are strokes, 18% of the size wide, with round ends. `cube` has a light top and a dark side.
 - **Dice:** a rounded square with pips for 1 to 6, else the face's text or icon.
 - **Boards:** the image, or a plain surface with the name when there is none.
@@ -370,7 +370,7 @@ A project without any presentation data plays with the same finish. Nobody has t
 
 - One face at up to 560 px high, drawn with real data of a card that uses it; arrows step through those cards. A line below says how many cards use it.
 - A row of buttons adds a region: Name, Text, Picture, Symbol, Value. Regions are selected, moved and resized with the same handles, guides and keys as zones, with 0.5 mm steps. Dragging is the usual way; the inspector has the exact numbers as well.
-- The inspector shows the region: what it shows, position and size (four numbers in mm, as for a zone), text size with a slider, bold, left / centre / right, top / middle / bottom, upside down, colour (fixed, or "by" an attribute), and for a value "Show values as".
+- The inspector shows the region: what it shows, position and size (four numbers in mm, as for a zone), text size with a slider, bold, left / centre / right, top / middle / bottom, upside down, colour (fixed, or "by" an attribute), "Fill the region" (a band or a corner in that colour, its text black or white), and for a value "Show values as".
 
 ### Pictures
 
