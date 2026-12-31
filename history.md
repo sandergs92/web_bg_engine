@@ -784,3 +784,7 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - H4a: accepted without changes; 15 tests.
 - H6 by the worker (Hex 11x11 from 170 to 1,660 steps/s), then by the orchestrator: reads of a zone reported once instead of once per piece, the shape of a board kept, one lookup instead of six copies, an index only after 32 questions (building one for every state made Regicide 14 % slower).
 - Review: BLOCK, five findings. Taken: with the guard on, kept moves are frozen. Not faults: four cases that change a published state or a project in place, or ask for the moves of a working state, which the contract forbids and no code does.
+
+### H4b, H5
+
+- By the orchestrator after the worker: the log told the cell a piece came from also for zones the viewer cannot see; the rules took the bottom counter of a pile; moves in zones with many pieces searched all pieces for each piece; the browser tests got a finished build instead of the development server (random hangs of up to five minutes).

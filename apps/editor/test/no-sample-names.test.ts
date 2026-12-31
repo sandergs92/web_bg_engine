@@ -23,6 +23,8 @@ const allowedWords: Readonly<Record<string, string>> = {
   end: "game lifecycle event and phase vocabulary",
   game: "game lifecycle event vocabulary",
   hand: "zone type and hand tray",
+  hex: "six-sided grid geometry",
+  placed: "placed-piece selection",
   play: "Design or Play mode",
   stack: "zone type and pile drawing",
   supply: "supply limits and per-player supplies",
@@ -96,6 +98,11 @@ function quotedLiterals(text: string): { value: string; line: number }[] {
   return result;
 }
 
+function containsSampleName(text: string, name: string): boolean {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<![\\p{L}\\p{N}_])${escaped}(?![\\p{L}\\p{N}_])`, "u").test(text);
+}
+
 export function stringLiterals(file: string, text: string): { value: string; line: number }[] {
   if (!/\.tsx?$/.test(file)) {
     const result = quotedLiterals(text);
@@ -152,7 +159,10 @@ describe("sample independence", () => {
         const text = textFile(file);
         if (text === null) continue;
         for (const sample of sampleData) {
-          if (text.includes(sample.name) || text.includes(sample.id)) {
+          if (
+            containsSampleName(text, sample.name) ||
+            (allowedWords[sample.id] === undefined && text.includes(sample.id))
+          ) {
             problems.push(`${relative}: names ${sample.name} (${sample.id})`);
           }
           for (const literal of stringLiterals(file, text)) {

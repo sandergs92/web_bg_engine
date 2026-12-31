@@ -115,6 +115,32 @@ describe("tellStory", () => {
     expect(texts(story(session))[0]).toBe("The game was set up.");
   });
 
+  it("names grid cells in movement consequences", () => {
+    const session = sessionFor("hex");
+    const first = offeredMoves(session.state, "s1").find(
+      (candidate) =>
+        candidate.type === "component.move" &&
+        JSON.stringify(candidate.payload.cell) === JSON.stringify({ row: 5, column: 3 }),
+    );
+    if (first === undefined) throw new Error("Missing the D2 placement.");
+    advance(session, first, "s1");
+    const swap = offeredMoves(session.state, "s2").find(
+      (candidate) => candidate.type === "custom.swap",
+    );
+    if (swap === undefined) throw new Error("Missing the opening swap.");
+    advance(session, swap, "s2");
+    const lines = texts(story(session));
+    expect(lines).toContain("Blue counter: Player 2's supply → B4");
+    expect(lines).toContain("Red counter: D2 → Player 1's supply");
+    // The board is public here; for a viewer who cannot see it, no cell is told.
+    const { events, view } = viewed(session, "s1");
+    const blind = structuredClone(view!);
+    blind.zones = blind.zones.filter((zone) => !zone.id.startsWith("board"));
+    const hidden = texts(tellStory(session.state, events, blind)).join("\n");
+    expect(hidden).toContain("Red counter");
+    expect(hidden).not.toContain("D2 →");
+  });
+
   it("nets a Hearts attack through helper zones without naming Healing", () => {
     const session = replayPinned(21);
     const lines = texts(story(session, null));

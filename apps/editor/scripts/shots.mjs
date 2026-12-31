@@ -1,6 +1,7 @@
 /* global fetch, window, document */
 import { spawn, execFileSync } from "node:child_process";
 import console from "node:console";
+import { readFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { createServer } from "node:net";
 import path from "node:path";
@@ -9,6 +10,13 @@ import { setTimeout } from "node:timers";
 import { URL, fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 import { autoplay } from "../test-browser/autoplay.ts";
+
+const hexGames = JSON.parse(
+  readFileSync(
+    new URL("../../../packages/engine/test/fixtures/hex-games.json", import.meta.url),
+    "utf8",
+  ),
+);
 
 const appDirectory = fileURLToPath(new URL("../", import.meta.url));
 const rootDirectory = path.resolve(appDirectory, "../..");
@@ -107,6 +115,81 @@ async function sampleNames(page, base) {
 async function capture(page, output, screen, sample, width, scheme) {
   const file = path.join(output, `${screen}-${sample}-${width}-${scheme}.png`);
   await page.screenshot({ path: file, fullPage: true });
+}
+
+async function startDeal(page, seed) {
+  await page.getByRole("button", { name: "New game options", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Start from a deal number…", exact: true }).click();
+  await page.getByLabel("Deal number", { exact: true }).fill(String(seed));
+  await page.getByRole("button", { name: "Start this deal", exact: true }).click();
+  await page.getByRole("dialog", { name: "Start from a deal number…" }).waitFor({
+    state: "detached",
+  });
+}
+
+async function openLayout(page, name) {
+  const layout = page.getByRole("combobox", { name: "Layout", exact: true });
+  await layout.click();
+  await page.getByRole("option", { name, exact: true }).click();
+  await layout.waitFor({ state: "visible" });
+}
+
+async function clickHexMove(page, move) {
+  if (move.type === "custom.swap") {
+    await page.getByRole("button", { name: "Swap", exact: true }).click();
+    await page.waitForTimeout(50);
+    return;
+  }
+  if (move.type !== "component.move" || typeof move.payload.cell !== "object") {
+    throw new Error(`Unsupported pinned Hex move ${move.id}.`);
+  }
+  const point = await page.evaluate((payload) => {
+    const getScene = window.__tableScene;
+    if (getScene === undefined) throw new Error("The table scene is unavailable.");
+    const cell = getScene().items.find(
+      (item) =>
+        item.kind === "cell" &&
+        item.zoneId === payload.toZoneId &&
+        item.cell.row === payload.cell.row &&
+        item.cell.column === payload.cell.column,
+    );
+    const canvas = document.querySelector('canvas[aria-label="Game table"]');
+    if (cell?.kind !== "cell" || canvas === null) throw new Error("Missing pinned cell.");
+    const bounds = canvas.getBoundingClientRect();
+    return {
+      x: bounds.x + cell.box.x + cell.box.width / 2,
+      y: bounds.y + cell.box.y + cell.box.height / 2,
+    };
+  }, move.payload);
+  await page.mouse.click(point.x, point.y);
+  await page.waitForTimeout(50);
+}
+
+async function captureHexSamples(page, base, output, width, scheme) {
+  await openSample(page, base, "Hex");
+  await setScheme(page, scheme);
+  for (const game of hexGames) {
+    await openLayout(page, game.layout);
+    await setMode(page, "design");
+    const sample = `hex-${slug(game.layout)}`;
+    await capture(page, output, "design", sample, width, scheme);
+    await setMode(page, "play");
+    await startDeal(page, game.seed);
+    await capture(page, output, "play-start", sample, width, scheme);
+    for (const [index, move] of game.moves.entries()) {
+      await clickHexMove(page, move);
+      if (index === 2) await capture(page, output, "play-middle", sample, width, scheme);
+    }
+    const marks = await page.evaluate(() => {
+      const getScene = window.__tableScene;
+      return getScene?.().items.filter((item) => item.kind === "mark").length ?? 0;
+    });
+    if (marks === 0) throw new Error(`The winning chain is not marked for ${game.layout}.`);
+    if ((await page.getByRole("region", { name: "Game summary", exact: true }).count()) === 0) {
+      throw new Error(`The pinned Hex game did not end for ${game.layout}.`);
+    }
+    await capture(page, output, "play-end", sample, width, scheme);
+  }
 }
 
 async function clickPiece(page, componentId) {
@@ -305,6 +388,10 @@ async function run() {
           });
           const page = await context.newPage();
           try {
+            if (name === "Hex") {
+              await captureHexSamples(page, base, outputDirectory, width, scheme);
+              continue;
+            }
             await openSample(page, base, name);
             await setScheme(page, scheme);
             await setMode(page, "play");

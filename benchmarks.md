@@ -13,21 +13,21 @@
 
 **Machine:** AMD Ryzen Threadripper 9970X 32-Cores  
 **Node:** v24.13.1  
-**Date:** 2026-12-30T22:46:51.221Z
+**Date:** 2026-12-31T01:26:47.237Z
 
 | Game | Seats | apply/s | legalMoves/s | playouts/s | steps/s | steps/s via legalMoves | 1,000 bot iterations (s) | goal 3 s | average moves per playout |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |
-| Tic-tac-toe | 2 | 13913.6 | 3477.5 | 1566.547 | 16038.6 | 2616.2 | 0.452 | met | 7.62 |
-| Regicide | 1 | 5949.7 | 1284.6 | 243.476 | 6390.9 | 1136.6 | 2.569 | met | 16.08 |
-| Regicide | 2 | 12415.2 | 2602.2 | 279.953 | 11065.1 | 1907.2 | 1.957 | met | 21.12 |
-| Regicide | 3 | 11328.7 | 3571.4 | 265.494 | 11446.6 | 1963.1 | 1.702 | met | 23.43 |
-| Regicide | 4 | 13096.6 | 3256.4 | 260.128 | 11263.5 | 2085.2 | 1.953 | met | 23.56 |
-| Yacht dice | 1 | 7613.6 | 1541.6 | 256.784 | 10015.8 | 1416.6 | 2.691 | met | 28.91 |
-| Yacht dice | 2 | 5504.2 | 997.8 | 130.295 | 8819.4 | 993.7 | 3.455 | missed by 0.5 s | 57.67 |
-| Yacht dice | 3 | 4330.6 | 701.6 | 82.415 | 7929.6 | 770.3 | 3.981 | missed by 1.0 s | 86.44 |
-| Yacht dice | 4 | 3513.7 | 537.6 | 56.754 | 7083.0 | 620.6 | 4.349 | missed by 1.3 s | 114.93 |
-| Hex 7x7 | 2 | 4628.8 | 150.3 | 131.927 | 6015.5 | 161.2 | 4.161 | missed by 1.2 s | 42.58 |
-| Hex 11x11 | 2 | 2762.1 | 27.5 | 21.509 | 2381.8 | 28.9 | 8.013 | missed by 5.0 s | 108.31 |
+| Tic-tac-toe | 2 | 14028.6 | 3456.0 | 1555.585 | 15829.8 | 2582.1 | 0.448 | met | 7.62 |
+| Regicide | 1 | 7130.7 | 1489.9 | 267.910 | 7365.4 | 1313.9 | 2.209 | met | 16.06 |
+| Regicide | 2 | 12669.8 | 2683.4 | 293.699 | 11570.7 | 1939.4 | 1.862 | met | 21.14 |
+| Regicide | 3 | 11198.9 | 3553.6 | 269.202 | 11244.0 | 2008.2 | 1.687 | met | 23.43 |
+| Regicide | 4 | 13514.7 | 3303.6 | 275.055 | 11712.4 | 2171.7 | 2.010 | met | 23.55 |
+| Yacht dice | 1 | 7601.9 | 1525.7 | 254.901 | 9938.0 | 1398.9 | 2.787 | met | 28.91 |
+| Yacht dice | 2 | 5338.1 | 988.7 | 130.144 | 8777.0 | 972.5 | 3.520 | missed by 0.5 s | 57.67 |
+| Yacht dice | 3 | 4281.2 | 674.4 | 80.789 | 7757.9 | 749.1 | 3.979 | missed by 1.0 s | 86.42 |
+| Yacht dice | 4 | 3481.1 | 526.8 | 55.402 | 6910.1 | 615.0 | 4.475 | missed by 1.5 s | 114.96 |
+| Hex 7x7 | 2 | 4483.0 | 142.8 | 129.756 | 6065.9 | 150.8 | 4.243 | missed by 1.2 s | 42.59 |
+| Hex 11x11 | 2 | 2600.8 | 25.1 | 24.669 | 2762.5 | 29.4 | 8.484 | missed by 5.5 s | 108.72 |
 
 ## History
 
@@ -54,7 +54,7 @@ From the second row on, steps are played with `possibleMoves` from an already st
 
 ### Boards with many cells (30 December)
 
-Pieces are indexed by ID and by cell once a state has been asked often, offered moves are kept with a finished state, the shape of a board is worked out once, and lookups create no lists. Until the Hex sample exists, its two boards come from `packages/engine/test/hex-table.mjs`.
+Pieces are indexed by ID and by cell once a state has been asked often, offered moves are kept with a finished state, the shape of a board is worked out once, and lookups create no lists. The last row numbers are from the Hex sample.
 
 | Game | Steps/s before | Steps/s after | 1,000 bot iterations before (s) | After (s) |
 | --- | ---: | ---: | ---: | ---: |
@@ -64,10 +64,10 @@ Pieces are indexed by ID and by cell once a state has been asked often, offered 
 | Yacht dice 1 | 9145 | 9912 | 3.0 | 2.8 |
 | Yacht dice 2 | 7990 | 8819 | 3.9 | 3.5 |
 | Yacht dice 4 | 6374 | 7012 | 4.8 | 4.4 |
-| Hex 7x7 | 1521 | 5992 | 14.3 | 4.2 |
-| Hex 11x11 | 173 | 2379 | 53.7 | 8.1 |
+| Hex 7x7 | 1521 | 6066 | 14.3 | 4.2 |
+| Hex 11x11 | 173 | 2763 | 53.7 | 8.5 |
 
 ### Where a game misses the goal of 3 s for 1,000 bot iterations
 
 - **Yacht dice, 2 to 4 players** (3.5 to 4.4 s): every iteration plays the full 30 moves, against about 21 in Regicide, and every step evaluates the conditions of 13 boxes, which count the dice in several ways. More players cost more, because the scores of all of them are calculated after every step.
-- **Hex 7x7** (4.2 s) **and 11x11** (8.1 s): every iteration plays the full 30 moves. After each counter the rules look for a winning chain among all counters of that colour, and each turn offers a move for every empty cell, up to 121. Both grow with the size of the board. Looking only at the group the new counter joins would help most; that needs values that are carried on from one state to the next, which is a larger step for the engine and is left to the bots (step 6) to decide.
+- **Hex 7x7** (4.2 s) **and 11x11** (8.5 s): every iteration plays the full 30 moves. After each counter the rules look for a winning chain among all counters of that colour, and each turn offers a move for every empty cell, up to 121. Both grow with the size of the board. Looking only at the group the new counter joins would help most; that needs values that are carried on from one state to the next, which is a larger step for the engine and is left to the bots (step 6) to decide.

@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-test/
 coverage/
 apps/editor/test-results/
 apps/editor/playwright-report/

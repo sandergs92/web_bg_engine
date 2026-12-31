@@ -58,8 +58,8 @@ Before Part C:
 - H2 engine: a done (`cells.ts`: cells, neighbours, six-sided grids); b done: connected groups (`groups.ts`)
 - H3: a done: six-sided boards on the table (`table/hex.ts`, `table/square.ts`, `cellNames.ts`), ranked bar at the end of a game; b done: cells edited in Design (`edits/cells.ts`, `gridRules.ts`, `CellFields.tsx`), layouts without some zones (`edits/layoutZones.ts`)
 - H6 done (moved forward): boards with many cells play fast (`component-index.ts`, `expression-cache.ts`)
-- H4: a done: rules (`samples/hex-rules.json`); **b now** (`docs/tasks/h.md`): the sample for 7x7 and 11x11: rules by hand, the table built in Design by a browser test
-- H5 tests per rule, whole seeded games with exact replay, a game by clicking, bench; report of every change to `apps/editor/src` and every presentation need
+- H4: a done: rules (`samples/hex-rules.json`); b done: the 7x7 and 11x11 tables built in Design by a browser test and merged into `samples/hex.json`
+- H5 done: pinned whole games with exact replay in both modes, 10 playouts per board in the suite and 200 per board for the report, clicking with swap/undo/reload, screenshots, and `docs/reports/hex.md`
 
 ## Part T: Dice town, after Hex and before Part C — no stop
 

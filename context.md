@@ -56,6 +56,7 @@ npm run dev --workspace @web-bg/editor
 npm run test:browser --workspace @web-bg/editor
 npm run shots --workspace @web-bg/editor -- <folder>
 npm run sample:yacht --workspace @web-bg/editor
+npm run sample:hex --workspace @web-bg/editor
 npm run dev --workspace @web-bg/server
 ```
 
@@ -138,3 +139,5 @@ npm run dev --workspace @web-bg/server
 - **Kept answers belong to published states.** Offered moves, named values, the index of pieces by cell and the shape of a board are kept as long as the state or project object lives. This rests on the rule that published states and projects never change; the guard in tests freezes them.
 - **Rules never name a board that only one table layout has.** The layout's setup writes its zone into a game attribute, and the rules read that.
 - **Hex, the swap:** the second player's counter goes to the mirrored cell, letter and number exchanged (user's decision).
+- **What only the interface shows costs playouts nothing:** a helper value such as the winning chain is not read by a rule and is never calculated in a playout.
+- **Browser tests run against a finished build** (`npm run serve:test`, started by Playwright) and refuse a server that is already running on port 4173, because it may show older code.

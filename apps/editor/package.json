@@ -7,9 +7,11 @@
     "dev": "npm --prefix ../.. run build --workspace @web-bg/engine && vite",
     "build": "tsc --build && vite build",
     "test": "npm --prefix ../.. run build --workspace @web-bg/engine && vitest run --passWithNoTests --exclude \"test-browser/**\"",
+    "serve:test": "npm --prefix ../.. run build --workspace @web-bg/engine && NODE_ENV=development vite build --mode development --outDir dist-test --logLevel error && NODE_ENV=development vite build --config vite.stage.config.ts --mode development --logLevel error && vite preview --outDir dist-test --host 127.0.0.1 --port 4173 --strictPort",
     "test:browser": "playwright test",
     "shots": "node scripts/shots.mjs",
-    "sample:yacht": "YACHT_SAMPLE_WRITE=1 playwright test design-acceptance-yacht.spec.ts --grep \"write Yacht dice sample\""
+    "sample:yacht": "YACHT_SAMPLE_WRITE=1 playwright test design-acceptance-yacht.spec.ts --grep \"write Yacht dice sample\"",
+    "sample:hex": "HEX_SAMPLE_WRITE=1 playwright test design-acceptance-hex.spec.ts --grep \"write Hex sample\""
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",

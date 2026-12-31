@@ -180,7 +180,12 @@ export type RuleSet = Pick<
   | "vocabulary"
   | "scoring"
   | "ruleConfig"
-> & { id: string; ids: Record<string, string>; setupScript: SetupStep[] };
+> & {
+  id: string;
+  ids: Record<string, string>;
+  setupScript?: SetupStep[];
+  setupScripts?: Record<string, SetupStep[]>;
+};
 
 interface RuleReferences {
   components: Set<string>;
@@ -560,7 +565,7 @@ export function mergeRules(table: Project, rules: RuleSet): Project {
       throw new Error(`Missing score sheet ID “${id}” required by the rules.`);
     }
   }
-  const { id, setupScript, ids: _ids, ...fields } = rules;
+  const { id, setupScript, setupScripts, ids: _ids, ...fields } = rules;
   void _ids;
   return {
     ...renamed,
@@ -568,7 +573,7 @@ export function mergeRules(table: Project, rules: RuleSet): Project {
     id,
     layouts: renamed.layouts.map((layout) => ({
       ...layout,
-      setupScript: structuredClone(setupScript),
+      setupScript: structuredClone(setupScripts?.[layout.name] ?? setupScript ?? []),
     })),
   };
 }

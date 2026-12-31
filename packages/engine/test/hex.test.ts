@@ -88,7 +88,7 @@ function openingSwap(size: number, cell: Cell) {
   const initial = start(size);
   const first = playAt(initial.state, "s1", cell.row, cell.column);
   const red = counterAt(first.state, "s1", cell);
-  const blue = zone(first.state, "supply::s2").componentIds[0]!;
+  const blue = zone(first.state, "supply::s2").componentIds.at(-1)!;
   const result = apply(first.state, moveAt(first.state, "s2", 0, 0, "swap"));
   return { first, red, blue, result };
 }
@@ -271,6 +271,29 @@ describe("4. Winning", () => {
       ["s2", 0, 2], ["s1", 2, 1],
     ]);
     expectWin(3, game, "s1");
+  });
+
+  it("4.1 exposes a bent winning chain as pieces only to the interface", () => {
+    const quiet = scenario([{ seatId: "s1", row: 0, column: 0 }], 7);
+    expect(value(quiet, "winningChainPieces", "s1")).toEqual([]);
+    const red = scenario(
+      [
+        { seatId: "s1", row: 0, column: 2 },
+        { seatId: "s1", row: 1, column: 2 },
+        { seatId: "s1", row: 1, column: 3 },
+        { seatId: "s1", row: 2, column: 3 },
+        { seatId: "s1", row: 3, column: 3 },
+        { seatId: "s1", row: 4, column: 3 },
+        { seatId: "s1", row: 5, column: 3 },
+        { seatId: "s1", row: 6, column: 3 },
+      ],
+      7,
+    );
+    const pieces = value(red, "winningChainPieces", "s1");
+    expect(pieces).toHaveLength(8);
+    for (const id of pieces as string[]) {
+      expect(component(red, id).zoneId).toBe("board");
+    }
   });
 
   it("4.1 and 4.2 end immediately for blue and replay exactly", () => {

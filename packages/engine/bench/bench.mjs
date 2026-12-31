@@ -8,29 +8,21 @@ import {
   apply, createGenerator, initializeGame, legalMoves, possibleMoves, randomInteger,
   randomSelection,
 } from "../dist/src/index.js";
-import {
-  layoutId as hexLayoutId,
-  makeProject as makeHexProject,
-  makeSeats as makeHexSeats,
-} from "../test/hex-table.mjs";
-
 const games = [
   { name: "Tic-tac-toe", file: "../../../apps/editor/src/samples/tic-tac-toe.json" },
   { name: "Regicide", file: "../../../apps/editor/src/samples/regicide.json" },
   { name: "Yacht dice", file: "../../../apps/editor/src/samples/yacht.json" },
   {
     name: "Hex 7x7",
-    project: makeHexProject(7, "board-7"),
-    layoutId: hexLayoutId(7, "board-7"),
+    file: "../../../apps/editor/src/samples/hex.json",
+    layoutName: "7 by 7",
     seatCounts: [2],
-    makeSeats: makeHexSeats,
   },
   {
     name: "Hex 11x11",
-    project: makeHexProject(11, "board-11"),
-    layoutId: hexLayoutId(11, "board-11"),
+    file: "../../../apps/editor/src/samples/hex.json",
+    layoutName: "11 by 11",
     seatCounts: [2],
-    makeSeats: makeHexSeats,
   },
 ];
 const quick = process.argv.includes("--quick");
@@ -208,7 +200,13 @@ for (const [gameIndex, game] of games.entries()) {
   const project = game.project ?? JSON.parse(
     await readFile(new URL(game.file, import.meta.url), "utf8"),
   );
-  const layoutId = game.layoutId ?? project.layouts[0].id;
+  const namedLayout = game.layoutName === undefined
+    ? undefined
+    : project.layouts.find((layout) => layout.name === game.layoutName);
+  if (game.layoutName !== undefined && namedLayout === undefined) {
+    throw new Error(`Missing layout ${game.layoutName} in ${game.name}.`);
+  }
+  const layoutId = game.layoutId ?? namedLayout?.id ?? project.layouts[0].id;
   const seatCounts = game.seatCounts ?? Array.from(
     { length: project.seatRange.maximum - project.seatRange.minimum + 1 },
     (_, index) => project.seatRange.minimum + index,

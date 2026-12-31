@@ -9,18 +9,15 @@
 - Part B: done. The user accepted Play on 28 December; Design mode is rebuilt (tree, inspector, table, sheet, card faces, pictures, templates, autosave).
 - S1 (faster playouts): done.
 - Yacht dice: done (`docs/reports/yacht-dice.md`). Dice, choosing several pieces, values that may be empty, score sheets.
-- Hex: H1 to H3a done (rules and mapping, cells, six-sided grids, connected groups, boards drawn and played on the table). No sample yet.
+- Hex: H1 to H5 done (rules, both Design-built boards, pinned replay, random playouts, clicking with swap/undo/reload, screenshots and `docs/reports/hex.md`).
 - Then Dice town, The King is Dead, Part D, Part E (`plan.md`). Nothing waits for the user.
-- Tests: 822 engine, 483 editor, 193 browser, all passing. Typecheck, lint and the editor build pass.
-- Speed for 2 players: Regicide about 11,700 steps/s, Yacht dice about 7,700.
+- Tests: 864 engine, 517 editor, 205 browser, all passing. Typecheck, lint and the editor build pass.
+- Speed for 2 players: Regicide about 11,600 steps/s, Yacht dice about 8,800, Hex about 6,100 (7 by 7) and 2,800 (11 by 11).
 
 ## Where to resume
 
-Paused by the user on 30 December, after H3a. No worker or reviewer is running and nothing is uncommitted, except the user's own PDFs in `example_rulebooks/`.
-
-- **Next task:** run H3b of `docs/tasks/h.md`: six-sided grids, outline, left-out cells, side colours and cell names edited in Design, and table layouts that leave a zone out. The look is described in `ui_design.md` section 6. Then H4a, H4b, H5, the Hex report in `docs/reports/`, and this file and `context.md` up to date.
-- **Half done:** Part H as a whole. The contract text for Dice town (`docs/tasks/t.md`) is in `rule_contract.md` but not built.
-- **Owed to the user:** the report on Hex (contract additions, changes in `apps/editor/src`, presentation needs), later the same for Dice town and The King is Dead, and the full summary at the stop in Part E. All earlier questions are answered.
+- **Next task:** Part T, Dice town: run T2 of `docs/tasks/t.md`. Its contract text is in `rule_contract.md` but not built.
+- **Owed to the user:** the reports for Dice town and The King is Dead, and the full summary at the stop in Part E. The reports on Yacht dice and Hex are in `docs/reports/`.
 - **Asked of the user, blocks nothing:** a look at the card list at the top of `example_rulebooks/town_rules.md`.
 
 ## Blocked
@@ -34,5 +31,6 @@ None.
 - For online play (step 7): `cause.moveId` in redacted events holds the index of the chosen option ("play:generated:3"), which shows where a card was in a hand.
 - For online play (step 7): a rule may publish a hidden value itself: a move whose payload is calculated from a hidden card or die, or a trigger that writes it to a public attribute. The view leaves out moves that name a hidden piece, but not such results. The author decides this; a warning in the editor would help.
 - A piece in a visible zone is known to every viewer in the engine's view, also when its state shows its back. The interface then calls it "Face-down card".
-- 1,000 bot iterations of Yacht dice take 3.2 to 5.1 s, the goal is 3 s (`benchmarks.md`).
+- 1,000 bot iterations take 3.5 to 4.5 s in Yacht dice with 2 to 4 players and 4.2 to 8.5 s in Hex; the goal is 3 s (`benchmarks.md`).
+- The look depends on the order of the style sheets: Mantine's rules come after ours and win where both are equally specific. A build with several entry pages turned this around. Before the app is split into bundles, Mantine's styles belong in a cascade layer, and our own rules that have no effect today must go, so that the accepted look stays.
 - `npm install` reports three development-toolchain audit vulnerabilities; no automatic fix applied.

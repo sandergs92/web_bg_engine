@@ -92,9 +92,10 @@ function counterInstance(id, definitionId, owner, position) {
 }
 
 export function makeProject(size = 7, boardId = "board") {
-  const { setupScript, id, ids, ...ruleFields } = rules;
+  const { setupScript, setupScripts, id, ids, ...ruleFields } = rules;
   void id;
   void ids;
+  void setupScripts;
   const idsForCounters = counterIds(size);
   const components = [
     ...idsForCounters.red.map((counterId, index) =>

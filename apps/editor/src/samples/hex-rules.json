@@ -1,8 +1,8 @@
 {
   "id": "hex",
   "ids": {
-    "board-7": "Board 7",
-    "board-11": "Board 11",
+    "board-7": "Board 7 by 7",
+    "board-11": "Board 11 by 11",
     "red-counter": "Red counter",
     "blue-counter": "Blue counter",
     "supply": "Supply"
@@ -42,7 +42,7 @@
     },
     {
       "id": "placed",
-      "name": "Counters placed",
+      "name": "Placed",
       "type": "number",
       "defaultValue": 0,
       "audience": "helper"
@@ -412,12 +412,170 @@
       "reference": "4.2",
       "audience": "helper",
       "perSeat": true
+    },
+    {
+      "id": "counterColour",
+      "name": "Counter colour",
+      "formula": {
+        "kind": "if",
+        "condition": {
+          "kind": "eq",
+          "args": [
+            {
+              "kind": "item"
+            },
+            {
+              "kind": "at",
+              "of": {
+                "kind": "seats"
+              },
+              "index": {
+                "kind": "literal",
+                "value": 0
+              }
+            }
+          ]
+        },
+        "then": {
+          "kind": "literal",
+          "value": "Red"
+        },
+        "else": {
+          "kind": "literal",
+          "value": "Blue"
+        }
+      },
+      "sourceId": "hex-rulebook",
+      "reference": "2.1",
+      "audience": "players",
+      "perSeat": true,
+      "pins": [
+        {
+          "target": {
+            "kind": "zone",
+            "zoneId": "supply"
+          },
+          "label": "Counter"
+        }
+      ]
+    },
+    {
+      "id": "winningChainPieces",
+      "name": "Winning chain pieces",
+      "formula": {
+        "kind": "if",
+        "condition": {
+          "kind": "derived",
+          "derivedValueId": "hasWon",
+          "seatId": {
+            "kind": "item"
+          }
+        },
+        "then": {
+          "kind": "filter",
+          "of": {
+            "kind": "components",
+            "zoneId": {
+              "kind": "attribute",
+              "holder": {
+                "kind": "game"
+              },
+              "attributeId": "board"
+            }
+          },
+          "by": {
+            "kind": "and",
+            "args": [
+              {
+                "kind": "eq",
+                "args": [
+                  {
+                    "kind": "componentOwner",
+                    "componentId": {
+                      "kind": "item"
+                    }
+                  },
+                  {
+                    "kind": "item",
+                    "depth": 1
+                  }
+                ]
+              },
+              {
+                "kind": "gt",
+                "args": [
+                  {
+                    "kind": "count",
+                    "of": {
+                      "kind": "filter",
+                      "of": {
+                        "kind": "derived",
+                        "derivedValueId": "winningChains",
+                        "seatId": {
+                          "kind": "item",
+                          "depth": 1
+                        }
+                      },
+                      "by": {
+                        "kind": "gt",
+                        "args": [
+                          {
+                            "kind": "count",
+                            "of": {
+                              "kind": "filter",
+                              "of": {
+                                "kind": "item"
+                              },
+                              "by": {
+                                "kind": "eq",
+                                "args": [
+                                  {
+                                    "kind": "item"
+                                  },
+                                  {
+                                    "kind": "componentCell",
+                                    "componentId": {
+                                      "kind": "item",
+                                      "depth": 2
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "kind": "literal",
+                            "value": 0
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "kind": "literal",
+                    "value": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "else": {
+          "kind": "literal",
+          "value": []
+        }
+      },
+      "sourceId": "hex-rulebook",
+      "reference": "4.1",
+      "audience": "helper",
+      "perSeat": true,
+      "highlight": true
     }
   ],
   "coreActions": [
     {
       "id": "place",
-      "name": "Place a counter",
+      "name": "Place",
       "condition": {
         "kind": "gt",
         "args": [
@@ -508,7 +666,7 @@
               },
               "index": {
                 "kind": "literal",
-                "value": 0
+                "value": -1
               }
             },
             "toZoneId": {
@@ -532,7 +690,7 @@
     },
     {
       "id": "swap",
-      "name": "Swap the opening counter",
+      "name": "Swap",
       "condition": {
         "kind": "and",
         "args": [
@@ -947,7 +1105,7 @@
               },
               "index": {
                 "kind": "literal",
-                "value": 0
+                "value": -1
               }
             },
             "toZoneId": {
@@ -1068,6 +1226,26 @@
       }
     }
   ],
+  "setupScripts": {
+    "7 by 7": [
+      {
+        "id": "1.1-board",
+        "effectTemplateId": "effect-setup",
+        "parameters": {
+          "board": "board-7"
+        }
+      }
+    ],
+    "11 by 11": [
+      {
+        "id": "1.1-board",
+        "effectTemplateId": "effect-setup",
+        "parameters": {
+          "board": "board-11"
+        }
+      }
+    ]
+  },
   "vocabulary": [],
   "scoring": {
     "sourceId": "hex-rulebook",

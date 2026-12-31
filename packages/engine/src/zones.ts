@@ -525,6 +525,32 @@ function assertValidTargetPlacement(
   }
 }
 
+/** Zones with more pieces than this get a table instead of a scan for each piece. */
+const membersScanned = 12;
+
+/** A lookup for a loop over the pieces of a zone; errors are those of a scan. */
+function zoneMemberLookup(
+  state: GameState,
+  zone: ZoneInstance,
+): (componentId: EntityId) => ComponentInstance {
+  if (zone.componentIds.length <= membersScanned) {
+    return (componentId) => requireZoneMember(state, zone, componentId);
+  }
+  const single = new Map<EntityId, ComponentInstance>();
+  const repeated = new Set<EntityId>();
+  for (const component of state.components) {
+    if (single.has(component.id)) repeated.add(component.id);
+    single.set(component.id, component);
+  }
+  return (componentId) => {
+    const component = single.get(componentId);
+    if (component === undefined || repeated.has(componentId) || component.zoneId !== zone.id) {
+      return requireZoneMember(state, zone, componentId);
+    }
+    return component;
+  };
+}
+
 function requireZoneMember(
   state: GameState,
   zone: ZoneInstance,
@@ -546,11 +572,12 @@ function cellMembers(
   excludedComponentId?: EntityId,
 ): EntityId[] {
   const members: EntityId[] = [];
+  const memberById = zoneMemberLookup(state, zone);
   for (const componentId of zone.componentIds) {
     if (componentId === excludedComponentId) {
       continue;
     }
-    const component = requireZoneMember(state, zone, componentId);
+    const component = memberById(componentId);
     if (component.cell === null) {
       throw new Error(
         `Component "${componentId}" in grid zone "${zone.id}" has no cell address.`,
@@ -599,8 +626,9 @@ function replaceZone(
 
 /** Reindex an ordered zone from its concrete component ID array. */
 function reindexOrderedZone(state: GameState, zone: ZoneInstance): void {
+  const memberById = zoneMemberLookup(state, zone);
   zone.componentIds.forEach((componentId, position) => {
-    const component = requireZoneMember(state, zone, componentId);
+    const component = memberById(componentId);
     if (component.position !== position) {
       replaceComponent(state, component, { position });
     }
@@ -610,8 +638,9 @@ function reindexOrderedZone(state: GameState, zone: ZoneInstance): void {
 /** Reindex each grid cell independently while retaining deterministic array order. */
 function reindexGridZone(state: GameState, zone: ZoneInstance): void {
   const cellCounts = new Map<string, number>();
+  const memberById = zoneMemberLookup(state, zone);
   for (const componentId of zone.componentIds) {
-    const component = requireZoneMember(state, zone, componentId);
+    const component = memberById(componentId);
     if (component.cell === null) {
       throw new Error(
         `Component "${componentId}" in grid zone "${zone.id}" has no cell address.`,

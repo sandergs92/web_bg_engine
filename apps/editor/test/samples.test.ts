@@ -9,7 +9,12 @@ import { samples } from "../src/samples/index.js";
 
 describe("project samples", () => {
   it("loads every sample into a fresh, independent project", () => {
-    expect(samples.map((sample) => sample.name)).toEqual(["Tic-tac-toe", "Regicide", "Yacht dice"]);
+    expect(samples.map((sample) => sample.name)).toEqual([
+      "Tic-tac-toe",
+      "Regicide",
+      "Yacht dice",
+      "Hex",
+    ]);
     for (const sample of samples) {
       const first = sample.load();
       const second = sample.load();

@@ -1,0 +1,638 @@
+[
+  {
+    "layout": "7 by 7",
+    "seed": 42,
+    "moves": [
+      {
+        "id": "place:generated:48",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s1",
+        "payload": {
+          "componentId": "token-copy-24",
+          "toZoneId": "board-7",
+          "position": null,
+          "cell": {
+            "row": 6,
+            "column": 6
+          }
+        }
+      },
+      {
+        "id": "swap:0",
+        "type": "custom.swap",
+        "label": "Swap",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "place:generated:2",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s1",
+        "payload": {
+          "componentId": "token-copy-24",
+          "toZoneId": "board-7",
+          "position": null,
+          "cell": {
+            "row": 0,
+            "column": 3
+          }
+        }
+      },
+      {
+        "id": "place:generated:0",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s2",
+        "payload": {
+          "componentId": "token-2-copy-23",
+          "toZoneId": "board-7",
+          "position": null,
+          "cell": {
+            "row": 0,
+            "column": 1
+          }
+        }
+      },
+      {
+        "id": "place:generated:7",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s1",
+        "payload": {
+          "componentId": "token-copy-23",
+          "toZoneId": "board-7",
+          "position": null,
+          "cell": {
+            "row": 1,
+            "column": 3
+          }
+        }
+      },
+      {
+        "id": "place:generated:4",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s2",
+        "payload": {
+          "componentId": "token-2-copy-22",
+          "toZoneId": "board-7",
+          "position": null,
+          "cell": {
+            "row": 1,
+            "column": 0
+          }
+        }
+      },
+      {
+        "id": "place:generated:6",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s1",
+        "payload": {
+          "componentId": "token-copy-22",
+          "toZoneId": "board-7",
+          "position": null,
+          "cell": {
+            "row": 1,
+            "column": 4
+          }
+        }
+      },
+      {
+        "id": "place:generated:8",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s2",
+        "payload": {
+          "componentId": "token-2-copy-21",
+          "toZoneId": "board-7",
+          "position": null,
+          "cell": {
+            "row": 2,
+            "column": 0
+          }
+        }
+      },
+      {
+        "id": "place:generated:11",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s1",
+        "payload": {
+          "componentId": "token-copy-21",
+          "toZoneId": "board-7",
+          "position": null,
+          "cell": {
+            "row": 2,
+            "column": 4
+          }
+        }
+      },
+      {
+        "id": "place:generated:13",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s2",
+        "payload": {
+          "componentId": "token-2-copy-20",
+          "toZoneId": "board-7",
+          "position": null,
+          "cell": {
+            "row": 3,
+            "column": 0
+          }
+        }
+      },
+      {
+        "id": "place:generated:16",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s1",
+        "payload": {
+          "componentId": "token-copy-20",
+          "toZoneId": "board-7",
+          "position": null,
+          "cell": {
+            "row": 3,
+            "column": 4
+          }
+        }
+      },
+      {
+        "id": "place:generated:18",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s2",
+        "payload": {
+          "componentId": "token-2-copy-19",
+          "toZoneId": "board-7",
+          "position": null,
+          "cell": {
+            "row": 4,
+            "column": 0
+          }
+        }
+      },
+      {
+        "id": "place:generated:21",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s1",
+        "payload": {
+          "componentId": "token-copy-19",
+          "toZoneId": "board-7",
+          "position": null,
+          "cell": {
+            "row": 4,
+            "column": 4
+          }
+        }
+      },
+      {
+        "id": "place:generated:23",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s2",
+        "payload": {
+          "componentId": "token-2-copy-18",
+          "toZoneId": "board-7",
+          "position": null,
+          "cell": {
+            "row": 5,
+            "column": 0
+          }
+        }
+      },
+      {
+        "id": "place:generated:26",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s1",
+        "payload": {
+          "componentId": "token-copy-18",
+          "toZoneId": "board-7",
+          "position": null,
+          "cell": {
+            "row": 5,
+            "column": 4
+          }
+        }
+      },
+      {
+        "id": "place:generated:28",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s2",
+        "payload": {
+          "componentId": "token-2-copy-17",
+          "toZoneId": "board-7",
+          "position": null,
+          "cell": {
+            "row": 6,
+            "column": 0
+          }
+        }
+      },
+      {
+        "id": "place:generated:31",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s1",
+        "payload": {
+          "componentId": "token-copy-17",
+          "toZoneId": "board-7",
+          "position": null,
+          "cell": {
+            "row": 6,
+            "column": 4
+          }
+        }
+      }
+    ],
+    "results": {
+      "s1": "win",
+      "s2": "loss"
+    },
+    "eventsHash": "c06934af3da76a049a0f68873f388c72773131d7f54aaf34842b758306da8dd8"
+  },
+  {
+    "layout": "11 by 11",
+    "seed": 42,
+    "moves": [
+      {
+        "id": "place:generated:120",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s1",
+        "payload": {
+          "componentId": "token-copy-60",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 10,
+            "column": 10
+          }
+        }
+      },
+      {
+        "id": "swap:0",
+        "type": "custom.swap",
+        "label": "Swap",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "place:generated:4",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s1",
+        "payload": {
+          "componentId": "token-copy-60",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 0,
+            "column": 5
+          }
+        }
+      },
+      {
+        "id": "place:generated:0",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s2",
+        "payload": {
+          "componentId": "token-2-copy-59",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 0,
+            "column": 1
+          }
+        }
+      },
+      {
+        "id": "place:generated:13",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s1",
+        "payload": {
+          "componentId": "token-copy-59",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 1,
+            "column": 5
+          }
+        }
+      },
+      {
+        "id": "place:generated:8",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s2",
+        "payload": {
+          "componentId": "token-2-copy-58",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 1,
+            "column": 0
+          }
+        }
+      },
+      {
+        "id": "place:generated:12",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s1",
+        "payload": {
+          "componentId": "token-copy-58",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 1,
+            "column": 6
+          }
+        }
+      },
+      {
+        "id": "place:generated:16",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s2",
+        "payload": {
+          "componentId": "token-2-copy-57",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 2,
+            "column": 0
+          }
+        }
+      },
+      {
+        "id": "place:generated:21",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s1",
+        "payload": {
+          "componentId": "token-copy-57",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 2,
+            "column": 6
+          }
+        }
+      },
+      {
+        "id": "place:generated:25",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s2",
+        "payload": {
+          "componentId": "token-2-copy-56",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 3,
+            "column": 0
+          }
+        }
+      },
+      {
+        "id": "place:generated:30",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s1",
+        "payload": {
+          "componentId": "token-copy-56",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 3,
+            "column": 6
+          }
+        }
+      },
+      {
+        "id": "place:generated:34",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s2",
+        "payload": {
+          "componentId": "token-2-copy-55",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 4,
+            "column": 0
+          }
+        }
+      },
+      {
+        "id": "place:generated:39",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s1",
+        "payload": {
+          "componentId": "token-copy-55",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 4,
+            "column": 6
+          }
+        }
+      },
+      {
+        "id": "place:generated:43",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s2",
+        "payload": {
+          "componentId": "token-2-copy-54",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 5,
+            "column": 0
+          }
+        }
+      },
+      {
+        "id": "place:generated:48",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s1",
+        "payload": {
+          "componentId": "token-copy-54",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 5,
+            "column": 6
+          }
+        }
+      },
+      {
+        "id": "place:generated:52",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s2",
+        "payload": {
+          "componentId": "token-2-copy-53",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 6,
+            "column": 0
+          }
+        }
+      },
+      {
+        "id": "place:generated:57",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s1",
+        "payload": {
+          "componentId": "token-copy-53",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 6,
+            "column": 6
+          }
+        }
+      },
+      {
+        "id": "place:generated:61",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s2",
+        "payload": {
+          "componentId": "token-2-copy-52",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 7,
+            "column": 0
+          }
+        }
+      },
+      {
+        "id": "place:generated:66",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s1",
+        "payload": {
+          "componentId": "token-copy-52",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 7,
+            "column": 6
+          }
+        }
+      },
+      {
+        "id": "place:generated:70",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s2",
+        "payload": {
+          "componentId": "token-2-copy-51",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 8,
+            "column": 0
+          }
+        }
+      },
+      {
+        "id": "place:generated:75",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s1",
+        "payload": {
+          "componentId": "token-copy-51",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 8,
+            "column": 6
+          }
+        }
+      },
+      {
+        "id": "place:generated:79",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s2",
+        "payload": {
+          "componentId": "token-2-copy-50",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 9,
+            "column": 0
+          }
+        }
+      },
+      {
+        "id": "place:generated:84",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s1",
+        "payload": {
+          "componentId": "token-copy-50",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 9,
+            "column": 6
+          }
+        }
+      },
+      {
+        "id": "place:generated:88",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s2",
+        "payload": {
+          "componentId": "token-2-copy-49",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 10,
+            "column": 0
+          }
+        }
+      },
+      {
+        "id": "place:generated:93",
+        "type": "component.move",
+        "label": "Place a counter",
+        "actor": "s1",
+        "payload": {
+          "componentId": "token-copy-49",
+          "toZoneId": "board-11",
+          "position": null,
+          "cell": {
+            "row": 10,
+            "column": 6
+          }
+        }
+      }
+    ],
+    "results": {
+      "s1": "win",
+      "s2": "loss"
+    },
+    "eventsHash": "ff029c2374f828396fe78a45cf346838690f7f3e3244f5709002f7985b397879"
+  }
+]

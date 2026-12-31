@@ -300,6 +300,23 @@ describe("mergeRules references", () => {
     );
   });
 
+  it("uses setup scripts for layouts by name", () => {
+    const project = createDefaultProject();
+    const second = structuredClone(project.layouts[0]!);
+    second.id = "second-layout";
+    second.name = "Second layout";
+    project.layouts.push(second);
+    const rules = rulesFor(project, {});
+    const secondSetup = [
+      { id: "second-setup", effectTemplateId: "effect", parameters: { board: "board-11" } },
+    ];
+    rules.setupScripts = { "Second layout": secondSetup };
+    const merged = mergeRules(project, rules);
+    expect(merged.layouts[0]?.setupScript).toEqual([]);
+    expect(merged.layouts[1]?.setupScript).toEqual(secondSetup);
+    expect(merged).not.toHaveProperty("setupScripts");
+  });
+
   it("remaps component pin targets in the table", () => {
     const project = createDefaultProject();
     project.vocabulary.push({

@@ -54,6 +54,7 @@ interface Movement {
   id: string | null;
   from: string;
   to: string;
+  fromCell?: CellAddress | null;
   cell: CellAddress | null;
 }
 
@@ -66,6 +67,7 @@ interface NetPiece {
 interface NetMovement {
   from: string | null;
   to: string | null;
+  fromCell?: CellAddress | null;
   cell: CellAddress | null;
   pieces: NetPiece[];
   firstEvent: number;
@@ -143,6 +145,19 @@ function zoneLabel(state: GameState, id: string): string | undefined {
 
 function zonePhrase(state: GameState, id: string): string | undefined {
   return zoneLabel(state, id);
+}
+
+function placePhrase(
+  state: GameState,
+  id: string,
+  cell: CellAddress | null | undefined,
+): string | undefined {
+  const phrase = zonePhrase(state, id);
+  const definition = zoneDefinition(state, id);
+  if (cell != null && definition?.cellNames !== undefined) {
+    return cellNameForState(state, id, cell);
+  }
+  return phrase;
 }
 
 function componentDefinition(state: GameState, id: string) {
@@ -485,13 +500,28 @@ function groupsForTurn(
   return groups.filter((group) => group.events.length > 0);
 }
 
-function movementFromEvent(event: GameEvent): Movement | null {
+function movementFromEvent(event: GameEvent, fromCell: CellAddress | null = null): Movement | null {
   if (event.type !== "component.moved") return null;
   const from = textField(event, "fromZoneId");
   const to = textField(event, "toZoneId");
   if (from === undefined || to === undefined) return null;
   const id = textField(event, "componentId") ?? null;
-  return { event, id, from, to, cell: cellField(event) };
+  return { event, id, from, to, fromCell, cell: cellField(event) };
+}
+
+function sourceCell(events: readonly GameEvent[], event: GameEvent): CellAddress | null {
+  const componentId = textField(event, "componentId");
+  const from = textField(event, "fromZoneId");
+  if (componentId === undefined || from === undefined) return null;
+  for (let index = events.length - 1; index >= 0; index -= 1) {
+    const candidate = events[index]!;
+    if (candidate.sequence >= event.sequence) continue;
+    if (candidate.type !== "component.moved") continue;
+    if (textField(candidate, "componentId") !== componentId) continue;
+    if (textField(candidate, "toZoneId") !== from) continue;
+    return cellField(candidate);
+  }
+  return null;
 }
 
 function isAnswer(group: Group, event: GameEvent): boolean {
@@ -543,8 +573,9 @@ function compressPath(
 }
 
 function routeText(state: GameState, movement: NetMovement): string {
-  const from = movement.from === null ? undefined : zonePhrase(state, movement.from);
-  const to = movement.to === null ? undefined : zonePhrase(state, movement.to);
+  const from =
+    movement.from === null ? undefined : placePhrase(state, movement.from, movement.fromCell);
+  const to = movement.to === null ? undefined : placePhrase(state, movement.to, movement.cell);
   if (from !== undefined && to !== undefined) return ` from ${from} to ${to}`;
   if (from !== undefined) return ` from ${from}`;
   if (to !== undefined) return ` to ${to}`;
@@ -552,8 +583,12 @@ function routeText(state: GameState, movement: NetMovement): string {
 }
 
 function arrowText(state: GameState, movement: NetMovement): string {
-  const from = movement.from === null ? "" : (zonePhrase(state, movement.from) ?? "a place");
-  const to = movement.to === null ? "" : (zonePhrase(state, movement.to) ?? "a place");
+  const from =
+    movement.from === null
+      ? ""
+      : (placePhrase(state, movement.from, movement.fromCell) ?? "a place");
+  const to =
+    movement.to === null ? "" : (placePhrase(state, movement.to, movement.cell) ?? "a place");
   if (from.length === 0 && to.length === 0) return "→";
   if (from.length === 0) return `→ ${to}`;
   if (to.length === 0) return `${from} →`;
@@ -599,6 +634,9 @@ function groupMovements(movements: readonly NetMovement[]): NetMovement[] {
     }
     existing.pieces.push(...movement.pieces);
     existing.firstEvent = Math.min(existing.firstEvent, movement.firstEvent);
+    if (existing.fromCell === null || existing.fromCell === undefined) {
+      existing.fromCell = movement.fromCell ?? null;
+    }
     if (existing.cell === null) existing.cell = movement.cell;
   }
   return [...groups.values()];
@@ -610,6 +648,7 @@ interface FlowPiece {
   type: ComponentType | "unknown";
   origin: string | null;
   zone: string;
+  fromCell: CellAddress | null;
   cell: CellAddress | null;
   firstEvent: number;
   active: boolean;
@@ -639,14 +678,20 @@ function netMovements(
     }
   };
 
-  const makePiece = (id: string | null, from: string, sequence: number): FlowPiece => {
+  const makePiece = (
+    id: string | null,
+    from: string,
+    sequence: number,
+    fromCell: CellAddress | null,
+  ): FlowPiece => {
     const piece: FlowPiece = {
       id,
       name: componentName(state, id),
       type: componentType(state, id),
       origin: isHelperZone(state, from) ? null : from,
       zone: from,
-      cell: null,
+      fromCell,
+      cell: fromCell,
       firstEvent: sequence,
       active: true,
     };
@@ -665,6 +710,7 @@ function netMovements(
     completed.push({
       from,
       to,
+      fromCell: piece.fromCell,
       cell: piece.cell,
       pieces: [
         {
@@ -703,7 +749,12 @@ function netMovements(
     const followed = piece.id !== null && piece.active && piece.firstEvent !== event.sequence;
     if (piece.zone !== movement.from || !piece.active || movement.chosen === true) {
       finish(piece);
-      const replacement = makePiece(piece.id, movement.from, event.sequence);
+      const replacement = makePiece(
+        piece.id,
+        movement.from,
+        event.sequence,
+        movement.fromCell ?? null,
+      );
       replacement.name = piece.name;
       replacement.type = piece.type;
       piece = replacement;
@@ -718,6 +769,8 @@ function netMovements(
       const taken = take(movement.from, piece);
       if (taken !== null) {
         piece.origin = taken.origin;
+        piece.fromCell = taken.fromCell;
+        piece.cell = taken.cell;
         if (piece.id === null) {
           piece.name = null;
           if (piece.type === "unknown") piece.type = taken.type;
@@ -727,6 +780,7 @@ function netMovements(
         piece.origin = null;
       }
     }
+    piece.fromCell = piece.cell;
     piece.zone = movement.to;
     piece.cell = movement.cell;
     if (shownZoneHidden(state, view, movement.to)) {
@@ -741,7 +795,12 @@ function netMovements(
   for (const movement of ordered) {
     let piece = movement.id === null ? undefined : activeNamed.get(movement.id);
     if (piece === undefined) {
-      piece = makePiece(movement.id, movement.from, movement.event.sequence);
+      piece = makePiece(
+        movement.id,
+        movement.from,
+        movement.event.sequence,
+        movement.fromCell ?? null,
+      );
       if (movement.id !== null) activeNamed.set(movement.id, piece);
     }
     process(piece, movement);
@@ -1117,7 +1176,13 @@ function linesForGroup(
   const pass = passLine(group, state, view);
   if (pass !== null) return [pass];
   const movements = group.events.flatMap((event): Movement[] => {
-    const movement = movementFromEvent(event);
+    const from = textField(event, "fromZoneId");
+    // Where a piece stood in a zone the viewer cannot see stays untold.
+    const origin =
+      from === undefined || shownZoneHidden(state, view, from)
+        ? null
+        : sourceCell(allEvents, event);
+    const movement = movementFromEvent(event, origin);
     if (movement === null) return [];
     return [isAnswer(group, event) ? { ...movement, chosen: true } : movement];
   });

@@ -1,5 +1,6 @@
 import type { Project } from "@web-bg/engine";
 
+import hexJson from "./hex.json" with { type: "json" };
 import regicideJson from "./regicide.json" with { type: "json" };
 import ticTacToeJson from "./tic-tac-toe.json" with { type: "json" };
 import yachtJson from "./yacht.json" with { type: "json" };
@@ -22,4 +23,5 @@ export const samples: ProjectSample[] = [
   jsonSample(ticTacToeJson as Project),
   jsonSample(regicideJson as Project),
   jsonSample(yachtJson as Project),
+  jsonSample(hexJson as Project),
 ];
