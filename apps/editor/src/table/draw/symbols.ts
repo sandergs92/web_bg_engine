@@ -19,6 +19,27 @@ function circle(context: CanvasRenderingContext2D, x: number, y: number, radius:
   context.closePath();
 }
 
+function oval(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radiusX: number,
+  radiusY: number,
+): void {
+  const right = x + radiusX;
+  const left = x - radiusX;
+  const top = y - radiusY;
+  const bottom = y + radiusY;
+  const curveX = KAPPA * radiusX;
+  const curveY = KAPPA * radiusY;
+  context.moveTo(right, y);
+  context.bezierCurveTo(right, y - curveY, x + curveX, top, x, top);
+  context.bezierCurveTo(x - curveX, top, left, y - curveY, left, y);
+  context.bezierCurveTo(left, y + curveY, x - curveX, bottom, x, bottom);
+  context.bezierCurveTo(x + curveX, bottom, right, y + curveY, right, y);
+  context.closePath();
+}
+
 function star(context: CanvasRenderingContext2D): void {
   for (let index = 0; index < 10; index += 1) {
     const angle = -Math.PI / 2 + (index * Math.PI) / 5;
@@ -174,6 +195,118 @@ const paths: Record<SymbolName, Path> = {
     context.lineTo(0.86, 0.4);
     context.lineTo(0.56, 0.4);
     context.closePath();
+  },
+  wheat: (context) => {
+    context.rect(0.47, 0.28, 0.06, 0.68);
+    oval(context, 0.5, 0.14, 0.1, 0.13);
+    oval(context, 0.34, 0.3, 0.11, 0.07);
+    oval(context, 0.66, 0.3, 0.11, 0.07);
+    oval(context, 0.34, 0.48, 0.11, 0.07);
+    oval(context, 0.66, 0.48, 0.11, 0.07);
+    oval(context, 0.34, 0.66, 0.11, 0.07);
+    oval(context, 0.66, 0.66, 0.11, 0.07);
+  },
+  cow: (context) => {
+    oval(context, 0.48, 0.57, 0.36, 0.23);
+    oval(context, 0.5, 0.25, 0.17, 0.16);
+    context.rect(0.2, 0.7, 0.09, 0.25);
+    context.rect(0.39, 0.7, 0.09, 0.25);
+    context.rect(0.57, 0.7, 0.09, 0.25);
+    context.rect(0.7, 0.7, 0.09, 0.25);
+    context.moveTo(0.35, 0.2);
+    context.lineTo(0.18, 0.12);
+    context.lineTo(0.25, 0.32);
+    context.closePath();
+    context.moveTo(0.65, 0.2);
+    context.lineTo(0.82, 0.12);
+    context.lineTo(0.75, 0.32);
+    context.closePath();
+    context.rect(0.79, 0.48, 0.06, 0.3);
+  },
+  bread: (context) => {
+    context.moveTo(0.12, 0.82);
+    context.lineTo(0.12, 0.48);
+    context.bezierCurveTo(0.12, 0.2, 0.3, 0.1, 0.5, 0.1);
+    context.bezierCurveTo(0.7, 0.1, 0.88, 0.2, 0.88, 0.48);
+    context.lineTo(0.88, 0.82);
+    context.closePath();
+    oval(context, 0.34, 0.39, 0.06, 0.13);
+    oval(context, 0.5, 0.32, 0.06, 0.13);
+    oval(context, 0.66, 0.39, 0.06, 0.13);
+    return "evenodd";
+  },
+  cup: (context) => {
+    context.moveTo(0.12, 0.3);
+    context.lineTo(0.62, 0.3);
+    context.lineTo(0.55, 0.72);
+    context.lineTo(0.2, 0.72);
+    context.closePath();
+    circle(context, 0.76, 0.48, 0.2);
+    circle(context, 0.76, 0.48, 0.11);
+    context.rect(0.08, 0.78, 0.62, 0.1);
+    oval(context, 0.3, 0.15, 0.04, 0.1);
+    oval(context, 0.46, 0.15, 0.04, 0.1);
+    return "evenodd";
+  },
+  gear: (context) => {
+    for (let index = 0; index < 16; index += 1) {
+      const angle = -Math.PI / 2 + (index * Math.PI) / 8;
+      const radius = index % 2 === 0 ? 0.48 : 0.35;
+      const x = 0.5 + Math.cos(angle) * radius;
+      const y = 0.5 + Math.sin(angle) * radius;
+      if (index === 0) context.moveTo(x, y);
+      else context.lineTo(x, y);
+    }
+    context.closePath();
+    circle(context, 0.5, 0.5, 0.17);
+    return "evenodd";
+  },
+  factory: (context) => {
+    context.moveTo(0.1, 0.9);
+    context.lineTo(0.1, 0.42);
+    context.lineTo(0.32, 0.58);
+    context.lineTo(0.32, 0.42);
+    context.lineTo(0.54, 0.58);
+    context.lineTo(0.54, 0.42);
+    context.lineTo(0.76, 0.58);
+    context.lineTo(0.76, 0.2);
+    context.lineTo(0.9, 0.2);
+    context.lineTo(0.9, 0.9);
+    context.closePath();
+    context.rect(0.22, 0.68, 0.12, 0.12);
+    context.rect(0.46, 0.68, 0.12, 0.12);
+    context.rect(0.68, 0.68, 0.12, 0.12);
+    return "evenodd";
+  },
+  fruit: (context) => {
+    oval(context, 0.48, 0.6, 0.34, 0.32);
+    context.rect(0.47, 0.12, 0.06, 0.25);
+    context.moveTo(0.52, 0.25);
+    context.bezierCurveTo(0.62, 0.06, 0.84, 0.08, 0.86, 0.18);
+    context.bezierCurveTo(0.72, 0.34, 0.58, 0.36, 0.52, 0.25);
+    context.closePath();
+  },
+  tower: (context) => {
+    context.moveTo(0.2, 0.92);
+    context.lineTo(0.26, 0.3);
+    context.lineTo(0.18, 0.3);
+    context.lineTo(0.18, 0.12);
+    context.lineTo(0.34, 0.12);
+    context.lineTo(0.34, 0.22);
+    context.lineTo(0.44, 0.22);
+    context.lineTo(0.44, 0.12);
+    context.lineTo(0.56, 0.12);
+    context.lineTo(0.56, 0.22);
+    context.lineTo(0.66, 0.22);
+    context.lineTo(0.66, 0.12);
+    context.lineTo(0.82, 0.12);
+    context.lineTo(0.82, 0.3);
+    context.lineTo(0.74, 0.3);
+    context.lineTo(0.8, 0.92);
+    context.closePath();
+    context.rect(0.43, 0.42, 0.14, 0.2);
+    context.rect(0.43, 0.7, 0.14, 0.22);
+    return "evenodd";
   },
 };
 

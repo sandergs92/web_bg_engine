@@ -35,6 +35,11 @@ export function markProjectDefinitionsStable(project: Project): void {
   stableProjects.add(project);
 }
 
+/** Whether answers about the project may be kept: it is a snapshot that never changes. */
+export function projectIsStable(project: Project): boolean {
+  return stableProjects.has(project);
+}
+
 function buildIndex(items: readonly { id: EntityId }[]): DefinitionIndex {
   const matches = new Map<EntityId, IndexMatch[]>();
   items.forEach((item, index) => {

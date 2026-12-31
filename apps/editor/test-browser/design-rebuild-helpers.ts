@@ -6,6 +6,7 @@ import type {
   ComponentDefinition,
   ComponentType,
   Project,
+  ZoneDefinition,
 } from "@web-bg/engine";
 
 import { cellName } from "../src/cellNames.js";
@@ -20,6 +21,7 @@ import {
   properties,
   selectTree,
   setSwitch,
+  tree,
 } from "./design-acceptance-helpers.js";
 
 const kindLabels: readonly { type: ComponentType; label: string }[] = [
@@ -85,7 +87,16 @@ async function restoreNames(page: Page, original: Project): Promise<void> {
   }
 }
 
+async function expandPieceGroups(page: Page): Promise<void> {
+  const expand = tree(page).getByRole("button", { name: /^Expand / });
+  for (let guard = 0; guard < 20 && (await expand.count()) > 0; guard += 1) {
+    await expand.first().click();
+  }
+  if ((await expand.count()) > 0) throw new Error("Could not expand every piece group.");
+}
+
 async function restoreTokenLooks(page: Page, original: Project): Promise<void> {
+  await expandPieceGroups(page);
   for (const piece of original.componentDefinitions) {
     if (piece.type !== "token" || piece.appearance?.kind !== "token") continue;
     if (piece.name === undefined) continue;
@@ -138,6 +149,7 @@ async function restoreAttributeAudiences(page: Page, original: Project): Promise
 }
 
 async function restoreStateSides(page: Page, original: Project): Promise<void> {
+  await expandPieceGroups(page);
   for (const piece of original.componentDefinitions) {
     if (piece.name === undefined) continue;
     for (const [index, state] of piece.states.entries()) {
@@ -145,22 +157,90 @@ async function restoreStateSides(page: Page, original: Project): Promise<void> {
       await selectTree(page, piece.name);
       if (state.side === "front") await choose(page, "Shows", "Back", index);
       await choose(page, "Shows", label(state.side), index);
+      if (state.look !== undefined) {
+        await properties(page)
+          .getByRole("button", { name: label(state.look), exact: true })
+          .nth(index)
+          .click();
+      }
     }
   }
 }
 
+async function setZoneShape(
+  page: Page,
+  zone: ZoneDefinition,
+  shape: { x: number; y: number; width: number; height: number },
+  last: boolean,
+): Promise<void> {
+  if (zone.shape.kind !== "rectangle") return;
+  for (const [label, value] of [
+    ["X", shape.x],
+    ["Y", shape.y],
+    ["Width", shape.width],
+    ["Height", shape.height],
+  ] as const) {
+    const fields = properties(page).getByRole("textbox", { name: label, exact: true });
+    const field = last ? fields.last() : fields.first();
+    await field.fill(String(value));
+    await field.blur();
+  }
+}
+
 async function restoreZoneVisibility(page: Page, original: Project): Promise<void> {
+  const maximum = original.seatRange?.maximum;
+  if (maximum !== undefined && original.zoneDefinitions.some((zone) => zone.otherPlaces !== undefined)) {
+    await selectTree(page, "Project");
+    await fill(page, "Width", original.table.width);
+    await fill(page, "Height", original.table.height);
+    await fill(page, "To", maximum);
+  }
   for (const zone of original.zoneDefinitions) {
-    if (zone.shownInPlay === undefined) continue;
     await selectTree(page, zone.name);
-    if (zone.shownInPlay === true) await choose(page, "In play", "Never (a helper)");
-    const value =
-      zone.shownInPlay === false
-        ? "Never (a helper)"
-        : zone.shownInPlay === "whenNotEmpty"
-          ? "Only when something is in it"
-          : "Always";
-    await choose(page, "In play", value);
+    if (zone.shownInPlay !== undefined) {
+      if (zone.shownInPlay === true) await choose(page, "In play", "Never (a helper)");
+      const value =
+        zone.shownInPlay === false
+          ? "Never (a helper)"
+          : zone.shownInPlay === "whenNotEmpty"
+            ? "Only when something is in it"
+            : "Always";
+      await choose(page, "In play", value);
+    }
+    if (zone.stackEqual !== undefined) {
+      await setSwitch(page, "Equal pieces on one pile", zone.stackEqual);
+    }
+    if (zone.otherPlaces !== undefined) {
+      if (zone.shape.kind === "rectangle") {
+        await setZoneShape(
+          page,
+          zone,
+          {
+            ...zone.shape,
+            x: 20,
+            y: Math.max(zone.shape.y, zone.shape.height + 8),
+            width: Math.min(zone.shape.width, 300),
+          },
+          false,
+        );
+      }
+      await setSwitch(page, "On the table", true);
+      for (const [index, rectangle] of zone.otherPlaces.entries()) {
+        for (const [label, value] of [
+          ["Width", rectangle.width],
+          ["Height", rectangle.height],
+          ["Y", rectangle.y],
+          ["X", rectangle.x],
+        ] as const) {
+          const field = properties(page)
+            .getByRole("textbox", { name: label, exact: true })
+            .nth(index);
+          await field.fill(String(value));
+          await field.blur();
+        }
+      }
+      await setZoneShape(page, zone, zone.shape, true);
+    }
   }
 }
 
@@ -270,15 +350,19 @@ async function setRegionStyle(
     await setSwitch(page, "Upside down", true);
     await setSwitch(page, "Upside down", false);
   }
+  if (style.fill === true) await setSwitch(page, "Fill the region", true);
   if (style.colorBy !== undefined) {
     await chooseRadio(page, "Colour mode", "By a value");
     const name = attributeName(original, style.colorBy);
-    const field = properties(page).getByRole("combobox", { name: "Attribute", exact: true }).nth(1);
+    const fieldIndex = region.kind === "field" ? 1 : 0;
+    const field = properties(page)
+      .getByRole("combobox", { name: "Attribute", exact: true })
+      .nth(fieldIndex);
     const firstAttribute = original.componentDefinitions.flatMap((piece) => piece.attributes)[0];
     if (firstAttribute?.name === name) {
       await expect(field).toHaveValue(name);
     } else {
-      await choose(page, "Attribute", name, 1);
+      await choose(page, "Attribute", name, fieldIndex);
     }
   }
 }

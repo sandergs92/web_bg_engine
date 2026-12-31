@@ -16,7 +16,7 @@ import type {
 } from "@web-bg/engine";
 import { automaticBackFace, defaultBackFace } from "./draw/defaults.js";
 import { backPieceKey, resolvePieceKey } from "./pieceKeys.js";
-import { arrange } from "./arrange.js";
+import { arrange, arrangeCopy } from "./arrange.js";
 import type { Member, PiecePile, Placed } from "./arrange.js";
 import { bounds, fit, polygonFor, required, sameRectangle } from "./geometry.js";
 import type { Box, CellGeometry } from "./geometry.js";
@@ -80,6 +80,7 @@ export function visiblePieceIds(state: GameState, layout: TableLayout): Set<Enti
   for (const zone of layout.zones) {
     if (zone.hidden) continue;
     for (const piece of zone.pieces) {
+      if (piece.choosable === false) continue;
       for (const key of [piece.key, ...(piece.pile?.members ?? [])]) {
         const id = resolvePieceKey(state, key);
         if (id !== null) result.add(id);
@@ -195,6 +196,33 @@ function contentBox(
 }
 function transformCopy(zone: ComputedZone, override: ComputeOverride): ComputedZone {
   const { place } = override;
+  if (
+    zone.definition.type === "row" ||
+    zone.definition.type === "pool" ||
+    zone.definition.type === "hand"
+  ) {
+    const ownScale = Math.min(1, ...zone.pieces.map((piece) => piece.scale));
+    return {
+      ...zone,
+      box: { ...place },
+      polygon: [
+        { x: place.x, y: place.y },
+        { x: place.x + place.width, y: place.y },
+        { x: place.x + place.width, y: place.y + place.height },
+        { x: place.x, y: place.y + place.height },
+      ],
+      cells: [],
+      pieces: arrangeCopy(
+        zone.definition,
+        place,
+        zone.pieces.map((piece) => piece.member),
+        ownScale,
+      ),
+      player: override.player,
+      label: override.label,
+      ...(override.ghost === undefined ? {} : { ghost: override.ghost }),
+    };
+  }
   const scale = zone.box.width > 0 && zone.box.height > 0
     ? Math.min(place.width / zone.box.width, place.height / zone.box.height)
     : 1;
@@ -559,7 +587,7 @@ export function layoutTable(
         ...(piece.member.stateName === undefined
           ? {}
           : { stateName: piece.member.stateName }),
-        ...(piece.member.choosable ? { choosable: true } : {}),
+        choosable: piece.member.choosable,
       })),
       count: zone.zone.componentIds.length,
       hidden: zone.hidden,

@@ -91,6 +91,7 @@ export function RegionInspector() {
       const next = { ...(currentRegion.style ?? {}), ...patch };
       if (patch.color === "") delete next.color;
       if (patch.colorBy === "") delete next.colorBy;
+      if (patch.fill === false) delete next.fill;
       return updateRegion(current, faceId, regionId, { style: next });
     }, key);
   }
@@ -288,6 +289,12 @@ export function RegionInspector() {
         />
       </FieldGroup>
       <FieldGroup title="Colour">
+        <SwitchField
+          label="Fill the region"
+          value={region.style?.fill === true}
+          onEndEdit={endEdit}
+          onChange={(fill) => changeStyle({ fill: fill ? true : false }, "region-fill")}
+        />
         <SegmentedField
           label="Colour mode"
           value={region.style?.colorBy === undefined ? "fixed" : "by"}

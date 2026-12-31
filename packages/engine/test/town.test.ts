@@ -89,14 +89,14 @@ function incomeWithCard(
 function finishLandmark(state: GameState, id: string, seatId = "s1"): GameState {
   let next = putCard(state, cardInstance(id), seatId, "landmarks", "building");
   next = withSeatValues(next, seatId, { coins: 30 });
-  next = atPhase(next, "build", seatId);
-  const result = applyAction(next, "finish", seatId);
+  next = atPhase(next, "build-step", seatId);
+  const result = applyAction(next, "finish-landmark", seatId);
   expect(result.events.some((event) => event.type === "move.rejected")).toBe(false);
   return result.state;
 }
 
 function incomeFrom(state: GameState, currentSeat: string, total: number): ApplyResult {
-  const next = atPhase(withDice(state, diceFor(total)), "again", currentSeat);
+  const next = atPhase(withDice(state, diceFor(total)), "again-step", currentSeat);
   return finishPrompts(enterIncome(next));
 }
 
@@ -318,6 +318,37 @@ describe("Dice town rules", () => {
         "card-t11": 1,
       });
     });
+    it("spoken roll and amount parameters agree with low, high and n", () => {
+      const cards = Object.entries(rules.cards) as Array<
+        [
+          string,
+          {
+            attributes: Array<{ id: string; defaultValue: unknown }>;
+            clauses: Array<{ parameters: Record<string, unknown> }>;
+          },
+        ]
+      >;
+      for (const [id, card] of cards) {
+        const attribute = (name: string): unknown =>
+          card.attributes.find((candidate) => candidate.id === name)?.defaultValue;
+        const low = attribute("low");
+        const high = attribute("high");
+        for (const clause of card.clauses) {
+          const parameters = clause.parameters;
+          if (!("roll" in parameters) && !("amount" in parameters)) continue;
+          expect(parameters.low, `${id} low`).toBe(low);
+          expect(parameters.high, `${id} high`).toBe(high);
+          const roll = low === high ? String(low) : `${String(low)} to ${String(high)}`;
+          expect(parameters.roll, `${id} roll`).toBe(roll);
+          if (!("amount" in parameters)) continue;
+          const n = parameters.n;
+          expect(typeof n, `${id} n`).toBe("number");
+          const amount = n === 0 ? "" : n === 1 ? "1 coin" : `${String(n)} coins`;
+          expect(parameters.amount, `${id} amount`).toBe(amount);
+        }
+      }
+    });
+
     it("2.2 and 2.3 leave 84 market cards and unused starting cards in the box", () => {
       const two = start(2).state;
       expect(zone(two, "market").componentIds).toHaveLength(84);
@@ -336,38 +367,38 @@ describe("Dice town rules", () => {
     });
 
     it("2.4 play proceeds clockwise after the build step", () => {
-      const state = atPhase(scenario({ phase: "build" }), "build", "s1");
+      const state = atPhase(scenario({ phase: "build-step" }), "build-step", "s1");
       const result = applyAction(state, "build-nothing", "s1");
       expect(gameValue(result.state, "currentSeat")).toBe("s2");
-      expect(result.state.phasePointer).toBe("roll");
+      expect(result.state.phasePointer).toBe("roll-step");
     });
   });
 
   describe("3. A turn: roll", () => {
     it("3.1 rolls one die and enters income through the phase flow", () => {
-      const one = applyAction(scenario({ phase: "roll", dice: [1, 2] }), "roll-one", "s1");
+      const one = applyAction(scenario({ phase: "roll-step", dice: [1, 2] }), "roll-one", "s1");
       expect(one.events.some((event) => event.type === "move.rejected")).toBe(false);
       expect(gameValue(one.state, "diceCount")).toBe(1);
       expect(component(one.state, "die-2").state).toBeNull();
-      expect(one.state.phasePointer).toBe("build");
+      expect(one.state.phasePointer).toBe("build-step");
       const income = enterIncome(scenario({ phase: "income", dice: [3, 4] }));
       expect(income.events.some((event) => event.type === "move.rejected")).toBe(false);
-      expect(income.state.phasePointer).toBe("build");
+      expect(income.state.phasePointer).toBe("build-step");
     });
 
     it("3.2 and 3.3 Train Station rolls two and Radio Tower rolls once again", () => {
       const train = finishLandmark(scenario(), "train-station");
-      const two = applyAction(atPhase(withDice(train, [1, 2]), "roll", "s1"), "roll-two", "s1");
+      const two = applyAction(atPhase(withDice(train, [1, 2]), "roll-step", "s1"), "roll-two", "s1");
       expect(two.events.some((event) => event.type === "move.rejected")).toBe(false);
       expect(gameValue(two.state, "diceCount")).toBe(2);
       const radio = finishLandmark(scenario(), "radio-tower");
-      const first = applyAction(atPhase(withDice(radio, [1, 2]), "roll", "s1"), "roll-one", "s1");
-      expect(first.state.phasePointer).toBe("again");
+      const first = applyAction(atPhase(withDice(radio, [1, 2]), "roll-step", "s1"), "roll-one", "s1");
+      expect(first.state.phasePointer).toBe("again-step");
       const again = applyAction(first.state, "roll-again", "s1");
       expect(again.events.some((event) => event.type === "move.rejected")).toBe(false);
       expect(gameValue(again.state, "rolledAgain")).toBe(true);
-      expect(again.state.phasePointer).toBe("build");
-      const another = atPhase(again.state, "again", "s1");
+      expect(again.state.phasePointer).toBe("build-step");
+      const another = atPhase(again.state, "again-step", "s1");
       expect(possibleMoves(another, "s1").some((move) => move.id.startsWith("roll-again:"))).toBe(
         false,
       );
@@ -480,16 +511,16 @@ describe("Dice town rules", () => {
   describe("5. A turn: build", () => {
     it("5.1 and 5.4 carry variable prices without trusting the payload", () => {
       const project = makeProject();
-      for (const id of ["build", "finish"]) {
+      for (const id of ["build-market-card", "finish-landmark"]) {
         expect(project.coreActions.find((action) => action.id === id)?.cost).toEqual({
           kind: "literal",
           value: null,
         });
       }
-      let state = atPhase(scenario({ phase: "build" }), "build", "s1");
+      let state = atPhase(scenario({ phase: "build-step" }), "build-step", "s1");
       state = withSeatValues(state, "s1", { coins: 30 });
       const move = possibleMoves(state, "s1").find((candidate) => {
-        if (!candidate.id.startsWith("build:")) return false;
+        if (!candidate.id.startsWith("build-market-card:")) return false;
         const cell = component(state, String(candidate.payload.componentId)).cell;
         return cell?.row === 0 && cell.column === 0;
       });
@@ -499,24 +530,24 @@ describe("Dice town rules", () => {
       expect(forged.events.some((event) => event.type === "move.rejected")).toBe(true);
       expect(seatValue(forged.state, "s1", "coins")).toBe(30);
       const poor = withSeatValues(state, "s1", { coins: 0 });
-      expect(possibleMoves(poor, "s1").some((candidate) => candidate.id.startsWith("build:"))).toBe(
+      expect(possibleMoves(poor, "s1").some((candidate) => candidate.id.startsWith("build-market-card:"))).toBe(
         false,
       );
       let finishState = putCard(scenario(), "radio-tower-1", "s1", "landmarks", "building");
       finishState = withSeatValues(finishState, "s1", { coins: 30 });
-      finishState = atPhase(finishState, "build", "s1");
+      finishState = atPhase(finishState, "build-step", "s1");
       const finish = possibleMoves(finishState, "s1").find((candidate) =>
-        candidate.id.startsWith("finish:"),
+        candidate.id.startsWith("finish-landmark:"),
       );
       expect(finish?.label).toBe("Finish {componentId} for {price}");
       expect(finish?.payload.price).toBe(22);
     });
 
     it("5.1 and 5.2 build the top card, pay its cost, and leave an empty pile empty", () => {
-      let state = atPhase(scenario({ phase: "build" }), "build", "s1");
+      let state = atPhase(scenario({ phase: "build-step" }), "build-step", "s1");
       state = withSeatValues(state, "s1", { coins: 30 });
       const topMove = possibleMoves(state, "s1").find((move) => {
-        if (!move.id.startsWith("build:")) return false;
+        if (!move.id.startsWith("build-market-card:")) return false;
         const cell = component(state, String(move.payload.componentId)).cell;
         return cell?.row === 0 && cell.column === 0;
       });
@@ -525,7 +556,7 @@ describe("Dice town rules", () => {
         state = putCard(state, `wheat-field-m${index}`, "s2");
       }
       const last = possibleMoves(state, "s1").find(
-        (move) => move.id.startsWith("build:") && move.payload.componentId === "wheat-field-m6",
+        (move) => move.id.startsWith("build-market-card:") && move.payload.componentId === "wheat-field-m6",
       );
       expect(last).toBeDefined();
       const result = apply(state, last!);
@@ -542,13 +573,13 @@ describe("Dice town rules", () => {
     });
 
     it("5.3 refuses a second purple card", () => {
-      let state = putCard(scenario({ phase: "build" }), "stadium-1", "s1");
+      let state = putCard(scenario({ phase: "build-step" }), "stadium-1", "s1");
       state = withSeatValues(state, "s1", { coins: 30 });
-      state = atPhase(state, "build", "s1");
+      state = atPhase(state, "build-step", "s1");
       expect(
         possibleMoves(state, "s1").some(
           (move) =>
-            move.id.startsWith("build:") && String(move.payload.componentId).startsWith("stadium-"),
+            move.id.startsWith("build-market-card:") && String(move.payload.componentId).startsWith("stadium-"),
         ),
       ).toBe(false);
       const result = apply(state, {
@@ -567,14 +598,14 @@ describe("Dice town rules", () => {
     });
 
     it("1.2 wins immediately when the fourth landmark is finished in the build step", () => {
-      let state = scenario({ phase: "build" });
+      let state = scenario({ phase: "build-step" });
       for (const id of ["train-station-1", "shopping-mall-1", "amusement-park-1"]) {
         state = putCard(state, id, "s1", "landmarks", "built");
       }
       state = putCard(state, "radio-tower-1", "s1", "landmarks", "building");
       state = withSeatValues(state, "s1", { coins: 30 });
-      state = atPhase(state, "build", "s1");
-      const result = applyAction(state, "finish", "s1");
+      state = atPhase(state, "build-step", "s1");
+      const result = applyAction(state, "finish-landmark", "s1");
       expect(result.events.some((event) => event.type === "move.rejected")).toBe(false);
       expect(result.state.status).toBe("ended");
       expect(result.state.results).toEqual({ s1: "win", s2: "loss" });
@@ -597,7 +628,7 @@ describe("Dice town rules", () => {
       expect(gameValue(doubled.state, "extraTurn")).toBe(true);
       const further = applyAction(doubled.state, "build-nothing", "s1");
       expect(gameValue(further.state, "currentSeat")).toBe("s1");
-      expect(further.state.phasePointer).toBe("roll");
+      expect(further.state.phasePointer).toBe("roll-step");
       const secondDoubled = incomeFrom(
         withGameValues(further.state, { extraTurn: false }),
         "s1",
@@ -619,7 +650,7 @@ describe("Dice town rules", () => {
         faces = [first.value + 1, second.value + 1];
         seed += 1;
       }
-      let secondRoll = atPhase(withDice(both, [4, 4]), "again", "s1");
+      let secondRoll = atPhase(withDice(both, [4, 4]), "again-step", "s1");
       secondRoll = withGameValues(secondRoll, { rolledAgain: false, extraTurn: false });
       secondRoll = withGenerator(secondRoll, seed);
       const notDoubles = applyAction(secondRoll, "roll-again", "s1");

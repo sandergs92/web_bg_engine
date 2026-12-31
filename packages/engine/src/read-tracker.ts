@@ -1,3 +1,4 @@
+import { componentsWithId } from "./component-index.js";
 import { projectDefinitionById } from "./project-definitions.js";
 import type {
   EntityId,
@@ -135,8 +136,8 @@ export function reportComponentReads(
   reads: ReadTracker | undefined,
 ): void {
   if (reads === undefined || componentId == null) return;
-  for (const component of state.components) {
-    if (component.id === componentId) reads.zone(component.zoneId);
+  for (const component of componentsWithId(state.components, componentId)) {
+    reads.zone(component.zoneId);
   }
 }
 

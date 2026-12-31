@@ -10,7 +10,9 @@ import {
 import type {
   ApplyResult,
   ComponentInstance,
+  DerivedValuesMode,
   Expression,
+  GameEvent,
   GameState,
   JsonValue,
   Move,
@@ -237,7 +239,7 @@ export function enterIncome(state: GameState): ApplyResult {
       ? (gameValue(state, "currentSeat") as string)
       : "s1";
   const before = cloneState(state);
-  before.phasePointer = "again";
+  before.phasePointer = "again-step";
   before.pendingDecision = null;
   before.turnEvents = [];
   delete before.phaseRequest;
@@ -256,10 +258,15 @@ export function randomPlayoutFrom(
   initial: GameState,
   seed: number,
   maximumSteps = 2000,
-): { state: GameState; steps: number; ended: boolean } {
+  initialEvents: readonly GameEvent[] = [],
+  values: DerivedValuesMode = "rules",
+  recordRefused = false,
+): { state: GameState; steps: number; ended: boolean; moves: Move[]; events: GameEvent[] } {
   let state = initial;
   let random = createGenerator(seed);
   let steps = 0;
+  const moves: Move[] = [];
+  const events = [...initialEvents];
   let refusedMoves = new Set<string>();
   let context = "";
   while (state.status !== "ended" && steps < maximumSteps) {
@@ -282,14 +289,22 @@ export function randomPlayoutFrom(
     random = choice.state;
     const selected = randomSelection(offeredMoves[choice.value]!, random);
     random = selected.state;
-    const result = apply(state, selected.move, { values: "rules" });
+    const result = apply(state, selected.move, { values });
     if (refused(result.events)) {
+      if (recordRefused) {
+        state = result.state;
+        moves.push(selected.move);
+        events.push(...result.events);
+        steps += 1;
+      }
       refusedMoves.add(moveKey(selected.move));
       continue;
     }
     state = result.state;
+    moves.push(selected.move);
+    events.push(...result.events);
     steps += 1;
     refusedMoves = new Set<string>();
   }
-  return { state, steps, ended: state.status === "ended" };
+  return { state, steps, ended: state.status === "ended", moves, events };
 }

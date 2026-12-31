@@ -63,7 +63,7 @@ function makeProject(): Project {
       regions: [{
         id: "rank", kind: "field", x: 0, y: 0, width: 10, height: 5,
         fieldAttributeId: "rank",
-        style: { size: 2, weight: "bold", align: "center", valign: "middle", rotate: 180, color: "#abcdef", colorBy: "rank" },
+        style: { size: 2, weight: "bold", align: "center", valign: "middle", rotate: 180, color: "#abcdef", colorBy: "rank", fill: true },
       }],
       valueStyles: { rank: { "1": { text: "One", symbol: "heart", color: "#abcdef" } } },
     }],
@@ -203,7 +203,11 @@ describe("presentation data", () => {
   });
 
   it("exports the editor's shared symbol, pattern, and token shape lists", () => {
-    expect(SYMBOL_NAMES).toEqual(["heart", "diamond", "club", "spade", "star", "crown", "shield", "sword", "skull", "coin", "drop", "flame", "leaf", "bolt"]);
+    expect(SYMBOL_NAMES).toEqual([
+      "heart", "diamond", "club", "spade", "star", "crown", "shield", "sword",
+      "skull", "coin", "drop", "flame", "leaf", "bolt", "wheat", "cow", "bread",
+      "cup", "gear", "factory", "fruit", "tower",
+    ]);
     expect(FACE_PATTERNS).toEqual(["plain", "lattice", "stripes", "dots", "rays"]);
     expect(TOKEN_SHAPES).toEqual(["pawn", "meeple", "custom", "cross", "ring", "disc", "square", "cube", "cylinder", "crown"]);
   });
@@ -320,6 +324,7 @@ describe("presentation data", () => {
     ["invalid region align", (p) => { record(p.cardLayouts![0]!.regions[0]!.style).align = "justify"; }, /style align/],
     ["invalid region valign", (p) => { record(p.cardLayouts![0]!.regions[0]!.style).valign = "center"; }, /style valign/],
     ["invalid region rotation", (p) => { record(p.cardLayouts![0]!.regions[0]!.style).rotate = 90; }, /style rotate/],
+    ["invalid region fill", (p) => { record(p.cardLayouts![0]!.regions[0]!.style).fill = "yes"; }, /style fill/],
   ];
 
   it("rejects each invalid presentation rule with an item-specific error", () => {

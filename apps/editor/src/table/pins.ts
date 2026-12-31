@@ -228,7 +228,7 @@ function inside(zone: ScreenZone, box: Box): boolean {
   );
 }
 
-function pinItem(draft: PinDraft, box: Box): ScenePinItem {
+export function pinItem(draft: PinDraft, box: Box): ScenePinItem {
   return {
     kind: "pin",
     id: draft.id,
@@ -239,6 +239,27 @@ function pinItem(draft: PinDraft, box: Box): ScenePinItem {
     part: draft.part,
     box,
   };
+}
+
+/** Width of a pin when it shares a zone's label strip. */
+export function stripPinWidth(
+  draft: PinDraft,
+  measure: (text: string, size: number, bold: boolean) => number,
+  mode: "full" | "compact" | "value" = "full",
+): number {
+  const icon = mode === "value" || draft.icon === null ? 0 : ICON_WIDTH;
+  const label =
+    mode === "full" && draft.label.length > 0
+      ? measure(draft.label, 13, false) + LABEL_VALUE_GAP
+      : 0;
+  const padding = mode === "full" ? PIN_PADDING : 8;
+  const needed =
+    measure(draft.text, 13, true) +
+    label +
+    icon +
+    padding +
+    (icon === 0 ? 0 : 4);
+  return Math.max(mode === "value" ? 20 : 24, Math.ceil(needed));
 }
 
 function insidePass(

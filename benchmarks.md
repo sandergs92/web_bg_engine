@@ -14,21 +14,24 @@
 
 **Machine:** AMD Ryzen Threadripper 9970X 32-Cores  
 **Node:** v24.13.1  
-**Date:** 2026-12-31T09:26:35.959Z
+**Date:** 2026-12-31T23:40:20.068Z
 
 | Game | Seats | apply/s | legalMoves/s | playouts/s | steps/s | steps/s via legalMoves | 1,000 bot iterations (s) | goal 3 s | 1,000 full games (s) | average moves per playout |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: |
-| Tic-tac-toe | 2 | 13658.9 | 3400.1 | 1565.866 | 15790.5 | 2564.0 | 0.453 | met | 0.5 | 7.62 |
-| Regicide | 1 | 7022.2 | 1495.6 | 265.774 | 7260.5 | 1291.6 | 2.191 | met | 2.2 | 16.08 |
-| Regicide | 2 | 12445.2 | 2649.2 | 292.805 | 11580.7 | 1881.5 | 1.868 | met | 1.8 | 21.14 |
-| Regicide | 3 | 11083.8 | 3541.5 | 272.118 | 11411.7 | 1975.2 | 1.675 | met | 2.1 | 23.46 |
-| Regicide | 4 | 13423.1 | 3246.4 | 270.668 | 11521.0 | 2159.0 | 1.926 | met | 2.0 | 23.49 |
-| Yacht dice | 1 | 7621.5 | 1554.3 | 258.258 | 9913.8 | 1382.2 | 2.756 | met | 2.9 | 28.91 |
-| Yacht dice | 2 | 5326.3 | 961.8 | 121.662 | 8166.2 | 937.5 | 3.795 | missed by 0.8 s | 7.1 | 57.65 |
-| Yacht dice | 3 | 4313.3 | 683.2 | 79.373 | 7605.0 | 735.4 | 4.038 | missed by 1.0 s | 11.4 | 86.42 |
-| Yacht dice | 4 | 3410.0 | 520.9 | 55.199 | 6866.3 | 601.4 | 4.584 | missed by 1.6 s | 16.7 | 114.95 |
-| Hex 7x7 | 2 | 4440.2 | 140.4 | 129.165 | 6054.4 | 152.1 | 4.380 | missed by 1.4 s | 7.0 | 42.61 |
-| Hex 11x11 | 2 | 2639.4 | 25.4 | 24.898 | 2790.1 | 29.5 | 8.379 | missed by 5.4 s | 39.0 | 108.72 |
+| Tic-tac-toe | 2 | 13420.6 | 3377.3 | 1556.217 | 15611.0 | 2603.5 | 0.456 | met | 0.5 | 7.62 |
+| Regicide | 1 | 6993.9 | 1488.5 | 263.871 | 7145.5 | 1295.8 | 2.212 | met | 2.2 | 16.08 |
+| Regicide | 2 | 12539.4 | 2642.2 | 294.993 | 11535.1 | 1895.4 | 1.882 | met | 1.8 | 21.15 |
+| Regicide | 3 | 10793.5 | 3483.3 | 271.932 | 11322.3 | 1995.7 | 1.705 | met | 2.1 | 23.46 |
+| Regicide | 4 | 12941.3 | 3235.6 | 271.512 | 11425.3 | 2147.3 | 1.938 | met | 2.1 | 23.47 |
+| Yacht dice | 1 | 7434.1 | 1493.7 | 256.796 | 9822.2 | 1363.7 | 2.754 | met | 2.9 | 28.91 |
+| Yacht dice | 2 | 5314.6 | 985.8 | 126.416 | 8473.6 | 959.1 | 3.572 | missed by 0.6 s | 6.8 | 57.67 |
+| Yacht dice | 3 | 4368.7 | 697.0 | 81.566 | 7816.3 | 770.5 | 3.938 | missed by 0.9 s | 11.1 | 86.44 |
+| Yacht dice | 4 | 3509.2 | 535.2 | 56.302 | 7004.5 | 616.6 | 4.453 | missed by 1.5 s | 16.4 | 114.96 |
+| Dice town | 2 | 3498.1 | 843.6 | 21.200 | 4230.4 | 497.6 | 6.357 | missed by 3.4 s | 44.7 | 189.08 |
+| Dice town | 3 | 3250.7 | 1090.8 | 16.975 | 3816.8 | 455.4 | 6.625 | missed by 3.6 s | 56.2 | 214.55 |
+| Dice town | 4 | 2743.0 | 573.1 | 13.464 | 3374.8 | 427.0 | 7.564 | missed by 4.6 s | 71.3 | 240.78 |
+| Hex 7x7 | 2 | 4544.7 | 144.0 | 131.511 | 6106.2 | 152.9 | 4.305 | missed by 1.3 s | 6.9 | 42.28 |
+| Hex 11x11 | 2 | 2658.6 | 25.3 | 25.835 | 2894.2 | 33.2 | 8.550 | missed by 5.6 s | 37.6 | 108.69 |
 
 ## History
 
@@ -71,4 +74,5 @@ Pieces are indexed by ID and by cell once a state has been asked often, offered 
 ### Where a game misses the goal of 3 s for 1,000 bot iterations
 
 - **Yacht dice, 2 to 4 players** (3.5 to 4.4 s): every iteration plays the full 30 moves, against about 21 in Regicide, and every step evaluates the conditions of 13 boxes, which count the dice in several ways. More players cost more, because the scores of all of them are calculated after every step.
+- **Dice town, 2 to 4 players** (6.4 to 7.6 s, 1 January): in every income step up to 100 cards are asked whether they react to the roll, each with its own condition, and the cards that do are paid one after the other, each with its own events. Offering the moves asks for every pile of the market and every landmark whether it can be paid. A real game is long, about 190 to 240 moves in random play.
 - **Hex 7x7** (4.2 s) **and 11x11** (8.5 s): every iteration plays the full 30 moves. After each counter the rules look for a winning chain among all counters of that colour, and each turn offers a move for every empty cell, up to 121. Both grow with the size of the board. Looking only at the group the new counter joins would help most; that needs values that are carried on from one state to the next, which is a larger step for the engine and is left to the bots (step 6) to decide.

@@ -798,3 +798,10 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - First review (T3a): BLOCK, six findings; four fixed, among them a leak: face-down cards of one kind formed a pile. Then the orchestrator corrected that face-down cards in an open grid had lost their cells.
 - Second review (T3a, T3b): BLOCK, six findings, all fixed: choosing face-down pieces outside piles, text of a back in the scene, zones on face-down pieces, the picture of a turned state, a ghost that stayed selected, missing ghosts after raising the number of players. To be looked at once more with the finished sample.
+
+### T4b, T4c, T5, Dice town
+
+- Three rounds on the look: wasted width, coins of the others missing, cut numbers on small cards, landmarks covering each other, a log with every amount in between. The worker reported small numbers as checked while they were cut; screenshots must be looked at by the orchestrator each time.
+- Review: BLOCK, four findings, all fixed. The worst: after the setup only one player's landmarks were under construction; the others could never finish theirs. Tests on a table of their own had hidden it, and random games ended because one player always won.
+- Speed by the orchestrator: 1,770 to 4,230 steps/s (`windows.ts`).
+- The orchestrator's wait sometimes returned early or hid a question for up to an hour; now it waits with `subagent_wait` and then for the report file.

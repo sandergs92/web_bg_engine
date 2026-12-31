@@ -189,6 +189,7 @@ export type RuleSet = Pick<
 > & {
   id: string;
   ids: Record<string, string>;
+  states?: Record<string, string>;
   setupScript?: SetupStep[];
   setupScripts?: Record<string, SetupStep[]>;
   cards?: Record<string, {
@@ -418,8 +419,87 @@ function unique(ids: readonly string[], label: string): void {
   throw new Error(`The table has duplicate ${label} IDs after assigning rule IDs.`);
 }
 
+function remapStateReferences(
+  value: unknown,
+  mappings: ReadonlyMap<string, string>,
+  context = false,
+  root = true,
+): void {
+  if (Array.isArray(value)) {
+    for (const child of value) remapStateReferences(child, mappings, context, false);
+    return;
+  }
+  const record = object(value);
+  if (record === null) return;
+  const kind = record.kind;
+  const nested = context || kind === "setState" || kind === "componentState";
+  for (const [key, child] of Object.entries(record)) {
+    if (root && key === "layouts") continue;
+    if (key === "state" && typeof child === "string") {
+      record.state = mappings.get(child) ?? child;
+      continue;
+    }
+    if (key === "value" && nested && kind === "literal" && typeof child === "string") {
+      record.value = mappings.get(child) ?? child;
+      continue;
+    }
+    remapStateReferences(child, mappings, nested, false);
+  }
+}
+
+function remapStates(table: Project, states: Record<string, string> | undefined): Project {
+  if (states === undefined) return table;
+  const next = structuredClone(table);
+  const required = Object.entries(states);
+  const perPiece = new Map<string, Map<string, string>>();
+  const candidates = new Map<string, Set<string>>();
+  for (const piece of next.componentDefinitions) {
+    const mappings = new Map<string, string>();
+    const found = new Set<string>();
+    for (const [stateId, visibleName] of required) {
+      const matches = piece.states.filter((state) => state.name === visibleName);
+      if (matches.length > 1) {
+        throw new Error(
+          `State name “${visibleName}” occurs twice on “${piece.name ?? piece.id}”.`,
+        );
+      }
+      if (matches.length === 0) continue;
+      const state = matches[0]!;
+      found.add(stateId);
+      mappings.set(state.id, stateId);
+      const targets = candidates.get(state.id) ?? new Set<string>();
+      targets.add(stateId);
+      candidates.set(state.id, targets);
+      state.id = stateId;
+    }
+    if (found.size > 0 && found.size !== required.length) {
+      const missing = required.find(([id]) => !found.has(id))?.[1];
+      throw new Error(`Missing state “${missing}” on “${piece.name ?? piece.id}”.`);
+    }
+    perPiece.set(piece.id, mappings);
+  }
+  const global = new Map<string, string>();
+  for (const [oldId, targets] of candidates) {
+    if (targets.size === 1) global.set(oldId, [...targets][0]!);
+  }
+  remapStateReferences(next, global);
+  for (const layout of next.layouts) {
+    for (const piece of layout.components) {
+      const mappings = perPiece.get(piece.definitionId);
+      if (piece.state !== null && mappings?.has(piece.state) === true) {
+        piece.state = mappings.get(piece.state) ?? piece.state;
+      }
+    }
+  }
+  return next;
+}
+
 /** Apply all handwritten ID assignments together so existing IDs can exchange places. */
-export function remapTable(table: Project, maps: IdMaps): Project {
+export function remapTable(
+  table: Project,
+  maps: IdMaps,
+  states?: Record<string, string>,
+): Project {
   const instanceIds = new Map<string, string>();
   for (const layout of table.layouts) {
     for (const piece of layout.components) {
@@ -543,7 +623,7 @@ export function remapTable(table: Project, maps: IdMaps): Project {
       })),
     };
   });
-  return next;
+  return remapStates(next, states);
 }
 
 /** Merge handwritten rules and reject a table that cannot satisfy their references. */
@@ -556,7 +636,7 @@ function assertSetupLayouts(table: Project, byLayout: Record<string, SetupStep[]
 }
 
 export function mergeRules(table: Project, rules: RuleSet): Project {
-  const renamed = remapTable(table, idMaps(table, rules));
+  const renamed = remapTable(table, idMaps(table, rules), rules.states);
   const references: RuleReferences = {
     components: new Set(),
     zones: new Set(),
@@ -583,8 +663,9 @@ export function mergeRules(table: Project, rules: RuleSet): Project {
       throw new Error(`Missing score sheet ID “${id}” required by the rules.`);
     }
   }
-  const { id, setupScript, setupScripts, ids: _ids, cards, ...fields } = rules;
+  const { id, setupScript, setupScripts, ids: _ids, states: _states, cards, ...fields } = rules;
   void _ids;
+  void _states;
   if (setupScripts !== undefined) assertSetupLayouts(renamed, setupScripts);
   for (const cardId of Object.keys(cards ?? {})) {
     if (!renamed.componentDefinitions.some((piece) => piece.id === cardId)) {

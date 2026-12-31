@@ -79,7 +79,7 @@ describe("other player places", () => {
     expect(design.zones.find((zone) => zone.zoneId === "town::s2")?.ghost?.index).toBe(0);
   });
 
-  it("scales the whole copy without changing its arrangement", () => {
+  it("lays out a row copy inside its place", () => {
     const project = createOtherPlacesProject(2);
     const town = project.zoneDefinitions.find((zone) => zone.id === "town")!;
     town.otherPlaces![0] = { x: 0, y: 200, width: 120, height: 55 };
@@ -90,15 +90,15 @@ describe("other player places", () => {
     expect(copy.box.height).toBe(55);
     const ownPiece = own.pieces[0]!;
     const copyPiece = copy.pieces[0]!;
-    expect(copyPiece.box.x - copy.box.x).toBeCloseTo((ownPiece.box.x - own.box.x) * 0.5);
-    expect(copyPiece.box.width).toBeCloseTo(ownPiece.box.width * 0.5);
+    expect(copyPiece.box.x).toBeGreaterThanOrEqual(copy.box.x);
+    expect(copyPiece.box.width).toBeCloseTo(ownPiece.box.width * 0.625);
 
     town.otherPlaces![0] = { x: 0, y: 200, width: 480, height: 220 };
     const larger = game(project, 2);
     const enlarged = layoutFor(larger).zones.find((zone) => zone.zoneId === "town::s2")!;
     expect(enlarged.box.width).toBe(480);
     expect(enlarged.box.height).toBe(220);
-    expect(enlarged.pieces[0]?.box.width).toBeCloseTo(ownPiece.box.width * 2);
+    expect(enlarged.pieces[0]?.box.width).toBeCloseTo(ownPiece.box.width);
   });
 
   it("keeps a face-down card nameless in another player's copy", () => {

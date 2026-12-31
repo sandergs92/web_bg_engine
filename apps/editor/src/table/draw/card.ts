@@ -23,6 +23,7 @@ import {
   symbolForValue,
 } from "./defaults.js";
 import { drawImageCover, getImage } from "./images.js";
+import { NAMED_COLOURS } from "./primitives.js";
 import { drawSymbol, isSymbol } from "./symbols.js";
 
 export interface DrawCardInput {
@@ -45,12 +46,99 @@ interface TextOptions {
   color: string;
   allowTiny: boolean;
   minimumScreenSize?: number;
+  /** Clause text must fit completely rather than being ellipsized. */
+  fitAll?: boolean;
 }
 
 interface RegionValue {
   text: string | null;
   symbol: SymbolName | null;
   color: string;
+}
+
+interface RegionDrawResult {
+  text: boolean;
+  symbol: boolean;
+}
+
+type RegionContent = "text" | "symbol" | null;
+
+type Rgb = [number, number, number];
+
+function rgb(color: string): Rgb | null {
+  const named = NAMED_COLOURS[color.toLowerCase()];
+  const value = named ?? color;
+  const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(value);
+  if (hex !== null) {
+    const raw = hex[1]!;
+    const expanded =
+      raw.length === 3
+        ? raw
+            .split("")
+            .map((character) => character + character)
+            .join("")
+        : raw;
+    return [
+      Number.parseInt(expanded.slice(0, 2), 16),
+      Number.parseInt(expanded.slice(2, 4), 16),
+      Number.parseInt(expanded.slice(4, 6), 16),
+    ];
+  }
+  const parts = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/i.exec(value);
+  if (parts === null) return null;
+  return [Number(parts[1]), Number(parts[2]), Number(parts[3])];
+}
+
+function luminance(color: Rgb): number {
+  const channels = color.map((channel) => {
+    const value = channel / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * channels[0]! + 0.7152 * channels[1]! + 0.0722 * channels[2]!;
+}
+
+function contrastColour(
+  context: CanvasRenderingContext2D,
+  color: string,
+  background: string = cardColors.background,
+  faded = false,
+): string {
+  let channels = rgb(color);
+  if (channels === null) {
+    context.save();
+    context.fillStyle = color;
+    const normalized = context.fillStyle;
+    context.restore();
+    if (typeof normalized === "string") channels = rgb(normalized);
+  }
+  if (channels === null) return "#000000";
+  if (faded) {
+    const sourcePaper = rgb(background) ?? [255, 255, 255];
+    const whitePaper = rgb(cardColors.background) ?? [255, 255, 255];
+    const paper = sourcePaper.map(
+      (channel, index) => channel * 0.45 + (whitePaper[index] ?? 255) * 0.55,
+    );
+    channels = channels.map(
+      (channel, index) => channel * 0.45 + (paper[index] ?? 255) * 0.55,
+    ) as Rgb;
+  }
+  const light = luminance(channels);
+  const blackContrast = (light + 0.05) / 0.05;
+  const whiteContrast = 1.05 / (light + 0.05);
+  return blackContrast >= whiteContrast ? "#000000" : "#FFFFFF";
+}
+
+function fillRegion(
+  context: CanvasRenderingContext2D,
+  box: Box,
+  color: string,
+  faded: boolean,
+): void {
+  context.save();
+  if (faded) context.globalAlpha *= 0.45;
+  context.fillStyle = color;
+  context.fillRect(box.x, box.y, box.width, box.height);
+  context.restore();
 }
 
 function millimetres(region: CardRegionDefinition): number {
@@ -225,6 +313,21 @@ function layoutText(
 ): { lines: string[]; size: number } {
   if (text.length === 0 || box.width <= 0 || box.height <= 0)
     return { lines: [], size: options.size };
+  if (options.fitAll === true) {
+    const minimum = Math.max(0.1, options.minimumScreenSize ?? 9);
+    let size = options.size;
+    for (let attempt = 0; attempt < 200 && size >= minimum - 0.001; attempt += 1) {
+      setFont(context, size, options.weight);
+      const wrapped = wrapText(context, text, box.width);
+      const tooWide = wrapped.some((line) => context.measureText(line).width > box.width);
+      const lineHeight = size * 1.2;
+      if (!tooWide && wrapped.length * lineHeight <= box.height + 0.001) {
+        return { lines: wrapped, size };
+      }
+      size -= 0.1;
+    }
+    return { lines: [], size: Math.max(0, size) };
+  }
   let size = options.size;
   for (let attempt = 0; attempt < 40; attempt += 1) {
     setFont(context, size, options.weight);
@@ -252,10 +355,12 @@ function drawText(
   text: string,
   box: Box,
   options: TextOptions,
-): void {
+): boolean {
   const layout = layoutText(context, text, box, options);
   const minimumScreenSize = options.minimumScreenSize ?? 7;
-  if (layout.lines.length === 0 || (layout.size < minimumScreenSize && !options.allowTiny)) return;
+  if (layout.lines.length === 0 || (layout.size < minimumScreenSize && !options.allowTiny)) {
+    return false;
+  }
   setFont(context, layout.size, options.weight);
   context.fillStyle = options.color;
   context.textAlign = options.align;
@@ -275,6 +380,7 @@ function drawText(
     if (line.length > 0) context.fillText(line, x, y);
     y += lineHeight;
   }
+  return true;
 }
 
 function textOptions(
@@ -305,10 +411,7 @@ function fillTextPattern(pattern: string, parameters: Record<string, JsonValue>)
 }
 
 /** Clause source text is player-facing; a mapped template is only a fallback. */
-export function clauseParagraphs(
-  definition: ComponentDefinition,
-  project: Project,
-): string[] {
+export function clauseParagraphs(definition: ComponentDefinition, project: Project): string[] {
   return definition.clauses
     .map((clause) => {
       if (clause.sourceText.length > 0) return clause.sourceText;
@@ -329,12 +432,14 @@ function clauseTextOptions(
   region: CardRegionDefinition,
   scale: number,
   color: string,
+  nameSize: number,
 ): TextOptions {
   return {
     ...textOptions(region, scale, color, false),
-    size: 3.4 * scale,
-    minimumSize: 2.2 * scale,
+    size: nameSize,
+    minimumSize: 9,
     minimumScreenSize: 9,
+    fitAll: true,
   };
 }
 
@@ -479,40 +584,45 @@ function drawLabelAndValue(
   value: string,
   box: Box,
   options: TextOptions,
-): void {
+): boolean {
   setFont(context, options.size, options.weight);
   const space = context.measureText(" ").width;
   if (context.measureText(`${label} ${value}`).width <= box.width) {
     const labelWidth = context.measureText(`${label} `).width;
-    drawText(context, label, { ...box, width: labelWidth }, { ...options, align: "left" });
-    drawText(
+    const labelDrawn = drawText(
+      context,
+      label,
+      { ...box, width: labelWidth },
+      { ...options, align: "left" },
+    );
+    const valueDrawn = drawText(
       context,
       value,
       { ...box, x: box.x + labelWidth, width: box.width - labelWidth },
       { ...options, align: "left" },
     );
-    return;
+    return labelDrawn || valueDrawn;
   }
   const valueFits = context.measureText(value).width <= box.width;
   const valueText = valueFits ? value : ellipsize(context, value, box.width);
   const valueWidth = context.measureText(valueText).width;
   const labelWidth = box.width - valueWidth - space;
-  if (labelWidth <= 0) {
-    drawText(context, valueText, box, options);
-    return;
-  }
+  if (labelWidth <= 0) return drawText(context, valueText, box, options);
   const labelText = ellipsize(context, label, labelWidth);
-  if (labelText.length === 0) {
-    drawText(context, valueText, box, options);
-    return;
-  }
-  drawText(context, labelText, { ...box, width: labelWidth }, { ...options, align: "left" });
-  drawText(
+  if (labelText.length === 0) return drawText(context, valueText, box, options);
+  const labelDrawn = drawText(
+    context,
+    labelText,
+    { ...box, width: labelWidth },
+    { ...options, align: "left" },
+  );
+  const valueDrawn = drawText(
     context,
     valueText,
     { ...box, x: box.x + labelWidth + space, width: valueWidth },
     { ...options, align: "left" },
   );
+  return labelDrawn || valueDrawn;
 }
 
 function drawField(
@@ -523,24 +633,26 @@ function drawField(
   region: CardRegionDefinition,
   box: Box,
   scale: number,
-): void {
+  colorOverride?: string,
+): RegionContent {
   const value = resolveFieldValue(layout, face, attributes, region);
+  const color = colorOverride ?? value.color;
   if (value.symbol !== null) {
     drawSymbol(
       context,
       value.symbol,
       symbolBox(box, region.style?.align ?? "left", region.style?.valign ?? "top"),
-      value.color,
+      color,
     );
-  } else if (value.text !== null) {
-    const label = automaticRegionLabel(layout, region);
-    const options = textOptions(region, scale, value.color, true);
-    if (label !== null) {
-      drawLabelAndValue(context, label, value.text, box, options);
-      return;
-    }
-    drawText(context, value.text, box, options);
+    return "symbol";
   }
+  if (value.text === null) return null;
+  const label = automaticRegionLabel(layout, region);
+  const options = textOptions(region, scale, color, true);
+  if (label !== null) {
+    return drawLabelAndValue(context, label, value.text, box, options) ? "text" : null;
+  }
+  return drawText(context, value.text, box, options) ? "text" : null;
 }
 
 function drawIcon(
@@ -553,7 +665,8 @@ function drawIcon(
   box: Box,
   scale: number,
   iconIndex: number,
-): void {
+  colorOverride?: string,
+): RegionContent {
   const slotted = face.icons[iconIndex];
   const referenced =
     region.fieldAttributeId === null
@@ -561,8 +674,8 @@ function drawIcon(
       : definition.icons.find((icon) => icon.id === region.fieldAttributeId);
   const icon = definition.icons.find((candidate) => candidate.id === slotted) ?? referenced;
   const name = icon?.name ?? slotted;
-  if (name === undefined) return;
-  const color = colourFor(layout, face, attributes, region, undefined);
+  if (name === undefined) return null;
+  const color = colorOverride ?? colourFor(layout, face, attributes, region, undefined);
   if (isSymbol(name)) {
     drawSymbol(
       context,
@@ -570,9 +683,9 @@ function drawIcon(
       symbolBox(box, region.style?.align ?? "left", region.style?.valign ?? "top"),
       color,
     );
-  } else {
-    drawText(context, name, box, textOptions(region, scale, color, false));
+    return "symbol";
   }
+  return drawText(context, name, box, textOptions(region, scale, color, false)) ? "text" : null;
 }
 
 function drawRegion(
@@ -584,14 +697,30 @@ function drawRegion(
   scale: number,
   image: HTMLImageElement | null,
   iconIndex: number,
-): void {
+): RegionDrawResult {
+  const result: RegionDrawResult = { text: false, symbol: false };
   const original = regionBox(input.box, region, scale);
   const box = intersection(input.box, original);
-  if (box === null) return;
+  if (box === null) return result;
+  const fieldValue =
+    region.kind === "field" ? resolveFieldValue(layout, face, input.attributes, region) : null;
+  const fillColor =
+    region.style?.fill === true
+      ? (fieldValue?.color ?? colourFor(layout, face, input.attributes, region, undefined))
+      : null;
   context.save();
   context.beginPath();
   context.rect(box.x, box.y, box.width, box.height);
   context.clip();
+  if (fillColor !== null) fillRegion(context, box, fillColor, input.look === "faded");
+  const paper = face.style?.background ?? cardColors.background;
+  const color =
+    fillColor !== null
+      ? contrastColour(context, fillColor, paper, input.look === "faded")
+      : input.look === "faded"
+        ? cardColors.text
+        : (fieldValue?.color ?? colourFor(layout, face, input.attributes, region, undefined));
+  const colorOverride = fillColor === null ? undefined : color;
   if (region.style?.rotate === 180) {
     const centerX = original.x + original.width / 2;
     const centerY = original.y + original.height / 2;
@@ -599,10 +728,11 @@ function drawRegion(
     context.rotate(Math.PI);
     context.translate(-centerX, -centerY);
   }
+  let content: RegionContent = null;
   if (region.kind === "image") {
     if (image !== null) drawImageCover(context, image, box);
   } else if (region.kind === "icon") {
-    drawIcon(
+    content = drawIcon(
       context,
       input.definition,
       face,
@@ -612,9 +742,10 @@ function drawRegion(
       box,
       scale,
       iconIndex,
+      colorOverride,
     );
   } else if (region.kind === "field") {
-    drawField(context, layout, face, input.attributes, region, box, scale);
+    content = drawField(context, layout, face, input.attributes, region, box, scale, colorOverride);
   } else {
     const fromClauses =
       region.kind === "text" &&
@@ -626,15 +757,34 @@ function drawRegion(
       : region.kind === "title"
         ? face.title
         : face.text;
-    const color = input.look === "faded"
-      ? cardColors.text
-      : colourFor(layout, face, input.attributes, region, undefined);
+    const nameRegion = layout.regions.find((candidate) => candidate.kind === "title");
+    let nameSize =
+      nameRegion === undefined ? millimetres(region) * scale : millimetres(nameRegion) * scale;
+    if (nameRegion !== undefined && face.title.length > 0) {
+      const nameBox = intersection(input.box, regionBox(input.box, nameRegion, scale));
+      if (nameBox !== null) {
+        nameSize = layoutText(context, face.title, nameBox, {
+          ...textOptions(nameRegion, scale, color, true),
+          fitAll: true,
+          minimumScreenSize: 6,
+        }).size;
+      }
+    }
     const options = fromClauses
-      ? clauseTextOptions(region, scale, color)
-      : textOptions(region, scale, color, region.kind === "title");
-    drawText(context, text, box, options);
+      ? clauseTextOptions(region, scale, color, nameSize)
+      : region.kind === "title"
+        ? {
+            ...textOptions(region, scale, color, true),
+            fitAll: true,
+            minimumScreenSize: 6,
+          }
+        : textOptions(region, scale, color, false);
+    content = drawText(context, text, box, options) ? "text" : null;
   }
+  if (content === "text") result.text = true;
+  if (content === "symbol") result.symbol = true;
   context.restore();
+  return result;
 }
 
 /** What identifies a card at a glance: its first text field, else its title, and its first symbol. */
@@ -642,14 +792,22 @@ function cardIndex(
   layout: CardFaceLayoutDefinition,
   face: CardFace,
   attributes: Readonly<Record<string, JsonValue>>,
-): { text: RegionValue | null; symbol: RegionValue | null } {
+): {
+  text: RegionValue | null;
+  symbol: RegionValue | null;
+  textRegion: CardRegionDefinition | null;
+} {
   let text: RegionValue | null = null;
   let symbol: RegionValue | null = null;
+  let textRegion: CardRegionDefinition | null = null;
   for (const region of layout.regions) {
     if (region.kind !== "field") continue;
     const value = resolveFieldValue(layout, face, attributes, region);
     if (value.symbol !== null) symbol ??= value;
-    else if (value.text !== null && value.text.length > 0) text ??= value;
+    else if (value.text !== null && value.text.length > 0 && text === null) {
+      text = value;
+      textRegion = region;
+    }
   }
   const title = layout.regions.find((region) => region.kind === "title");
   if (text === null && title !== undefined && face.title.length > 0) {
@@ -658,13 +816,69 @@ function cardIndex(
       symbol: null,
       color: colourFor(layout, face, attributes, title, undefined),
     };
+    textRegion = title;
   }
-  return { text, symbol };
+  return { text, symbol, textRegion };
 }
 
 const SMALL_TEXT_PX = 14;
 
-/** Below 48 px only the index is drawn: the text at the top left and the symbol under it. */
+function compactTextSize(context: CanvasRenderingContext2D, text: string, width: number): number {
+  let size = SMALL_TEXT_PX;
+  setFont(context, size, "bold");
+  while (size > 8 && context.measureText(text).width > width) {
+    size -= 0.5;
+    setFont(context, size, "bold");
+  }
+  return size;
+}
+
+interface CompactBand {
+  box: Box;
+  size: number;
+}
+
+/** The largest part of a small card's height that a band may take. */
+const COMPACT_BAND_SHARE = 0.5;
+
+/** Fit a whole compact value into a band; a low band grows with its value. */
+function compactBand(
+  context: CanvasRenderingContext2D,
+  text: string,
+  region: Box,
+  card: Box,
+): CompactBand | null {
+  const cardPadding = Math.min(4, card.width * 0.08);
+  const available = Math.max(
+    0,
+    Math.min(card.width - 2 * cardPadding, card.x + card.width - cardPadding - region.x),
+  );
+  const bandWidth = Math.max(region.width, available);
+  const width = Math.max(0, bandWidth - 2);
+  const tallest = Math.max(region.height, card.height * COMPACT_BAND_SHARE);
+  let size = Math.min(SMALL_TEXT_PX, (tallest - 2) / 1.2);
+  setFont(context, size, "bold");
+  while (size > 6 && context.measureText(text).width > width) {
+    size = Math.max(6, size - 0.5);
+    setFont(context, size, "bold");
+  }
+  if (size < 6 || context.measureText(text).width > width + 0.001) return null;
+  const height = Math.max(region.height, size * 1.2 + 2);
+  const middle = region.y + region.height / 2;
+  const y = Math.min(Math.max(card.y, middle - height / 2), card.y + card.height - height);
+  return { box: { x: region.x, y, width: bandWidth, height }, size };
+}
+
+/** A band is the filled region of the value itself, or one that lies under it. */
+function carriesText(band: CardRegionDefinition, text: CardRegionDefinition | null): boolean {
+  if (text === null) return false;
+  if (band === text) return true;
+  const x = text.x + text.width / 2;
+  const y = text.y + text.height / 2;
+  return x >= band.x && x <= band.x + band.width && y >= band.y && y <= band.y + band.height;
+}
+
+/** Below 48 px only the index is drawn: a whole value in its band, then its symbol. */
 function drawSmallCard(
   context: CanvasRenderingContext2D,
   input: DrawCardInput,
@@ -672,28 +886,74 @@ function drawSmallCard(
   layout: CardFaceLayoutDefinition,
 ): void {
   const { box } = input;
-  const { text: indexedText, symbol } = cardIndex(layout, face, input.attributes);
-  const text = input.look === "faded" && indexedText !== null
-    ? { ...indexedText, color: cardColors.text }
-    : indexedText;
+  const scale = box.width / Math.max(input.definition.size.width, 0.001);
+  const faded = input.look === "faded";
+  const paper = face.style?.background ?? cardColors.background;
+  const indexed = cardIndex(layout, face, input.attributes);
+  let band: (CompactBand & { color: string }) | null = null;
+  let indexedFill: { box: Box; color: string } | null = null;
+  for (const region of layout.regions) {
+    if (region.style?.fill !== true) continue;
+    const original = regionBox(input.box, region, scale);
+    const clipped = intersection(input.box, original);
+    if (clipped === null) continue;
+    const color = colourFor(layout, face, input.attributes, region, undefined);
+    const carries = carriesText(region, indexed.textRegion);
+    if (carries) indexedFill = { box: clipped, color };
+    const fitted =
+      carries && indexed.text?.text != null
+        ? compactBand(context, indexed.text.text, clipped, input.box)
+        : null;
+    if (fitted !== null) {
+      band = { ...fitted, color };
+      fillRegion(context, fitted.box, color, faded);
+    } else {
+      fillRegion(context, clipped, color, faded);
+    }
+  }
   const padding = Math.min(4, box.width * 0.08);
   let y = box.y + padding;
-  if (text !== null && text.text !== null && box.height >= SMALL_TEXT_PX + 2 * padding) {
-    setFont(context, SMALL_TEXT_PX, "bold");
-    context.fillStyle = text.color;
+  if (band !== null && indexed.text?.text != null) {
+    const color = contrastColour(context, band.color, paper, faded);
+    setFont(context, band.size, "bold");
+    context.fillStyle = color;
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(
+      indexed.text.text,
+      band.box.x + band.box.width / 2,
+      band.box.y + band.box.height / 2,
+    );
+    y = band.box.y + band.box.height + 2;
+  } else if (indexed.text?.text != null && box.height >= SMALL_TEXT_PX + 2 * padding) {
+    const size = compactTextSize(context, indexed.text.text, box.width - 2 * padding);
+    const color = faded
+      ? cardColors.text
+      : indexedFill === null
+        ? indexed.text.color
+        : contrastColour(context, indexedFill.color, paper, false);
+    setFont(context, size, "bold");
+    context.fillStyle = color;
     context.textAlign = "left";
     context.textBaseline = "top";
-    context.fillText(ellipsize(context, text.text, box.width - 2 * padding), box.x + padding, y);
-    y += SMALL_TEXT_PX + 2;
+    context.fillText(
+      ellipsize(context, indexed.text.text, box.width - 2 * padding),
+      box.x + padding,
+      y,
+    );
+    y += size + 2;
   }
-  if (symbol === null || symbol.symbol === null) return;
+  if (indexedFill !== null && band === null) {
+    y = Math.max(y, indexedFill.box.y + indexedFill.box.height + 2);
+  }
+  if (indexed.symbol === null || indexed.symbol.symbol === null) return;
   const size = Math.min(SMALL_TEXT_PX, box.width - 2 * padding);
   if (y + size > box.y + box.height) return;
   drawSymbol(
     context,
-    symbol.symbol,
+    indexed.symbol.symbol,
     { x: box.x + padding, y, width: size, height: size },
-    symbol.color,
+    indexed.symbol.color,
   );
 }
 

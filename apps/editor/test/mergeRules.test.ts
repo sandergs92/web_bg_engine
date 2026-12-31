@@ -377,4 +377,77 @@ describe("mergeRules references", () => {
       id: "pool-new",
     });
   });
+
+  it("assigns rule state IDs by visible name and updates their references", () => {
+    const project = createDefaultProject();
+    const card = project.componentDefinitions.find((piece) => piece.id === "card")!;
+    card.name = "Card";
+    card.states = [
+      { id: "state-1", name: "Under construction", side: "front" },
+      { id: "state-2", name: "Built", side: "front" },
+    ];
+    const placed = project.layouts[0]!.components.find((piece) => piece.definitionId === "card")!;
+    placed.state = "state-1";
+    project.effectTemplates.push({
+      id: "state-effect",
+      name: "State effect",
+      textPattern: "",
+      parameters: {},
+      workspace: {},
+      compiled: {
+        kind: "setState",
+        componentId: { kind: "literal", value: "card-new" },
+        state: { kind: "literal", value: "state-1" },
+      },
+      sourceId: "source-rulebook",
+    });
+    const rules = rulesFor(project, { "card-new": "Card" });
+    rules.states = { building: "Under construction", built: "Built" };
+    rules.effectTemplates.push({
+      id: "state-effect",
+      name: "State effect",
+      textPattern: "",
+      parameters: {},
+      workspace: {},
+      compiled: {
+        kind: "setState",
+        componentId: { kind: "literal", value: "card-new" },
+        state: { kind: "literal", value: "state-1" },
+      },
+      sourceId: "source-rulebook",
+    });
+    const merged = mergeRules(project, rules);
+    expect(merged.componentDefinitions.find((piece) => piece.id === "card-new")?.states).toEqual([
+      { id: "building", name: "Under construction", side: "front" },
+      { id: "built", name: "Built", side: "front" },
+    ]);
+    expect(
+      merged.layouts[0]?.components.find((piece) => piece.definitionId === "card-new")?.state,
+    ).toBe("building");
+    const remapped = remapTable(
+      project,
+      { components: new Map(), zones: new Map(), sheets: new Map() },
+      rules.states,
+    );
+    expect(remapped.effectTemplates.at(-1)?.compiled).toMatchObject({
+      state: { kind: "literal", value: "building" },
+    });
+    expect(merged).not.toHaveProperty("states");
+  });
+
+  it("rejects missing and duplicate visible state names", () => {
+    const project = createDefaultProject();
+    const card = project.componentDefinitions.find((piece) => piece.id === "card")!;
+    card.name = "Card";
+    card.states = [{ id: "state-2", name: "Built", side: "front" }];
+    const rules = rulesFor(project, { "card-new": "Card" });
+    rules.states = { building: "Under construction", built: "Built" };
+    expect(() => mergeRules(project, rules)).toThrow(/Missing state “Under construction”/);
+    card.states = [
+      { id: "state-1", name: "Under construction", side: "front" },
+      { id: "state-1-copy", name: "Under construction", side: "front" },
+      { id: "state-2", name: "Built", side: "front" },
+    ];
+    expect(() => mergeRules(project, rules)).toThrow(/occurs twice/);
+  });
 });

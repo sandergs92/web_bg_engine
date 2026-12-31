@@ -462,6 +462,183 @@ describe("tellStory", () => {
     expect(fullEnd).not.toContain(hiddenId);
   });
 
+  it("uses a kind name only when a front instance is visible", () => {
+    const session = sessionFor("regicide");
+    const view = playView(session, "s1", false).state;
+    view.components = [];
+    const events = [
+      storyEvent(1, "move.applied", { moveType: "component.move" }),
+      storyEvent(
+        2,
+        "component.moved",
+        { componentId: null, fromZoneId: "discard-pile", toZoneId: "tavern-deck" },
+        "s1",
+        "m1",
+        "effect-6-hearts",
+      ),
+    ];
+    const lines = texts(tellStory(session.state, events, view));
+    expect(lines).toContain("1 piece: Discard pile → Tavern deck");
+    expect(lines.join("\n")).not.toContain("1 card:");
+  });
+
+  it("tells both sides of a transfer once with their last values", () => {
+    const session = sessionFor("dice-town", 2, 42);
+    const transfer = (sequence: number, fromValue: number, toValue: number) =>
+      storyEvent(
+        sequence,
+        "attribute.transferred",
+        {
+          fromHolder: { kind: "seat", seatId: "s1" },
+          fromAttributeId: "coins",
+          toHolder: { kind: "seat", seatId: "s2" },
+          toAttributeId: "coins",
+          definitionId: "coins",
+          amount: 2,
+          fromValue,
+          toValue,
+        },
+        "s1",
+        "m1",
+      );
+    const events = [
+      storyEvent(1, "move.applied", { moveType: "town.go-on" }, "s1", "m1"),
+      transfer(2, 1, 5),
+      transfer(3, 0, 6),
+    ];
+    const lines = texts(tellStory(session.state, events, null));
+    expect(lines).toContain("Player 1: Coins 0 · Player 2: Coins 6");
+    expect(lines.join("\n")).not.toContain("Coins 1");
+    expect(lines.join("\n")).not.toContain("Coins 5");
+  });
+
+  it("names players on shared value lines", () => {
+    const session = sessionFor("dice-town", 2, 42);
+    const events = [
+      storyEvent(1, "move.applied", { moveType: "town.go-on" }, "s1", "m1"),
+      storyEvent(
+        2,
+        "attribute.changed",
+        { holder: { kind: "seat", seatId: "s1" }, attributeId: "coins", value: 2 },
+        "s1",
+        "m1",
+      ),
+      storyEvent(
+        3,
+        "attribute.changed",
+        { holder: { kind: "seat", seatId: "s2" }, attributeId: "coins", value: 7 },
+        "s2",
+        "m1",
+      ),
+    ];
+    expect(texts(tellStory(session.state, events, null))).toContain(
+      "Player 1: Coins 2 · Player 2: Coins 7",
+    );
+  });
+
+  it("keeps the last net value once per player and value", () => {
+    const session = sessionFor("dice-town", 2, 42);
+    const events = [
+      storyEvent(
+        1,
+        "attribute.changed",
+        { holder: { kind: "seat", seatId: "s1" }, attributeId: "coins", value: 3 },
+        "s1",
+        "before",
+      ),
+      storyEvent(2, "move.applied", { moveType: "town.go-on" }, "s1", "m1"),
+      ...[2, 4, 4].map((value, index) =>
+        storyEvent(
+          index + 3,
+          "attribute.changed",
+          { holder: { kind: "seat", seatId: "s1" }, attributeId: "coins", value },
+          "s1",
+          "m1",
+        ),
+      ),
+      storyEvent(
+        6,
+        "attribute.changed",
+        { holder: { kind: "seat", seatId: "s2" }, attributeId: "coins", value: 7 },
+        "s2",
+        "m1",
+      ),
+      storyEvent(
+        7,
+        "derived.changed",
+        { derivedValueId: "coinCount", seatId: "s1", value: 4 },
+        "s1",
+        "m1",
+      ),
+      storyEvent(
+        8,
+        "derived.changed",
+        { derivedValueId: "coinCount", seatId: "s2", value: 7 },
+        "s2",
+        "m1",
+      ),
+    ];
+    const turn = tellStory(session.state, events, null).find((candidate) => candidate.turn === 1);
+    const lines = turn?.lines.map((line) => line.text) ?? [];
+    expect(lines).toContain("Player 1: Coins 4 · Player 2: Coins 7");
+    expect(lines.join("\n")).not.toContain("Coins 2");
+    expect(lines.join("\n").match(/Player 1: Coins/g)).toHaveLength(1);
+  });
+
+  it("omits a value that returns to its starting state within one line", () => {
+    const session = sessionFor("dice-town", 2, 42);
+    const events = [
+      storyEvent(
+        1,
+        "attribute.changed",
+        { holder: { kind: "seat", seatId: "s1" }, attributeId: "coins", value: 3 },
+        "s1",
+        "before",
+      ),
+      storyEvent(2, "move.applied", { moveType: "town.go-on" }, "s1", "m1"),
+      storyEvent(
+        3,
+        "attribute.changed",
+        { holder: { kind: "seat", seatId: "s1" }, attributeId: "coins", value: 2 },
+        "s1",
+        "m1",
+      ),
+      storyEvent(
+        4,
+        "attribute.changed",
+        { holder: { kind: "seat", seatId: "s1" }, attributeId: "coins", value: 3 },
+        "s1",
+        "m1",
+      ),
+      storyEvent(
+        5,
+        "attribute.changed",
+        { holder: { kind: "seat", seatId: "s1" }, attributeId: "coins", value: 3 },
+        "s1",
+        "m1",
+      ),
+    ];
+    const turn = tellStory(session.state, events, null).find((candidate) => candidate.turn === 1);
+    expect(turn?.lines.some((line) => line.text.includes("Coins"))).toBe(false);
+  });
+
+  it("does not prefix a single player's value", () => {
+    const session = sessionFor("dice-town", 2, 42);
+    const events = [
+      storyEvent(1, "move.applied", { moveType: "town.go-on" }, "s1", "m1"),
+      storyEvent(
+        2,
+        "attribute.changed",
+        { holder: { kind: "seat", seatId: "s2" }, attributeId: "coins", value: 7 },
+        "s2",
+        "m1",
+      ),
+    ];
+    const lines = texts(tellStory(session.state, events, null));
+    expect(lines).toContain("Coins 7");
+    expect(lines).not.toContain("Player 2: Coins 7");
+  });
+
   it("does not fill old prompt placeholders with current values", () => {
     const session = sessionFor("regicide");
     const events = [

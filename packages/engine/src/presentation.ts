@@ -13,7 +13,8 @@ import type {
 
 export const SYMBOL_NAMES = [
   "heart", "diamond", "club", "spade", "star", "crown", "shield",
-  "sword", "skull", "coin", "drop", "flame", "leaf", "bolt",
+  "sword", "skull", "coin", "drop", "flame", "leaf", "bolt", "wheat",
+  "cow", "bread", "cup", "gear", "factory", "fruit", "tower",
 ] as const satisfies readonly SymbolName[];
 
 export const FACE_PATTERNS = [
@@ -160,6 +161,9 @@ function validateRegionStyle(
     fail(`${label} style rotate`, "must be 0 or 180.");
   }
   if (style.color !== undefined) colour(style.color, `${label} style color`);
+  if (style.fill !== undefined && typeof style.fill !== "boolean") {
+    fail(`${label} style fill`, "must be a boolean.");
+  }
   if (style.colorBy !== undefined) {
     nonEmpty(style.colorBy, `${label} style colorBy`);
     if (!attributes.has(style.colorBy as string)) {

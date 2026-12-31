@@ -76,16 +76,29 @@ function contains(outer: Box, inner: Box): boolean {
   );
 }
 
+function hasEntityReference(value: unknown, id: string): boolean {
+  if (typeof value === "string") return value === id || value.split(":").includes(id);
+  if (Array.isArray(value)) return value.some((child) => hasEntityReference(child, id));
+  if (typeof value !== "object" || value === null) return false;
+  return Object.values(value).some((child) => hasEntityReference(child, id));
+}
+
 function checkScene(scene: Scene, state: GameState, viewer: SeatId | null, size: Size): void {
-  const annotations = [...ofKind(scene, "label"), ...ofKind(scene, "count")];
-  for (let left = 0; left < annotations.length; left += 1)
-    for (let right = left + 1; right < annotations.length; right += 1)
+  const annotations = [
+    ...ofKind(scene, "label"),
+    ...ofKind(scene, "count"),
+    ...ofKind(scene, "pin"),
+  ];
+  for (let left = 0; left < annotations.length; left += 1) {
+    for (let right = left + 1; right < annotations.length; right += 1) {
       expect(
         intersects(
           required(annotations[left], "annotation").box,
           required(annotations[right], "annotation").box,
         ),
       ).toBe(false);
+    }
+  }
   for (const label of ofKind(scene, "label"))
     for (const piece of ofKind(scene, "piece"))
       if (label.zoneId !== piece.piece.zoneId) expect(intersects(label.box, piece.box)).toBe(false);
@@ -107,7 +120,7 @@ function checkScene(scene: Scene, state: GameState, viewer: SeatId | null, size:
   const json = JSON.stringify(scene);
   for (const component of state.components) {
     if (visible.has(component.id)) continue;
-    expect(json).not.toContain(component.id);
+    expect(hasEntityReference(scene, component.id)).toBe(false);
     const name = state.project.componentDefinitions.find(
       (definition) => definition.id === component.definitionId,
     )?.name;
@@ -426,6 +439,42 @@ describe("table scene", () => {
     expect(hitTest(scene, { x: 25, y: 25 })).toBe(cell);
     expect(hitTest(scene, { x: 150, y: 150 })).toBe(zone);
     expect(hitTest(scene, { x: 310, y: 310 })).toBeNull();
+  });
+
+  it("keeps every other player's pinned value in the strip with four players", () => {
+    const project = samples.find((sample) => sample.id === "dice-town")!.load();
+    for (const size of sizes) {
+      const state = game(project, 4);
+      for (const viewer of state.seats.map((seat) => seat.id)) {
+        const scene = sceneFor(state, viewer, size);
+        const copies = ofKind(scene, "zone").filter(
+          (item) => item.player !== undefined && item.zoneId.startsWith("town::"),
+        );
+        expect(copies).toHaveLength(3);
+        const pins = ofKind(scene, "pin");
+        const annotations = [...ofKind(scene, "label"), ...ofKind(scene, "count")];
+        for (const copy of copies) {
+          const pin = pins.find((item) => item.id === `pin:coinCount:0:${copy.zoneId}`);
+          expect(pin, `${size.width}: ${copy.zoneId}`).toBeDefined();
+          if (pin === undefined) continue;
+          expect(pin.box.y).toBeLessThan(copy.box.y);
+          expect(pin.box.x).toBeGreaterThanOrEqual(copy.box.x);
+          expect(pin.box.x + pin.box.width).toBeLessThanOrEqual(copy.box.x + copy.box.width);
+          expect(ofKind(scene, "count").some((item) => item.zoneId === copy.zoneId)).toBe(false);
+          for (const annotation of annotations) {
+            expect(intersects(pin.box, annotation.box)).toBe(false);
+          }
+          for (const other of pins) {
+            if (other.id !== pin.id) expect(intersects(pin.box, other.box)).toBe(false);
+          }
+          for (const piece of ofKind(scene, "piece")) {
+            if (piece.piece.zoneId !== copy.zoneId) {
+              expect(intersects(pin.box, piece.box)).toBe(false);
+            }
+          }
+        }
+      }
+    }
   });
 
   it("checks every sample, seat count, viewer, and canvas size", () => {

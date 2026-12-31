@@ -13,7 +13,7 @@ test("the first visit opens the template dialog over an empty table", async ({ p
   const drawings = dialog.locator("[data-template-drawing='true']");
   await expect(drawings).toHaveCount(3);
   const sampleDrawings = dialog.locator("[data-sample-drawing='true']");
-  await expect(sampleDrawings).toHaveCount(4);
+  await expect(sampleDrawings).toHaveCount(5);
   for (const drawing of [...(await drawings.all()), ...(await sampleDrawings.all())]) {
     const bounds = await drawing.boundingBox();
     expect(bounds?.width).toBe(240);
@@ -25,6 +25,7 @@ test("the first visit opens the template dialog over an empty table", async ({ p
   await expect(dialog.getByRole("button", { name: "Regicide", exact: true })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Yacht dice", exact: true })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Hex", exact: true })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Dice town", exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(

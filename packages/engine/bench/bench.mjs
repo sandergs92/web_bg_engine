@@ -13,6 +13,11 @@ const games = [
   { name: "Regicide", file: "../../../apps/editor/src/samples/regicide.json" },
   { name: "Yacht dice", file: "../../../apps/editor/src/samples/yacht.json" },
   {
+    name: "Dice town",
+    file: "../../../apps/editor/src/samples/town.json",
+    seatCounts: [2, 3, 4],
+  },
+  {
     name: "Hex 7x7",
     file: "../../../apps/editor/src/samples/hex.json",
     layoutName: "7 by 7",

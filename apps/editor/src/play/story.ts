@@ -167,18 +167,46 @@ function componentDefinition(state: GameState, id: string) {
   );
 }
 
-function componentType(state: GameState, id: string | null): ComponentType | "unknown" {
-  if (id !== null) return componentDefinition(state, id)?.type ?? "unknown";
-  const types = new Set(state.project.componentDefinitions.map((definition) => definition.type));
-  if (types.size === 1) return [...types][0]!;
-  return "unknown";
+function frontVisible(state: GameState, view: PlayerView | null, id: string | null): boolean {
+  if (view === null) return id !== null;
+  if (id === null) return false;
+  const component = state.components.find((candidate) => candidate.id === id);
+  if (component === undefined || !view.components.some((candidate) => candidate.id === id)) {
+    return false;
+  }
+  const definition = state.project.componentDefinitions.find(
+    (candidate) => candidate.id === component.definitionId,
+  );
+  return definition?.states.find((candidate) => candidate.id === component.state)?.side !== "back";
+}
+
+function componentType(
+  state: GameState,
+  id: string | null,
+  view: PlayerView | null,
+): ComponentType | "unknown" {
+  if (id !== null) {
+    // A non-null ID in a redacted event is evidence that the viewer saw the
+    // piece when the event was emitted, even if it is hidden now.
+    return componentDefinition(state, id)?.type ?? "unknown";
+  }
+  if (view === null) {
+    const types = new Set(state.project.componentDefinitions.map((definition) => definition.type));
+    return types.size === 1 ? [...types][0]! : "unknown";
+  }
+  const types = new Set<ComponentType>();
+  for (const component of view.components) {
+    if (!frontVisible(state, view, component.id)) continue;
+    const definition = state.project.componentDefinitions.find(
+      (candidate) => candidate.id === component.definitionId,
+    );
+    if (definition !== undefined) types.add(definition.type);
+  }
+  return types.size === 1 ? [...types][0]! : "unknown";
 }
 
 function componentName(state: GameState, id: string | null): string | null {
   if (id === null) return null;
-  // The event stream has already been redacted for this viewer. A non-null
-  // component ID in one of its events is therefore safe to resolve with
-  // shownName, even if that piece has since moved into a hidden zone.
   const name = shownName(state, id);
   return name === undefined || name.length === 0 ? null : name;
 }
@@ -224,7 +252,7 @@ function safeText(state: GameState, text: string, view: PlayerView | null): stri
     if (/^[A-Za-z0-9_]+$/.test(id) && !namedEntity && text.trim() !== id) continue;
     let replacement = "something";
     if (component !== undefined || definition !== undefined) {
-      const type = definition?.type ?? "unknown";
+      const type = componentType(state, null, view);
       const visible =
         view === null ||
         (component !== undefined
@@ -232,7 +260,7 @@ function safeText(state: GameState, text: string, view: PlayerView | null): stri
           : view.components.some((candidate) => candidate.definitionId === definition?.id));
       if (visible) {
         replacement = component
-          ? (shownName(state, component.id) ?? componentName(state, component.id) ?? "a piece")
+          ? (componentName(state, component.id) ?? "a piece")
           : (componentName(state, definition!.id) ?? "a piece");
       } else {
         replacement = type === "card" ? "a card" : "a piece";
@@ -272,10 +300,10 @@ function scalarText(
 function attributeDefinition(state: GameState, id: string | undefined) {
   if (id === undefined) return undefined;
   const attributes = [
-    ...state.project.attributes,
-    ...(state.project.seatAttributes ?? []),
-    ...state.attributes,
     ...state.seats.flatMap((seat) => seat.attributes),
+    ...(state.project.seatAttributes ?? []),
+    ...state.project.attributes,
+    ...state.attributes,
   ];
   return attributes.find(
     (attribute) =>
@@ -695,7 +723,7 @@ function netMovements(
     const piece: FlowPiece = {
       id,
       name: componentName(state, id),
-      type: componentType(state, id),
+      type: componentType(state, id, view),
       origin: isHelperZone(state, from) ? null : from,
       zone: from,
       fromCell,
@@ -873,6 +901,7 @@ function directLine(
   group: Group,
   direct: DirectMovement,
   chain: readonly Movement[],
+  view: PlayerView | null,
   start: boolean,
 ): StoryLine | null {
   const event = direct.event;
@@ -881,7 +910,7 @@ function directLine(
   const last = chain[chain.length - 1] ?? first;
   if (first == null || last == null) return null;
   const name = componentName(state, id) ?? "a piece";
-  const type = componentType(state, id);
+  const type = componentType(state, id, view);
   const player = seatName(state, group.actor);
   const originDefinition = zoneDefinition(state, first.from);
   const targetDefinition = zoneDefinition(state, last.to);
@@ -923,32 +952,112 @@ function directLine(
 }
 
 interface ValueItem {
+  identity: string;
+  name: string;
   text: string;
   seat: SeatId | null;
   firstEvent: number;
 }
 
-function attributeValues(state: GameState, group: Group, view: PlayerView | null): ValueItem[] {
-  const result: ValueItem[] = [];
-  for (const event of group.events) {
-    if (event.type !== "attribute.changed") continue;
-    const holder = event.payload.holder;
-    if (!isRecord(holder) || holder.kind !== "seat" || typeof holder.seatId !== "string") {
-      continue;
-    }
+interface LatestValue {
+  event: GameEvent;
+  firstEvent: number;
+  previous: JsonValue | undefined;
+  hasPrevious: boolean;
+  seat: SeatId | null;
+  id: string;
+  value: JsonValue;
+}
+
+function sameValue(first: JsonValue | undefined, second: JsonValue): boolean {
+  return JSON.stringify(first) === JSON.stringify(second);
+}
+
+interface AttributeEntry {
+  seat: SeatId;
+  id: string;
+  value: JsonValue;
+}
+
+function seatOf(value: unknown): SeatId | null {
+  if (!isRecord(value) || value.kind !== "seat" || typeof value.seatId !== "string") {
+    return null;
+  }
+  return value.seatId;
+}
+
+function attributeEntries(event: GameEvent): AttributeEntry[] {
+  if (event.type === "attribute.changed") {
+    const seat = seatOf(event.payload.holder);
     const id = textField(event, "attributeId") ?? textField(event, "definitionId");
-    const definition = attributeDefinition(state, id);
-    if (definition !== undefined && "audience" in definition && definition.audience === "helper") {
-      continue;
-    }
     const value = event.payload.value;
-    if (value === undefined) continue;
-    const valueText = scalarText(state, value, view, id ?? "");
+    return seat === null || id === undefined || value === undefined ? [] : [{ seat, id, value }];
+  }
+  if (event.type !== "attribute.transferred") return [];
+  const definitionId = textField(event, "definitionId");
+  const from = seatOf(event.payload.fromHolder);
+  const to = seatOf(event.payload.toHolder);
+  const fromId = textField(event, "fromAttributeId") ?? definitionId;
+  const toId = textField(event, "toAttributeId") ?? definitionId;
+  const fromValue = event.payload.fromValue;
+  const toValue = event.payload.toValue;
+  const result: AttributeEntry[] = [];
+  if (from !== null && fromId !== undefined && fromValue !== undefined) {
+    result.push({ seat: from, id: fromId, value: fromValue });
+  }
+  if (to !== null && toId !== undefined && toValue !== undefined) {
+    result.push({ seat: to, id: toId, value: toValue });
+  }
+  return result;
+}
+
+function attributeValues(
+  state: GameState,
+  group: Group,
+  allEvents: readonly GameEvent[],
+  view: PlayerView | null,
+): ValueItem[] {
+  const sequences = new Set(group.events.map((event) => event.sequence));
+  const lastSequence = Math.max(0, ...group.events.map((event) => event.sequence));
+  const latest = new Map<string, LatestValue>();
+  const previous = new Map<string, JsonValue>();
+  for (const event of allEvents) {
+    if (event.sequence > lastSequence) break;
+    if (event.type !== "attribute.changed" && event.type !== "attribute.transferred") continue;
+    for (const entry of attributeEntries(event)) {
+      const definition = attributeDefinition(state, entry.id);
+      if (definition !== undefined && "audience" in definition && definition.audience === "helper") {
+        continue;
+      }
+      const key = `${entry.seat}:${definition?.id ?? entry.id}`;
+      if (sequences.has(event.sequence)) {
+        const old = latest.get(key);
+        latest.set(key, {
+          event,
+          firstEvent: old?.firstEvent ?? event.sequence,
+          previous: old === undefined ? previous.get(key) : old.previous,
+          hasPrevious: old === undefined ? previous.has(key) : old.hasPrevious,
+          seat: entry.seat,
+          id: entry.id,
+          value: entry.value,
+        });
+      }
+      previous.set(key, entry.value);
+    }
+  }
+  const result: ValueItem[] = [];
+  for (const entry of latest.values()) {
+    const definition = attributeDefinition(state, entry.id);
+    if (entry.hasPrevious && sameValue(entry.previous, entry.value)) continue;
+    const valueText = scalarText(state, entry.value, view, entry.id);
     if (valueText === undefined) continue;
+    const name = definition?.name ?? "Value";
     result.push({
-      text: `${definition?.name ?? "Value"} ${valueText}`,
-      seat: holder.seatId,
-      firstEvent: event.sequence,
+      identity: `attribute:${definition?.id ?? entry.id}`,
+      name,
+      text: `${name} ${valueText}`,
+      seat: entry.seat,
+      firstEvent: entry.firstEvent,
     });
   }
   return result;
@@ -973,22 +1082,42 @@ function derivedValues(
   allEvents: readonly GameEvent[],
   view: PlayerView | null,
 ): ValueItem[] {
-  const latest = new Map<string, GameEvent>();
-  for (const event of group.events) {
+  const sequences = new Set(group.events.map((event) => event.sequence));
+  const lastSequence = Math.max(0, ...group.events.map((event) => event.sequence));
+  const latest = new Map<string, LatestValue>();
+  const previous = new Map<string, JsonValue>();
+  for (const event of allEvents) {
+    if (event.sequence > lastSequence) break;
     if (event.type !== "derived.changed") continue;
     const id = textField(event, "derivedValueId");
     if (id === undefined) continue;
     const seat = textField(event, "seatId") ?? null;
-    latest.set(derivedKey(id, seat), event);
+    const key = derivedKey(id, seat);
+    const value = event.payload.value;
+    if (value === undefined) continue;
+    if (sequences.has(event.sequence)) {
+      const old = latest.get(key);
+      latest.set(key, {
+        event,
+        firstEvent: old?.firstEvent ?? event.sequence,
+        previous: old === undefined ? previous.get(key) : old.previous,
+        hasPrevious: old === undefined ? previous.has(key) : old.hasPrevious,
+        seat,
+        id,
+        value,
+      });
+    }
+    previous.set(key, value);
   }
   const baseline = derivedBaseline(state, view);
   const result: ValueItem[] = [];
-  for (const event of latest.values()) {
+  for (const entry of latest.values()) {
+    const event = entry.event;
     const id = textField(event, "derivedValueId")!;
     const definition = derivedDefinition(state, id);
     if (definition === undefined || definition.audience === "helper") continue;
     const value = event.payload.value;
-    if (value === undefined) continue;
+    if (value === undefined || (entry.hasPrevious && sameValue(entry.previous, value))) continue;
     const valueText = scalarText(state, value, view, id);
     if (valueText === undefined) continue;
     const seat = textField(event, "seatId") ?? null;
@@ -1009,9 +1138,11 @@ function derivedValues(
       if (outOfText !== undefined) suffix = ` of ${outOfText}`;
     }
     result.push({
+      identity: `derived:${id}`,
+      name: definition.name,
       text: `${definition.name} ${valueText}${suffix}`,
       seat,
-      firstEvent: event.sequence,
+      firstEvent: entry.firstEvent,
     });
   }
   return result;
@@ -1023,17 +1154,48 @@ function valueLines(
   allEvents: readonly GameEvent[],
   view: PlayerView | null,
 ): StoryLine[] {
-  const values = [
-    ...attributeValues(state, group, view),
+  const byIdentity = new Map<string, ValueItem>();
+  const candidates = [
+    ...attributeValues(state, group, allEvents, view),
     ...derivedValues(state, group, allEvents, view),
-  ].sort((a, b) => a.firstEvent - b.firstEvent);
+  ];
+  for (const value of candidates) {
+    const key = `${value.seat ?? ""}:${value.identity}`;
+    const old = byIdentity.get(key);
+    if (old === undefined || value.firstEvent >= old.firstEvent) byIdentity.set(key, value);
+  }
+  const byAlias = new Map<string, ValueItem>();
+  for (const value of byIdentity.values()) {
+    const key = `${value.seat ?? ""}:${value.name}:${value.text}`;
+    const old = byAlias.get(key);
+    if (old === undefined || value.firstEvent >= old.firstEvent) byAlias.set(key, value);
+  }
+  const values = [...byAlias.values()].sort((a, b) => a.firstEvent - b.firstEvent);
   if (values.length === 0) return [];
   const seats = new Set(values.map((value) => value.seat));
+  const lineSeat = seats.size === 1 ? values[0]!.seat : group.actor;
+  let text: string;
+  if (seats.size <= 1) {
+    text = values.map((value) => value.text).join(" · ");
+  } else {
+    const bySeat = new Map<SeatId | null, ValueItem[]>();
+    for (const value of values) {
+      const items = bySeat.get(value.seat) ?? [];
+      items.push(value);
+      bySeat.set(value.seat, items);
+    }
+    text = [...bySeat.entries()]
+      .map(([seat, items]) => {
+        const prefix = seat === null ? "" : `${seatName(state, seat)}: `;
+        return `${prefix}${items.map((value) => value.text).join(" · ")}`;
+      })
+      .join(" · ");
+  }
   return [
     {
       id: `move-${moveEvent(group)}-detail-values`,
-      seat: seats.size === 1 ? values[0]!.seat : group.actor,
-      text: values.map((value) => value.text).join(" · "),
+      seat: lineSeat,
+      text,
       kind: "result",
       details: [],
       firstEvent: values[0]!.firstEvent,
@@ -1230,6 +1392,7 @@ function linesForGroup(
       group,
       movement,
       chains[index] ?? [],
+      view,
       index === 0 && !group.nested,
     );
     if (line !== null) lines.push(line);

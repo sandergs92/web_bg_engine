@@ -79,6 +79,7 @@ function draw(
   attributes: Record<string, string | number | boolean | null> = {},
   side: "front" | "back" = "front",
   valueStyles?: CardFaceLayoutDefinition["valueStyles"],
+  box = cardBox,
 ) {
   const fake = fakeContext();
   const cardLayout = { ...layout(regions), ...(valueStyles === undefined ? {} : { valueStyles }) };
@@ -87,7 +88,7 @@ function draw(
     attributes,
     project: { ...createDefaultProject(), cardLayouts: [cardLayout] },
     side,
-    box: cardBox,
+    box,
     palette,
   });
   return fake;
@@ -305,5 +306,160 @@ describe("drawCard", () => {
     expect(cardName({ ...definition(), name: "Named" })).toBe("Named");
     expect(cardName(definition())).toBe("Front title");
     expect(cardName(definition(face({ title: "" })))).toBe("Card");
+  });
+
+  it("fills an empty region and chooses contrasting text", () => {
+    const empty = draw(definition(face({ fields: { rank: null } })), [
+      region("rank", "field", {
+        fieldAttributeId: "rank",
+        style: { fill: true, color: "#000000" },
+      }),
+    ]);
+    expect(empty.calls.some((call) => call.name === "fillRect")).toBe(true);
+    expect(empty.writes.some((write) => write.value === "#000000")).toBe(true);
+
+    const dark = draw(definition(), [
+      region("rank", "field", {
+        fieldAttributeId: "rank",
+        style: { fill: true, color: "#000000" },
+      }),
+    ]);
+    expect(dark.writes.some((write) => write.value === "#FFFFFF")).toBe(true);
+    const light = draw(definition(), [
+      region("rank", "field", {
+        fieldAttributeId: "rank",
+        style: { fill: true, color: "#FFFFFF" },
+      }),
+    ]);
+    expect(light.writes.some((write) => write.value === "#000000")).toBe(true);
+  });
+
+  it("keeps filled content on compact cards and fits roll ranges", () => {
+    const target = definition(face({ fields: { rank: "11–12" } }));
+    const filled = draw(
+      target,
+      [region("rank", "field", {
+        fieldAttributeId: "rank",
+        style: { fill: true, color: "#000000", size: 16 },
+      })],
+      {},
+      "front",
+      undefined,
+      { x: 0, y: 0, width: 40, height: 56 },
+    );
+    expect(filled.texts.map((entry) => entry.text)).toContain("11–12");
+    expect(filled.texts.map((entry) => entry.text)).not.toContain("11…");
+
+    const plain = draw(
+      target,
+      [region("rank", "field", { fieldAttributeId: "rank", style: { size: 16 } })],
+      {},
+      "front",
+      undefined,
+      { x: 0, y: 0, width: 40, height: 56 },
+    );
+    expect(plain.texts.map((entry) => entry.text)).toContain("11–12");
+    expect(plain.texts.map((entry) => entry.text)).not.toContain("11…");
+  });
+
+  it("grows a low band until its whole value fits, centred, on small cards", () => {
+    const sizes = [
+      { width: 40, height: 56 },
+      { width: 28, height: 39 },
+      { width: 26, height: 36 },
+    ];
+    for (const size of sizes) {
+      for (const [value, separate] of ["1", "2–3", "11–12", "22"].flatMap(
+        (text) => [[text, false], [text, true]] as const,
+      )) {
+        const label = `${value} at ${size.width} px${separate ? " on its own band" : ""}`;
+        const target = definition(face({ fields: { rank: value } }));
+        const band6 = { height: 6, style: { fill: true, color: "#000000", size: 16 } };
+        const regions = separate
+          ? [
+              region("band", "field", { ...band6, fieldAttributeId: "colour" }),
+              region("rank", "field", { height: 6, fieldAttributeId: "rank" }),
+            ]
+          : [region("rank", "field", { ...band6, fieldAttributeId: "rank" })];
+        const fake = draw(
+          target,
+          regions,
+          {},
+          "front",
+          undefined,
+          { x: 0, y: 0, ...size },
+        );
+        const band = fake.calls.find((call) => call.name === "fillRect");
+        const text = fake.texts.find((entry) => entry.text === value);
+        if (band === undefined || text === undefined) throw new Error(`Missing ${label}`);
+        const [x, y, width, height] = band.args as [number, number, number, number];
+        expect(text.x, label).toBeCloseTo(x + width / 2);
+        expect(text.y, label).toBeCloseTo(y + height / 2);
+        const fonts = fake.writes.filter((write) => write.name === "font");
+        const pixels = Number(/(\d+(?:\.\d+)?)px/.exec(String(fonts.at(-1)?.value))?.[1]);
+        expect(height, label).toBeGreaterThanOrEqual(pixels * 1.15);
+        expect(height, label).toBeLessThanOrEqual(size.height / 2 + 0.01);
+        expect(y, label).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+
+  it("fits clause text to its region and hides it below nine pixels", () => {
+    const target = definition(face({ text: "" }));
+    target.clauses = [{
+      id: "clause",
+      sourceText: "When anyone rolls 1, get 1 coin from the bank.",
+      effectTemplateId: null,
+      parameters: {},
+      status: "mapped",
+    }];
+    const regions = [
+      region("title", "title", { width: 100, height: 20, style: { size: 10 } }),
+      region("rules", "text", {
+        y: 25,
+        width: 100,
+        height: 50,
+        style: { size: 3 },
+      }),
+    ];
+    const large = draw(target, regions, {}, "front", undefined, {
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 140,
+    });
+    expect(large.texts.some((entry) => entry.text.includes("When anyone"))).toBe(true);
+    const small = draw(target, regions, {}, "front", undefined, {
+      x: 0,
+      y: 0,
+      width: 50,
+      height: 70,
+    });
+    expect(small.texts.some((entry) => entry.text.includes("When anyone"))).toBe(false);
+  });
+
+  it("keeps faded band numbers contrasting in both themes", () => {
+    const target = definition(face({ fields: { rank: "7" } }));
+    for (const scheme of ["light", "dark"] as const) {
+      const fake = fakeContext();
+      drawCard(fake.context, {
+        definition: target,
+        attributes: {},
+        project: {
+          ...createDefaultProject(),
+          cardLayouts: [layout([region("rank", "field", {
+            fieldAttributeId: "rank",
+            style: { fill: true, color: "#1B1E27", size: 16 },
+          })])],
+        },
+        side: "front",
+        box: cardBox,
+        palette: tablePalette(scheme),
+        look: "faded",
+      });
+      expect(fake.writes.some((write) => write.name === "fillStyle" && write.value === "#000000")).toBe(
+        true,
+      );
+    }
   });
 });

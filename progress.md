@@ -9,15 +9,16 @@
 - Part B: done. The user accepted Play on 28 December; Design mode is rebuilt (tree, inspector, table, sheet, card faces, pictures, templates, autosave).
 - S1 (faster playouts): done.
 - Yacht dice: done (`docs/reports/yacht-dice.md`). Dice, choosing several pieces, values that may be empty, score sheets.
-- Hex: H1 to H5 done (rules, both Design-built boards, pinned replay, random playouts, clicking with swap/undo/reload, screenshots and `docs/reports/hex.md`).
-- Then Dice town, The King is Dead, Part D, Part E (`plan.md`). Nothing waits for the user.
-- Tests: 864 engine, 517 editor, 205 browser, all passing. Typecheck, lint and the editor build pass.
-- Speed for 2 players: Regicide about 11,600 steps/s, Yacht dice about 8,800, Hex about 6,100 (7 by 7) and 2,800 (11 by 11).
+- Hex: done (`docs/reports/hex.md`).
+- Dice town: done (`docs/reports/dice-town.md`): 19 cards on 11 shared templates.
+- Then The King is Dead, Part D, Part E (`plan.md`). Nothing waits for the user.
+- Tests: 935 engine, 565 editor, 225 browser, all passing. Typecheck, lint and the editor build pass.
+- Speed for 2 players: Regicide about 11,500 steps/s, Yacht dice 8,500, Hex 6,100 and 2,900, Dice town 4,200.
 
 ## Where to resume
 
-- **Next task:** Part T, Dice town: T4b of `docs/tasks/t.md` (T2, T3 and T4a are done).
-- **Owed to the user:** the reports for Dice town and The King is Dead, and the full summary at the stop in Part E. The reports on Yacht dice and Hex are in `docs/reports/`.
+- **Next task:** Part C, The King is Dead (`plan.md`; rules and mapping in `example_rulebooks/tkid2_rules.md` and `tkid2_mapping.md`).
+- **Owed to the user:** the report for The King is Dead, and the full summary at the stop in Part E. The other reports are in `docs/reports/`.
 
 ## Blocked
 
@@ -30,6 +31,6 @@ None.
 - For online play (step 7): `cause.moveId` in redacted events holds the index of the chosen option ("play:generated:3"), which shows where a card was in a hand.
 - For online play (step 7): a rule may publish a hidden value itself: a move whose payload is calculated from a hidden card or die, a trigger that writes it to a public attribute, or an order of effects calculated from it, which shows in whether and how players are asked. The view leaves out moves that name a hidden piece, but not such results. The author decides this; a warning in the editor would help.
 - A piece in a visible zone is known to every viewer in the engine's view, also when its state shows its back. The interface then calls it "Face-down card".
-- 1,000 bot iterations take 3.5 to 4.5 s in Yacht dice with 2 to 4 players and 4.2 to 8.5 s in Hex; the goal is 3 s (`benchmarks.md`).
+- 1,000 bot iterations take 3.5 to 4.5 s in Yacht dice with 2 to 4 players and 4.2 to 8.5 s in Hex, 6.4 to 7.6 s in Dice town; the goal is 3 s (`benchmarks.md`).
 - The look depends on the order of the style sheets: Mantine's rules come after ours and win where both are equally specific. A build with several entry pages turned this around. Before the app is split into bundles, Mantine's styles belong in a cascade layer, and our own rules that have no effect today must go, so that the accepted look stays.
 - `npm install` reports three development-toolchain audit vulnerabilities; no automatic fix applied.

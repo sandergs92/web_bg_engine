@@ -12,7 +12,7 @@ export interface Annotation {
   tray: boolean;
 }
 
-const STRIP_HEIGHT = 18;
+export const STRIP_HEIGHT = 18;
 const MIN_NAME_WIDTH = 24;
 const COUNT_PADDING = 16;
 const NAME_GAP = 8;
@@ -132,6 +132,7 @@ export function makeAnnotations(
   zones: readonly ScreenZone[],
   measure: (text: string, size: number, bold: boolean) => number,
   trayLabel?: (zone: ScreenZone) => string,
+  stripWidths: ReadonlyMap<string, number> = new Map(),
 ): Annotation[] {
   const result: Annotation[] = [];
   let order = 0;
@@ -141,7 +142,8 @@ export function makeAnnotations(
       zone.tray && trayLabel !== undefined
         ? trayLabel(zone)
         : (zone.layout.label ?? zone.layout.definition.name);
-    const withCount = showCount(zone);
+    const stripWidth = stripWidths.get(id) ?? 0;
+    const withCount = showCount(zone) && stripWidth === 0;
     const player = zone.layout.ghost === undefined ? zone.layout.player : undefined;
     const badgeWidth = player === undefined ? 0 : PLAYER_BADGE_WIDTH;
     const countText = String(zone.layout.count);
@@ -154,12 +156,14 @@ export function makeAnnotations(
       zone.box.width -
         2 * inset -
         (withCount ? countWidth + NAME_GAP : 0) -
-        helperWidth,
+        helperWidth -
+        (stripWidth > 0 ? stripWidth + NAME_GAP : 0),
     );
     // The names of table zones keep a little distance from the zone below them.
     const y = zone.tray ? zone.box.y + 6 : zone.box.y - STRIP_HEIGHT - 2;
     const hosted = zone.layout.definition.host.kind !== "table";
-    if ((!hosted || zone.box.width >= 60 || helper) && (nameWidth >= MIN_NAME_WIDTH || helper)) {
+    const minimumName = stripWidth > 0 ? 12 : MIN_NAME_WIDTH;
+    if ((!hosted || zone.box.width >= 60 || helper) && (nameWidth >= minimumName || helper)) {
       const item: SceneLabelItem = {
         kind: "label",
         id: `label:${id}`,
@@ -221,6 +225,8 @@ export function makeAnnotations(
 interface ResolveOptions {
   measure?: (text: string, size: number, bold: boolean) => number;
   bounds?: { left: number; right: number };
+  stripWidths?: ReadonlyMap<string, number>;
+  stripPins?: readonly { zoneId: string; box: Box }[];
 }
 
 /**
@@ -238,6 +244,7 @@ function widenNames(
   for (const [index, annotation] of annotations.entries()) {
     const item = annotation.item;
     if (item.kind !== "label" || item.text === item.full) continue;
+    if ((options.stripWidths?.get(annotation.zoneId) ?? 0) > 0) continue;
     const width =
       Math.ceil(measure(item.full, 13, false)) + 1 +
       (item.player === undefined ? 0 : PLAYER_BADGE_WIDTH);
@@ -298,12 +305,13 @@ export function resolveAnnotations(
   for (const candidate of priority) {
     const box = candidate.item.box;
     const annotationCollision = kept.some((other) => intersects(box, other.item.box));
+    const stripCollision = (options.stripPins ?? []).some((pin) => intersects(box, pin.box));
     const pieceCollision = zones.some(
       (zone) =>
         zone.layout.zoneId !== candidate.zoneId &&
         zone.pieces.some((piece) => intersects(box, piece.box)),
     );
-    if (!annotationCollision && !pieceCollision) kept.push(candidate);
+    if (!annotationCollision && !stripCollision && !pieceCollision) kept.push(candidate);
   }
   return kept.sort((a, b) => a.order - b.order).map((annotation) => annotation.item);
 }

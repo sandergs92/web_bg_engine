@@ -57,6 +57,7 @@ npm run test:browser --workspace @web-bg/editor
 npm run shots --workspace @web-bg/editor -- <folder>
 npm run sample:yacht --workspace @web-bg/editor
 npm run sample:hex --workspace @web-bg/editor
+npm run sample:town --workspace @web-bg/editor
 npm run dev --workspace @web-bg/server
 ```
 
@@ -143,6 +144,9 @@ npm run dev --workspace @web-bg/server
 - **Rules never name a board that only one table layout has.** The layout's setup writes its zone into a game attribute, and the rules read that.
 - **A piece the viewer may not know has an opaque key** (`table/pieceKeys.ts`), made from its zone and place. Choices and moves translate it back in `src/play`; its ID never reaches the scene or the page.
 - **Equal pieces on one pile are presentation.** Rules see single pieces. Face-down pieces form a pile by the look of their back, so that a pile never tells which hidden cards are equal.
+- **Card effects are clauses mapped to shared templates with parameters.** Text and rule cannot differ: a test fills the template's text pattern with the parameters and compares it with the card's text. The parser (step 5) must produce the same clauses.
+- **Dice town, order of income:** red cards counterclockwise from the player on the roller's right, then blue and green, then purple, through `trigger.order`; equal ones without a question.
+- **Tests of a sample use the exported sample,** not a second table made for tests. A small test table had its own starting states and hid a fault in the setup of Dice town.
 - **Hex, the swap:** the second player's counter goes to the mirrored cell, letter and number exchanged (user's decision).
 - **What only the interface shows costs playouts nothing:** a helper value such as the winning chain is not read by a rule and is never calculated in a playout.
 - **Browser tests run against a finished build** (`npm run serve:test`, started by Playwright) and refuse a server that is already running on port 4173, because it may show older code.

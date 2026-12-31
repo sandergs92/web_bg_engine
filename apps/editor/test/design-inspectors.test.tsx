@@ -1,3 +1,4 @@
+import { SYMBOL_NAMES } from "@web-bg/engine";
 import { createDefaultProject } from "./fixtures/defaultProject.js";
 import { describe, expect, it } from "vitest";
 
@@ -164,7 +165,7 @@ describe("Design inspectors", () => {
         initialSelection={{ kind: "pieces", ids: ["card"] }}
       />,
     );
-    expect(card.match(/data-symbol-picture=/g)).toHaveLength(28);
+    expect(card.match(/data-symbol-picture=/g)).toHaveLength(SYMBOL_NAMES.length * 2);
     expect(card).not.toContain("Second colour");
   });
 

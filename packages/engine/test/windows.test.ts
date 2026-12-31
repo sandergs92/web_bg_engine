@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { apply } from "../src/apply.js";
+import { initializeGame } from "../src/index.js";
 import { legalMoves } from "../src/legal.js";
 import { replayMoves } from "../src/replay.js";
 import type {
@@ -422,5 +423,164 @@ describe("timing windows and trigger queues", () => {
       options: [malformed, illegal, setMove()], prompt: "legacy",
     };
     expect(legalMoves(current, "s1").map((move) => move.id)).toEqual(["set"]);
+  });
+
+  it("asks a leading shared condition once for thirty pieces", () => {
+    const current = state();
+    addComponentSource(current);
+    current.project.componentDefinitions[0]!.keywords = ["card-effect"];
+    current.components = Array.from({ length: 30 }, (_, index) => ({
+      ...current.components[0]!,
+      id: `piece-${index}`,
+      position: index,
+      attributes: [],
+    }));
+    current.zones[0]!.componentIds = current.components.map((component) => component.id);
+    let reads = 0;
+    const gameName = current.attributes.find((attribute) => attribute.id === "game-name")!;
+    Object.defineProperty(gameName, "value", {
+      configurable: true,
+      get: () => {
+        reads += 1;
+        return "Café";
+      },
+    });
+    current.project.effectTemplates.push(template("card-effect", {
+      ...trigger("attribute.set"),
+      condition: {
+        kind: "and",
+        args: [
+          {
+            kind: "eq",
+            args: [
+              { kind: "attribute", holder: { kind: "game" }, attributeId: "game-name" },
+              l("Café"),
+            ],
+          },
+          l(false),
+          { kind: "eq", args: [{ kind: "sourceComponent" }, l("piece")] },
+        ],
+      },
+    }, { kind: "noop" }, "component-source"));
+    const result = apply(current, setMove());
+    // One read can come from JSON cloning; the condition itself is asked once.
+    expect(reads).toBeLessThanOrEqual(2);
+    expect(result.events.some((event) => event.type === "effect.queued")).toBe(false);
+  });
+
+  it("does not hide an error raised only for a piece", () => {
+    const current = state();
+    addComponentSource(current);
+    current.project.componentDefinitions[0]!.keywords = ["card-effect"];
+    current.components = current.components.map((component) => ({
+      ...component,
+      attributes: [],
+    }));
+    current.project.effectTemplates.push(template("card-effect", {
+      ...trigger("attribute.set"),
+      condition: {
+        kind: "and",
+        args: [
+          l(true),
+          {
+            kind: "attribute",
+            holder: { kind: "component", componentId: { kind: "sourceComponent" } },
+            attributeId: "data",
+          },
+        ],
+      },
+    }, { kind: "noop" }, "component-source"));
+    const result = apply(current, setMove());
+    expect(result.events.map((event) => event.type)).toEqual(["move.rejected"]);
+  });
+
+  it("does not hoist a shared part placed after a piece-dependent part", () => {
+    const current = state();
+    addComponentSource(current);
+    current.project.componentDefinitions[0]!.keywords = ["card-effect"];
+    current.components = current.components.map((component) => ({
+      ...component,
+      attributes: [],
+    }));
+    current.project.effectTemplates.push(template("card-effect", {
+      ...trigger("attribute.set"),
+      condition: {
+        kind: "and",
+        args: [
+          {
+            kind: "attribute",
+            holder: { kind: "component", componentId: { kind: "sourceComponent" } },
+            attributeId: "data",
+          },
+          l(false),
+        ],
+      },
+    }, { kind: "noop" }, "component-source"));
+    const result = apply(current, setMove());
+    expect(result.events.map((event) => event.type)).toEqual(["move.rejected"]);
+  });
+
+  it("collects clause, icon and keyword references", () => {
+    const current = state();
+    addComponentSource(current);
+    current.components = current.components.filter((component) => component.id === "card");
+    current.zones.find((zone) => zone.id === "zone")!.componentIds = ["card"];
+    const definition = current.project.componentDefinitions[0]!;
+    definition.clauses.push({
+      id: "shared",
+      sourceText: "shared",
+      effectTemplateId: "card-effect",
+      parameters: { label: "clause" },
+      status: "mapped",
+    });
+    definition.icons.push({
+      id: "icon",
+      name: "Icon",
+      effectTemplateId: "card-effect",
+      actionId: null,
+      parameters: { label: "icon" },
+    });
+    definition.keywords.push("card-effect");
+    current.project.effectTemplates.push(template(
+      "card-effect",
+      trigger("attribute.set"),
+      { kind: "noop" },
+      "component-source",
+      { label: "default" },
+    ));
+    const first = apply(current, setMove());
+    const queued = first.state.openWindows[0]?.queuedEffects ?? [];
+    expect(queued.map((effect) => effect.parameters)).toEqual([
+      { label: "clause" },
+      { label: "icon" },
+      { label: "default" },
+    ]);
+    expect(queued.map((effect) => effect.clauseId)).toEqual(["shared", null, null]);
+  });
+
+  it("does not reuse references from a changed project in a new game", () => {
+    const current = state();
+    addComponentSource(current);
+    current.project.componentDefinitions[0]!.keywords = ["card-effect"];
+    current.project.effectTemplates.push(template(
+      "card-effect",
+      trigger("attribute.set"),
+      { kind: "noop" },
+      "component-source",
+    ));
+    current.project.layouts[0]!.components = current.components;
+    current.project.attributes = [
+      { id: "game-round", name: "Round", type: "number", defaultValue: 2 },
+      { id: "game-name", name: "Name", type: "string", defaultValue: "Café" },
+    ];
+    const first = initializeGame(current.project, "layout", current.seats, 42, { setup: false });
+    const firstResult = apply(first.state, setMove());
+    expect(firstResult.events.some((event) => event.type === "effect.queued")).toBe(true);
+    current.project.componentDefinitions = current.project.componentDefinitions.map(
+      (definition, index) => index === 0 ? { ...definition, keywords: [] } : definition,
+    );
+    const second = initializeGame(current.project, "layout", current.seats, 43, { setup: false });
+    const secondResult = apply(second.state, setMove());
+    expect(secondResult.events.some((event) => event.type === "effect.queued")).toBe(false);
   });
 });

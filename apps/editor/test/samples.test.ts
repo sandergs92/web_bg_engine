@@ -14,6 +14,7 @@ describe("project samples", () => {
       "Regicide",
       "Yacht dice",
       "Hex",
+      "Dice town",
     ]);
     for (const sample of samples) {
       const first = sample.load();

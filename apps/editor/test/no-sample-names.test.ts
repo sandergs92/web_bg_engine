@@ -19,13 +19,20 @@ const sourceDirectories = [
 
 /** These words are part of the engine or the generic editor, not a sample's identity. */
 const allowedWords: Readonly<Record<string, string>> = {
+  "automatic-back": "Design's generated back-face ID",
   board: "component type and board drawing",
+  box: "generic container zone ID",
+  dice: "generic dice zone ID",
   end: "game lifecycle event and phase vocabulary",
   game: "game lifecycle event vocabulary",
   hand: "zone type and hand tray",
   hex: "six-sided grid geometry",
   placed: "placed-piece selection",
   play: "Design or Play mode",
+  roll: "generic roll action and effect ID",
+  symbol: "generic symbol attribute ID",
+  total: "generic named-value ID",
+  win: "generic game-result ID",
   stack: "zone type and pile drawing",
   supply: "supply limits and per-player supplies",
   turn: "turn event and phase vocabulary",

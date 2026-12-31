@@ -28,6 +28,10 @@
     "die-1": "Die 1",
     "die-2": "Die 2"
   },
+  "states": {
+    "building": "Under construction",
+    "built": "Built"
+  },
   "cards": {
     "wheat-field": {
       "attributes": [
@@ -1090,7 +1094,7 @@
     }
   },
   "rulebook": {
-    "markdown": "# Dice town\n\nTwo to four players build a town and try to finish all four landmarks first.\n\n## Setup\n\nEach player receives a Wheat Field, a Bakery and one of each landmark. Landmarks begin under construction. Every player starts with 3 coins. The other cards form the market, with one pile for each kind of card. Player 1 begins and play proceeds clockwise.\n\n## Rolling\n\nOn your turn, roll one die. A finished Train Station lets you roll two dice instead and use their sum. A finished Radio Tower lets you roll once more in the same turn; only the second roll counts.\n\n## Income\n\nEvery card in a town whose printed roll matches the total works once for each copy. Blue cards work on anybody's roll and receive coins from the bank. Green and purple cards work only on their owner's roll. Red cards take coins from the player who rolled and never work on their owner's own roll. Red cards are paid from right to left; a player who cannot pay everything pays what they have and never goes below 0. The bank is endless.\n\nA finished Shopping Mall adds 1 coin to each of its owner's bread and cup cards that works.\n\n## Building\n\nAfter income, you may build one market card or finish one landmark, then pass. Pay its cost to the bank. A market card moves to your town; an empty pile stays empty. You may have several copies of an ordinary card but only one of each purple card. Landmarks can be finished in any order and work as soon as they are turned over.\n\n## Another turn\n\nA finished Amusement Park gives you another turn after a turn in which you rolled doubles. Doubles in that further turn count again.\n\nThe first player with all four landmarks built wins immediately.\n",
+    "markdown": "# Dice town\n\nTwo to four players build a town and try to finish all four landmarks first.\n\n## Setup\n\nEach player receives a Wheat Field, a Bakery and one of each landmark. Landmarks begin under construction. Every player starts with 3 coins. The other cards form the market, with one pile for each kind of card. Player 1 begins and play proceeds clockwise.\n\n## Rolling\n\nOn your turn, roll one die. A finished Train Station lets you roll two dice instead and use their sum. A finished Radio Tower lets you roll once more in the same turn; only the second roll counts.\n\n## Income\n\nEvery card in a town whose printed roll matches the total works once for each copy. Blue cards work on anybody's roll and receive coins from the bank. Green and purple cards work only on their owner's roll. Red cards take coins from the player who rolled and never work on their owner's own roll. The players with red cards are paid one after the other, starting on the right of the player who rolled; a player who cannot pay everything pays what they have and never goes below 0. The bank is endless.\n\nA finished Shopping Mall adds 1 coin to each of its owner's bread and cup cards that works.\n\n## Building\n\nAfter income, you may build one market card or finish one landmark, then pass. Pay its cost to the bank. A market card moves to your town; an empty pile stays empty. You may have several copies of an ordinary card but only one of each purple card. Landmarks can be finished in any order and work as soon as they are turned over.\n\n## Another turn\n\nA finished Amusement Park gives you another turn after a turn in which you rolled doubles. Doubles in that further turn count again.\n\nThe first player with all four landmarks built wins immediately.\n",
     "version": "2016-08-17",
     "sources": [
       {
@@ -1172,7 +1176,7 @@
   },
   "derivedValues": [
     {
-      "id": "total",
+      "id": "dice-total",
       "name": "Dice total",
       "formula": {
         "kind": "sum",
@@ -1346,6 +1350,31 @@
       "reference": "1.2",
       "perSeat": true,
       "audience": "players"
+    },
+    {
+      "id": "coinCount",
+      "name": "Coins",
+      "formula": {
+        "kind": "attribute",
+        "holder": {
+          "kind": "item"
+        },
+        "attributeId": "coins"
+      },
+      "sourceId": "town-rulebook",
+      "reference": "2.3",
+      "perSeat": true,
+      "audience": "players",
+      "pins": [
+        {
+          "target": {
+            "kind": "zone",
+            "zoneId": "town"
+          },
+          "label": "Coins",
+          "icon": "coin"
+        }
+      ]
     },
     {
       "id": "mayRollTwo",
@@ -2004,7 +2033,7 @@
       "reference": "3.3"
     },
     {
-      "id": "build",
+      "id": "build-market-card",
       "name": "Build a card",
       "condition": {
         "kind": "literal",
@@ -2075,7 +2104,7 @@
       "budgetExempt": false
     },
     {
-      "id": "finish",
+      "id": "finish-landmark",
       "name": "Finish a landmark",
       "condition": {
         "kind": "literal",
@@ -2154,7 +2183,7 @@
   ],
   "standingRules": [
     {
-      "id": "win",
+      "id": "all-landmarks-built",
       "name": "All four landmarks",
       "condition": {
         "kind": "derived",
@@ -2209,7 +2238,7 @@
       "reference": "3.1"
     },
     {
-      "id": "roll",
+      "id": "roll-step",
       "name": "Roll",
       "kind": "step",
       "parentId": "turn",
@@ -2225,13 +2254,13 @@
         "roll-two"
       ],
       "endCondition": null,
-      "nextPhaseId": "again",
+      "nextPhaseId": "again-step",
       "sourceId": "town-rulebook",
       "reference": "3.1",
       "actionBudget": 1
     },
     {
-      "id": "again",
+      "id": "again-step",
       "name": "Another roll",
       "kind": "step",
       "parentId": "turn",
@@ -2279,12 +2308,12 @@
       },
       "legalMoveIds": [],
       "endCondition": null,
-      "nextPhaseId": "build",
+      "nextPhaseId": "build-step",
       "sourceId": "town-rulebook",
       "reference": "4.1"
     },
     {
-      "id": "build",
+      "id": "build-step",
       "name": "Build",
       "kind": "step",
       "parentId": "turn",
@@ -2296,8 +2325,8 @@
         "attributeId": "currentSeat"
       },
       "legalMoveIds": [
-        "build",
-        "finish",
+        "build-market-card",
+        "finish-landmark",
         "build-nothing"
       ],
       "endCondition": null,
@@ -2574,8 +2603,14 @@
               "of": {
                 "kind": "components",
                 "zoneId": {
-                  "kind": "literal",
-                  "value": "box"
+                  "kind": "perSeatZone",
+                  "zoneId": {
+                    "kind": "literal",
+                    "value": "landmarks"
+                  },
+                  "seatId": {
+                    "kind": "item"
+                  }
                 }
               },
               "by": {
@@ -2720,7 +2755,7 @@
             },
             {
               "kind": "literal",
-              "value": "build"
+              "value": "build-step"
             }
           ]
         }
@@ -2849,7 +2884,7 @@
               "args": [
                 {
                   "kind": "derived",
-                  "derivedValueId": "total"
+                  "derivedValueId": "dice-total"
                 },
                 {
                   "kind": "parameter",
@@ -2862,7 +2897,7 @@
               "args": [
                 {
                   "kind": "derived",
-                  "derivedValueId": "total"
+                  "derivedValueId": "dice-total"
                 },
                 {
                   "kind": "parameter",
@@ -3010,7 +3045,7 @@
               "args": [
                 {
                   "kind": "derived",
-                  "derivedValueId": "total"
+                  "derivedValueId": "dice-total"
                 },
                 {
                   "kind": "parameter",
@@ -3023,7 +3058,7 @@
               "args": [
                 {
                   "kind": "derived",
-                  "derivedValueId": "total"
+                  "derivedValueId": "dice-total"
                 },
                 {
                   "kind": "parameter",
@@ -3220,7 +3255,7 @@
               "args": [
                 {
                   "kind": "derived",
-                  "derivedValueId": "total"
+                  "derivedValueId": "dice-total"
                 },
                 {
                   "kind": "parameter",
@@ -3233,7 +3268,7 @@
               "args": [
                 {
                   "kind": "derived",
-                  "derivedValueId": "total"
+                  "derivedValueId": "dice-total"
                 },
                 {
                   "kind": "parameter",
@@ -3456,7 +3491,7 @@
               "args": [
                 {
                   "kind": "derived",
-                  "derivedValueId": "total"
+                  "derivedValueId": "dice-total"
                 },
                 {
                   "kind": "parameter",
@@ -3469,7 +3504,7 @@
               "args": [
                 {
                   "kind": "derived",
-                  "derivedValueId": "total"
+                  "derivedValueId": "dice-total"
                 },
                 {
                   "kind": "parameter",
@@ -3644,7 +3679,7 @@
               "args": [
                 {
                   "kind": "derived",
-                  "derivedValueId": "total"
+                  "derivedValueId": "dice-total"
                 },
                 {
                   "kind": "parameter",
@@ -3657,7 +3692,7 @@
               "args": [
                 {
                   "kind": "derived",
-                  "derivedValueId": "total"
+                  "derivedValueId": "dice-total"
                 },
                 {
                   "kind": "parameter",
@@ -3686,7 +3721,7 @@
           },
           "attributeId": "currentSeat"
         },
-        "prompt": "Choose a player to pay.",
+        "prompt": "Take 5 coins from which player?",
         "required": true,
         "options": [],
         "generatedOptions": {
@@ -3856,7 +3891,7 @@
               "args": [
                 {
                   "kind": "derived",
-                  "derivedValueId": "total"
+                  "derivedValueId": "dice-total"
                 },
                 {
                   "kind": "parameter",
@@ -3869,7 +3904,7 @@
               "args": [
                 {
                   "kind": "derived",
-                  "derivedValueId": "total"
+                  "derivedValueId": "dice-total"
                 },
                 {
                   "kind": "parameter",
@@ -4213,7 +4248,7 @@
                   "args": [
                     {
                       "kind": "derived",
-                      "derivedValueId": "total"
+                      "derivedValueId": "dice-total"
                     },
                     {
                       "kind": "parameter",
@@ -4226,7 +4261,7 @@
                   "args": [
                     {
                       "kind": "derived",
-                      "derivedValueId": "total"
+                      "derivedValueId": "dice-total"
                     },
                     {
                       "kind": "parameter",
@@ -4734,16 +4769,6 @@
           },
           {
             "kind": "template",
-            "effectTemplateId": "effect-landmark-building",
-            "parameters": {
-              "definition": {
-                "kind": "literal",
-                "value": "train-station"
-              }
-            }
-          },
-          {
-            "kind": "template",
             "effectTemplateId": "effect-deal-card",
             "parameters": {
               "definition": {
@@ -4762,7 +4787,7 @@
             "parameters": {
               "definition": {
                 "kind": "literal",
-                "value": "shopping-mall"
+                "value": "train-station"
               }
             }
           },
@@ -4786,7 +4811,7 @@
             "parameters": {
               "definition": {
                 "kind": "literal",
-                "value": "amusement-park"
+                "value": "shopping-mall"
               }
             }
           },
@@ -4810,7 +4835,7 @@
             "parameters": {
               "definition": {
                 "kind": "literal",
-                "value": "radio-tower"
+                "value": "amusement-park"
               }
             }
           },
@@ -4825,6 +4850,16 @@
               "zone": {
                 "kind": "literal",
                 "value": "landmarks"
+              }
+            }
+          },
+          {
+            "kind": "template",
+            "effectTemplateId": "effect-landmark-building",
+            "parameters": {
+              "definition": {
+                "kind": "literal",
+                "value": "radio-tower"
               }
             }
           }

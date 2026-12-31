@@ -17,7 +17,7 @@ import { pileSelectionKey } from "../src/table/types.js";
 import type { Choices } from "../src/play/choices.js";
 import { declineMove, moveLabel, offeredMoves } from "../src/playMoves.js";
 import { createDefaultProject } from "./fixtures/defaultProject.js";
-import { layoutTable } from "../src/table/layout.js";
+import { layoutTable, visiblePieceIds } from "../src/table/layout.js";
 
 function seats(count = 2): Seat[] {
   return Array.from({ length: count }, (_, index) => ({
@@ -411,6 +411,34 @@ describe("readChoices", () => {
     const choices = readChoices(state, "s1", allShown(state));
     expect(choices.pieceMoves.has("card")).toBe(true);
     expect(choices.pieceMoves.has("card2")).toBe(false);
+  });
+
+  it("leaves an unchoosable hidden piece to an off-table button", () => {
+    const state = customState([
+      {
+        type: "component.move",
+        payload: {
+          componentId: literal("card"),
+          toZoneId: literal("stack"),
+          position: literal(null),
+          cell: literal(null),
+        },
+      },
+    ]);
+    const layout = layoutTable(state, { viewer: "s1", view: viewFor(state, "s1"), play: true });
+    const piece = layout.zones
+      .flatMap((zone) => zone.pieces)
+      .find((candidate) => candidate.componentId === "card");
+    if (piece === undefined) throw new Error("Missing card layout piece");
+    piece.choosable = false;
+    const zones = new Set(
+      layout.zones.filter((zone) => !zone.hidden).map((zone) => zone.zoneId),
+    );
+    zones.delete("stack");
+    const shown = { pieces: visiblePieceIds(state, layout), zones };
+    expect(shown.pieces.has("card")).toBe(false);
+    const choices = readChoices(state, "s1", shown);
+    expect(choices.buttons.some((button) => button.offTable === "card")).toBe(true);
   });
 
   it("makes ambiguous options buttons and marks off-table pieces", () => {

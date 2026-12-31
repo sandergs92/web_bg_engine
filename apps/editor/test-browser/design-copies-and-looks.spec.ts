@@ -95,12 +95,8 @@ test("edits ghosts, piles, looks and clause text with undo and plain errors", as
   }
   expect(firstGhost.ghost?.index).toBe(0);
   expect(secondGhost.ghost?.index).toBe(1);
-  expect(initial.items.some((item) => item.kind === "label" && item.full === "Next player")).toBe(
-    true,
-  );
-  expect(
-    initial.items.some((item) => item.kind === "label" && item.full === "Player after that"),
-  ).toBe(true);
+  expect(firstGhost.label).toBe("Next player");
+  expect(secondGhost.label).toBe("Player after that");
 
   const firstPoint = await designZonePoint(page, "town::s2");
   await dragPoint(page, firstPoint, { x: 15, y: 10 }, false);

@@ -2,7 +2,7 @@ import type { Point } from "@web-bg/engine";
 import { tokens } from "../../theme/tokens.js";
 import type { Box } from "../layout.js";
 
-const NAMED_COLOURS: Readonly<Record<string, string>> = {
+export const NAMED_COLOURS: Readonly<Record<string, string>> = {
   black: "#000000",
   white: "#FFFFFF",
   red: "#FF0000",

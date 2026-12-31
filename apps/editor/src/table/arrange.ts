@@ -140,7 +140,8 @@ export function arrange(
       !tray && prepared.length > 1 && total + GAP * (prepared.length - 1) > inner.width
         ? (inner.width - total) / (prepared.length - 1)
         : GAP;
-    let x = inner.x;
+    const used = total + GAP * Math.max(0, prepared.length - 1);
+    let x = inner.x + (tray ? 0 : Math.max(0, (inner.width - used) / 2));
     return {
       cells: [],
       pieces: prepared.map((piece) => {
@@ -208,7 +209,9 @@ function arrangeEqualRow(
     width: Math.max(...group.members.map((piece) => piece.size.width)),
   }));
   const gap = GAP;
-  let x = inner.x;
+  const used =
+    slots.reduce((sum, slot) => sum + slot.width, 0) + gap * Math.max(0, slots.length - 1);
+  let x = inner.x + Math.max(0, (inner.width - used) / 2);
   const result: Placed[] = [];
   for (const { group, width } of slots) {
     const pile = group.members.length > 1 ? pileFor(group) : undefined;
@@ -315,6 +318,177 @@ function arrangePool(inner: Box, pieces: readonly Prepared[]): Placed[] {
   });
   return result;
 }
+interface CopyGroup {
+  members: Prepared[];
+  width: number;
+  height: number;
+}
+
+function copyGroups(members: readonly Member[], equal: boolean): CopyGroup[] {
+  const prepared = members.map((member) => ({
+    member,
+    size: footprint(member),
+    scale: 1,
+  }));
+  const grouped = equal
+    ? equalGroups(prepared)
+    : prepared.map((piece) => ({ key: piece.member.key, members: [piece] }));
+  return grouped.map((group) => {
+    const depth = Math.max(0, group.members.length - 1) * 1.5;
+    return {
+      members: group.members,
+      width: Math.max(0, ...group.members.map((piece) => footprint(piece.member).width)) + depth,
+      height: Math.max(0, ...group.members.map((piece) => footprint(piece.member).height)) + depth,
+    };
+  });
+}
+
+function copyWrappedLines(
+  groups: readonly CopyGroup[],
+  scale: number,
+  width: number,
+): CopyGroup[][] {
+  const lines: CopyGroup[][] = [];
+  let current: CopyGroup[] = [];
+  let used = 0;
+  for (const group of groups) {
+    const groupWidth = group.width * scale;
+    const gap = current.length > 0 ? GAP * scale : 0;
+    if (current.length > 0 && used + gap + groupWidth > width) {
+      lines.push(current);
+      current = [];
+      used = 0;
+    }
+    current.push(group);
+    used += (current.length > 1 ? GAP * scale : 0) + groupWidth;
+  }
+  if (current.length > 0) lines.push(current);
+  return lines;
+}
+
+const COPY_STEPS = [
+  1,
+  4 / 5,
+  2 / 3,
+  1 / 2,
+  2 / 5,
+  1 / 3,
+  1 / 4,
+  1 / 5,
+  1 / 6,
+  1 / 8,
+  1 / 10,
+  1 / 12,
+  1 / 15,
+  1 / 20,
+] as const;
+
+function copyLinesFit(
+  groups: readonly CopyGroup[],
+  scale: number,
+  place: Box,
+): CopyGroup[][] | null {
+  const lines = copyWrappedLines(groups, scale, place.width);
+  const heights = lines.map((line) =>
+    Math.max(0, ...line.map((group) => group.height * scale)),
+  );
+  const totalHeight =
+    heights.reduce((sum, height) => sum + height, 0) +
+    Math.max(0, lines.length - 1) * GAP * scale;
+  if (totalHeight > place.height + 0.0001) return null;
+  for (const line of lines) {
+    const width =
+      line.reduce((sum, group) => sum + group.width * scale, 0) +
+      Math.max(0, line.length - 1) * GAP * scale;
+    if (width > place.width + 0.0001) return null;
+  }
+  return lines;
+}
+
+/** Use the interface's size steps, starting with a full-height copy. */
+function copyScale(
+  groups: readonly CopyGroup[],
+  place: Box,
+  ownScale: number,
+): { scale: number; lines: CopyGroup[][] } {
+  const highest = Math.max(0, ...groups.map((group) => group.height));
+  const full = Math.max(
+    0,
+    Math.min(1, ownScale, highest > 0 ? place.height / highest : 1),
+  );
+  const steps: number[] = [...COPY_STEPS];
+  for (let denominator = 21; denominator <= 100; denominator += 1) {
+    steps.push(1 / denominator);
+  }
+  for (const step of steps) {
+    const scale = full * step;
+    const lines = copyLinesFit(groups, scale, place);
+    if (lines !== null) return { scale, lines };
+  }
+  return { scale: 0, lines: copyWrappedLines(groups, 0, place.width) };
+}
+
+/** Arrange a row, group or hand afresh inside another player's place. */
+export function arrangeCopy(
+  definition: ZoneDefinition,
+  place: Box,
+  members: readonly Member[],
+  ownScale: number,
+): Placed[] {
+  if (members.length === 0) return [];
+  const groups = copyGroups(members, definition.stackEqual === true);
+  const fitted = copyScale(groups, place, ownScale);
+  const scale = fitted.scale;
+  const lines = fitted.lines;
+  const heights = lines.map((line) =>
+    Math.max(0, ...line.map((group) => group.height * scale)),
+  );
+  const totalHeight =
+    heights.reduce((sum, height) => sum + height, 0) +
+    Math.max(0, lines.length - 1) * GAP * scale;
+  let y = place.y + Math.max(0, (place.height - totalHeight) / 2);
+  const result: Placed[] = [];
+  for (const [lineIndex, line] of lines.entries()) {
+    const width =
+      line.reduce((sum, group) => sum + group.width * scale, 0) +
+      Math.max(0, line.length - 1) * GAP * scale;
+    let x = place.x + Math.max(0, (place.width - width) / 2);
+    for (const group of line) {
+      const prepared: PreparedGroup = {
+        key: group.members[0]?.member.key ?? "copy",
+        members: group.members.map((piece) => ({
+          ...piece,
+          size: {
+            width: footprint(piece.member).width * scale,
+            height: footprint(piece.member).height * scale,
+          },
+          scale,
+        })),
+      };
+      const pile = group.members.length > 1 ? pileFor(prepared) : undefined;
+      const topIndex = group.members.length - 1;
+      for (const [index, piece] of group.members.entries()) {
+        const depth = topIndex - index;
+        const size = footprint(piece.member);
+        result.push({
+          member: piece.member,
+          scale,
+          box: {
+            x: x + depth * 1.5 * scale,
+            y: y + depth * 1.5 * scale,
+            width: size.width * scale,
+            height: size.height * scale,
+          },
+          ...(pile === undefined ? {} : { pile, pileTop: index === topIndex }),
+        });
+      }
+      x += group.width * scale + GAP * scale;
+    }
+    y += heights[lineIndex]! + GAP * scale;
+  }
+  return result;
+}
+
 function arrangePolygon(
   inner: Box,
   polygon: readonly Point[],

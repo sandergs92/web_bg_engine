@@ -134,6 +134,47 @@ async function openLayout(page, name) {
   await layout.waitFor({ state: "visible" });
 }
 
+async function setPlayers(page, count) {
+  await page.getByRole("combobox", { name: "Players", exact: true }).click();
+  await page.getByRole("option", { name: String(count), exact: true }).click();
+  await page.getByRole("combobox", { name: "Players", exact: true }).waitFor({
+    state: "visible",
+  });
+}
+
+async function captureTownSamples(page, base, output, width, scheme) {
+  await openSample(page, base, "Dice town");
+  await setScheme(page, scheme);
+  for (const players of [2, 3, 4]) {
+    await setMode(page, "play");
+    await setPlayers(page, players);
+    await startDeal(page, players);
+    const sample = `dice-town-${players}p`;
+    await capture(page, output, "play-start", sample, width, scheme);
+    await setMode(page, "design");
+    await captureDesignSurfaces(page, output, "design", sample, width, scheme);
+    await setMode(page, "play");
+    let middle = false;
+    let prompt = false;
+    const result = await autoplay(page, {
+      maxMoves: players === 2 ? 2000 : 60,
+      seed: players,
+      onStep: async (current, moves) => {
+        if (!middle && moves >= 20) {
+          middle = true;
+          await capture(current, output, "play-middle", sample, width, scheme);
+        }
+      },
+      onPrompt: async (current) => {
+        if (prompt) return;
+        prompt = true;
+        await capture(current, output, "play-prompt", sample, width, scheme);
+      },
+    });
+    if (result.ended) await capture(page, output, "play-end", sample, width, scheme);
+  }
+}
+
 async function clickHexMove(page, move) {
   if (move.type === "custom.swap") {
     await page.getByRole("button", { name: "Swap", exact: true }).click();
@@ -345,7 +386,11 @@ async function run() {
     });
     const page = await context.newPage();
     const names = await sampleNames(page, base);
-    if (names.length === 0) throw new Error("The project menu has no samples.");
+    const requested = process.env.SHOT_SAMPLES;
+    const selectedNames = requested === undefined
+      ? names
+      : names.filter((name) => requested.split(",").includes(name));
+    if (selectedNames.length === 0) throw new Error("The project menu has no samples.");
     await context.close();
     for (const width of [1440, 1024]) {
       for (const scheme of ["light", "dark"]) {
@@ -377,7 +422,7 @@ async function run() {
         }
       }
     }
-    for (const name of names) {
+    for (const name of selectedNames) {
       const sample = slug(name);
       for (const width of [1440, 1024]) {
         const height = width === 1440 ? 900 : 768;
@@ -390,6 +435,10 @@ async function run() {
           try {
             if (name === "Hex") {
               await captureHexSamples(page, base, outputDirectory, width, scheme);
+              continue;
+            }
+            if (name === "Dice town") {
+              await captureTownSamples(page, base, outputDirectory, width, scheme);
               continue;
             }
             await openSample(page, base, name);

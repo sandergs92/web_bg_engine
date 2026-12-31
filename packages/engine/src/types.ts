@@ -180,7 +180,8 @@ export interface CardFaceStyle {
 
 export type SymbolName =
   | "heart" | "diamond" | "club" | "spade" | "star" | "crown"
-  | "shield" | "sword" | "skull" | "coin" | "drop" | "flame" | "leaf" | "bolt";
+  | "shield" | "sword" | "skull" | "coin" | "drop" | "flame" | "leaf" | "bolt"
+  | "wheat" | "cow" | "bread" | "cup" | "gear" | "factory" | "fruit" | "tower";
 
 export interface ValueStyle {
   text?: string;
@@ -206,6 +207,7 @@ export interface CardRegionStyle {
   rotate?: 0 | 180;
   color?: string;
   colorBy?: EntityId;
+  fill?: boolean;
 }
 
 export interface CardRegionDefinition {

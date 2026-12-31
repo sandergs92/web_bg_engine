@@ -272,9 +272,10 @@ function drawPileBadge(
   setFont(context, 13, "bold");
   const width = Math.max(tokens.tableStage.cellCountWidth, context.measureText(text).width + 12);
   const height = tokens.tableStage.cellCountHeight;
+  const compact = box.width < 48;
   const badge = {
-    x: box.x + box.width - width / 2,
-    y: box.y - height / 2,
+    x: compact ? box.x + box.width - width : box.x + box.width - width / 2,
+    y: compact ? box.y - height - 2 : box.y - height / 2,
     width,
     height,
   };

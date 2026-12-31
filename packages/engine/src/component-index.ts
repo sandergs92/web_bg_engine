@@ -84,6 +84,17 @@ function componentMatches(
   return matches ?? noMatches;
 }
 
+/** All pieces with an ID, normally one; an unknown ID gives none. */
+export function componentsWithId(
+  components: readonly ComponentInstance[],
+  id: EntityId,
+): readonly ComponentInstance[] {
+  if (enabled && componentIndexes.has(components)) {
+    return componentMatches(components, id).map((match) => match.component);
+  }
+  return components.filter((component) => component.id === id);
+}
+
 /** Look up a component while retaining the old unknown/ambiguous diagnostics. */
 export function componentById(
   components: readonly ComponentInstance[],

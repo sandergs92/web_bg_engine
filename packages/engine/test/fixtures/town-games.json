@@ -1,0 +1,5905 @@
+[
+  {
+    "players": 2,
+    "seed": 42,
+    "moves": [
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "finish-landmark:generated:0",
+        "type": "town.finish-landmark",
+        "label": "Finish {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "train-station-copy-3",
+          "price": 4
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:5",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "forest-copy-5",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "wheat-field-copy-5",
+          "price": 1,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:4",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "convenience-store-copy-5",
+          "price": 2,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:5",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "forest-copy-4",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:5",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "fruit-and-vegetable-market-copy-5",
+          "price": 2,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:4",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "convenience-store-copy-4",
+          "price": 2,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "wheat-field-copy-4",
+          "price": 1,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:9",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "fruit-and-vegetable-market-copy-4",
+          "price": 2,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "wheat-field-copy-3",
+          "price": 1,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:9",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "mine-copy-5",
+          "price": 6,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "ranch-copy-5",
+          "price": 1,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:5",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "forest-copy-3",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "finish-landmark:generated:0",
+        "type": "town.finish-landmark",
+        "label": "Finish {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "train-station-copy-2",
+          "price": 4
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:4",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "convenience-store-copy-3",
+          "price": 2,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:6",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "stadium-copy-3",
+          "price": 6,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "ranch-copy-4",
+          "price": 1,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:2",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "bakery-copy-5",
+          "price": 1,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:2",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "bakery-copy-4",
+          "price": 1,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:8",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "business-center-copy-3",
+          "price": 8,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:12",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "apple-orchard-copy-5",
+          "price": 3,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:6",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "tv-station-copy-3",
+          "price": 7,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:11",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "family-restaurant-copy-5",
+          "price": 3,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "ranch-copy-3",
+          "price": 1,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "finish-landmark:generated:0",
+        "type": "town.finish-landmark",
+        "label": "Finish {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "shopping-mall-copy-3",
+          "price": 10
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:10",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "apple-orchard-copy-4",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:9",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "fruit-and-vegetable-market-copy-3",
+          "price": 2,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:11",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "family-restaurant-copy-4",
+          "price": 3,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:4",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "convenience-store-copy-2",
+          "price": 2,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "effect.choose:effect:3251",
+        "type": "effect.choose",
+        "label": "Card template T5",
+        "actor": "s2",
+        "payload": {
+          "effectId": "effect:3251",
+          "templateId": "card-t5",
+          "componentId": "stadium-copy-3"
+        }
+      },
+      {
+        "id": "prompt:generated:0",
+        "type": "town.choose-payer",
+        "label": "{seatId}",
+        "actor": "s2",
+        "payload": {
+          "seatId": "s1"
+        }
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "ranch-copy-2",
+          "price": 1,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "prompt:generated:0",
+        "type": "town.choose-exchange-player",
+        "label": "Choose a player and your card",
+        "actor": "s1",
+        "select": {
+          "field": "ownCard",
+          "of": [
+            "wheat-field-copy-9",
+            "bakery-copy-9",
+            "convenience-store-copy-5",
+            "convenience-store-copy-4",
+            "fruit-and-vegetable-market-copy-4",
+            "wheat-field-copy-3",
+            "ranch-copy-5",
+            "convenience-store-copy-3",
+            "bakery-copy-5",
+            "apple-orchard-copy-5",
+            "family-restaurant-copy-5",
+            "fruit-and-vegetable-market-copy-3",
+            "family-restaurant-copy-4"
+          ],
+          "minimum": 1,
+          "maximum": 1,
+          "label": "Your card"
+        },
+        "payload": {
+          "seatId": "s2",
+          "ownCard": [
+            "bakery-copy-9"
+          ]
+        }
+      },
+      {
+        "id": "prompt:generated:9",
+        "type": "town.choose-exchange-card",
+        "label": "Choose this card",
+        "actor": "s1",
+        "payload": {
+          "componentId": "ranch-copy-4"
+        }
+      },
+      {
+        "id": "build-market-card:generated:10",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "mine-copy-4",
+          "price": 6,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:11",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "apple-orchard-copy-3",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:8",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "apple-orchard-copy-2",
+          "price": 3,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "ranch-copy",
+          "price": 1,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:2",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "bakery-copy-3",
+          "price": 1,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:8",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "furniture-factory-copy-5",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:5",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "forest-copy-2",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "prompt:generated:0",
+        "type": "town.choose-exchange-player",
+        "label": "Choose a player and your card",
+        "actor": "s1",
+        "select": {
+          "field": "ownCard",
+          "of": [
+            "wheat-field-copy-9",
+            "convenience-store-copy-5",
+            "convenience-store-copy-4",
+            "fruit-and-vegetable-market-copy-4",
+            "wheat-field-copy-3",
+            "ranch-copy-5",
+            "convenience-store-copy-3",
+            "bakery-copy-5",
+            "apple-orchard-copy-5",
+            "family-restaurant-copy-5",
+            "fruit-and-vegetable-market-copy-3",
+            "family-restaurant-copy-4",
+            "ranch-copy-4",
+            "mine-copy-4",
+            "apple-orchard-copy-2",
+            "bakery-copy-3"
+          ],
+          "minimum": 1,
+          "maximum": 1,
+          "label": "Your card"
+        },
+        "payload": {
+          "seatId": "s2",
+          "ownCard": [
+            "mine-copy-4"
+          ]
+        }
+      },
+      {
+        "id": "prompt:generated:16",
+        "type": "town.choose-exchange-card",
+        "label": "Choose this card",
+        "actor": "s1",
+        "payload": {
+          "componentId": "ranch-copy"
+        }
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "wheat-field-copy-2",
+          "price": 1,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:8",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "furniture-factory-copy-4",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:11",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "family-restaurant-copy-3",
+          "price": 3,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "finish-landmark:generated:0",
+        "type": "town.finish-landmark",
+        "label": "Finish {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "shopping-mall-copy-2",
+          "price": 10
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:3",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "café-copy-5",
+          "price": 2,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:11",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "apple-orchard-copy",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:7",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "tv-station-copy-2",
+          "price": 7,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "finish-landmark:generated:0",
+        "type": "town.finish-landmark",
+        "label": "Finish {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "amusement-park-copy-2",
+          "price": 16
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:3",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "café-copy-4",
+          "price": 2,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:2",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "bakery-copy-2",
+          "price": 1,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "ranch",
+          "price": 1,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:2",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "café-copy-3",
+          "price": 2,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "bakery-copy",
+          "price": 1,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "wheat-field-copy",
+          "price": 1,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:4",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "forest-copy",
+          "price": 3,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:6",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "cheese-factory-copy-5",
+          "price": 5,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:8",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "mine-copy-3",
+          "price": 6,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:8",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "mine-copy-2",
+          "price": 6,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:7",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "furniture-factory-copy-3",
+          "price": 3,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "bakery",
+          "price": 1,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:3",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "forest",
+          "price": 3,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:7",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "family-restaurant-copy-2",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "finish-landmark:generated:1",
+        "type": "town.finish-landmark",
+        "label": "Finish {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "radio-tower-copy-3",
+          "price": 22
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:7",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "family-restaurant-copy",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "roll-again:0",
+        "type": "town.roll-again",
+        "label": "Roll again",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "café-copy-2",
+          "price": 2,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:7",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "family-restaurant",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "go-on:0",
+        "type": "town.go-on",
+        "label": "Continue",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "effect.choose:effect:6229",
+        "type": "effect.choose",
+        "label": "Card template T6",
+        "actor": "s1",
+        "payload": {
+          "effectId": "effect:6229",
+          "templateId": "card-t6",
+          "componentId": "tv-station-copy-2"
+        }
+      },
+      {
+        "id": "prompt:generated:0",
+        "type": "town.choose-payer",
+        "label": "{seatId}",
+        "actor": "s1",
+        "payload": {
+          "seatId": "s2"
+        }
+      },
+      {
+        "id": "prompt:generated:0",
+        "type": "town.choose-exchange-player",
+        "label": "Choose a player and your card",
+        "actor": "s1",
+        "select": {
+          "field": "ownCard",
+          "of": [
+            "wheat-field-copy-9",
+            "convenience-store-copy-5",
+            "convenience-store-copy-4",
+            "fruit-and-vegetable-market-copy-4",
+            "wheat-field-copy-3",
+            "ranch-copy-5",
+            "convenience-store-copy-3",
+            "bakery-copy-5",
+            "apple-orchard-copy-5",
+            "family-restaurant-copy-5",
+            "fruit-and-vegetable-market-copy-3",
+            "family-restaurant-copy-4",
+            "ranch-copy-4",
+            "apple-orchard-copy-2",
+            "bakery-copy-3",
+            "ranch-copy",
+            "wheat-field-copy-2",
+            "family-restaurant-copy-3",
+            "café-copy-5",
+            "café-copy-4",
+            "ranch",
+            "bakery-copy",
+            "forest-copy",
+            "mine-copy-3",
+            "furniture-factory-copy-3",
+            "forest",
+            "café-copy-2"
+          ],
+          "minimum": 1,
+          "maximum": 1,
+          "label": "Your card"
+        },
+        "payload": {
+          "seatId": "s2",
+          "ownCard": [
+            "convenience-store-copy-4"
+          ]
+        }
+      },
+      {
+        "id": "prompt:generated:19",
+        "type": "town.choose-exchange-card",
+        "label": "Choose this card",
+        "actor": "s1",
+        "payload": {
+          "componentId": "furniture-factory-copy-4"
+        }
+      },
+      {
+        "id": "build-market-card:generated:4",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "cheese-factory-copy-4",
+          "price": 5,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:3",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "business-center-copy-2",
+          "price": 8,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "go-on:0",
+        "type": "town.go-on",
+        "label": "Continue",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:2",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "convenience-store-copy",
+          "price": 2,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "go-on:0",
+        "type": "town.go-on",
+        "label": "Continue",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "café-copy",
+          "price": 2,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "finish-landmark:generated:0",
+        "type": "town.finish-landmark",
+        "label": "Finish {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "radio-tower-copy-2",
+          "price": 22
+        }
+      }
+    ],
+    "results": {
+      "s1": "loss",
+      "s2": "win"
+    },
+    "eventsHash": "f3fb93a0f9a78099e9331fff600800a13681cc04162e4d92acb11a1e91c6d0ab"
+  },
+  {
+    "players": 3,
+    "seed": 42,
+    "moves": [
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "finish-landmark:generated:0",
+        "type": "town.finish-landmark",
+        "label": "Finish {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "train-station-copy-3",
+          "price": 4
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:5",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "forest-copy-5",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:10",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "fruit-and-vegetable-market-copy-5",
+          "price": 2,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "ranch-copy-5",
+          "price": 1,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:9",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "fruit-and-vegetable-market-copy-4",
+          "price": 2,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:7",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "family-restaurant-copy-5",
+          "price": 3,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "wheat-field-copy-5",
+          "price": 1,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:5",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "fruit-and-vegetable-market-copy-3",
+          "price": 2,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "ranch-copy-4",
+          "price": 1,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "wheat-field-copy-4",
+          "price": 1,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "wheat-field-copy-3",
+          "price": 1,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:4",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "convenience-store-copy-5",
+          "price": 2,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:9",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "fruit-and-vegetable-market-copy-2",
+          "price": 2,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:2",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "bakery-copy-5",
+          "price": 1,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "wheat-field-copy-2",
+          "price": 1,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "ranch-copy-3",
+          "price": 1,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "wheat-field-copy",
+          "price": 1,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:10",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "family-restaurant-copy-4",
+          "price": 3,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:5",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "forest-copy-4",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:5",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "forest-copy-3",
+          "price": 3,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:7",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "family-restaurant-copy-3",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "finish-landmark:generated:0",
+        "type": "town.finish-landmark",
+        "label": "Finish {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "train-station-copy",
+          "price": 4
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:3",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "café-copy-5",
+          "price": 2,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:2",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "bakery-copy-4",
+          "price": 1,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:12",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "fruit-and-vegetable-market-copy",
+          "price": 2,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:9",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "apple-orchard-copy-5",
+          "price": 3,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:7",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "furniture-factory-copy-5",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:2",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "bakery-copy-3",
+          "price": 1,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:3",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "café-copy-4",
+          "price": 2,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "wheat-field",
+          "price": 1,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "bakery-copy-2",
+          "price": 1,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:11",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "family-restaurant-copy-2",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:8",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "cheese-factory-copy-5",
+          "price": 5,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "ranch-copy-2",
+          "price": 1,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "ranch-copy",
+          "price": 1,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:9",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "fruit-vegetable-market",
+          "price": 2,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "bakery-copy",
+          "price": 1,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:6",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "furniture-factory-copy-4",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "bakery",
+          "price": 1,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:2",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "convenience-store-copy-4",
+          "price": 2,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:2",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "convenience-store-copy-3",
+          "price": 2,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "café-copy-3",
+          "price": 2,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:7",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "cheese-factory-copy-4",
+          "price": 5,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:4",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "cheese-factory-copy-3",
+          "price": 5,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "café-copy-2",
+          "price": 2,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "café-copy",
+          "price": 2,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:8",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "mine-copy-5",
+          "price": 6,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "ranch",
+          "price": 1,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:4",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "furniture-factory-copy-3",
+          "price": 3,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "finish-landmark:generated:0",
+        "type": "town.finish-landmark",
+        "label": "Finish {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "train-station-copy-2",
+          "price": 4
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "convenience-store-copy-2",
+          "price": 2,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "convenience-store-copy",
+          "price": 2,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:6",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "cheese-factory-copy-2",
+          "price": 5,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "cafe",
+          "price": 2,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:4",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "family-restaurant-copy",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "convenience-store",
+          "price": 2,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:2",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "tv-station-copy-3",
+          "price": 7,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "forest-copy-2",
+          "price": 3,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "stadium-copy-3",
+          "price": 6,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "stadium-copy-2",
+          "price": 6,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "stadium-copy",
+          "price": 6,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:5",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "mine-copy-4",
+          "price": 6,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "forest-copy",
+          "price": 3,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:4",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "furniture-factory-copy-2",
+          "price": 3,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:4",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "furniture-factory-copy",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "forest",
+          "price": 3,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "finish-landmark:generated:0",
+        "type": "town.finish-landmark",
+        "label": "Finish {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "shopping-mall-copy-2",
+          "price": 10
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:3",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "mine-copy-3",
+          "price": 6,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:3",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "furniture-factory",
+          "price": 3,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:5",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "apple-orchard-copy-4",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "cheese-factory-copy",
+          "price": 5,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "tv-station-copy-2",
+          "price": 7,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:2",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "cheese-factory",
+          "price": 5,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "business-center-copy-3",
+          "price": 8,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "business-center-copy-2",
+          "price": 8,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "tv-station-copy",
+          "price": 7,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "family-restaurant",
+          "price": 3,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "mine-copy-2",
+          "price": 6,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "apple-orchard-copy-3",
+          "price": 3,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "mine-copy",
+          "price": 6,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "business-center-copy",
+          "price": 8,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "finish-landmark:generated:1",
+        "type": "town.finish-landmark",
+        "label": "Finish {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "amusement-park-copy",
+          "price": 16
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "mine",
+          "price": 6,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "finish-landmark:generated:0",
+        "type": "town.finish-landmark",
+        "label": "Finish {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "amusement-park-copy-2",
+          "price": 16
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "effect.choose:effect:7764",
+        "type": "effect.choose",
+        "label": "Card template T6",
+        "actor": "s1",
+        "payload": {
+          "effectId": "effect:7764",
+          "templateId": "card-t6",
+          "componentId": "tv-station-copy-2"
+        }
+      },
+      {
+        "id": "prompt:generated:0",
+        "type": "town.choose-payer",
+        "label": "{seatId}",
+        "actor": "s1",
+        "payload": {
+          "seatId": "s2"
+        }
+      },
+      {
+        "id": "effect.choose:effect:7765",
+        "type": "effect.choose",
+        "label": "Card template T7",
+        "actor": "s1",
+        "payload": {
+          "effectId": "effect:7765",
+          "templateId": "card-t7",
+          "componentId": "business-center-copy-2"
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "town.choose-exchange-player",
+        "label": "Choose a player and your card",
+        "actor": "s1",
+        "select": {
+          "field": "ownCard",
+          "of": [
+            "wheat-field-copy-9",
+            "bakery-copy-9",
+            "ranch-copy-5",
+            "wheat-field-copy-5",
+            "wheat-field-copy-4",
+            "fruit-and-vegetable-market-copy-2",
+            "family-restaurant-copy-4",
+            "forest-copy-3",
+            "café-copy-5",
+            "apple-orchard-copy-5",
+            "café-copy-4",
+            "bakery-copy-2",
+            "ranch-copy-2",
+            "bakery-copy",
+            "convenience-store-copy-4",
+            "cheese-factory-copy-4",
+            "café-copy",
+            "furniture-factory-copy-3",
+            "convenience-store-copy-2",
+            "cafe",
+            "forest-copy-2",
+            "furniture-factory-copy-2",
+            "forest",
+            "furniture-factory",
+            "mine-copy-2",
+            "mine-copy",
+            "mine"
+          ],
+          "minimum": 1,
+          "maximum": 1,
+          "label": "Your card"
+        },
+        "payload": {
+          "seatId": "s3",
+          "ownCard": [
+            "furniture-factory-copy-2"
+          ]
+        }
+      },
+      {
+        "id": "prompt:generated:7",
+        "type": "town.choose-exchange-card",
+        "label": "Choose this card",
+        "actor": "s1",
+        "payload": {
+          "componentId": "wheat-field-copy"
+        }
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "apple-orchard-copy-2",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "finish-landmark:generated:0",
+        "type": "town.finish-landmark",
+        "label": "Finish {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "shopping-mall-copy",
+          "price": 10
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "finish-landmark:generated:0",
+        "type": "town.finish-landmark",
+        "label": "Finish {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "shopping-mall-copy-3",
+          "price": 10
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "finish-landmark:generated:0",
+        "type": "town.finish-landmark",
+        "label": "Finish {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "radio-tower-copy-2",
+          "price": 22
+        }
+      }
+    ],
+    "results": {
+      "s1": "loss",
+      "s2": "win",
+      "s3": "loss"
+    },
+    "eventsHash": "658707c7cd2ce8de88d5b8dac937fab6a7abf22207749f098ab46ca96de5b90e"
+  },
+  {
+    "players": 4,
+    "seed": 42,
+    "moves": [
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "finish-landmark:generated:0",
+        "type": "town.finish-landmark",
+        "label": "Finish {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "train-station-copy-3",
+          "price": 4
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:5",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "forest-copy-5",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:10",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "fruit-and-vegetable-market-copy-5",
+          "price": 2,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:7",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s4",
+        "payload": {
+          "componentId": "furniture-factory-copy-5",
+          "price": 3,
+          "toZoneId": "town::s4",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:4",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "convenience-store-copy-5",
+          "price": 2,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:5",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "forest-copy-4",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:8",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "apple-orchard-copy-5",
+          "price": 3,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:9",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s4",
+        "payload": {
+          "componentId": "fruit-and-vegetable-market-copy-4",
+          "price": 2,
+          "toZoneId": "town::s4",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "ranch-copy-5",
+          "price": 1,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:4",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "convenience-store-copy-4",
+          "price": 2,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:3",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "café-copy-5",
+          "price": 2,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:4",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s4",
+        "payload": {
+          "componentId": "convenience-store-copy-3",
+          "price": 2,
+          "toZoneId": "town::s4",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "wheat-field-copy-5",
+          "price": 1,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:6",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s4",
+        "payload": {
+          "componentId": "furniture-factory-copy-4",
+          "price": 3,
+          "toZoneId": "town::s4",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:9",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "apple-orchard-copy-4",
+          "price": 3,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "ranch-copy-4",
+          "price": 1,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:3",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "café-copy-4",
+          "price": 2,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:6",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "furniture-factory-copy-3",
+          "price": 3,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:14",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "fruit-and-vegetable-market-copy-3",
+          "price": 2,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s4",
+        "payload": {
+          "componentId": "ranch-copy-3",
+          "price": 1,
+          "toZoneId": "town::s4",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:3",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "café-copy-3",
+          "price": 2,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:11",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "mine-copy-5",
+          "price": 6,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s4",
+        "payload": {
+          "componentId": "ranch-copy-2",
+          "price": 1,
+          "toZoneId": "town::s4",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:2",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "bakery-copy-5",
+          "price": 1,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:11",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "family-restaurant-copy-5",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:4",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "convenience-store-copy-2",
+          "price": 2,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "ranch-copy",
+          "price": 1,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:6",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "stadium-copy-3",
+          "price": 6,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:6",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "cheese-factory-copy-5",
+          "price": 5,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s4",
+        "payload": {
+          "componentId": "ranch",
+          "price": 1,
+          "toZoneId": "town::s4",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:3",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "convenience-store-copy",
+          "price": 2,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "wheat-field-copy-4",
+          "price": 1,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:7",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "apple-orchard-copy-3",
+          "price": 3,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:6",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s4",
+        "payload": {
+          "componentId": "tv-station-copy-3",
+          "price": 7,
+          "toZoneId": "town::s4",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "bakery-copy-4",
+          "price": 1,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "finish-landmark:generated:0",
+        "type": "town.finish-landmark",
+        "label": "Finish {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "train-station-copy-2",
+          "price": 4
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:11",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s4",
+        "payload": {
+          "componentId": "apple-orchard-copy-2",
+          "price": 3,
+          "toZoneId": "town::s4",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:6",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "cheese-factory-copy-4",
+          "price": 5,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "wheat-field-copy-3",
+          "price": 1,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:6",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s4",
+        "payload": {
+          "componentId": "family-restaurant-copy-4",
+          "price": 3,
+          "toZoneId": "town::s4",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:5",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "furniture-factory-copy-2",
+          "price": 3,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:8",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "mine-copy-4",
+          "price": 6,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:10",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "family-restaurant-copy-3",
+          "price": 3,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:4",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s4",
+        "payload": {
+          "componentId": "fruit-and-vegetable-market-copy-2",
+          "price": 2,
+          "toZoneId": "town::s4",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:8",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "mine-copy-3",
+          "price": 6,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:11",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "fruit-and-vegetable-market-copy",
+          "price": 2,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "bakery-copy-3",
+          "price": 1,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s4",
+        "payload": {
+          "componentId": "bakery-copy-2",
+          "price": 1,
+          "toZoneId": "town::s4",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:6",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "tv-station-copy-2",
+          "price": 7,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:8",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "furniture-factory-copy",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:9",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "fruit-vegetable-market",
+          "price": 2,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:8",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s4",
+        "payload": {
+          "componentId": "mine-copy-2",
+          "price": 6,
+          "toZoneId": "town::s4",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:3",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "convenience-store",
+          "price": 2,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:4",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "furniture-factory",
+          "price": 3,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:2",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s4",
+        "payload": {
+          "componentId": "café-copy-2",
+          "price": 2,
+          "toZoneId": "town::s4",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:6",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "cheese-factory-copy-3",
+          "price": 5,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:5",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "business-center-copy-3",
+          "price": 8,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "bakery-copy",
+          "price": 1,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:5",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s4",
+        "payload": {
+          "componentId": "family-restaurant-copy-2",
+          "price": 3,
+          "toZoneId": "town::s4",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "prompt:generated:2",
+        "type": "town.choose-payer",
+        "label": "{seatId}",
+        "actor": "s1",
+        "payload": {
+          "seatId": "s4"
+        }
+      },
+      {
+        "id": "build-market-card:generated:4",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "stadium-copy-2",
+          "price": 6,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "finish-landmark:generated:1",
+        "type": "town.finish-landmark",
+        "label": "Finish {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "amusement-park-copy-2",
+          "price": 16
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:5",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "cheese-factory-copy-2",
+          "price": 5,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "prompt:generated:2",
+        "type": "town.choose-payer",
+        "label": "{seatId}",
+        "actor": "s4",
+        "payload": {
+          "seatId": "s3"
+        }
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:3",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "forest-copy-3",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "bakery",
+          "price": 1,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:2",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s4",
+        "payload": {
+          "componentId": "forest-copy-2",
+          "price": 3,
+          "toZoneId": "town::s4",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "finish-landmark:generated:1",
+        "type": "town.finish-landmark",
+        "label": "Finish {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "amusement-park-copy-3",
+          "price": 16
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:9",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "apple-orchard-copy",
+          "price": 3,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:3",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s4",
+        "payload": {
+          "componentId": "stadium-copy",
+          "price": 6,
+          "toZoneId": "town::s4",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:4",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "cheese-factory-copy",
+          "price": 5,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "effect.choose:effect:6528",
+        "type": "effect.choose",
+        "label": "Card template T5",
+        "actor": "s1",
+        "payload": {
+          "effectId": "effect:6528",
+          "templateId": "card-t5",
+          "componentId": "stadium-copy-2"
+        }
+      },
+      {
+        "id": "prompt:generated:0",
+        "type": "town.choose-payer",
+        "label": "{seatId}",
+        "actor": "s1",
+        "payload": {
+          "seatId": "s2"
+        }
+      },
+      {
+        "id": "build-market-card:generated:3",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "business-center-copy-2",
+          "price": 8,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:9",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "apple-orchard",
+          "price": 3,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:2",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "forest-copy",
+          "price": 3,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:4",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "mine-copy",
+          "price": 6,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:3",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "cheese-factory",
+          "price": 5,
+          "toZoneId": "town::s1",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "wheat-field-copy-2",
+          "price": 1,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:5",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "business-center-copy",
+          "price": 8,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s4",
+        "payload": {
+          "componentId": "café-copy",
+          "price": 2,
+          "toZoneId": "town::s4",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "cafe",
+          "price": 2,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:4",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "mine",
+          "price": 6,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "effect.choose:effect:7801",
+        "type": "effect.choose",
+        "label": "Card template T5",
+        "actor": "s1",
+        "payload": {
+          "effectId": "effect:7801",
+          "templateId": "card-t5",
+          "componentId": "stadium-copy-2"
+        }
+      },
+      {
+        "id": "effect.choose:effect:7802",
+        "type": "effect.choose",
+        "label": "Card template T6",
+        "actor": "s1",
+        "payload": {
+          "effectId": "effect:7802",
+          "templateId": "card-t6",
+          "componentId": "tv-station-copy-2"
+        }
+      },
+      {
+        "id": "prompt:generated:1",
+        "type": "town.choose-payer",
+        "label": "{seatId}",
+        "actor": "s1",
+        "payload": {
+          "seatId": "s3"
+        }
+      },
+      {
+        "id": "prompt:generated:0",
+        "type": "town.choose-exchange-player",
+        "label": "Choose a player and your card",
+        "actor": "s1",
+        "select": {
+          "field": "ownCard",
+          "of": [
+            "wheat-field-copy-9",
+            "bakery-copy-9",
+            "convenience-store-copy-5",
+            "ranch-copy-5",
+            "wheat-field-copy-5",
+            "apple-orchard-copy-4",
+            "furniture-factory-copy-3",
+            "café-copy-3",
+            "bakery-copy-5",
+            "ranch-copy",
+            "convenience-store-copy",
+            "bakery-copy-4",
+            "cheese-factory-copy-4",
+            "furniture-factory-copy-2",
+            "mine-copy-3",
+            "cheese-factory-copy-3",
+            "cheese-factory-copy",
+            "forest-copy",
+            "mine-copy",
+            "cheese-factory"
+          ],
+          "minimum": 1,
+          "maximum": 1,
+          "label": "Your card"
+        },
+        "payload": {
+          "seatId": "s2",
+          "ownCard": [
+            "ranch-copy"
+          ]
+        }
+      },
+      {
+        "id": "prompt:generated:6",
+        "type": "town.choose-exchange-card",
+        "label": "Choose this card",
+        "actor": "s1",
+        "payload": {
+          "componentId": "fruit-and-vegetable-market-copy-3"
+        }
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:0",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "wheat-field-copy",
+          "price": 1,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "forest",
+          "price": 3,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "build-nothing:0",
+        "type": "town.build-nothing",
+        "label": "Do nothing",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "finish-landmark:generated:0",
+        "type": "town.finish-landmark",
+        "label": "Finish {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "shopping-mall-copy-3",
+          "price": 10
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s2",
+        "payload": {}
+      },
+      {
+        "id": "build-market-card:generated:2",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s2",
+        "payload": {
+          "componentId": "family-restaurant-copy",
+          "price": 3,
+          "toZoneId": "town::s2",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s3",
+        "payload": {}
+      },
+      {
+        "id": "prompt:generated:0",
+        "type": "town.choose-exchange-player",
+        "label": "Choose a player and your card",
+        "actor": "s3",
+        "select": {
+          "field": "ownCard",
+          "of": [
+            "wheat-field-copy-7",
+            "bakery-copy-7",
+            "fruit-and-vegetable-market-copy-5",
+            "apple-orchard-copy-5",
+            "café-copy-5",
+            "café-copy-4",
+            "convenience-store-copy-2",
+            "cheese-factory-copy-5",
+            "apple-orchard-copy-3",
+            "wheat-field-copy-3",
+            "family-restaurant-copy-3",
+            "bakery-copy-3",
+            "fruit-vegetable-market",
+            "furniture-factory",
+            "bakery-copy",
+            "cheese-factory-copy-2",
+            "bakery",
+            "apple-orchard-copy",
+            "apple-orchard",
+            "mine",
+            "forest"
+          ],
+          "minimum": 1,
+          "maximum": 1,
+          "label": "Your card"
+        },
+        "payload": {
+          "seatId": "s1",
+          "ownCard": [
+            "fruit-vegetable-market"
+          ]
+        }
+      },
+      {
+        "id": "prompt:generated:19",
+        "type": "town.choose-exchange-card",
+        "label": "Choose this card",
+        "actor": "s3",
+        "payload": {
+          "componentId": "fruit-and-vegetable-market-copy-3"
+        }
+      },
+      {
+        "id": "build-market-card:generated:1",
+        "type": "component.move",
+        "label": "Build {componentId} for {price}",
+        "actor": "s3",
+        "payload": {
+          "componentId": "stadium",
+          "price": 6,
+          "toZoneId": "town::s3",
+          "position": null,
+          "cell": null
+        }
+      },
+      {
+        "id": "roll-one:0",
+        "type": "town.roll-one",
+        "label": "Roll one die",
+        "actor": "s4",
+        "payload": {}
+      },
+      {
+        "id": "finish-landmark:generated:1",
+        "type": "town.finish-landmark",
+        "label": "Finish {componentId} for {price}",
+        "actor": "s4",
+        "payload": {
+          "componentId": "shopping-mall",
+          "price": 10
+        }
+      },
+      {
+        "id": "roll-two:0",
+        "type": "town.roll-two",
+        "label": "Roll two dice",
+        "actor": "s1",
+        "payload": {}
+      },
+      {
+        "id": "finish-landmark:generated:0",
+        "type": "town.finish-landmark",
+        "label": "Finish {componentId} for {price}",
+        "actor": "s1",
+        "payload": {
+          "componentId": "radio-tower-copy-3",
+          "price": 22
+        }
+      }
+    ],
+    "results": {
+      "s1": "win",
+      "s2": "loss",
+      "s3": "loss",
+      "s4": "loss"
+    },
+    "eventsHash": "3b4b78c6c910234e7e594a9202ae242d28c4b7e16e668da6a1475d842a66fd54"
+  }
+]

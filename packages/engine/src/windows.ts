@@ -2,8 +2,9 @@ import { evaluateExpression } from "./derived.js";
 import { DerivedMemo } from "./derived-memo.js";
 import { expressionContext, runEffect } from "./effects.js";
 import type { EffectScope } from "./effects.js";
+import { rethrowFrozenWrite } from "./immutability.js";
 import { modifierValue } from "./modifier-values.js";
-import { projectFirstById } from "./project-definitions.js";
+import { projectFirstById, projectIsStable } from "./project-definitions.js";
 import { askPrompt } from "./prompts.js";
 import {
   audienceFor,
@@ -20,11 +21,13 @@ import type {
   EventAudience,
   EventCause,
   EffectTemplateDefinition,
+  Expression,
   GameEvent,
   JsonObject,
   JsonValue,
   Move,
   OpenWindow,
+  Project,
   QueuedEffect,
   SeatId,
   Visibility,
@@ -180,6 +183,119 @@ function references(
   return result;
 }
 
+type Reference = ReturnType<typeof references>[number];
+
+interface ReferenceCache {
+  definitions: readonly ComponentDefinition[];
+  byTemplate: Map<string, Map<string, Reference[]>>;
+}
+
+const referencesByProject = new WeakMap<Project, ReferenceCache>();
+
+function buildReferences(
+  project: Project,
+  template: EffectTemplateDefinition,
+): Map<string, Reference[]> {
+  const result = new Map<string, Reference[]>();
+  for (const definition of project.componentDefinitions) {
+    if (result.has(definition.id)) continue;
+    const found = references(definition, template);
+    if (found.length > 0) result.set(definition.id, found);
+  }
+  return result;
+}
+
+/** The kinds of pieces that use a template: a few of many, and the same all game. */
+function referencesTo(
+  project: Project,
+  template: EffectTemplateDefinition,
+): Map<string, Reference[]> {
+  if (!projectIsStable(project)) return buildReferences(project, template);
+  const definitions = project.componentDefinitions;
+  let cache = referencesByProject.get(project);
+  const unchanged = cache !== undefined &&
+    cache.definitions.length === definitions.length &&
+    cache.definitions.every((definition, index) => definition === definitions[index]);
+  if (cache === undefined || !unchanged) {
+    cache = { definitions: [...definitions], byTemplate: new Map() };
+    referencesByProject.set(project, cache);
+  }
+  let found = cache.byTemplate.get(template.id);
+  if (found === undefined) {
+    found = buildReferences(project, template);
+    cache.byTemplate.set(template.id, found);
+  }
+  return found;
+}
+
+const sourceKinds = new Set(["sourceComponent", "parameter"]);
+
+function asksAboutSource(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(asksAboutSource);
+  if (typeof value !== "object" || value === null) return false;
+  const record = value as Record<string, unknown>;
+  if (record.kind === "literal") return false;
+  if (typeof record.kind === "string" && sourceKinds.has(record.kind)) return true;
+  return Object.values(record).some(asksAboutSource);
+}
+
+const sharedConditions = new WeakMap<Expression, readonly Expression[]>();
+
+/**
+ * The first parts of a condition that are the same for every piece, such as
+ * "is this the income step?". Only the leading ones: `and` stops at the first
+ * part that is false, so later parts may not be asked before earlier ones.
+ */
+function leadingShared(condition: Expression): readonly Expression[] {
+  const cached = sharedConditions.get(condition);
+  if (cached !== undefined) return cached;
+  let result: Expression[] = [];
+  if (!asksAboutSource(condition)) {
+    result = [condition];
+  } else if (condition.kind === "and") {
+    for (const part of condition.args) {
+      result.push(...leadingShared(part));
+      if (asksAboutSource(part)) break;
+    }
+  }
+  sharedConditions.set(condition, result);
+  return result;
+}
+
+/** Whether any piece can react at all, asked once for a template. */
+function anyoneReacts(
+  run: Run,
+  trigger: WindowTrigger,
+  template: EffectTemplateDefinition,
+  derivedMemo: DerivedMemo,
+): boolean {
+  const condition = template.trigger?.condition;
+  if (condition === undefined) return true;
+  const shared = leadingShared(condition);
+  if (shared.length === 0) return true;
+  const scope = triggerScope(trigger, template, null, null, template.parameters);
+  const context = { ...expressionContext(run, scope), derivedMemo };
+  // Anything but false is judged with the whole condition, errors included.
+  try {
+    return shared.every((part) => evaluateExpression(part, context) !== false);
+  } catch (error) {
+    rethrowFrozenWrite(error);
+    return true;
+  }
+}
+
+/** Pieces in zones that nobody may look into do not react. */
+function zoneReacts(run: Run, zoneId: string): boolean {
+  const zone = run.state.zones.find((candidate) => candidate.id === zoneId);
+  const definition = zone === undefined ? undefined : projectFirstById(
+    run.state.project,
+    "zoneDefinitions",
+    run.state.project.zoneDefinitions,
+    zone.definitionId,
+  );
+  return definition?.visibility !== "hidden-from-all";
+}
+
 function triggerScope(
   trigger: WindowTrigger,
   template: EffectTemplateDefinition,
@@ -202,11 +318,12 @@ function conditionMatches(
   clauseId: string | null,
   componentId: string | null,
   parameters: JsonObject,
+  derivedMemo: DerivedMemo,
 ): boolean {
   const condition = template.trigger?.condition;
   if (condition === undefined) return true;
   const scope = triggerScope(trigger, template, clauseId, componentId, parameters);
-  const result = evaluateExpression(condition, expressionContext(run, scope));
+  const result = evaluateExpression(condition, { ...expressionContext(run, scope), derivedMemo });
   if (typeof result !== "boolean") throw new TypeError("Trigger condition must be boolean.");
   return result;
 }
@@ -218,6 +335,7 @@ function expressionOrder(
   clauseId: string | null,
   componentId: string | null,
   parameters: JsonObject,
+  derivedMemo: DerivedMemo,
 ): { order: number; reads?: CollectedReads } {
   const authored = template.trigger!.order;
   if (typeof authored === "number") {
@@ -230,6 +348,7 @@ function expressionOrder(
   const scope = triggerScope(trigger, template, clauseId, componentId, parameters);
   const context = expressionContext(run, scope);
   context.reads = reads;
+  context.derivedMemo = derivedMemo;
   const value = evaluateExpression(authored, context);
   if (typeof value !== "number" || !Number.isSafeInteger(value)) {
     throw new RangeError("Trigger order expression must evaluate to a safe integer.");
@@ -252,6 +371,8 @@ function orderReadFields(reads: CollectedReads | undefined): Partial<CollectedEf
 
 function collect(run: Run, timing: "when" | "after", trigger: WindowTrigger): CollectedEffect[] {
   const collected: CollectedEffect[] = [];
+  // Collecting changes nothing, so named values hold for all pieces that are asked.
+  const derivedMemo = new DerivedMemo();
   for (const template of run.state.project.effectTemplates) {
     const definition = template.trigger;
     if (definition === undefined || definition.timing !== timing) continue;
@@ -263,33 +384,27 @@ function collect(run: Run, timing: "when" | "after", trigger: WindowTrigger): Co
     if (source.kind !== "component") {
       candidates.push({ clauseId: null, parameters: template.parameters, componentId: null });
     } else {
-      for (const component of run.state.components) {
-        const zone = run.state.zones.find((candidate) => candidate.id === component.zoneId);
-        const zoneDefinition = zone === undefined ? undefined : projectFirstById(
-          run.state.project,
-          "zoneDefinitions",
-          run.state.project.zoneDefinitions,
-          zone.definitionId,
-        );
-        if (zoneDefinition?.visibility === "hidden-from-all") continue;
-        const componentDefinition = projectFirstById(
-          run.state.project,
-          "componentDefinitions",
-          run.state.project.componentDefinitions,
-          component.definitionId,
-        );
-        if (componentDefinition === undefined) continue;
-        for (const reference of references(componentDefinition, template)) {
-          candidates.push({ ...reference, componentId: component.id });
+      const users = referencesTo(run.state.project, template);
+      const reacting = new Map<string, boolean>();
+      for (const component of users.size === 0 ? [] : run.state.components) {
+        const found = users.get(component.definitionId);
+        if (found === undefined) continue;
+        let reacts = reacting.get(component.zoneId);
+        if (reacts === undefined) {
+          reacts = zoneReacts(run, component.zoneId);
+          reacting.set(component.zoneId, reacts);
         }
+        if (!reacts) continue;
+        for (const reference of found) candidates.push({ ...reference, componentId: component.id });
       }
     }
+    if (candidates.length > 1 && !anyoneReacts(run, trigger, template, derivedMemo)) continue;
     for (const candidate of candidates) {
       const parameters = { ...template.parameters, ...candidate.parameters };
       if (!templateAllowed(run, trigger, template, candidate.componentId)) continue;
-      if (!conditionMatches(run, trigger, template, candidate.clauseId, candidate.componentId, parameters)) continue;
+      if (!conditionMatches(run, trigger, template, candidate.clauseId, candidate.componentId, parameters, derivedMemo)) continue;
       const evaluated = expressionOrder(
-        run, trigger, template, candidate.clauseId, candidate.componentId, parameters,
+        run, trigger, template, candidate.clauseId, candidate.componentId, parameters, derivedMemo,
       );
       const reads = evaluated.reads;
       const componentIndex = definition.equalOrder === "any" && candidate.componentId !== null
