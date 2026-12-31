@@ -191,6 +191,11 @@ function measureBotIterations(opening, seed) {
   return (performance.now() - started) * (1000 / botPlayouts) / 1000;
 }
 
+/** A thousand games played to their end from the opening, without the setup. */
+function fullGames(row) {
+  return 1000 * row.averageMoves / row.stepsPerSecond;
+}
+
 function botGoal(seconds) {
   return seconds <= botGoalSeconds ? "met" : `missed by ${(seconds - botGoalSeconds).toFixed(1)} s`;
 }
@@ -231,9 +236,9 @@ for (const [gameIndex, game] of games.entries()) {
 }
 
 const table = [
-  "| Game | Seats | apply/s | legalMoves/s | playouts/s | steps/s | steps/s via legalMoves | 1,000 bot iterations (s) | goal 3 s | average moves per playout |",
-  "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |",
-  ...rows.map((row) => `| ${row.name} | ${row.seats} | ${row.applyPerSecond.toFixed(1)} | ${row.legalMovesPerSecond.toFixed(1)} | ${row.playoutsPerSecond.toFixed(3)} | ${row.stepsPerSecond.toFixed(1)} | ${row.legalStepsPerSecond.toFixed(1)} | ${row.botIterationsSeconds.toFixed(3)} | ${botGoal(row.botIterationsSeconds)} | ${row.averageMoves.toFixed(2)} |`),
+  "| Game | Seats | apply/s | legalMoves/s | playouts/s | steps/s | steps/s via legalMoves | 1,000 bot iterations (s) | goal 3 s | 1,000 full games (s) | average moves per playout |",
+  "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: |",
+  ...rows.map((row) => `| ${row.name} | ${row.seats} | ${row.applyPerSecond.toFixed(1)} | ${row.legalMovesPerSecond.toFixed(1)} | ${row.playoutsPerSecond.toFixed(3)} | ${row.stepsPerSecond.toFixed(1)} | ${row.legalStepsPerSecond.toFixed(1)} | ${row.botIterationsSeconds.toFixed(3)} | ${botGoal(row.botIterationsSeconds)} | ${fullGames(row).toFixed(1)} | ${row.averageMoves.toFixed(2)} |`),
 ].join("\n");
 console.log(table);
 
@@ -256,6 +261,7 @@ const explanations = [
   "- **steps/s via legalMoves**: chosen and applied moves per second across `legalMoves` playouts, excluding initialization.",
   "- **1,000 bot iterations (s)**: estimated seconds for 1,000 possible-move playouts from one initialized opening state, capped at 30 moves each; 200 playouts are timed and multiplied by five.",
   "- **goal 3 s**: whether 1,000 bot iterations take at most 3 seconds. The goal applies to every game; the reasons for a miss stand under History.",
+  "- **1,000 full games (s)**: seconds for 1,000 random games from the opening to their end, without setup. The 30-move figure only means something where a game has a score before its end; without one, such as Hex, this is what 1,000 iterations cost at the start of a game, and less later on.",
   "- **average moves per playout**: mean moves made by `possibleMoves` playouts, capped at 1,000.",
 ].join("\n");
 const machine = `**Machine:** ${os.cpus()[0].model}  \n**Node:** ${process.version}  \n**Date:** ${new Date().toISOString()}`;

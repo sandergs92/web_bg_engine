@@ -9,25 +9,26 @@
 - **steps/s via legalMoves**: chosen and applied moves per second across `legalMoves` playouts, excluding initialization.
 - **1,000 bot iterations (s)**: estimated seconds for 1,000 possible-move playouts from one initialized opening state, capped at 30 moves each; 200 playouts are timed and multiplied by five.
 - **goal 3 s**: whether 1,000 bot iterations take at most 3 seconds. The goal applies to every game; the reasons for a miss stand under History.
+- **1,000 full games (s)**: seconds for 1,000 random games from the opening to their end, without setup. The 30-move figure only means something where a game has a score before its end; without one, such as Hex, this is what 1,000 iterations cost at the start of a game, and less later on.
 - **average moves per playout**: mean moves made by `possibleMoves` playouts, capped at 1,000.
 
 **Machine:** AMD Ryzen Threadripper 9970X 32-Cores  
 **Node:** v24.13.1  
-**Date:** 2026-12-31T01:26:47.237Z
+**Date:** 2026-12-31T09:26:35.959Z
 
-| Game | Seats | apply/s | legalMoves/s | playouts/s | steps/s | steps/s via legalMoves | 1,000 bot iterations (s) | goal 3 s | average moves per playout |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |
-| Tic-tac-toe | 2 | 14028.6 | 3456.0 | 1555.585 | 15829.8 | 2582.1 | 0.448 | met | 7.62 |
-| Regicide | 1 | 7130.7 | 1489.9 | 267.910 | 7365.4 | 1313.9 | 2.209 | met | 16.06 |
-| Regicide | 2 | 12669.8 | 2683.4 | 293.699 | 11570.7 | 1939.4 | 1.862 | met | 21.14 |
-| Regicide | 3 | 11198.9 | 3553.6 | 269.202 | 11244.0 | 2008.2 | 1.687 | met | 23.43 |
-| Regicide | 4 | 13514.7 | 3303.6 | 275.055 | 11712.4 | 2171.7 | 2.010 | met | 23.55 |
-| Yacht dice | 1 | 7601.9 | 1525.7 | 254.901 | 9938.0 | 1398.9 | 2.787 | met | 28.91 |
-| Yacht dice | 2 | 5338.1 | 988.7 | 130.144 | 8777.0 | 972.5 | 3.520 | missed by 0.5 s | 57.67 |
-| Yacht dice | 3 | 4281.2 | 674.4 | 80.789 | 7757.9 | 749.1 | 3.979 | missed by 1.0 s | 86.42 |
-| Yacht dice | 4 | 3481.1 | 526.8 | 55.402 | 6910.1 | 615.0 | 4.475 | missed by 1.5 s | 114.96 |
-| Hex 7x7 | 2 | 4483.0 | 142.8 | 129.756 | 6065.9 | 150.8 | 4.243 | missed by 1.2 s | 42.59 |
-| Hex 11x11 | 2 | 2600.8 | 25.1 | 24.669 | 2762.5 | 29.4 | 8.484 | missed by 5.5 s | 108.72 |
+| Game | Seats | apply/s | legalMoves/s | playouts/s | steps/s | steps/s via legalMoves | 1,000 bot iterations (s) | goal 3 s | 1,000 full games (s) | average moves per playout |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| Tic-tac-toe | 2 | 13658.9 | 3400.1 | 1565.866 | 15790.5 | 2564.0 | 0.453 | met | 0.5 | 7.62 |
+| Regicide | 1 | 7022.2 | 1495.6 | 265.774 | 7260.5 | 1291.6 | 2.191 | met | 2.2 | 16.08 |
+| Regicide | 2 | 12445.2 | 2649.2 | 292.805 | 11580.7 | 1881.5 | 1.868 | met | 1.8 | 21.14 |
+| Regicide | 3 | 11083.8 | 3541.5 | 272.118 | 11411.7 | 1975.2 | 1.675 | met | 2.1 | 23.46 |
+| Regicide | 4 | 13423.1 | 3246.4 | 270.668 | 11521.0 | 2159.0 | 1.926 | met | 2.0 | 23.49 |
+| Yacht dice | 1 | 7621.5 | 1554.3 | 258.258 | 9913.8 | 1382.2 | 2.756 | met | 2.9 | 28.91 |
+| Yacht dice | 2 | 5326.3 | 961.8 | 121.662 | 8166.2 | 937.5 | 3.795 | missed by 0.8 s | 7.1 | 57.65 |
+| Yacht dice | 3 | 4313.3 | 683.2 | 79.373 | 7605.0 | 735.4 | 4.038 | missed by 1.0 s | 11.4 | 86.42 |
+| Yacht dice | 4 | 3410.0 | 520.9 | 55.199 | 6866.3 | 601.4 | 4.584 | missed by 1.6 s | 16.7 | 114.95 |
+| Hex 7x7 | 2 | 4440.2 | 140.4 | 129.165 | 6054.4 | 152.1 | 4.380 | missed by 1.4 s | 7.0 | 42.61 |
+| Hex 11x11 | 2 | 2639.4 | 25.4 | 24.898 | 2790.1 | 29.5 | 8.379 | missed by 5.4 s | 39.0 | 108.72 |
 
 ## History
 
