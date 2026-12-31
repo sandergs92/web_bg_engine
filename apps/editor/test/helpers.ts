@@ -537,6 +537,14 @@ export function remapTable(table: Project, maps: IdMaps): Project {
 }
 
 /** Merge handwritten rules and reject a table that cannot satisfy their references. */
+/** A setup for a layout that does not exist would be lost without a word. */
+function assertSetupLayouts(table: Project, byLayout: Record<string, SetupStep[]>): void {
+  for (const name of Object.keys(byLayout)) {
+    if (table.layouts.some((layout) => layout.name === name)) continue;
+    throw new Error(`The rules have a setup for the missing layout “${name}”.`);
+  }
+}
+
 export function mergeRules(table: Project, rules: RuleSet): Project {
   const renamed = remapTable(table, idMaps(table, rules));
   const references: RuleReferences = {
@@ -567,6 +575,7 @@ export function mergeRules(table: Project, rules: RuleSet): Project {
   }
   const { id, setupScript, setupScripts, ids: _ids, ...fields } = rules;
   void _ids;
+  if (setupScripts !== undefined) assertSetupLayouts(renamed, setupScripts);
   return {
     ...renamed,
     ...structuredClone(fields),

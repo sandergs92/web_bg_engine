@@ -518,8 +518,8 @@ function sourceCell(events: readonly GameEvent[], event: GameEvent): CellAddress
     if (candidate.sequence >= event.sequence) continue;
     if (candidate.type !== "component.moved") continue;
     if (textField(candidate, "componentId") !== componentId) continue;
-    if (textField(candidate, "toZoneId") !== from) continue;
-    return cellField(candidate);
+    // Only the last known move counts; an older one may name a cell it has left since.
+    return textField(candidate, "toZoneId") === from ? cellField(candidate) : null;
   }
   return null;
 }
@@ -582,7 +582,18 @@ function routeText(state: GameState, movement: NetMovement): string {
   return "";
 }
 
+/** From one cell to another of the same board. */
+function crossesBoard(movement: NetMovement): boolean {
+  const { from, to, fromCell, cell } = movement;
+  if (from === null || from !== to || fromCell == null || cell === null) return false;
+  return fromCell.row !== cell.row || fromCell.column !== cell.column;
+}
+
 function arrowText(state: GameState, movement: NetMovement): string {
+  if (crossesBoard(movement)) {
+    const start = cellNameForState(state, movement.from!, movement.fromCell!);
+    return `${start} → ${cellNameForState(state, movement.to!, movement.cell!)}`;
+  }
   const from =
     movement.from === null
       ? ""
@@ -623,10 +634,11 @@ function movementSentence(state: GameState, movement: NetMovement): string {
   return `${subject}: ${arrowText(state, movement)}`;
 }
 
-function groupMovements(movements: readonly NetMovement[]): NetMovement[] {
+function groupMovements(state: GameState, movements: readonly NetMovement[]): NetMovement[] {
   const groups = new Map<string, NetMovement>();
   for (const movement of movements) {
-    const key = JSON.stringify([movement.from, movement.to]);
+    // The text as part of the key keeps pieces apart that go to different named cells.
+    const key = JSON.stringify([movement.from, movement.to, arrowText(state, movement)]);
     const existing = groups.get(key);
     if (existing === undefined) {
       groups.set(key, { ...movement, pieces: [...movement.pieces] });
@@ -634,10 +646,6 @@ function groupMovements(movements: readonly NetMovement[]): NetMovement[] {
     }
     existing.pieces.push(...movement.pieces);
     existing.firstEvent = Math.min(existing.firstEvent, movement.firstEvent);
-    if (existing.fromCell === null || existing.fromCell === undefined) {
-      existing.fromCell = movement.fromCell ?? null;
-    }
-    if (existing.cell === null) existing.cell = movement.cell;
   }
   return [...groups.values()];
 }
@@ -706,8 +714,7 @@ function netMovements(
     const from = piece.origin;
     const to = isHelperZone(state, piece.zone) ? null : piece.zone;
     if (to === null) return;
-    if (from === to && from !== null) return;
-    completed.push({
+    const net: NetMovement = {
       from,
       to,
       fromCell: piece.fromCell,
@@ -720,7 +727,9 @@ function netMovements(
         },
       ],
       firstEvent: piece.firstEvent,
-    });
+    };
+    if (from === to && from !== null && !crossesBoard(net)) return;
+    completed.push(net);
   };
 
   const enqueue = (piece: FlowPiece, zone: string): void => {
@@ -780,7 +789,6 @@ function netMovements(
         piece.origin = null;
       }
     }
-    piece.fromCell = piece.cell;
     piece.zone = movement.to;
     piece.cell = movement.cell;
     if (shownZoneHidden(state, view, movement.to)) {
@@ -806,7 +814,7 @@ function netMovements(
     process(piece, movement);
   }
   for (const piece of pieces) finish(piece);
-  return groupMovements(completed).sort((a, b) => a.firstEvent - b.firstEvent);
+  return groupMovements(state, completed).sort((a, b) => a.firstEvent - b.firstEvent);
 }
 
 function articleFor(name: string, type: ComponentType | "unknown"): string {
@@ -864,7 +872,9 @@ function directLine(
     text =
       cell === null
         ? `${player} placed ${name} on ${zonePhrase(state, last.to) ?? "a place"}.`
-        : `${player} placed ${name} on ${cellNameForState(state, last.to, cell)}.`;
+        : first.from === last.to && first.fromCell != null
+          ? `${player} moved ${name} from ${cellNameForState(state, first.from, first.fromCell)} to ${cellNameForState(state, last.to, last.cell ?? cell)}.`
+          : `${player} placed ${name} on ${cellNameForState(state, last.to, cell)}.`;
   } else {
     const path = [first.from, ...chain.map((movement) => movement.to)];
     const endpoints = compressPath(state, path);

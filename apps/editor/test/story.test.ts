@@ -141,6 +141,49 @@ describe("tellStory", () => {
     expect(hidden).not.toContain("D2 →");
   });
 
+  it("tells the first cell of a piece that moves twice, and no cell it cannot know", () => {
+    const session = sessionFor("hex");
+    const board = session.state.zones.find((zone) => zone.id.startsWith("board"))!.id;
+    const id = session.state.components[0]!.id;
+    const moved = (
+      sequence: number,
+      from: string,
+      to: string,
+      cell: { row: number; column: number } | null,
+      moveId = "m1",
+    ) =>
+      storyEvent(
+        sequence,
+        "component.moved",
+        { componentId: id, fromZoneId: from, toZoneId: to, position: 0, cell },
+        "s1",
+        moveId,
+        "effect",
+      );
+    const applied = storyEvent(2, "move.applied", { moveType: "custom.push" }, "s1", "m2");
+    const twice = [
+      moved(1, "supply::s1", board, { row: 5, column: 3 }),
+      applied,
+      moved(3, board, board, { row: 4, column: 3 }, "m2"),
+      moved(4, board, board, { row: 3, column: 3 }, "m2"),
+    ];
+    const lines = texts(tellStory(session.state, twice, null)).join("\n");
+    expect(lines).toMatch(/D2 (→|to) D4/);
+    expect(lines).not.toContain("D3");
+
+    // The event that brought the piece back to the board is missing.
+    const gap = [
+      moved(1, "supply::s1", board, { row: 5, column: 3 }, "m0"),
+      moved(2, board, "supply::s1", null, "m0"),
+      applied,
+      moved(4, board, "supply::s2", null, "m2"),
+    ];
+    const told = texts(tellStory(session.state, gap, null)).join("\n");
+    const last = told.slice(told.lastIndexOf("Player 2's supply") - 60);
+    expect(last).toContain("Player 2's supply");
+    expect(last).not.toContain("D2");
+  });
+
   it("nets a Hearts attack through helper zones without naming Healing", () => {
     const session = replayPinned(21);
     const lines = texts(story(session, null));

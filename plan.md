@@ -59,12 +59,12 @@ Before Part C:
 - H3: a done: six-sided boards on the table (`table/hex.ts`, `table/square.ts`, `cellNames.ts`), ranked bar at the end of a game; b done: cells edited in Design (`edits/cells.ts`, `gridRules.ts`, `CellFields.tsx`), layouts without some zones (`edits/layoutZones.ts`)
 - H6 done (moved forward): boards with many cells play fast (`component-index.ts`, `expression-cache.ts`)
 - H4: a done: rules (`samples/hex-rules.json`); b done: the 7x7 and 11x11 tables built in Design by a browser test and merged into `samples/hex.json`
-- H5 done: pinned whole games with exact replay in both modes, 10 playouts per board in the suite and 200 per board for the report, clicking with swap/undo/reload, screenshots, and `docs/reports/hex.md`
+- H5 done and reviewed: pinned whole games with exact replay in both modes, 10 playouts per board in the suite and 200 per board for the report, clicking with swap/undo/reload, screenshots, and `docs/reports/hex.md`
 
 ## Part T: Dice town, after Hex and before Part C — no stop
 
 - T1 done, paper test (orchestrator): `example_rulebooks/town_rules.md`, `town_mapping.md`; base game, 2 to 4 players, 19 cards. The user checks the card list
-- T2 engine: `zoneSeat`, order of triggered effects, `distinct`
+- T2 (now, `docs/tasks/t.md`) engine: `zoneSeat`, order of triggered effects, `distinct`
 - T3 interface: towns of all players, equal cards together, the look of a state, card text from clauses, number of cards in a cell; each editable in Design
 - T4 the cards through the text path: clauses mapped by hand to shared templates with parameters, triggered once per copy; the table built in Design by a browser test; the sample
 - T5 tests per rule section, whole games for 2, 3 and 4 players, a game by clicking, bench; report
