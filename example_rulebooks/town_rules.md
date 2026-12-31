@@ -6,7 +6,9 @@ Rules source for the sample "Dice town". Workers read this file, not the PDFs. T
 - **Version:** `2016-08-17` (date of the user's scan of the rulebook, 16 pages; pages 4 to 7 and 14 were read as pictures). Only the base game: 108 cards, 2 to 4 players.
 - **Citations:** `[p6]` is a page of the scan. `[A#]` marks a rule the rulebook leaves open or where the sources differ; see "Ambiguities resolved". Two other sources helped: a sheet with card effects, and an online summary of the same rules.
 
-## The cards: please check this list against your cards
+## The cards
+
+Checked by the user on 31 December against the scan and the card sheet: colours, roll numbers, costs, counts, amounts and symbols are all correct.
 
 Colours, roll numbers, costs and symbols are read from the small card pictures on page 14; the amounts are too small there and come from the sheet with card effects.
 

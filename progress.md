@@ -16,9 +16,8 @@
 
 ## Where to resume
 
-- **Next task:** Part T, Dice town: run T2 of `docs/tasks/t.md`. Its contract text is in `rule_contract.md` but not built.
+- **Next task:** Part T, Dice town: T4b of `docs/tasks/t.md` (T2, T3 and T4a are done).
 - **Owed to the user:** the reports for Dice town and The King is Dead, and the full summary at the stop in Part E. The reports on Yacht dice and Hex are in `docs/reports/`.
-- **Asked of the user, blocks nothing:** a look at the card list at the top of `example_rulebooks/town_rules.md`.
 
 ## Blocked
 

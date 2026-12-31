@@ -63,10 +63,10 @@ Before Part C:
 
 ## Part T: Dice town, after Hex and before Part C — no stop
 
-- T1 done, paper test (orchestrator): `example_rulebooks/town_rules.md`, `town_mapping.md`; base game, 2 to 4 players, 19 cards. The user checks the card list
+- T1 done, paper test (orchestrator): `example_rulebooks/town_rules.md`, `town_mapping.md`; base game, 2 to 4 players, 19 cards; card list checked by the user
 - T2 done: `zoneSeat`, order of triggered effects (an expression, `equalOrder`), `distinct`
 - T3 done: zones of the other players (`edits/otherPlaces.ts`), equal pieces on one pile, looks of a state, card text from clauses, number on a cell; face-down pieces keep opaque keys (`table/pieceKeys.ts`)
-- T4 (a now, `docs/tasks/t.md`) the cards through the text path: clauses mapped by hand to shared templates with parameters, triggered once per copy; the table built in Design by a browser test; the sample
+- T4 (a done: `samples/town-rules.json`; b now, `docs/tasks/t.md`) the cards through the text path: clauses mapped by hand to shared templates with parameters, triggered once per copy; the table built in Design by a browser test; the sample
 - T5 tests per rule section, whole games for 2, 3 and 4 players, a game by clicking, bench; report
 
 ## Later parts
