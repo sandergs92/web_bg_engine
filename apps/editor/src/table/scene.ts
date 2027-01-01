@@ -6,7 +6,7 @@ import type { Box, ZoneLayout } from "./layout.js";
 import { makeAnnotations, resolveAnnotations } from "./labels.js";
 import { makeMarks } from "./marks.js";
 import { makePins, pinItem, placePinsDetailed, stripPinWidth } from "./pins.js";
-import type { PinDraft } from "./pins.js";
+import type { PinDraft, PinMode } from "./pins.js";
 import { STRIP_HEIGHT } from "./labels.js";
 import { makeSheetItems } from "./sheets.js";
 import type { PinObstacle } from "./pins.js";
@@ -228,7 +228,7 @@ function makeStripPins(
   const gap = 4;
   for (const { zone, drafts: group } of groups.values()) {
     const available = Math.max(0, zone.box.width - 4);
-    let mode: "full" | "compact" | "value" = "full";
+    let mode: PinMode = "full";
     let pinWidths = group.map((draft) => stripPinWidth(draft, measure, mode));
     let total = pinWidths.reduce((sum, width) => sum + width, 0) + gap * (group.length - 1);
     for (const candidate of ["compact", "value"] as const) {
@@ -269,7 +269,7 @@ function makeStripPins(
     for (const [index, draft] of selected.entries()) {
       const width = pinWidths[index] ?? 0;
       const box = { x, y, width, height: STRIP_HEIGHT };
-      items.push(pinItem(draft, box));
+      items.push(pinItem(draft, box, mode));
       boxes.push({ zoneId: zone.layout.zoneId, box });
       ids.add(draft.id);
       x += width + gap;

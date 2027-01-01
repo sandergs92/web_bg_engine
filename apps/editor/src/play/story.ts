@@ -167,41 +167,14 @@ function componentDefinition(state: GameState, id: string) {
   );
 }
 
-function frontVisible(state: GameState, view: PlayerView | null, id: string | null): boolean {
-  if (view === null) return id !== null;
-  if (id === null) return false;
-  const component = state.components.find((candidate) => candidate.id === id);
-  if (component === undefined || !view.components.some((candidate) => candidate.id === id)) {
-    return false;
-  }
-  const definition = state.project.componentDefinitions.find(
-    (candidate) => candidate.id === component.definitionId,
-  );
-  return definition?.states.find((candidate) => candidate.id === component.state)?.side !== "back";
-}
-
-function componentType(
-  state: GameState,
-  id: string | null,
-  view: PlayerView | null,
-): ComponentType | "unknown" {
+function componentType(state: GameState, id: string | null): ComponentType | "unknown" {
   if (id !== null) {
     // A non-null ID in a redacted event is evidence that the viewer saw the
     // piece when the event was emitted, even if it is hidden now.
     return componentDefinition(state, id)?.type ?? "unknown";
   }
-  if (view === null) {
-    const types = new Set(state.project.componentDefinitions.map((definition) => definition.type));
-    return types.size === 1 ? [...types][0]! : "unknown";
-  }
-  const types = new Set<ComponentType>();
-  for (const component of view.components) {
-    if (!frontVisible(state, view, component.id)) continue;
-    const definition = state.project.componentDefinitions.find(
-      (candidate) => candidate.id === component.definitionId,
-    );
-    if (definition !== undefined) types.add(definition.type);
-  }
+  // Which kinds of pieces a game has is no secret; which kind a hidden one is may be.
+  const types = new Set(state.project.componentDefinitions.map((definition) => definition.type));
   return types.size === 1 ? [...types][0]! : "unknown";
 }
 
@@ -252,7 +225,7 @@ function safeText(state: GameState, text: string, view: PlayerView | null): stri
     if (/^[A-Za-z0-9_]+$/.test(id) && !namedEntity && text.trim() !== id) continue;
     let replacement = "something";
     if (component !== undefined || definition !== undefined) {
-      const type = componentType(state, null, view);
+      const type = componentType(state, null);
       const visible =
         view === null ||
         (component !== undefined
@@ -308,6 +281,17 @@ function attributeDefinition(state: GameState, id: string | undefined) {
   return attributes.find(
     (attribute) =>
       attribute.id === id || ("definitionId" in attribute && attribute.definitionId === id),
+  );
+}
+
+/** The audience stands in the definition; the attribute a player holds does not repeat it. */
+function isHelperSeatAttribute(state: GameState, seat: SeatId, id: string): boolean {
+  const held = state.seats
+    .find((candidate) => candidate.id === seat)
+    ?.attributes.find((attribute) => attribute.id === id || attribute.definitionId === id);
+  const definitionId = held?.definitionId ?? id;
+  return (state.project.seatAttributes ?? []).some(
+    (definition) => definition.id === definitionId && definition.audience === "helper",
   );
 }
 
@@ -723,7 +707,7 @@ function netMovements(
     const piece: FlowPiece = {
       id,
       name: componentName(state, id),
-      type: componentType(state, id, view),
+      type: componentType(state, id),
       origin: isHelperZone(state, from) ? null : from,
       zone: from,
       fromCell,
@@ -910,7 +894,7 @@ function directLine(
   const last = chain[chain.length - 1] ?? first;
   if (first == null || last == null) return null;
   const name = componentName(state, id) ?? "a piece";
-  const type = componentType(state, id, view);
+  const type = componentType(state, id);
   const player = seatName(state, group.actor);
   const originDefinition = zoneDefinition(state, first.from);
   const targetDefinition = zoneDefinition(state, last.to);
@@ -1026,9 +1010,7 @@ function attributeValues(
     if (event.type !== "attribute.changed" && event.type !== "attribute.transferred") continue;
     for (const entry of attributeEntries(event)) {
       const definition = attributeDefinition(state, entry.id);
-      if (definition !== undefined && "audience" in definition && definition.audience === "helper") {
-        continue;
-      }
+      if (isHelperSeatAttribute(state, entry.seat, entry.id)) continue;
       const key = `${entry.seat}:${definition?.id ?? entry.id}`;
       if (sequences.has(event.sequence)) {
         const old = latest.get(key);

@@ -462,7 +462,7 @@ describe("tellStory", () => {
     expect(fullEnd).not.toContain(hiddenId);
   });
 
-  it("uses a kind name only when a front instance is visible", () => {
+  it("calls a hidden card a card in a game that has only cards", () => {
     const session = sessionFor("regicide");
     const view = playView(session, "s1", false).state;
     view.components = [];
@@ -478,8 +478,7 @@ describe("tellStory", () => {
       ),
     ];
     const lines = texts(tellStory(session.state, events, view));
-    expect(lines).toContain("1 piece: Discard pile → Tavern deck");
-    expect(lines.join("\n")).not.toContain("1 card:");
+    expect(lines).toContain("1 card: Discard pile → Tavern deck");
   });
 
   it("tells both sides of a transfer once with their last values", () => {
@@ -510,6 +509,47 @@ describe("tellStory", () => {
     expect(lines).toContain("Player 1: Coins 0 · Player 2: Coins 6");
     expect(lines.join("\n")).not.toContain("Coins 1");
     expect(lines.join("\n")).not.toContain("Coins 5");
+  });
+
+  it("says nothing of a player's helper attribute", () => {
+    const session = sessionFor("dice-town", 2, 42);
+    const state = structuredClone(session.state);
+    for (const definition of state.project.seatAttributes ?? []) {
+      if (definition.id === "coins") definition.audience = "helper";
+    }
+    const events = [
+      storyEvent(1, "move.applied", { moveType: "town.go-on" }, "s1", "m1"),
+      storyEvent(2, "attribute.changed", {
+        holder: { kind: "seat", seatId: "s1" },
+        attributeId: "coins",
+        definitionId: "coins",
+        value: 42,
+      }, "s1", "m1"),
+    ];
+    expect(texts(tellStory(state, events, null)).join("\n")).not.toContain("42");
+  });
+
+  it("calls a hidden piece a piece when the game has several kinds", () => {
+    const session = sessionFor("dice-town", 2, 42);
+    const secret = session.state.components.find((piece) => piece.definitionId === "die-1")!;
+    const results = { s1: "loss" as const, s2: "loss" as const };
+    const outcome = { results, ranks: { s1: 2, s2: 2 }, endReason: `Defeat ${secret.id}` };
+    const state = { ...structuredClone(session.state), status: "ended" as const, ...outcome };
+    state.project.scoring!.shared = true;
+    const view: PlayerView = { ...viewFor(state, "s1"), status: "ended", ...outcome };
+    view.components = view.components.filter((piece) => piece.definitionId !== "die-1");
+    const ended = storyEvent(
+      session.state.sequence.nextEventSequence,
+      "game.ended",
+      { reason: outcome.endReason, ranking: [], ranks: outcome.ranks, results },
+      null,
+      null,
+    );
+    const end = texts(tellStory(state, [...session.events, ended], view)).find((text) =>
+      text.includes("Defeat"),
+    );
+    expect(end).toContain("a piece");
+    expect(end).not.toContain("a card");
   });
 
   it("names players on shared value lines", () => {

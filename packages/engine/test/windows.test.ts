@@ -425,6 +425,45 @@ describe("timing windows and trigger queues", () => {
     expect(legalMoves(current, "s1").map((move) => move.id)).toEqual(["set"]);
   });
 
+  function twoPieces(args: Expression[]): GameState {
+    const current = state();
+    addComponentSource(current);
+    current.project.componentDefinitions[0]!.keywords = ["card-effect"];
+    current.components = ["first", "second"].map((id, position) => ({
+      ...current.components[0]!,
+      id,
+      position,
+      attributes: [],
+    }));
+    current.zones[0]!.componentIds = ["first", "second"];
+    const own: Expression = { kind: "eq", args: [{ kind: "sourceComponent" }, l("first")] };
+    current.project.effectTemplates.push(template("card-effect", {
+      ...trigger("attribute.set"),
+      condition: { kind: "and", args: [...args, own] },
+    }, { kind: "noop" }, "component-source"));
+    return current;
+  }
+
+  it("refuses a shared part that is not yes or no, as for a single piece", () => {
+    const result = apply(twoPieces([l(1), l(false)]), setMove());
+    expect(result.events.some((event) => event.type === "move.rejected")).toBe(true);
+  });
+
+  it("asks a modifier of the template before the condition", () => {
+    const current = twoPieces([l(false)]);
+    current.modifiers = [{
+      id: "switch",
+      sourceId: "first",
+      ruleId: "card-effect",
+      scope: { kind: "all" },
+      duration: { kind: "events", count: 5 },
+      value: 1,
+      startSequence: 0,
+    }];
+    const result = apply(current, setMove());
+    expect(result.events.some((event) => event.type === "move.rejected")).toBe(true);
+  });
+
   it("asks a leading shared condition once for thirty pieces", () => {
     const current = state();
     addComponentSource(current);

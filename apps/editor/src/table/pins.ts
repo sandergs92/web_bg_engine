@@ -228,24 +228,27 @@ function inside(zone: ScreenZone, box: Box): boolean {
   );
 }
 
-export function pinItem(draft: PinDraft, box: Box): ScenePinItem {
+export function pinItem(draft: PinDraft, box: Box, mode: PinMode = "full"): ScenePinItem {
   return {
     kind: "pin",
     id: draft.id,
     valueId: draft.valueId,
-    label: draft.label,
+    label: mode === "full" ? draft.label : "",
     text: draft.text,
-    icon: draft.icon,
+    icon: mode === "value" ? null : draft.icon,
     part: draft.part,
     box,
   };
 }
 
+/** What a pin shows as room gets scarce: all, icon and value, or the value alone. */
+export type PinMode = "full" | "compact" | "value";
+
 /** Width of a pin when it shares a zone's label strip. */
 export function stripPinWidth(
   draft: PinDraft,
   measure: (text: string, size: number, bold: boolean) => number,
-  mode: "full" | "compact" | "value" = "full",
+  mode: PinMode = "full",
 ): number {
   const icon = mode === "value" || draft.icon === null ? 0 : ICON_WIDTH;
   const label =

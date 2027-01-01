@@ -273,11 +273,17 @@ function anyoneReacts(
   if (condition === undefined) return true;
   const shared = leadingShared(condition);
   if (shared.length === 0) return true;
+  // A modifier is asked before the condition, for each piece.
+  if (run.state.modifiers.some((modifier) => modifier.ruleId === template.id)) return true;
   const scope = triggerScope(trigger, template, null, null, template.parameters);
   const context = { ...expressionContext(run, scope), derivedMemo };
   // Anything but false is judged with the whole condition, errors included.
   try {
-    return shared.every((part) => evaluateExpression(part, context) !== false);
+    for (const part of shared) {
+      const value = evaluateExpression(part, context);
+      if (value !== true) return value !== false;
+    }
+    return true;
   } catch (error) {
     rethrowFrozenWrite(error);
     return true;
