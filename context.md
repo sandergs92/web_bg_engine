@@ -147,6 +147,7 @@ npm run dev --workspace @web-bg/server
 - **Card effects are clauses mapped to shared templates with parameters.** Text and rule cannot differ: a test fills the template's text pattern with the parameters and compares it with the card's text. The parser (step 5) must produce the same clauses.
 - **Dice town, order of income:** red cards counterclockwise from the player on the roller's right, then blue and green, then purple, through `trigger.order`; equal ones without a question.
 - **Tests of a sample use the exported sample,** not a second table made for tests. A small test table had its own starting states and hid a fault in the setup of Dice town.
+- **Symbols are a starter set, not a limit** (user, 1 January). Every picture of the project can be a symbol wherever a built-in one can; the eight symbols added for Dice town had no second use, which breaks the rule that an addition must serve another game. No further built-in symbols for single games.
 - **Hex, the swap:** the second player's counter goes to the mirrored cell, letter and number exchanged (user's decision).
 - **What only the interface shows costs playouts nothing:** a helper value such as the winning chain is not read by a rule and is never calculated in a playout.
 - **Browser tests run against a finished build** (`npm run serve:test`, started by Playwright) and refuse a server that is already running on port 4173, because it may show older code.

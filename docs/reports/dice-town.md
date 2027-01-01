@@ -22,7 +22,7 @@ Each addition also serves another game or a common mechanic, named in
 | Card text from clauses | One source for card text; also every game with card text and Regicide |
 | A count on a grid cell's pile | Card markets and stacks on board cells, as in draughts |
 | `CardRegionStyle.fill` and `color` | Coloured bands and contrasting text on card faces |
-| Additional symbol names | Wheat, cow, bread, cup, gear, factory, fruit and tower on the town cards |
+| Additional symbol names | Wheat, cow, bread, cup, gear, factory, fruit and tower on the town cards ; no second use, so symbols are being made general: any picture of the project can be one |
 
 The window work is an implementation optimization, not another rule: component
 references are indexed by project, a collection has one derived-value memo, and

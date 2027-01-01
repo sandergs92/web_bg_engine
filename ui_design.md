@@ -87,7 +87,8 @@ These are project data and general. No component checks which game is running. A
 | `CardFaceLayoutDefinition.valueStyles` | Per attribute, per value: `{text?, symbol?, color?}`; a region of kind `field` shows the text or symbol, `colorBy` takes the colour | none |
 
 - A **pin** is `{target, label, icon?, outOf?}`. `target` is `{kind:"zone",zoneId}` or `{kind:"component",componentDefinitionId}`. `outOf` names a second derived value, so that a pin can read "12 / 20" with a bar. A per-seat value pins to the matching copy of a per-seat zone.
-- **Symbols** are a fixed set drawn as vector paths: heart, diamond, club, spade, star, crown, shield, sword, skull, coin, drop, flame, leaf, bolt, wheat, cow, bread, cup, gear, factory, fruit, tower. Any other string is drawn as text.
+- **Symbols** are a starter set drawn as vector paths (heart, diamond, club, spade, star, crown, shield, sword, skull, coin, drop, flame, leaf, bolt, wheat, cow, bread, cup, gear, factory, fruit, tower) and every picture of the project. Wherever a built-in symbol can be chosen, a picture can be chosen instead: for a value ("Show values as"), for a symbol on a piece, on the face of a die, and on a pin. No game waits for a new built-in symbol; the set does not grow for a single game.
+- **A picture as a symbol** is drawn in the same box, size and place as a built-in one: whole, in its own proportions, centred, never cropped. It keeps its own colours, or, when the picture is marked "In one colour", its shape is filled with the colour a built-in symbol would have there (the value's or region's colour, black or white on a filled band). Faded and turned pieces, small cards, tooltips and the log treat both alike. A picture that is missing or still loading leaves its box empty. People hear the value's or symbol's name, never the file's ID.
 - `"helper"` keeps a value out of lists and the log. A pin, a highlight and a value named in a prompt's text are put there on purpose, so they show a helper value as well.
 - The size and back of a hidden piece are public, as on a real table. Its name, front and state are not, and zones lying on it are left out. Its grid cell is public in a zone everybody sees (a face-down card keeps its place), and hidden in a zone the player cannot see into.
 - A pin, highlight or value follows the visibility of `viewFor`: when the viewer may not know the value, it is not drawn.
@@ -314,7 +315,9 @@ Fields of `rule_contract.md` section 7, in the words of the interface. Part B co
 | Board, card and back images | Piece › Look, sheet column Picture: import or choose from the project's pictures | B |
 | `CardFace.style` | Card faces › Paper: colour, second colour, pattern, for all cards with this face; one card can differ (Piece › Look) | B |
 | Card regions, `CardRegionDefinition.style` | Card faces: drawn and moved on the face; Region: what it shows, text size, bold, position, upside down, colour | B |
-| `valueStyles`, `colorBy` | Region › "Show values as": one row per value that occurs, with text or symbol and colour | B |
+| `valueStyles`, `colorBy` | Region › "Show values as": one row per value that occurs, with text, symbol or picture, and colour | B |
+| `IconDefinition.picture` | Piece › Symbols: the symbol chooser | B |
+| `ProjectAsset.oneColour` | Symbol chooser, menu of a picture: "In one colour" | B |
 | `ComponentStateDefinition.side` | Piece › Sides and states: "Shows its front / back" | B |
 | `grid.cells`, `grid.missing` | Zone › Cells: shape, outline, leave out cells | B |
 | `ZoneDefinition.sides`, `cellNames` | Zone › Cells: Sides, Names of the cells | B |
@@ -376,7 +379,9 @@ A project without any presentation data plays with the same finish. Nobody has t
 
 ### Pictures
 
-PNG, JPEG, WebP or SVG, chosen from a file or dropped on the piece. A picture larger than 2048 px or 1 MB is made smaller. Pictures are stored in the project (`Project.assets`), so Export holds them; one picture can be used by many pieces. Pictures no piece uses are removed on export.
+PNG, JPEG, WebP or SVG, chosen from a file or dropped on the piece. A picture larger than 2048 px or 1 MB is made smaller. Pictures are stored in the project (`Project.assets`), so Export holds them; one picture can be used by many pieces. Pictures nothing uses are removed on export; use as a symbol counts.
+
+**The symbol chooser** is one control, the same everywhere a symbol is chosen: a popover with two groups, "Symbols" (the starter set) and "Your pictures" (all pictures of the project as 28 px thumbnails with their names as tooltips, and "Add picture…", which also takes a dropped file). A picture's menu has "In one colour", previewed at once, and "Rename". Arrow keys move through both groups, Enter chooses.
 
 ### Saving
 
