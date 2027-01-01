@@ -12,7 +12,7 @@
 - Hex: done (`docs/reports/hex.md`).
 - Dice town: done (`docs/reports/dice-town.md`): 19 cards on 11 shared templates.
 - Then The King is Dead, Part D, Part E (`plan.md`). Nothing waits for the user.
-- Tests: 971 engine, 590 editor, 228 browser, all passing. Typecheck, lint and the editor build pass.
+- Tests: 971 engine, 589 editor, 228 browser, all passing. Typecheck, lint and the editor build pass.
 - Speed for 2 players: Regicide about 11,500 steps/s, Yacht dice 8,500, Hex 6,100 and 2,900, Dice town 4,200.
 
 ## Where to resume
