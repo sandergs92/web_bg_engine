@@ -374,7 +374,10 @@ test("sets a value symbol and colour on the canvas and undoes", async ({ page })
   await text.fill("Seven");
   await text.blur();
   await expect(text).toHaveValue("Seven");
-  await page.getByRole("button", { name: "star", exact: true }).click();
+  await page
+    .getByRole("group", { name: "Symbols", exact: true })
+    .getByRole("button", { name: "Star", exact: true })
+    .click();
   await row.getByRole("button", { name: "Colour of 7", exact: true }).click();
   const color = page.getByRole("textbox", { name: "Colour", exact: true });
   await color.fill("#123456");
@@ -410,7 +413,11 @@ test("offers own paper and the picture symbol picker in Piece Look", async ({ pa
   await expect(properties(page).getByText("Background", { exact: true })).toBeVisible();
   await properties(page).getByText("Like its card face", { exact: true }).first().click();
   await expect(properties(page).getByText("Background", { exact: true })).toHaveCount(0);
-  await properties(page).getByRole("button", { name: "Star", exact: true }).first().click();
+  await properties(page).getByRole("button", { name: "Add a symbol", exact: true }).click();
+  await page
+    .getByRole("group", { name: "Symbols", exact: true })
+    .getByRole("button", { name: "Star", exact: true })
+    .click();
   await expect(
     properties(page).getByRole("button", { name: "Remove symbol star", exact: true }),
   ).toBeVisible();

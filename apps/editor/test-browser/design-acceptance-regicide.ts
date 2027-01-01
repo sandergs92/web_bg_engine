@@ -287,7 +287,8 @@ async function setValueStyles(page: Page, face: Face): Promise<void> {
         .first()
         .click();
       if (style.symbol !== undefined) {
-        await page.getByRole("button", { name: style.symbol, exact: true }).last().click();
+        const name = `${style.symbol[0]!.toUpperCase()}${style.symbol.slice(1)}`;
+        await page.getByRole("button", { name, exact: true }).last().click();
       }
       await page.keyboard.press("Escape");
       await properties(page)
@@ -330,7 +331,11 @@ async function addJesterSymbol(page: Page): Promise<void> {
   await names.first().click();
   await page.keyboard.press("Shift+ArrowDown");
   await expect(properties(page).getByText("2 pieces", { exact: true })).toBeVisible();
-  await properties(page).getByRole("button", { name: "Star", exact: true }).first().click();
+  await properties(page).getByRole("button", { name: "Add a symbol", exact: true }).click();
+  await page
+    .getByRole("group", { name: "Symbols", exact: true })
+    .getByRole("button", { name: "Star", exact: true })
+    .click();
 }
 
 async function exerciseFaceDownState(page: Page): Promise<void> {

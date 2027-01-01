@@ -1,0 +1,68 @@
+.target {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 var(--s1);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--s1);
+}
+
+.pictureGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s1);
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: var(--s1);
+  border: var(--line);
+  border-radius: var(--radii-control);
+}
+
+.choice[data-selected="true"] {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
+.pictureChoice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.pictureMenu {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  min-width: 20px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+}
+
+.addPicture {
+  width: 100%;
+}
+
+.error {
+  color: var(--danger);
+}

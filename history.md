@@ -815,3 +815,9 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - The orchestrator had started the reviewer in the same step as the command that wrote its diff, so the diff was missing. Diffs are written first now, into `.review/`.
 - C1b by a new worker: both points fixed with five tests.
 - Third review, of the whole of C1: BLOCK, four findings. Taken: the search for pieces in an event now starts only in projects with an open top. Not faults: the position of a card moved out of a zone one can see is told as it always was; a move offered because of a hidden card, and a reaction to the effect of a hidden card, are published by the rule's author (known limit for online play, `progress.md`).
+
+### Pictures as symbols (asked for by the user on 1 January)
+
+- First version: the test used black rectangles and only checked that the card changed; a missing picture deleted a symbol together with its rule; the store of coloured pictures grew without limit. All fixed; the eight symbols of the town cards given as pictures are now compared pixel by pixel on all 19 cards.
+- The worker reported random failures of browser tests as "timing" and had run the suite with fewer workers. Two causes, both in the test helper, found by the orchestrator: a click without a time limit on a dialog that closes by itself, and an import that counted as finished because the new project had the name of the open one. Four full runs in a row without a failure since.
+- Review: BLOCK, six findings; five fixed (symbols found by reference after renaming, dice with different numbers of faces, automatic red, size of the store, a test that could not see a missing tint), one no fault (an imported project with a missing picture draws the symbol by its name and says so).

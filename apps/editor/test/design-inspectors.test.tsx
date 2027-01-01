@@ -1,4 +1,3 @@
-import { SYMBOL_NAMES } from "@web-bg/engine";
 import { createDefaultProject } from "./fixtures/defaultProject.js";
 import { describe, expect, it } from "vitest";
 
@@ -151,7 +150,7 @@ describe("Design inspectors", () => {
     expect(shared).toContain("No player");
   });
 
-  it("renders token shapes and card symbol choices as picture canvases", () => {
+  it("renders token shapes and the shared card symbol choosers", () => {
     const token = renderWithTheme(
       <Workspace
         initialProject={createDefaultProject()}
@@ -165,7 +164,8 @@ describe("Design inspectors", () => {
         initialSelection={{ kind: "pieces", ids: ["card"] }}
       />,
     );
-    expect(card.match(/data-symbol-picture=/g)).toHaveLength(SYMBOL_NAMES.length * 2);
+    expect(card).toContain('aria-label="Add a symbol"');
+    expect(card).toContain('aria-label="Add a back symbol"');
     expect(card).not.toContain("Second colour");
   });
 

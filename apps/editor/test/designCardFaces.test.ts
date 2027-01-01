@@ -153,6 +153,33 @@ describe("card face edits", () => {
     expect(result.error).toBeNull();
   });
 
+  it("reuses and removes picture symbols by reference after a rename", () => {
+    const project = createDefaultProject();
+    const card = project.componentDefinitions.find((piece) => piece.id === "card");
+    if (card?.appearance?.kind !== "card") throw new Error("Missing card");
+    card.icons.push({
+      id: "picture-symbol",
+      name: "Old",
+      picture: "asset:p",
+      effectTemplateId: null,
+      actionId: null,
+      parameters: {},
+    });
+    card.appearance.front.icons.push("picture-symbol");
+    project.assets = [{ id: "p", name: "New", data: "data:image/png;base64,AA==" }];
+    const added = addCardSymbol(project, ["card"], "New", "front", "asset:p");
+    const addedCard = added.componentDefinitions.find((piece) => piece.id === "card")!;
+    expect(addedCard.icons.filter((icon) => icon.picture === "asset:p")).toHaveLength(1);
+    expect(addedCard.icons.find((icon) => icon.picture === "asset:p")?.name).toBe("New");
+    const removed = removeCardSymbol(added, ["card"], "New", "asset:p");
+    const removedCard = removed.componentDefinitions.find((piece) => piece.id === "card")!;
+    expect(removedCard.icons.some((icon) => icon.picture === "asset:p")).toBe(false);
+    expect(
+      removedCard.appearance?.kind === "card" &&
+        removedCard.appearance.front.icons.includes("picture-symbol"),
+    ).toBe(false);
+  });
+
   it("adds and removes symbols by name across several cards", () => {
     let project = duplicatePiece(createDefaultProject(), "card");
     const copyId = project.componentDefinitions.at(-1)!.id;

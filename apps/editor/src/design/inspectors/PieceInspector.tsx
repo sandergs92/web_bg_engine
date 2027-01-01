@@ -24,9 +24,11 @@ import type {
 } from "@web-bg/engine";
 
 import { tokens } from "../../theme/tokens.js";
+import { tablePalette } from "../../theme/palette.js";
 import { cardDrawing, defaultTokenAppearance } from "../../table/draw/defaults.js";
 import { PiecePicture } from "../PiecePicture.js";
 import { PictureField } from "../fields/PictureField.js";
+import { SymbolChooser } from "../fields/SymbolChooser.js";
 import { SymbolPicture } from "../cardFace/SymbolPicture.js";
 import { defaultCustomShape } from "../tokenShape.js";
 import { useDesign } from "../context.js";
@@ -34,6 +36,9 @@ import { EditError } from "../edit.js";
 import { newId } from "../edits/common.js";
 import {
   addCardSymbol,
+  cardSymbolParts,
+  cardSymbolReference,
+  changeCardSymbol,
   patchCardPaper,
   removeCardSymbol,
   setCardFace,
@@ -49,7 +54,13 @@ import {
   updatePiece,
 } from "../edits/pieces.js";
 import { setCopiesOnTable } from "../edits/table.js";
-import { addCardPicture, addPiecePicture } from "../edits/pictures.js";
+import { setDieFaceSymbol } from "../edits/dieSymbols.js";
+import {
+  addCardPicture,
+  addCardSymbolPicture,
+  addPiecePicture,
+  changeCardSymbolPicture,
+} from "../edits/pictures.js";
 import {
   Advanced,
   ColorField,
@@ -73,20 +84,6 @@ import { AdvancedId, AttributeValueField, commonValue, iconDisplayName } from ".
 
 type TokenAppearance = Extract<ComponentAppearance, { kind: "token" }>;
 type DieAppearance = Extract<ComponentAppearance, { kind: "die" }>;
-
-function optionsWithExtras(names: readonly string[]) {
-  const extras = [...new Set(names)].filter(
-    (name) => name !== "" && !SYMBOL_NAMES.some((symbol) => symbol === name),
-  );
-  return [
-    ...SYMBOL_NAMES.map((name) => ({
-      value: name,
-      label: `${name[0]!.toUpperCase()}${name.slice(1)}`,
-      picture: <SymbolPicture name={name} />,
-    })),
-    ...extras.map((name) => ({ value: name, label: "Own symbol" })),
-  ];
-}
 
 const shapes: readonly PictureOption[] = [
   { value: "pawn", label: "Pawn", icon: IconPaw },
@@ -351,6 +348,21 @@ function DieLook({
   const appearances = pieces.map(dieAppearance);
   const sides = commonValue(appearances.map((appearance) => appearance.sideCount));
   const faceCount = Math.max(...appearances.map((appearance) => appearance.faces.length));
+
+  function chooseFaceSymbol(index: number, reference: string): string | null {
+    return change("die-face-symbol", (current, piece) =>
+      setDieFaceSymbol(current, piece.id, index, reference),
+    );
+  }
+
+  function importFaceSymbol(
+    index: number,
+    picture: Parameters<typeof setDieFaceSymbol>[4],
+  ): string | null {
+    return change("die-face-symbol-picture", (current, piece) =>
+      setDieFaceSymbol(current, piece.id, index, "", picture),
+    );
+  }
   function setSides(value: number): string | null {
     return change("die-sides", (current, piece) => ({
       appearance: resizeDie(current, dieAppearance(piece), value),
@@ -390,6 +402,13 @@ function DieLook({
           const texts = commonValue(
             appearances.map((appearance) => appearance.faces[index]?.text ?? ""),
           );
+          const symbols = commonValue(
+            pieces.map((piece, pieceIndex) => {
+              const currentFace = appearances[pieceIndex]?.faces[index];
+              const icon = piece.icons.find((candidate) => candidate.id === currentFace?.icon);
+              return icon === undefined ? "" : cardSymbolReference(icon);
+            }),
+          );
           return (
             <Group key={face?.id ?? `face-${index}`} align="flex-end" wrap="wrap">
               <TextField
@@ -410,6 +429,15 @@ function DieLook({
                     };
                   })
                 }
+              />
+              <SymbolChooser
+                label={`Face ${index + 1} symbol`}
+                value={symbols.value ?? ""}
+                mixed={symbols.mixed}
+                allowEmpty
+                onEndEdit={endEdit}
+                onChange={(reference) => chooseFaceSymbol(index, reference)}
+                onFile={(picture) => importFaceSymbol(index, picture)}
               />
               <RemoveButton label={`Remove face ${index + 1}`} onClick={() => removeFace(index)} />
             </Group>
@@ -537,60 +565,119 @@ function CardLook({
   }
 
   const ids = pieces.map((piece) => piece.id);
-  function addSymbol(name: string, side: CardSide = "front"): string | null {
-    return edit((current) => addCardSymbol(current, ids, name, side), "card-add-symbol");
+  function addSymbol(reference: string, side: CardSide = "front"): string | null {
+    return edit((current) => {
+      const parts = cardSymbolParts(current, reference);
+      return addCardSymbol(current, ids, parts.name, side, parts.picture);
+    }, "card-add-symbol");
   }
-  function removeSymbol(name: string): string | null {
-    return edit((current) => removeCardSymbol(current, ids, name), "card-remove-symbol");
+  function removeSymbol(reference: string): string | null {
+    return edit((current) => {
+      const parts = cardSymbolParts(current, reference);
+      return removeCardSymbol(current, ids, parts.name, parts.picture);
+    }, "card-remove-symbol");
+  }
+  function importSymbol(
+    picture: Parameters<typeof addCardSymbolPicture>[2],
+    side: CardSide,
+  ): string | null {
+    return edit(
+      (current) => addCardSymbolPicture(current, ids, picture, side),
+      "card-add-symbol-picture",
+    );
+  }
+  function changeSymbol(oldReference: string, newReference: string): string | null {
+    return edit(
+      (current) => changeCardSymbol(current, ids, oldReference, newReference),
+      "card-change-symbol",
+    );
+  }
+  function changeSymbolPicture(
+    oldReference: string,
+    picture: Parameters<typeof changeCardSymbolPicture>[3],
+  ): string | null {
+    return edit(
+      (current) => changeCardSymbolPicture(current, ids, oldReference, picture),
+      "card-change-symbol-picture",
+    );
+  }
+  function symbolLabel(reference: string): string {
+    if (SYMBOL_NAMES.some((symbol) => symbol === reference)) return reference;
+    if (reference.startsWith("asset:")) return cardSymbolParts(project, reference).name;
+    if (project.assets?.some((asset) => asset.name === reference) === true) return reference;
+    return "Own symbol";
+  }
+  function symbolButtonLabel(reference: string): string {
+    const name = symbolLabel(reference);
+    if (!SYMBOL_NAMES.some((symbol) => symbol === reference)) return name;
+    return `${name[0]!.toUpperCase()}${name.slice(1)}`;
+  }
+  function removeLabel(reference: string): string {
+    const own =
+      !SYMBOL_NAMES.some((symbol) => symbol === reference) &&
+      !reference.startsWith("asset:") &&
+      project.assets?.some((asset) => asset.name === reference) !== true;
+    return own ? "Remove own symbol" : `Remove symbol ${symbolLabel(reference)}`;
   }
 
   function symbolFields(side: CardSide, addLabel: string) {
-    const names = [
+    const references = [
       ...new Set(
         pieces.flatMap((piece) => {
           const appearance = piece.appearance;
           if (appearance?.kind !== "card") return [];
-          return appearance[side].icons
-            .map((iconId) => piece.icons.find((icon) => icon.id === iconId)?.name)
-            .filter((name): name is string => name !== undefined);
+          return appearance[side].icons.flatMap((iconId) => {
+            const icon = piece.icons.find((candidate) => candidate.id === iconId);
+            return icon === undefined ? [] : [cardSymbolReference(icon)];
+          });
         }),
       ),
     ];
     return (
       <ListField
         title={side === "front" ? "Symbols" : "Back symbols"}
-        empty={names.length === 0 ? "No symbols." : undefined}
+        empty={references.length === 0 ? "No symbols." : undefined}
       >
-        {names.map((name) => {
+        {references.map((reference) => {
           const matching = pieces.filter((piece) => {
             const appearance = piece.appearance;
             return (
               appearance?.kind === "card" &&
               piece.icons.some(
-                (icon) => icon.name === name && appearance[side].icons.includes(icon.id),
+                (icon) =>
+                  cardSymbolReference(icon) === reference &&
+                  appearance[side].icons.includes(icon.id),
               )
             );
           });
           const partial = matching.length < pieces.length;
           return (
-            <Group key={name} align="flex-end" wrap="wrap">
-              <Text size="sm">
-                {SYMBOL_NAMES.some((symbol) => symbol === name) ? name : "Own symbol"}
-              </Text>
-              <RemoveButton
-                label={
-                  SYMBOL_NAMES.some((symbol) => symbol === name)
-                    ? `Remove symbol ${name}`
-                    : "Remove own symbol"
+            <Group key={reference} align="flex-end" wrap="wrap">
+              <SymbolChooser
+                label={symbolButtonLabel(reference)}
+                value={reference}
+                preview={
+                  <SymbolPicture
+                    name={reference}
+                    color={tablePalette(scheme).text}
+                    assetRevision={project.assets}
+                  />
                 }
-                onClick={() => removeSymbol(name)}
+                onEndEdit={endEdit}
+                onChange={(next) => changeSymbol(reference, next)}
+                onFile={(picture) => changeSymbolPicture(reference, picture)}
+              />
+              <Text size="sm">{symbolLabel(reference)}</Text>
+              <RemoveButton
+                label={removeLabel(reference)}
+                onClick={() => removeSymbol(reference)}
               />
               {partial ? (
                 <>
                   <Text size="xs">
                     on {matching.length} of {pieces.length}
                   </Text>
-                  <Button variant="subtle" onClick={() => addSymbol(name, side)}>
+                  <Button variant="subtle" onClick={() => addSymbol(reference, side)}>
                     Give to all
                   </Button>
                 </>
@@ -598,14 +685,11 @@ function CardLook({
             </Group>
           );
         })}
-        <PictureChoice
+        <SymbolChooser
           label={addLabel}
-          value=""
-          options={optionsWithExtras(
-            pieces.flatMap((piece) => piece.icons.map((icon) => icon.name)),
-          )}
           onEndEdit={endEdit}
-          onChange={(name) => addSymbol(name, side)}
+          onChange={(reference) => addSymbol(reference, side)}
+          onFile={(picture) => importSymbol(picture, side)}
         />
       </ListField>
     );
@@ -976,8 +1060,10 @@ function PieceAdvanced({
       (attribute, index, attributes) =>
         attributes.findIndex((candidate) => candidate.id === attribute.id) === index,
     );
-  const iconNames = [
-    ...new Set(pieces.flatMap((candidate) => candidate.icons.map((icon) => icon.name))),
+  const iconReferences = [
+    ...new Set(
+      pieces.flatMap((candidate) => candidate.icons.map((icon) => cardSymbolReference(icon))),
+    ),
   ];
   return (
     <Advanced>
@@ -1070,17 +1156,19 @@ function PieceAdvanced({
       </ListField>
       <ListField
         title="Symbol effect links"
-        empty={iconNames.length === 0 ? "No symbol effect links." : undefined}
+        empty={iconReferences.length === 0 ? "No symbol effect links." : undefined}
       >
-        {iconNames.map((name, index) => {
+        {iconReferences.map((reference, index) => {
           const matching = pieces
-            .map((candidate) => candidate.icons.find((icon) => icon.name === name))
+            .map((candidate) =>
+              candidate.icons.find((icon) => cardSymbolReference(icon) === reference),
+            )
             .filter((icon): icon is ComponentDefinition["icons"][number] => icon !== undefined);
           const first = matching[0]!;
           const effects = commonValue(matching.map((icon) => icon.effectTemplateId ?? ""));
           const actions = commonValue(matching.map((icon) => icon.actionId ?? ""));
           return (
-            <Group key={name} align="flex-end" wrap="wrap">
+            <Group key={reference} align="flex-end" wrap="wrap">
               <Text size="sm">{iconDisplayName(first)}</Text>
               <SelectField
                 label={`Effect ${index + 1}`}
@@ -1097,7 +1185,7 @@ function PieceAdvanced({
                 onChange={(value) =>
                   change("piece-symbol-effect", (current, currentPiece) => ({
                     icons: currentPiece.icons.map((candidate) =>
-                      candidate.name === name
+                      cardSymbolReference(candidate) === reference
                         ? { ...candidate, effectTemplateId: value === "" ? null : value }
                         : candidate,
                     ),
@@ -1119,7 +1207,7 @@ function PieceAdvanced({
                 onChange={(value) =>
                   change("piece-symbol-action", (current, currentPiece) => ({
                     icons: currentPiece.icons.map((candidate) =>
-                      candidate.name === name
+                      cardSymbolReference(candidate) === reference
                         ? { ...candidate, actionId: value === "" ? null : value }
                         : candidate,
                     ),

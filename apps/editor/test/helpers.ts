@@ -54,6 +54,11 @@ function stripComponent(piece: ComponentDefinition): ComponentDefinition {
     states: piece.states.map(stripState),
   };
   delete copy.name;
+  copy.icons = piece.icons.map((icon) => {
+    const copy = { ...icon };
+    delete copy.picture;
+    return copy;
+  });
   if (piece.appearance?.kind === "token") {
     delete copy.appearance;
   } else if (piece.appearance?.kind === "board") {
@@ -102,6 +107,13 @@ export function stripPresentation(project: Project): Project {
   copy.zoneDefinitions = copy.zoneDefinitions.map(stripZone);
   if (copy.cardLayouts !== undefined) copy.cardLayouts = copy.cardLayouts.map(stripFace);
   if (copy.sheets !== undefined) copy.sheets = copy.sheets.map(stripSheet);
+  if (copy.assets !== undefined) {
+    copy.assets = copy.assets.map((asset) => {
+      const copy = { ...asset };
+      delete copy.oneColour;
+      return copy;
+    });
+  }
   return copy;
 }
 
@@ -139,6 +151,10 @@ export function presentationSnapshot(project: Project): unknown {
       })),
       states: piece.states.map((state) => ({ id: state.id, side: state.side, look: state.look })),
       appearance: appearanceSnapshot(piece.appearance),
+      symbolPictures: piece.icons.map((icon) => ({
+        id: icon.id,
+        picture: icon.picture ?? null,
+      })),
     })),
     zones: project.zoneDefinitions.map((zone) => ({
       id: zone.id,
@@ -161,6 +177,10 @@ export function presentationSnapshot(project: Project): unknown {
       id: face.id,
       regions: face.regions.map((region) => ({ id: region.id, style: region.style })),
       valueStyles: face.valueStyles,
+    })),
+    pictures: project.assets?.map((asset) => ({
+      id: asset.id,
+      oneColour: asset.oneColour ?? false,
     })),
     sheets: project.sheets?.map((sheet) => ({
       id: sheet.id,

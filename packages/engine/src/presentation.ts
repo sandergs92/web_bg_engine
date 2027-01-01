@@ -193,7 +193,13 @@ function validateValueStyles(
       const style = object(styleValue);
       if (style === null) fail(styleLabel, "must be an object.");
       if (style.text !== undefined && typeof style.text !== "string") fail(`${styleLabel} text`, "must be a string.");
-      if (style.symbol !== undefined) enumeration(style.symbol, SYMBOL_NAMES, `${styleLabel} symbol`);
+      if (style.symbol !== undefined) {
+        if (typeof style.symbol === "string" && style.symbol.startsWith("asset:")) {
+          nonEmpty(style.symbol.slice("asset:".length), `${styleLabel} symbol`);
+        } else {
+          enumeration(style.symbol, SYMBOL_NAMES, `${styleLabel} symbol`);
+        }
+      }
       if (style.color !== undefined) colour(style.color, `${styleLabel} color`);
     }
   }
@@ -226,6 +232,13 @@ function validatePins(project: Project, derived: DerivedValueDefinition): void {
     if (pin === null) fail(label, "must be an object.");
     nonEmpty(pin.label, `${label} label`);
     if (pin.icon !== undefined && typeof pin.icon !== "string") fail(`${label} icon`, "must be a string.");
+    if (
+      typeof pin.icon === "string" &&
+      pin.icon.startsWith("asset:") &&
+      pin.icon.length === "asset:".length
+    ) {
+      fail(`${label} icon`, "must name a picture.");
+    }
     const target = object(pin.target);
     if (target === null) fail(`${label} target`, "must be an object.");
     if (target.kind === "zone") {
@@ -324,6 +337,7 @@ function validateAssets(project: Project, allowMissingAssets: boolean): void {
     nonEmpty(asset.id, label);
     nonEmpty(asset.name, label);
     nonEmpty(asset.data, label);
+    boolean(asset.oneColour, label);
     if (assetIds.has(asset.id as string)) fail(label, "has a duplicate ID.");
     if (!allowedAssetDataUrl(asset.data)) {
       fail(label, "data must be a PNG, JPEG, WebP or SVG data URL.");
@@ -332,6 +346,18 @@ function validateAssets(project: Project, allowMissingAssets: boolean): void {
   }
   if (assets === undefined && allowMissingAssets) return;
   for (const definition of project.componentDefinitions) {
+    for (const icon of definition.icons) {
+      if (icon.picture !== undefined) {
+        if (typeof icon.picture !== "string" || !icon.picture.startsWith("asset:")) {
+          fail(`Component "${definition.id}" symbol picture`, "must be an asset reference.");
+        }
+        validateImageReference(
+          icon.picture,
+          `Component "${definition.id}" symbol picture`,
+          assetIds,
+        );
+      }
+    }
     const appearance = definition.appearance;
     if (appearance?.kind === "board") {
       validateImageReference(
@@ -349,6 +375,37 @@ function validateAssets(project: Project, allowMissingAssets: boolean): void {
           `Component "${definition.id}" ${side} picture`,
           assetIds,
         );
+      }
+    }
+  }
+  for (const derived of project.derivedValues) {
+    if (!Array.isArray(derived.pins)) continue;
+    for (const pin of derived.pins) {
+      if (typeof pin.icon === "string" && pin.icon.startsWith("asset:")) {
+        validateImageReference(
+          pin.icon,
+          `Derived value "${derived.id}" pin picture`,
+          assetIds,
+        );
+      }
+    }
+  }
+  for (const layout of project.cardLayouts ?? []) {
+    const styles = object(layout.valueStyles);
+    if (styles === null) continue;
+    for (const byValue of Object.values(styles)) {
+      const values = object(byValue);
+      if (values === null) continue;
+      for (const styleValue of Object.values(values)) {
+        const style = object(styleValue);
+        if (style === null) continue;
+        if (typeof style.symbol === "string" && style.symbol.startsWith("asset:")) {
+          validateImageReference(
+            style.symbol,
+            `Card layout "${layout.id}" value symbol`,
+            assetIds,
+          );
+        }
       }
     }
   }

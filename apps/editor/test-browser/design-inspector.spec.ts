@@ -119,7 +119,11 @@ test("a new card can be given a face, paper and symbols", async ({ page }) => {
   await expect(
     properties.getByRole("textbox", { name: "Background", exact: true }).first(),
   ).toHaveValue("#FFFFFF");
-  await properties.getByRole("button", { name: "Heart", exact: true }).first().click();
+  await properties.getByRole("button", { name: "Add a symbol", exact: true }).click();
+  await page
+    .getByRole("group", { name: "Symbols", exact: true })
+    .getByRole("button", { name: "Heart", exact: true })
+    .click();
   await expect(
     properties
       .getByText("Symbols", { exact: true })
@@ -134,7 +138,11 @@ test("a new card can be given a face, paper and symbols", async ({ page }) => {
   await backText.fill("Back text");
   await backText.blur();
   await expect(backText).toHaveValue("Back text");
-  await properties.getByRole("button", { name: "Heart", exact: true }).last().click();
+  await properties.getByRole("button", { name: "Add a back symbol", exact: true }).click();
+  await page
+    .getByRole("group", { name: "Symbols", exact: true })
+    .getByRole("button", { name: "Heart", exact: true })
+    .click();
   await expect(
     properties
       .getByText("Back symbols", { exact: true })
@@ -228,8 +236,11 @@ test("own symbols stay outside Advanced and their names remain inside", async ({
       .locator("..")
       .getByText("icon-sword", { exact: true }),
   ).toHaveCount(0);
+  await properties.getByRole("button", { name: "Add a symbol", exact: true }).click();
   await expect(
-    properties.getByRole("button", { name: "Heart", exact: true }).first(),
+    page
+      .getByRole("group", { name: "Symbols", exact: true })
+      .getByRole("button", { name: "Heart", exact: true }),
   ).toBeVisible();
   await expect(
     properties.getByRole("button", { name: "Own symbol", exact: true }).first(),
@@ -300,7 +311,11 @@ test("multiple cards add and remove symbols by name", async ({ page }) => {
   await expect(properties.getByText("on 1 of 2", { exact: true })).toHaveCount(0);
   await properties.getByRole("button", { name: "Remove own symbol", exact: true }).click();
   await expect(properties.getByText("Own symbol", { exact: true })).toHaveCount(0);
-  await properties.getByRole("button", { name: "Heart", exact: true }).first().click();
+  await properties.getByRole("button", { name: "Add a symbol", exact: true }).click();
+  await page
+    .getByRole("group", { name: "Symbols", exact: true })
+    .getByRole("button", { name: "Heart", exact: true })
+    .click();
   await expect(
     properties
       .getByText("Symbols", { exact: true })

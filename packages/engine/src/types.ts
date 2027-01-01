@@ -150,6 +150,8 @@ export interface ComponentStateDefinition {
 export interface IconDefinition {
   id: EntityId;
   name: string;
+  /** A project picture used instead of the built-in symbol named by `name`. */
+  picture?: `asset:${EntityId}`;
   effectTemplateId: EntityId | null;
   actionId: EntityId | null;
   parameters: JsonObject;
@@ -183,9 +185,11 @@ export type SymbolName =
   | "shield" | "sword" | "skull" | "coin" | "drop" | "flame" | "leaf" | "bolt"
   | "wheat" | "cow" | "bread" | "cup" | "gear" | "factory" | "fruit" | "tower";
 
+export type SymbolReference = SymbolName | `asset:${EntityId}`;
+
 export interface ValueStyle {
   text?: string;
-  symbol?: SymbolName;
+  symbol?: SymbolReference;
   color?: string;
 }
 
@@ -815,6 +819,8 @@ export interface ProjectAsset {
   id: EntityId;
   name: string;
   data: string;
+  /** Fill the picture's shape with the colour of the symbol being drawn. */
+  oneColour?: boolean;
 }
 
 export interface SheetRow {

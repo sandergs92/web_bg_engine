@@ -56,7 +56,9 @@ async function closeNewProjectDialog(page: Page): Promise<void> {
   const dialog = page.getByRole("dialog", { name: "New project", exact: true });
   if (!(await dialog.isVisible())) return;
   const close = dialog.getByRole("button", { name: "Close", exact: true });
-  if ((await close.count()) > 0) await close.click({ force: true }).catch(() => undefined);
+  // The dialog may close by itself in this very moment. Without a limit the click
+  // would wait for a button that never comes back, until the whole test gives up.
+  await close.click({ force: true, timeout: 500 }).catch(() => undefined);
 }
 
 /** Import a project and wait until its name and first layout are visible. */
@@ -65,6 +67,8 @@ export async function importProject(
   project: Project,
   options: ImportProjectOptions = {},
 ): Promise<void> {
+  // The name alone does not tell: the new project may be called like the open one.
+  const before = await page.evaluate(() => window.__loadVersion ?? 0);
   if (options.hook === true) {
     await page.waitForFunction(() => typeof window.__openTestProject === "function");
     await page.evaluate(async (next) => {
@@ -108,9 +112,13 @@ export async function importProject(
   await expect
     .poll(async () => {
       if (await discard.isVisible()) {
-        await discard.getByRole("button", { name: "Discard and open", exact: true }).click();
+        await discard
+          .getByRole("button", { name: "Discard and open", exact: true })
+          .click({ timeout: 500 })
+          .catch(() => undefined);
         return false;
       }
+      if ((await page.evaluate(() => window.__loadVersion ?? 0)) === before) return false;
       if (!(await projectButton.isVisible())) return false;
       if (await newProject.isVisible()) {
         await closeNewProjectDialog(page);

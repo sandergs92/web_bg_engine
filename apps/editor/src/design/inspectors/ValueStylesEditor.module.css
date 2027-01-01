@@ -37,6 +37,17 @@
   min-width: 0;
 }
 
+.autoButton {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+.autoButton > span {
+  justify-content: flex-start;
+  margin-left: 0;
+  margin-right: auto;
+}
+
 .symbolGrid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

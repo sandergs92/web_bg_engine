@@ -150,4 +150,5 @@ npm run dev --workspace @web-bg/server
 - **Symbols are a starter set, not a limit** (user, 1 January). Every picture of the project can be a symbol wherever a built-in one can; the eight symbols added for Dice town had no second use, which breaks the rule that an addition must serve another game. No further built-in symbols for single games.
 - **Hex, the swap:** the second player's counter goes to the mirrored cell, letter and number exchanged (user's decision).
 - **What only the interface shows costs playouts nothing:** a helper value such as the winning chain is not read by a rule and is never calculated in a playout.
+- **A browser test waits for a real signal, never for time or a name.** Clicks inside a polling loop need a limit; opening a project is over when `window.__loadVersion` (development only) has changed. Failures are never explained by "timing", and the suite always runs with its default number of workers.
 - **Browser tests run against a finished build** (`npm run serve:test`, started by Playwright) and refuse a server that is already running on port 4173, because it may show older code.

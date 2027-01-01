@@ -2,7 +2,7 @@ import type { CardSide, EntityId, Project } from "@web-bg/engine";
 
 import { addAsset } from "../../assets.js";
 import type { PictureInput } from "../../assets.js";
-import { updateCardAppearance } from "./cardFaces.js";
+import { addCardSymbol, changeCardSymbol, updateCardAppearance } from "./cardFaces.js";
 import { EditError } from "../edit.js";
 import { newId, requireOne } from "./common.js";
 
@@ -100,4 +100,41 @@ export function addCardFacePicture(
   const id = newId(project, "picture");
   const withAsset = addAsset(project, { id, ...picture });
   return setCardFacePicture(withAsset, faceId, side, `asset:${id}`);
+}
+
+/** Import a picture and use it as a symbol on every selected card. */
+export function addCardSymbolPicture(
+  project: Project,
+  pieceIds: readonly EntityId[],
+  picture: PictureInput,
+  side: CardSide = "front",
+): Project {
+  const id = newId(project, "picture");
+  const withAsset = addAsset(project, { id, ...picture });
+  const name = withAsset.assets?.find((asset) => asset.id === id)?.name ?? picture.name;
+  return addCardSymbol(withAsset, pieceIds, name, side, `asset:${id}`);
+}
+
+/** Import a picture and use it for an existing symbol without changing its icon ID. */
+export function changeCardSymbolPicture(
+  project: Project,
+  pieceIds: readonly EntityId[],
+  oldReference: string,
+  picture: PictureInput,
+): Project {
+  const id = newId(project, "picture");
+  const withAsset = addAsset(project, { id, ...picture });
+  return changeCardSymbol(withAsset, pieceIds, oldReference, `asset:${id}`);
+}
+
+/** Duplicate a project picture without changing any existing references. */
+export function duplicatePicture(project: Project, id: EntityId): Project {
+  const asset = project.assets?.find((candidate) => candidate.id === id);
+  if (asset === undefined) throw new EditError("Choose a picture to duplicate.");
+  const duplicateId = newId(project, "picture");
+  return addAsset(project, {
+    ...asset,
+    id: duplicateId,
+    name: `${asset.name} copy`,
+  });
 }

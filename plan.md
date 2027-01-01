@@ -72,8 +72,8 @@ Before Part C:
 ## Part C: The King is Dead, second edition — no stop (`docs/tasks/c.md`)
 
 - C1 done: a visible top piece of a pile (`topVisible`), the effect of a card run by another effect (`componentEffect`)
-- Now, before C2, asked by the user on 1 January: pictures of the project as symbols (`docs/tasks/symbols.md`)
-- C2 the same on the table and in Design; a map of free shapes
+- Done, asked by the user on 1 January: pictures of the project as symbols (`design/fields/SymbolChooser.tsx`, `table/draw/symbols.ts`)
+- C2 (now, `docs/tasks/c.md`) the same on the table and in Design; a map of free shapes
 - C3 rules as JSON: a base game for 2 to 4 players, b the advanced game with 12 cunning cards
 - C4 the table built in Design by a browser test, own simple map, sample
 - C5 whole games to a coronation and an invasion, clicking, bench, report

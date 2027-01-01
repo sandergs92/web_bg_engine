@@ -12,12 +12,12 @@
 - Hex: done (`docs/reports/hex.md`).
 - Dice town: done (`docs/reports/dice-town.md`): 19 cards on 11 shared templates.
 - Then The King is Dead, Part D, Part E (`plan.md`). Nothing waits for the user.
-- Tests: 970 engine, 571 editor, 225 browser, all passing. Typecheck, lint and the editor build pass.
+- Tests: 971 engine, 590 editor, 228 browser, all passing. Typecheck, lint and the editor build pass.
 - Speed for 2 players: Regicide about 11,500 steps/s, Yacht dice 8,500, Hex 6,100 and 2,900, Dice town 4,200.
 
 ## Where to resume
 
-- **Next task:** Part C, The King is Dead (`docs/tasks/c.md`): C1 is done, then pictures as symbols (`docs/tasks/symbols.md`), then C2.
+- **Next task:** Part C, The King is Dead (`docs/tasks/c.md`): C1 is done, and pictures as symbols; now C2.
 - **Owed to the user:** the report for The King is Dead, and the full summary at the stop in Part E. The other reports are in `docs/reports/`.
 
 ## Blocked

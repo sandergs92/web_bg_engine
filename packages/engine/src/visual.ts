@@ -131,5 +131,17 @@ function validateAppearance(definition: ComponentDefinition, layouts: CardFaceLa
 /** Validate authored visual JSON without changing or normalizing it. */
 export function validateVisualDefinitions(project: Project): void {
   const layouts = validateLayouts(project);
-  for (const definition of project.componentDefinitions) validateAppearance(definition, layouts);
+  for (const definition of project.componentDefinitions) {
+    for (const icon of definition.icons) {
+      if (
+        icon.picture !== undefined &&
+        (typeof icon.picture !== "string" ||
+          !icon.picture.startsWith("asset:") ||
+          icon.picture.length === "asset:".length)
+      ) {
+        throw new Error(`Component "${definition.id}" symbol picture must be an asset reference.`);
+      }
+    }
+    validateAppearance(definition, layouts);
+  }
 }

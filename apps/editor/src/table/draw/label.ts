@@ -122,6 +122,7 @@ function drawPin(
 ): void {
   pill(context, item.box, palette);
   const icon = item.icon !== null && isSymbol(item.icon) ? item.icon : null;
+  const picture = item.icon?.startsWith("asset:") === true ? item.icon : null;
   const hasIcon = item.icon !== null;
   const iconWidth = hasIcon ? 18 : 0;
   const gap = hasIcon ? 4 : 0;
@@ -143,11 +144,11 @@ function drawPin(
     value = ellipsize(context, value, Math.max(0, available - actualLabel - separator));
   }
   const centerY = item.part === null ? item.box.y + item.box.height / 2 : item.box.y + 9;
-  if (icon !== null) {
+  if (icon !== null || picture !== null) {
     const size = 14;
     drawSymbol(
       context,
-      icon,
+      picture ?? icon!,
       {
         x: item.box.x + 8,
         y: centerY - size / 2,
@@ -157,7 +158,7 @@ function drawPin(
       palette.text2,
     );
   }
-  if (icon === null && item.icon !== null) {
+  if (icon === null && picture === null && item.icon !== null) {
     setFont(context, 13, "regular");
     context.fillStyle = palette.text2;
     context.textAlign = "center";

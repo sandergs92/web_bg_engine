@@ -1,4 +1,4 @@
-import type { Project } from "@web-bg/engine";
+import type { Project, ProjectAsset } from "@web-bg/engine";
 
 import { assetSource } from "../../assets.js";
 
@@ -16,8 +16,19 @@ export function setAssetSource(project: Project | null): void {
   currentProject = project;
 }
 
+export function getAssetSource(): Project | null {
+  return currentProject;
+}
+
 function resolvedSource(url: string): string {
   return assetSource(currentProject, url);
+}
+
+/** The asset metadata belonging to an asset reference, if it is available. */
+export function getAsset(url: string): ProjectAsset | null {
+  if (!url.startsWith("asset:") || currentProject === null) return null;
+  const id = url.slice("asset:".length);
+  return currentProject.assets?.find((asset) => asset.id === id) ?? null;
 }
 
 function notify(): void {

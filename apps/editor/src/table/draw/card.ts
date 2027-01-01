@@ -6,7 +6,7 @@ import type {
   ComponentDefinition,
   JsonValue,
   Project,
-  SymbolName,
+  SymbolReference,
   ValueStyle,
 } from "@web-bg/engine";
 import { cardColors } from "../../theme/palette.js";
@@ -52,7 +52,7 @@ interface TextOptions {
 
 interface RegionValue {
   text: string | null;
-  symbol: SymbolName | null;
+  symbol: SymbolReference | null;
   color: string;
 }
 
@@ -251,11 +251,15 @@ function resolveFieldValue(
   const value = attributeId === null ? undefined : effectiveValue(face, attributes, attributeId);
   const style =
     attributeId === null || value === undefined ? undefined : styleFor(layout, attributeId, value);
+  const valueSymbol = symbolForValue(value);
   const automaticSymbol =
-    style?.symbol === undefined && style?.text === undefined ? symbolForValue(value) : null;
+    style?.symbol === undefined && style?.text === undefined ? valueSymbol : null;
   const symbol = style?.symbol ?? automaticSymbol;
   const text = symbol === null ? (style?.text ?? plainValue(value)) : null;
-  const fallback = symbol === null ? cardColors.text : symbolColour(symbol);
+  const fallbackSymbol =
+    valueSymbol ?? (symbol !== null && isSymbol(symbol) ? symbol : null);
+  const fallback =
+    fallbackSymbol !== null ? symbolColour(fallbackSymbol) : cardColors.text;
   return { text, symbol, color: colourFor(layout, face, attributes, region, style, fallback) };
 }
 
@@ -674,18 +678,24 @@ function drawIcon(
       : definition.icons.find((icon) => icon.id === region.fieldAttributeId);
   const icon = definition.icons.find((candidate) => candidate.id === slotted) ?? referenced;
   const name = icon?.name ?? slotted;
-  if (name === undefined) return null;
+  const picture = icon?.picture;
+  if (name === undefined && picture === undefined) return null;
   const color = colorOverride ?? colourFor(layout, face, attributes, region, undefined);
-  if (isSymbol(name)) {
+  const symbol = picture ?? name;
+  if (symbol !== undefined && (picture !== undefined || isSymbol(symbol))) {
     drawSymbol(
       context,
-      name,
+      symbol,
       symbolBox(box, region.style?.align ?? "left", region.style?.valign ?? "top"),
       color,
     );
     return "symbol";
   }
-  return drawText(context, name, box, textOptions(region, scale, color, false)) ? "text" : null;
+  return name === undefined
+    ? null
+    : drawText(context, name, box, textOptions(region, scale, color, false))
+      ? "text"
+      : null;
 }
 
 function drawRegion(
@@ -796,15 +806,19 @@ function cardIndex(
   text: RegionValue | null;
   symbol: RegionValue | null;
   textRegion: CardRegionDefinition | null;
+  symbolRegion: CardRegionDefinition | null;
 } {
   let text: RegionValue | null = null;
   let symbol: RegionValue | null = null;
   let textRegion: CardRegionDefinition | null = null;
+  let symbolRegion: CardRegionDefinition | null = null;
   for (const region of layout.regions) {
     if (region.kind !== "field") continue;
     const value = resolveFieldValue(layout, face, attributes, region);
-    if (value.symbol !== null) symbol ??= value;
-    else if (value.text !== null && value.text.length > 0 && text === null) {
+    if (value.symbol !== null) {
+      if (symbol === null) symbolRegion = region;
+      symbol ??= value;
+    } else if (value.text !== null && value.text.length > 0 && text === null) {
       text = value;
       textRegion = region;
     }
@@ -818,7 +832,7 @@ function cardIndex(
     };
     textRegion = title;
   }
-  return { text, symbol, textRegion };
+  return { text, symbol, textRegion, symbolRegion };
 }
 
 const SMALL_TEXT_PX = 14;
@@ -949,11 +963,14 @@ function drawSmallCard(
   if (indexed.symbol === null || indexed.symbol.symbol === null) return;
   const size = Math.min(SMALL_TEXT_PX, box.width - 2 * padding);
   if (y + size > box.y + box.height) return;
+  const color = indexed.symbolRegion?.style?.fill === true
+    ? contrastColour(context, indexed.symbol.color, paper, faded)
+    : indexed.symbol.color;
   drawSymbol(
     context,
     indexed.symbol.symbol,
     { x: box.x + padding, y, width: size, height: size },
-    indexed.symbol.color,
+    color,
   );
 }
 

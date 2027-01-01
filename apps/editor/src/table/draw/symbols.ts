@@ -1,6 +1,7 @@
 import { SYMBOL_NAMES } from "@web-bg/engine";
 import type { SymbolName } from "@web-bg/engine";
 import type { Box } from "../layout.js";
+import { getAsset, getImage } from "./images.js";
 
 type Path = (context: CanvasRenderingContext2D) => CanvasFillRule | void;
 
@@ -314,14 +315,107 @@ export function isSymbol(name: string): name is SymbolName {
   return (SYMBOL_NAMES as readonly string[]).includes(name);
 }
 
-/** Draw a symbol from filled paths in a unit square scaled into box. */
-export function drawSymbol(
+function containedBox(image: HTMLImageElement, box: Box): Box | null {
+  const imageWidth = image.naturalWidth || image.width;
+  const imageHeight = image.naturalHeight || image.height;
+  if (imageWidth <= 0 || imageHeight <= 0 || box.width <= 0 || box.height <= 0) return null;
+  const scale = Math.min(box.width / imageWidth, box.height / imageHeight);
+  const width = imageWidth * scale;
+  const height = imageHeight * scale;
+  return {
+    x: box.x + (box.width - width) / 2,
+    y: box.y + (box.height - height) / 2,
+    width,
+    height,
+  };
+}
+
+const TINTED_SIZE_STEP = 16;
+const TINTED_CACHE_ENTRIES = 32;
+const tintedPictures = new WeakMap<HTMLImageElement, Map<string, HTMLCanvasElement>>();
+
+function roundedTintedSize(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) return TINTED_SIZE_STEP;
+  return Math.max(TINTED_SIZE_STEP, Math.ceil(value / TINTED_SIZE_STEP) * TINTED_SIZE_STEP);
+}
+
+/** Tint once per picture, colour and stepped pixel size, with a small LRU cache. */
+function tintedPicture(
+  image: HTMLImageElement,
+  box: Box,
+  color: string,
   context: CanvasRenderingContext2D,
-  name: SymbolName,
+): HTMLCanvasElement | null {
+  const transform =
+    typeof context.getTransform === "function" ? context.getTransform() : null;
+  const scale = transform == null
+    ? 1
+    : Math.max(Math.hypot(transform.a, transform.b), Math.hypot(transform.c, transform.d));
+  const width = roundedTintedSize(box.width * scale);
+  const height = roundedTintedSize(box.height * scale);
+  let entries = tintedPictures.get(image);
+  if (entries === undefined) {
+    entries = new Map<string, HTMLCanvasElement>();
+    tintedPictures.set(image, entries);
+  }
+  const key = `${color}\u0000${width}x${height}`;
+  const cached = entries.get(key);
+  if (cached !== undefined) {
+    entries.delete(key);
+    entries.set(key, cached);
+    return cached;
+  }
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const offscreen = canvas.getContext("2d");
+  if (offscreen === null) return null;
+  offscreen.drawImage(image, 0, 0, width, height);
+  offscreen.globalCompositeOperation = "source-in";
+  offscreen.fillStyle = color;
+  offscreen.fillRect(0, 0, width, height);
+  if (entries.size >= TINTED_CACHE_ENTRIES) {
+    const oldest = entries.keys().next().value;
+    if (oldest !== undefined) entries.delete(oldest);
+  }
+  entries.set(key, canvas);
+  return canvas;
+}
+
+function drawPicture(
+  context: CanvasRenderingContext2D,
+  reference: string,
   box: Box,
   color: string,
 ): void {
-  const path = paths[name];
+  const image = getImage(reference);
+  if (image === null) return;
+  const fitted = containedBox(image, box);
+  if (fitted === null) return;
+  if (getAsset(reference)?.oneColour !== true) {
+    context.drawImage(image, fitted.x, fitted.y, fitted.width, fitted.height);
+    return;
+  }
+  const tinted = tintedPicture(image, fitted, color, context);
+  if (tinted !== null) {
+    context.drawImage(tinted, fitted.x, fitted.y, fitted.width, fitted.height);
+  }
+}
+
+/** Draw a built-in vector symbol or a whole project picture in the same box. */
+export function drawSymbol(
+  context: CanvasRenderingContext2D,
+  name: string,
+  box: Box,
+  color: string,
+): void {
+  if (name.startsWith("asset:")) {
+    drawPicture(context, name, box, color);
+    return;
+  }
+  const path = paths[name as SymbolName];
+  if (path === undefined) return;
   context.save();
   context.translate(box.x, box.y);
   context.scale(box.width, box.height);

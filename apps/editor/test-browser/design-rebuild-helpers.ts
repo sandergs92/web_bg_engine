@@ -380,6 +380,7 @@ async function restoreRegions(page: Page, original: Project): Promise<void> {
 
 async function setValueStyle(
   page: Page,
+  original: Project,
   value: string,
   style: { text?: string; symbol?: string; color?: string },
 ): Promise<void> {
@@ -399,7 +400,10 @@ async function setValueStyle(
     await text.blur();
   }
   if (style.symbol !== undefined) {
-    await page.getByRole("button", { name: style.symbol, exact: true }).last().click();
+    const name = style.symbol.startsWith("asset:")
+      ? assetName(original, style.symbol)
+      : label(style.symbol);
+    await page.getByRole("button", { name, exact: true }).last().click();
   }
   await page.keyboard.press("Escape");
   if (style.color !== undefined) {
@@ -427,10 +431,65 @@ async function restoreValueStyles(page: Page, original: Project): Promise<void> 
       await selectTree(page, face.name);
       await regionButtons(page).nth(index).click();
       for (const [value, style] of Object.entries(values)) {
-        await setValueStyle(page, value, style);
+        await setValueStyle(page, original, value, style);
       }
     }
   }
+}
+
+async function restoreCardSymbols(page: Page, original: Project): Promise<void> {
+  await expandPieceGroups(page);
+  for (const piece of original.componentDefinitions) {
+    if (piece.appearance?.kind !== "card") continue;
+    const pieceName = piece.name ?? "Card";
+    for (const side of ["front", "back"] as const) {
+      const icons = piece.appearance[side].icons.flatMap((id) => {
+        const icon = piece.icons.find((candidate) => candidate.id === id);
+        return icon?.picture === undefined ? [] : [{ icon, id }];
+      });
+      if (icons.length === 0) continue;
+      await selectTree(page, pieceName);
+      const group = properties(page)
+        .getByText(side === "front" ? "Symbols" : "Back symbols", { exact: true })
+        .locator("..");
+      for (const [index, { icon }] of icons.entries()) {
+        if (icon.picture === undefined) continue;
+        const asset = original.assets?.find(
+          (candidate) => `asset:${candidate.id}` === icon.picture,
+        );
+        if (asset === undefined) throw new Error(`Missing symbol picture ${icon.picture}.`);
+        const button = group.getByRole("button", {
+          name: asset.name,
+          exact: true,
+        }).nth(index);
+        await button.click();
+        await page
+          .getByRole("group", { name: "Your pictures", exact: true })
+          .getByRole("button", { name: asset.name, exact: true })
+          .click();
+        await page.keyboard.press("Escape");
+      }
+    }
+  }
+}
+
+async function restorePictureColours(page: Page, original: Project): Promise<void> {
+  const coloured = (original.assets ?? []).filter((asset) => asset.oneColour === true);
+  if (coloured.length === 0) return;
+  const card = original.componentDefinitions.find((piece) => piece.type === "card");
+  if (card === undefined) throw new Error("A card is needed to edit picture colours.");
+  await selectTree(page, card.name ?? "Card");
+  await properties(page).getByRole("button", { name: "Add a symbol", exact: true }).click();
+  for (const asset of coloured) {
+    await page
+      .getByRole("button", { name: `${asset.name} options`, exact: true })
+      .click();
+    await page
+      .getByRole("menu", { name: `${asset.name} options`, exact: true })
+      .getByRole("menuitem", { name: "In one colour", exact: true })
+      .click();
+  }
+  await page.keyboard.press("Escape");
 }
 
 function derivedName(project: Project, id: string): string {
@@ -587,6 +646,8 @@ export async function rebuildPresentation(page: Page, original: Project): Promis
   await restoreZoneVisibility(page, original);
   await restoreGridCells(page, original);
   await restoreProjectPictures(page, original);
+  await restoreCardSymbols(page, original);
+  await restorePictureColours(page, original);
   await restorePaper(page, original);
   await restoreRegions(page, original);
   await restoreValueStyles(page, original);

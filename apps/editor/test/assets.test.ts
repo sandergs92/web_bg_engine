@@ -3,6 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   addAsset,
   assetSource,
+  assetUseCount,
+  deleteAsset,
+  renameAsset,
+  setAssetOneColour,
   MAX_FILE_BYTES,
   MAX_PICTURE_BYTES,
   pictureLinkNotice,
@@ -19,6 +23,7 @@ import {
   undoDesign,
 } from "../src/workspaceState.js";
 import type { Project } from "@web-bg/engine";
+import { duplicatePicture } from "../src/design/edits/pictures.js";
 
 class MockImage {
   static width = 100;
@@ -144,6 +149,140 @@ describe("picture project data", () => {
     const cleaned = removeUnusedAssets(project);
     expect(cleaned.assets?.map((asset) => asset.id)).toEqual(["used"]);
     expect(project.assets).toHaveLength(2);
+  });
+
+  it("counts symbol uses and keeps those pictures during cleanup", () => {
+    const project = createDefaultProject();
+    const card = project.componentDefinitions.find((definition) => definition.type === "card");
+    if (card === undefined) throw new Error("Missing card fixture");
+    const withAsset = addAsset(project, {
+      id: "symbol-picture",
+      name: "Symbol picture",
+      data: "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=",
+    });
+    const definition = withAsset.componentDefinitions.find(
+      (candidate) => candidate.id === card.id,
+    )!;
+    definition.icons = [{
+      id: "symbol",
+      name: "Symbol picture",
+      picture: "asset:symbol-picture",
+      effectTemplateId: null,
+      actionId: null,
+      parameters: {},
+    }];
+    const layout = withAsset.cardLayouts![0]!;
+    layout.valueStyles = { rank: { seven: { symbol: "asset:symbol-picture" } } };
+    withAsset.derivedValues = [{
+      id: "derived",
+      name: "Derived",
+      formula: { kind: "literal", value: 1 },
+      sourceId: "source",
+      pins: [{
+        target: { kind: "component", componentDefinitionId: card.id },
+        label: "Derived",
+        icon: "asset:symbol-picture",
+      }],
+    }];
+    withAsset.assets!.push({
+      id: "unused-picture",
+      name: "Unused picture",
+      data: "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=",
+    });
+    expect(assetUseCount(withAsset, "symbol-picture")).toBe(3);
+    expect(removeUnusedAssets(withAsset).assets?.map((asset) => asset.id)).toEqual([
+      "symbol-picture",
+    ]);
+  });
+
+  it("renames, duplicates, colours, and refuses to delete a used picture", () => {
+    const project = addAsset(createDefaultProject(), {
+      id: "picture",
+      name: "Picture",
+      data: "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=",
+    });
+    const renamed = renameAsset(project, "picture", "Renamed");
+    expect(renamed.assets?.[0]?.name).toBe("Renamed");
+    const coloured = setAssetOneColour(renamed, "picture", true);
+    expect(coloured.assets?.[0]?.oneColour).toBe(true);
+    const duplicated = duplicatePicture(coloured, "picture");
+    expect(duplicated.assets).toHaveLength(2);
+    expect(duplicated.assets?.[0]?.id).toBe("picture");
+    expect(() => deleteAsset(coloured, "picture")).not.toThrow();
+    const used = duplicatePicture(coloured, "picture");
+    used.componentDefinitions[0]!.icons.push({
+      id: "symbol",
+      name: "Picture",
+      picture: "asset:picture",
+      effectTemplateId: null,
+      actionId: null,
+      parameters: {},
+    });
+    expect(() => deleteAsset(used, "picture")).toThrow(/used by 1 location/);
+  });
+
+  it("clears a missing symbol picture without refusing the project", async () => {
+    useMockImage();
+    const project = createDefaultProject();
+    project.effectTemplates.push({
+      id: "effect",
+      name: "Effect",
+      textPattern: "",
+      parameters: {},
+      workspace: {},
+      compiled: {
+        kind: "setAttribute",
+        holder: { kind: "seat", seatId: { kind: "eventActor" } },
+        attributeId: "rank",
+        value: { kind: "literal", value: 1 },
+      },
+      sourceId: project.rulebook.sources[0]!.id,
+    });
+    const card = project.componentDefinitions.find((definition) => definition.type === "card");
+    if (card?.appearance?.kind !== "card") throw new Error("Missing card fixture");
+    card.icons.push({
+      id: "bad-symbol",
+      name: "Missing picture",
+      picture: "asset:missing-symbol",
+      effectTemplateId: "effect",
+      actionId: null,
+      parameters: { amount: 2 },
+    });
+    card.appearance.front.icons.push("bad-symbol");
+    const die = project.componentDefinitions.find((definition) => definition.type === "die");
+    if (die?.appearance?.kind !== "die") throw new Error("Missing die fixture");
+    die.icons.push({
+      id: "die-bad-symbol",
+      name: "Missing picture",
+      picture: "asset:missing-symbol",
+      effectTemplateId: "effect",
+      actionId: null,
+      parameters: { amount: 2 },
+    });
+    die.appearance.faces[0]!.icon = "die-bad-symbol";
+    const result = await importProject(JSON.stringify(project));
+    if ("error" in result) throw new Error(result.error);
+    const updated = result.project.componentDefinitions.find(
+      (definition) => definition.id === card.id,
+    );
+    const symbol = updated?.icons.find((icon) => icon.id === "bad-symbol");
+    expect(symbol?.picture).toBeUndefined();
+    expect(symbol?.effectTemplateId).toBe("effect");
+    expect(symbol?.parameters).toEqual({ amount: 2 });
+    expect(
+      updated?.appearance?.kind === "card" && updated.appearance.front.icons.includes("bad-symbol"),
+    ).toBe(true);
+    const updatedDie = result.project.componentDefinitions.find(
+      (definition) => definition.id === die.id,
+    );
+    const dieSymbol = updatedDie?.icons.find((icon) => icon.id === "die-bad-symbol");
+    expect(dieSymbol?.picture).toBeUndefined();
+    expect(dieSymbol?.effectTemplateId).toBe("effect");
+    expect(
+      updatedDie?.appearance?.kind === "die" &&
+        updatedDie.appearance.faces[0]?.icon === "die-bad-symbol",
+    ).toBe(true);
+    expect(result.notices.some((notice) => notice.includes("symbol picture"))).toBe(true);
   });
 
   it("keeps link text in data and reports links without loading them", async () => {

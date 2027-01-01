@@ -149,6 +149,31 @@ function rectangle(x: number, y: number, width: number, height: number): Box {
 }
 
 describe("table scene", () => {
+  it("keeps a hidden card's picture symbol out of the scene", () => {
+    const project = createDefaultProject();
+    const card = project.componentDefinitions.find((piece) => piece.id === "card");
+    if (card === undefined) throw new Error("Missing card fixture");
+    card.icons.push({
+      id: "hidden-symbol",
+      name: "Hidden picture",
+      picture: "asset:hidden-picture",
+      effectTemplateId: null,
+      actionId: null,
+      parameters: {},
+    });
+    project.assets = [{
+      id: "hidden-picture",
+      name: "Hidden picture",
+      data: "data:image/png;base64,aGlkZGVu",
+    }];
+    const layout = project.cardLayouts?.[0];
+    if (layout === undefined) throw new Error("Missing card layout fixture");
+    layout.valueStyles = { rank: { "7": { symbol: "asset:hidden-picture" } } };
+    const state = game(project);
+    const scene = sceneFor(state, "s2", largeSize);
+    expect(JSON.stringify(scene)).not.toContain("hidden-picture");
+    expect(JSON.stringify(scene)).not.toContain("Hidden picture");
+  });
   it("shows a cut name in full to the right of its zone, with its icon and count behind it", () => {
     const state = game(cardGame());
     const pile = required(

@@ -1,23 +1,35 @@
 import { useEffect, useRef } from "react";
-import type { SymbolName } from "@web-bg/engine";
 
 import { cardColors } from "../../theme/palette.js";
-import { drawSymbol } from "../../table/draw/symbols.js";
+import { useImageRevision } from "../../table/draw/useImageRevision.js";
+import { drawSymbol, isSymbol } from "../../table/draw/symbols.js";
 
-/** A small canvas picture of one of the shared vector symbols. */
+/** A small canvas picture of a built-in symbol or a project picture. */
 export function SymbolPicture({
   name,
   color = cardColors.text,
+  assetRevision,
 }: {
-  name: SymbolName;
+  name: string;
   color?: string;
+  /** Changes when the project's picture metadata changes. */
+  assetRevision?: unknown;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const imageRevision = useImageRevision();
   useEffect(() => {
     const context = ref.current?.getContext("2d");
     if (context === undefined || context === null) return;
     context.clearRect(0, 0, 28, 28);
     drawSymbol(context, name, { x: 2, y: 2, width: 24, height: 24 }, color);
-  }, [color, name]);
-  return <canvas ref={ref} width={28} height={28} aria-hidden="true" data-symbol-picture={name} />;
+  }, [assetRevision, color, imageRevision, name]);
+  return (
+    <canvas
+      ref={ref}
+      width={28}
+      height={28}
+      aria-hidden="true"
+      data-symbol-picture={isSymbol(name) ? name : undefined}
+    />
+  );
 }

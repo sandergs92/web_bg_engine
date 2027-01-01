@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { Button, Popover, Text, UnstyledButton } from "@mantine/core";
-import { SYMBOL_NAMES } from "@web-bg/engine";
-import type { SymbolName, ValueStyle } from "@web-bg/engine";
+import { Button, Popover, Text } from "@mantine/core";
+import type { ValueStyle } from "@web-bg/engine";
 
-import { cardColors } from "../../theme/palette.js";
+import { addAsset } from "../../assets.js";
+import type { PictureInput } from "../../assets.js";
+import { tablePalette } from "../../theme/palette.js";
 import { useDesign } from "../context.js";
 import { setValueStyle } from "../edits/cardFaces.js";
+import { newId } from "../edits/common.js";
 import { ColorField, FieldGroup, TextField } from "../fields/Fields.js";
+import { SymbolChooser } from "../fields/SymbolChooser.js";
 import { valuesForAttribute } from "../cardFace/labels.js";
 import type { CardValue } from "../cardFace/labels.js";
 import { SymbolPicture } from "../cardFace/SymbolPicture.js";
@@ -32,16 +35,18 @@ function cleanStyle(style: ValueStyle): ValueStyle | null {
 function ValueStyleRow({
   value,
   onChange,
+  onFile,
   onEndEdit,
   scheme,
 }: {
   value: CardValue;
   onChange: (style: ValueStyle | null) => string | null;
+  onFile: (picture: PictureInput) => string | null;
   onEndEdit: () => void;
   scheme: "light" | "dark";
 }) {
+  const { project } = useDesign();
   const [mode, setMode] = useState<Mode>(() => modeFor(value.style));
-  const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [colourOpen, setColourOpen] = useState(false);
   const styleKey = JSON.stringify(value.style);
   useEffect(() => setMode(modeFor(value.style)), [styleKey]);
@@ -61,20 +66,19 @@ function ValueStyleRow({
     return onChange(cleanStyle(next));
   }
 
-  function chooseMode(next: string): string | null {
-    const actual = next as Mode;
-    if (actual === "auto") {
-      setAppearanceOpen(false);
-      return update("auto", {});
-    }
-    if (actual === "text") return update("text", { text: value.style?.text ?? value.label });
-    return update("symbol", { symbol: value.style?.symbol ?? "heart" });
+  function chooseMode(next: "auto" | "text"): string | null {
+    if (next === "auto") return update("auto", {});
+    return update("text", { text: value.style?.text ?? value.label });
   }
 
   function appearance(): ReactNode {
     if (mode === "symbol" && value.style?.symbol !== undefined) {
       return (
-        <SymbolPicture name={value.style.symbol} color={value.style.color ?? cardColors.text} />
+        <SymbolPicture
+          name={value.style.symbol}
+          color={value.style.color ?? tablePalette(scheme).text}
+          assetRevision={project.assets}
+        />
       );
     }
     if (mode === "text" && value.style?.text !== undefined) {
@@ -88,54 +92,30 @@ function ValueStyleRow({
       <Text size="sm" className={styles.value}>
         {value.label}
       </Text>
-      <Popover
-        opened={appearanceOpen}
-        onChange={setAppearanceOpen}
-        position="bottom-start"
-        withinPortal
-        width={320}
+      <SymbolChooser
+        label={`Appearance of ${value.label}`}
+        value={mode === "symbol" ? (value.style?.symbol ?? "") : ""}
+        preview={appearance()}
+        onChange={(reference) =>
+          update("symbol", { symbol: reference as NonNullable<ValueStyle["symbol"]> })
+        }
+        onFile={onFile}
+        onEndEdit={onEndEdit}
       >
-        <Popover.Target>
-          <Button
-            className={styles.appearanceButton}
-            variant="subtle"
-            aria-label={`Appearance of ${value.label}`}
-            onClick={() => setAppearanceOpen((open) => !open)}
-          >
-            {appearance()}
-          </Button>
-        </Popover.Target>
-        <Popover.Dropdown>
-          <div className={styles.popoverContent}>
-            <Button variant="subtle" onClick={() => chooseMode("auto")}>
-              As it is
-            </Button>
-            <TextField
-              label="Text"
-              value={value.style?.text ?? value.label}
-              onEndEdit={onEndEdit}
-              onChange={(text) => update("text", { text })}
-            />
-            <div className={styles.symbolGrid} aria-label="Symbols">
-              {SYMBOL_NAMES.map((name) => (
-                <UnstyledButton
-                  key={name}
-                  className={styles.symbolButton}
-                  aria-label={name}
-                  title={name}
-                  data-selected={value.style?.symbol === name || undefined}
-                  onClick={() => {
-                    update("symbol", { symbol: name as SymbolName });
-                    setAppearanceOpen(false);
-                  }}
-                >
-                  <SymbolPicture name={name} color={value.style?.color ?? cardColors.text} />
-                </UnstyledButton>
-              ))}
-            </div>
-          </div>
-        </Popover.Dropdown>
-      </Popover>
+        <Button
+          className={styles.autoButton}
+          variant="subtle"
+          onClick={() => chooseMode("auto")}
+        >
+          As it is
+        </Button>
+        <TextField
+          label="Text"
+          value={value.style?.text ?? value.label}
+          onEndEdit={onEndEdit}
+          onChange={(text) => update("text", { text })}
+        />
+      </SymbolChooser>
       <Popover
         opened={colourOpen}
         onChange={setColourOpen}
@@ -191,6 +171,22 @@ export function ValueStylesEditor({
           edit(
             (current) => setValueStyle(current, faceId, attributeId, value.key, style),
             `value-style-${attributeId}-${value.key}`,
+          )
+        }
+        onFile={(picture) =>
+          edit(
+            (current) => {
+              const id = newId(current, "picture");
+              const withAsset = addAsset(current, { id, ...picture });
+              const style: ValueStyle = {
+                ...(value.style ?? {}),
+                symbol: `asset:${id}`,
+              };
+              delete style.text;
+              if (style.color === "") delete style.color;
+              return setValueStyle(withAsset, faceId, attributeId, value.key, style);
+            },
+            `value-style-picture-${attributeId}-${value.key}`,
           )
         }
       />

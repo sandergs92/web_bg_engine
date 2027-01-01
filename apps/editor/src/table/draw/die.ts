@@ -91,12 +91,13 @@ function drawFaceText(
   face: DieFace,
   box: Box,
 ): void {
-  const icon = definition.icons.find((candidate) => candidate.id === face.icon)?.name;
-  if (icon !== undefined && isSymbol(icon)) {
+  const icon = definition.icons.find((candidate) => candidate.id === face.icon);
+  const symbol = icon?.picture ?? icon?.name;
+  if (symbol !== undefined && (icon?.picture !== undefined || isSymbol(symbol))) {
     const size = Math.min(box.width, box.height) * tokens.tableStage.dieTextRatio;
     drawSymbol(
       context,
-      icon,
+      symbol,
       {
         x: box.x + (box.width - size) / 2,
         y: box.y + (box.height - size) / 2,
@@ -107,7 +108,7 @@ function drawFaceText(
     );
     return;
   }
-  const text = face.text || icon || "";
+  const text = face.text || icon?.name || "";
   if (text.length === 0) return;
   const side = Math.min(box.width, box.height);
   const padding = tokens.tableStage.dieTextPadding;

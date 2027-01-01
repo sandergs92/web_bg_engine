@@ -7,6 +7,7 @@ import type {
   ComponentAppearance,
   ComponentDefinition,
   EntityId,
+  IconDefinition,
   Project,
   ValueStyle,
 } from "@web-bg/engine";
@@ -102,19 +103,40 @@ export function updateCardAppearance(
   };
 }
 
+export function cardSymbolReference(
+  icon: Pick<IconDefinition, "name" | "picture">,
+): string {
+  return icon.picture ?? icon.name;
+}
+
+export function cardSymbolParts(
+  project: Project,
+  reference: string,
+): { name: string; picture?: IconDefinition["picture"] } {
+  if (!reference.startsWith("asset:")) return { name: reference };
+  const asset = project.assets?.find((candidate) => `asset:${candidate.id}` === reference);
+  return {
+    name: asset?.name ?? "Picture",
+    picture: reference as IconDefinition["picture"],
+  };
+}
+
 /** Add a symbol to every selected card, creating missing appearances and icons. */
 export function addCardSymbol(
   project: Project,
   pieceIds: readonly EntityId[],
   name: string,
   side: CardSide = "front",
+  picture?: IconDefinition["picture"],
 ): Project {
   return pieceIds.reduce((next, id) => {
     const piece = requireOne(next.componentDefinitions, id, "piece");
-    const existing = piece.icons.find((icon) => icon.name === name);
+    const reference = picture ?? name;
+    const existing = piece.icons.find((icon) => cardSymbolReference(icon) === reference);
     const icon = existing ?? {
       id: newId(next, "symbol"),
       name,
+      ...(picture === undefined ? {} : { picture }),
       effectTemplateId: null,
       actionId: null,
       parameters: {},
@@ -133,7 +155,12 @@ export function addCardSymbol(
       ...withAppearance,
       componentDefinitions: replaceById(withAppearance.componentDefinitions, id, {
         ...updatedPiece,
-        icons: existing === undefined ? [...piece.icons, icon] : piece.icons,
+        icons:
+          existing === undefined
+            ? [...piece.icons, icon]
+            : piece.icons.map((candidate) =>
+                candidate.id === existing.id ? { ...candidate, name } : candidate,
+              ),
       }),
     };
   }, project);
@@ -144,12 +171,14 @@ export function removeCardSymbol(
   project: Project,
   pieceIds: readonly EntityId[],
   name: string,
+  picture?: IconDefinition["picture"],
 ): Project {
   return pieceIds.reduce((next, id) => {
     const piece = requireOne(next.componentDefinitions, id, "piece");
-    const removed = new Set(
-      piece.icons.filter((icon) => icon.name === name).map((icon) => icon.id),
-    );
+    const reference = picture ?? name;
+    const matches = (icon: IconDefinition): boolean =>
+      cardSymbolReference(icon) === reference;
+    const removed = new Set(piece.icons.filter(matches).map((icon) => icon.id));
     const withAppearance = updateCardAppearance(next, id, (appearance) => ({
       ...appearance,
       front: {
@@ -168,9 +197,37 @@ export function removeCardSymbol(
       ...withAppearance,
       componentDefinitions: replaceById(withAppearance.componentDefinitions, id, {
         ...updatedPiece,
-        icons: piece.icons.filter((icon) => icon.name !== name),
+        icons: piece.icons.filter((icon) => !matches(icon)),
       }),
     };
+  }, project);
+}
+
+/** Change the picture or built-in symbol while retaining icon IDs and effect links. */
+export function changeCardSymbol(
+  project: Project,
+  pieceIds: readonly EntityId[],
+  oldReference: string,
+  newReference: string,
+): Project {
+  const parts = cardSymbolParts(project, newReference);
+  return pieceIds.reduce((next, id) => {
+    const piece = requireOne(next.componentDefinitions, id, "piece");
+    let changed = false;
+    const icons = piece.icons.map((icon): IconDefinition => {
+      if (cardSymbolReference(icon) !== oldReference) return icon;
+      changed = true;
+      const updated = { ...icon, name: parts.name };
+      if (parts.picture === undefined) delete updated.picture;
+      else updated.picture = parts.picture;
+      return updated;
+    });
+    return changed
+      ? {
+          ...next,
+          componentDefinitions: replaceById(next.componentDefinitions, id, { ...piece, icons }),
+        }
+      : next;
   }, project);
 }
 

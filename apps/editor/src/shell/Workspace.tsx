@@ -222,7 +222,7 @@ export default function Workspace({
       firstVisitRef.current = false;
       setNewProjectOpen(false);
       setWorkspace(await openProject(workspace, next, []));
-    });
+    }, workspace.loadVersion);
   }, [ready, workspace]);
 
   const handleSessionChange = useCallback((next: PlaySession): void => {

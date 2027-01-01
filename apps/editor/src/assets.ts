@@ -206,23 +206,94 @@ export function addAsset(project: Project, asset: ProjectAsset): Project {
   return { ...project, assets: [...(project.assets ?? []), { ...asset, name }] };
 }
 
-function usedAssetIds(project: Project): Set<string> {
-  const used = new Set<string>();
-  function use(image: string | null | undefined): void {
-    if (image?.startsWith("asset:")) used.add(image.slice("asset:".length));
+function eachAssetReference(
+  project: Project,
+  use: (reference: string) => void,
+): void {
+  function reference(image: string | null | undefined): void {
+    if (typeof image === "string" && image.startsWith("asset:")) use(image);
   }
   for (const definition of project.componentDefinitions) {
+    if (Array.isArray(definition.icons)) {
+      for (const icon of definition.icons) reference(icon.picture);
+    }
     const appearance = definition.appearance;
-    if (appearance?.kind === "board") use(appearance.image);
+    if (appearance?.kind === "board") reference(appearance.image);
     if (appearance?.kind === "card") {
-      use(appearance.front.image);
-      use(appearance.back.image);
+      reference(appearance.front.image);
+      reference(appearance.back.image);
     }
   }
+  for (const derived of project.derivedValues) {
+    if (!Array.isArray(derived.pins)) continue;
+    for (const pin of derived.pins) reference(pin.icon);
+  }
+  for (const layout of project.cardLayouts ?? []) {
+    const styles = layout.valueStyles;
+    if (typeof styles !== "object" || styles === null || Array.isArray(styles)) continue;
+    for (const byValue of Object.values(styles)) {
+      if (typeof byValue !== "object" || byValue === null || Array.isArray(byValue)) continue;
+      for (const style of Object.values(byValue)) reference(style.symbol);
+    }
+  }
+}
+
+function usedAssetIds(project: Project): Set<string> {
+  const used = new Set<string>();
+  eachAssetReference(project, (reference) => used.add(reference.slice("asset:".length)));
   return used;
 }
 
-/** Remove pictures which no board or card face references. */
+/** Number of image and symbol fields which use one project picture. */
+export function assetUseCount(project: Project, id: string): number {
+  let count = 0;
+  eachAssetReference(project, (reference) => {
+    if (reference === `asset:${id}`) count += 1;
+  });
+  return count;
+}
+
+export function renameAsset(project: Project, id: string, name: string): Project {
+  const asset = project.assets?.find((candidate) => candidate.id === id);
+  if (asset === undefined) throw new Error("Choose a picture to rename.");
+  if (name.trim().length === 0) throw new Error("The picture name cannot be empty.");
+  const others = new Set(
+    (project.assets ?? [])
+      .filter((candidate) => candidate.id !== id)
+      .map((candidate) => candidate.name),
+  );
+  const renamed = uniqueName(name, others);
+  return {
+    ...project,
+    assets: (project.assets ?? []).map((candidate) =>
+      candidate.id === id ? { ...candidate, name: renamed } : candidate,
+    ),
+  };
+}
+
+export function setAssetOneColour(project: Project, id: string, oneColour: boolean): Project {
+  return {
+    ...project,
+    assets: (project.assets ?? []).map((asset) =>
+      asset.id === id ? { ...asset, oneColour } : asset,
+    ),
+  };
+}
+
+export function deleteAsset(project: Project, id: string): Project {
+  const count = assetUseCount(project, id);
+  if (count > 0) {
+    const locations = count === 1 ? "location" : "locations";
+    throw new Error(`This picture is used by ${count} ${locations}. Remove those uses first.`);
+  }
+  const assets = (project.assets ?? []).filter((asset) => asset.id !== id);
+  const next = { ...project };
+  if (assets.length === 0) delete next.assets;
+  else next.assets = assets;
+  return next;
+}
+
+/** Remove pictures which no image or symbol references. */
 export function removeUnusedAssets(project: Project): Project {
   if (project.assets === undefined) return project;
   const used = usedAssetIds(project);
@@ -314,28 +385,104 @@ function clearRemovedReferences(
     if (image?.startsWith("asset:") && removed.has(image.slice("asset:".length))) return null;
     return image;
   }
+  function missing(reference: string | null | undefined): boolean {
+    return typeof reference === "string" &&
+      reference.startsWith("asset:") &&
+      removed.has(reference.slice("asset:".length));
+  }
   return {
     ...project,
     componentDefinitions: project.componentDefinitions.map((definition) => {
+      if (!Array.isArray(definition.icons)) return definition;
+      let iconsChanged = false;
+      const icons = definition.icons.map((icon) => {
+        if (!missing(icon.picture)) return icon;
+        iconsChanged = true;
+        const next = { ...icon };
+        delete next.picture;
+        return next;
+      });
       const appearance = definition.appearance;
+      let nextAppearance = appearance;
       if (appearance?.kind === "board") {
         const image = clear(appearance.image, fieldKey(definition, "board"));
-        return image === null
-          ? { ...definition, appearance: { ...appearance, image: "" } }
-          : definition;
+        if (image === null) nextAppearance = { ...appearance, image: "" };
+      } else if (appearance?.kind === "card") {
+        const front = clear(appearance.front.image, fieldKey(definition, "front"));
+        const back = clear(appearance.back.image, fieldKey(definition, "back"));
+        if (front !== appearance.front.image || back !== appearance.back.image) {
+          nextAppearance = {
+            ...appearance,
+            front: {
+              ...appearance.front,
+              image: front,
+              icons: appearance.front.icons,
+            },
+            back: {
+              ...appearance.back,
+              image: back,
+              icons: appearance.back.icons,
+            },
+          };
+        }
       }
-      if (appearance?.kind !== "card") return definition;
-      const front = clear(appearance.front.image, fieldKey(definition, "front"));
-      const back = clear(appearance.back.image, fieldKey(definition, "back"));
-      if (front === appearance.front.image && back === appearance.back.image) return definition;
+      if (!iconsChanged && nextAppearance === appearance) {
+        return definition;
+      }
       return {
         ...definition,
-        appearance: {
-          ...appearance,
-          front: { ...appearance.front, image: front },
-          back: { ...appearance.back, image: back },
-        },
+        icons,
+        ...(nextAppearance === undefined ? {} : { appearance: nextAppearance }),
       };
+    }),
+    ...(project.cardLayouts === undefined
+      ? {}
+      : {
+          cardLayouts: project.cardLayouts.map((layout) => {
+            if (
+              typeof layout.valueStyles !== "object" ||
+              layout.valueStyles === null ||
+              Array.isArray(layout.valueStyles)
+            ) {
+              return layout;
+            }
+            let changed = false;
+            const valueStyles: NonNullable<typeof layout.valueStyles> = {};
+            for (const [attribute, byValue] of Object.entries(layout.valueStyles)) {
+              if (typeof byValue !== "object" || byValue === null || Array.isArray(byValue)) {
+                continue;
+              }
+              const nextValues: NonNullable<typeof layout.valueStyles>[string] = {};
+              for (const [value, style] of Object.entries(byValue)) {
+                if (!missing(style.symbol)) {
+                  nextValues[value] = style;
+                  continue;
+                }
+                changed = true;
+                const nextStyle = { ...style };
+                delete nextStyle.symbol;
+                if (Object.keys(nextStyle).length > 0) nextValues[value] = nextStyle;
+              }
+              if (Object.keys(nextValues).length > 0) valueStyles[attribute] = nextValues;
+            }
+            if (!changed) return layout;
+            const next = { ...layout };
+            if (Object.keys(valueStyles).length === 0) delete next.valueStyles;
+            else next.valueStyles = valueStyles;
+            return next;
+          }),
+        }),
+    derivedValues: project.derivedValues.map((derived) => {
+      if (!Array.isArray(derived.pins)) return derived;
+      let changed = false;
+      const pins = derived.pins.map((pin) => {
+        if (!missing(pin.icon)) return pin;
+        changed = true;
+        const next = { ...pin };
+        delete next.icon;
+        return next;
+      });
+      return changed ? { ...derived, pins } : derived;
     }),
   };
 }
@@ -393,6 +540,35 @@ export async function prepareProject(project: Project): Promise<PreparedProject>
         invalidFields.add(key);
         notices.push(`“${fieldName(definition, field.side)}” could not be shown and was left out.`);
       }
+    }
+  }
+  let symbolNotice = false;
+  function missingSymbol(reference: string | null | undefined): boolean {
+    if (typeof reference !== "string" || !reference.startsWith("asset:")) return false;
+    const id = reference.slice("asset:".length);
+    if (originalAssets.some((asset) => asset.id === id)) return false;
+    removed.add(id);
+    if (!symbolNotice) {
+      notices.push("A symbol picture could not be shown and was left out.");
+      symbolNotice = true;
+    }
+    return true;
+  }
+  for (const definition of renamed.componentDefinitions) {
+    if (Array.isArray(definition.icons)) {
+      for (const icon of definition.icons) missingSymbol(icon.picture);
+    }
+  }
+  for (const derived of renamed.derivedValues) {
+    if (!Array.isArray(derived.pins)) continue;
+    for (const pin of derived.pins) missingSymbol(pin.icon);
+  }
+  for (const layout of renamed.cardLayouts ?? []) {
+    const styles = layout.valueStyles;
+    if (typeof styles !== "object" || styles === null || Array.isArray(styles)) continue;
+    for (const byValue of Object.values(styles)) {
+      if (typeof byValue !== "object" || byValue === null || Array.isArray(byValue)) continue;
+      for (const style of Object.values(byValue)) missingSymbol(style.symbol);
     }
   }
   let next: Project = renamed.assets === undefined ? { ...renamed } : { ...renamed, assets: kept };

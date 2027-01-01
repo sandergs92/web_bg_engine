@@ -68,6 +68,61 @@ describe("project pictures", () => {
     ).not.toThrow();
   });
 
+  it("validates picture symbols, pin icons, and one-colour metadata", async () => {
+    const input = withPicture(await project());
+    const card = input.componentDefinitions.find((definition) => definition.type === "card");
+    const layout = input.cardLayouts?.[0];
+    const attribute = card?.attributes[0];
+    if (card === undefined || layout === undefined || attribute === undefined) {
+      throw new Error("Missing symbol fixture");
+    }
+    input.assets![0]!.oneColour = true;
+    card.icons.push({
+      id: "symbol",
+      name: "Picture",
+      picture: "asset:picture",
+      effectTemplateId: null,
+      actionId: null,
+      parameters: {},
+    });
+    layout.valueStyles = { [attribute.id]: { value: { symbol: "asset:picture" } } };
+    input.derivedValues = [{
+      id: "derived",
+      name: "Derived",
+      formula: { kind: "literal", value: 1 },
+      sourceId: input.rulebook.sources[0]!.id,
+      pins: [{
+        target: { kind: "component", componentDefinitionId: card.id },
+        label: "Derived",
+        icon: "asset:picture",
+      }],
+    }];
+    expect(() => validatePresentation(input)).not.toThrow();
+
+    const missing = clone(input);
+    missing.assets = [];
+    expect(() => validatePresentation(missing)).toThrow(/unknown picture/);
+    expect(() => validatePresentation(withoutAssets(input), true)).not.toThrow();
+    expect(() =>
+      initializeGame(
+        withoutAssets(input),
+        input.layouts[0]!.id,
+        seats,
+        7,
+        { setup: false },
+      ),
+    ).not.toThrow();
+
+    const wrongMetadata = clone(input);
+    Reflect.set(wrongMetadata.assets![0]!, "oneColour", "yes");
+    expect(() => validatePresentation(wrongMetadata)).toThrow(/boolean/);
+
+    const wrongPicture = clone(input);
+    const wrongCard = wrongPicture.componentDefinitions.find((piece) => piece.id === card.id)!;
+    Reflect.set(wrongCard.icons.find((icon) => icon.id === "symbol")!, "picture", "heart");
+    expect(() => validatePresentation(wrongPicture)).toThrow(/asset reference/);
+  });
+
   it("removes only the payload collection without changing picture references", async () => {
     const input = withPicture(await project());
     const gameProject = withoutAssets(input);
