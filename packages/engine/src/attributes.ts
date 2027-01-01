@@ -1,6 +1,7 @@
 import { requireById } from "./lookup.js";
 import { NoChangeError } from "./no-change.js";
 import { projectById, projectFirstById } from "./project-definitions.js";
+import { componentAudience } from "./read-tracker.js";
 import type {
   ApplyResult,
   Attribute,
@@ -351,6 +352,14 @@ function visibilityForHolder(
     "component",
   );
   const { zone, definition } = componentZone(state, component);
+  if (definition.topVisible === true) {
+    const audience = componentAudience(state, component.id);
+    return {
+      visibility: audience.visibility,
+      viewers: [...audience.viewers],
+      ownerOnlyComponent: definition.visibility === "owner-only",
+    };
+  }
   if (definition.visibility === "owner-only") {
     const owner = zone.seatId ?? definition.owner;
     return {

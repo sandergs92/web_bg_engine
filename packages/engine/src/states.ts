@@ -1,6 +1,7 @@
 import { requireById as requireOne } from "./lookup.js";
 import { randomInteger } from "./random.js";
 import { projectById } from "./project-definitions.js";
+import { componentAudience } from "./read-tracker.js";
 import type {
   ComponentDefinition,
   ComponentInstance,
@@ -106,7 +107,9 @@ function resolution(
     ),
     ...(generator === undefined ? {} : { generator }),
   };
-  const visibility = visibilityFor(zone, zoneDefinition);
+  const visibility = zoneDefinition.topVisible === true
+    ? componentAudience(nextGameState, component.id)
+    : visibilityFor(zone, zoneDefinition);
   const payload = type === "component.rolled"
     ? {
         componentId: component.id,

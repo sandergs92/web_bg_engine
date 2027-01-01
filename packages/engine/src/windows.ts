@@ -10,10 +10,13 @@ import {
   audienceFor,
   combineAudiences,
   CollectedReads,
+  componentAudience,
   isVisible,
   readsPublic,
 } from "./read-tracker.js";
 import { EMITTED_EVENT_TYPES } from "./rules-schema.js";
+import { references } from "./template-references.js";
+import type { TemplateReference } from "./template-references.js";
 import { countIteration, emit } from "./runtime.js";
 import type { Run } from "./runtime.js";
 import type {
@@ -83,6 +86,7 @@ function componentVisibility(run: Run, componentId: string): EventVisibility {
     zone.definitionId,
   );
   if (definition === undefined || definition.visibility === "public") return publicVisibility();
+  if (definition.topVisible === true) return componentAudience(run.state, componentId);
   const owner = zone?.seatId ?? definition.owner;
   return { visibility: "owner-only", viewers: owner === null ? [] : [owner] };
 }
@@ -162,32 +166,11 @@ function templateAllowed(
   throw new TypeError(`Effect template "${template.id}" modifier must be boolean.`);
 }
 
-function references(
-  definition: ComponentDefinition,
-  template: EffectTemplateDefinition,
-): Array<{ clauseId: string | null; parameters: JsonObject }> {
-  const result: Array<{ clauseId: string | null; parameters: JsonObject }> = [];
-  for (const clause of definition.clauses) {
-    if (clause.status === "mapped" && clause.effectTemplateId === template.id) {
-      result.push({ clauseId: clause.id, parameters: clause.parameters });
-    }
-  }
-  for (const icon of definition.icons) {
-    if (icon.effectTemplateId === template.id) {
-      result.push({ clauseId: null, parameters: icon.parameters });
-    }
-  }
-  if (definition.keywords.includes(template.id)) {
-    result.push({ clauseId: null, parameters: {} });
-  }
-  return result;
-}
-
-type Reference = ReturnType<typeof references>[number];
+type Reference = TemplateReference;
 
 interface ReferenceCache {
   definitions: readonly ComponentDefinition[];
-  byTemplate: Map<string, Map<string, Reference[]>>;
+  byTemplate: Map<string, Map<string, TemplateReference[]>>;
 }
 
 const referencesByProject = new WeakMap<Project, ReferenceCache>();

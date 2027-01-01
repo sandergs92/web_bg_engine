@@ -1,16 +1,22 @@
 import { activeSeats } from "./core-actions.js";
+import { componentsWithId } from "./component-index.js";
 import { evaluateExpression } from "./derived.js";
 import { derivedMemoForState } from "./derived-memo.js";
 import type { DerivedMemo } from "./derived-memo.js";
 import { legalMoves } from "./legal.js";
+import { projectHasTopVisible } from "./project-definitions.js";
 import {
   CollectedReads,
+  audienceAllows,
+  componentVisibleTo,
   isVisible,
   readsPublic,
   readsVisibleTo,
+  reportModifierReads,
 } from "./read-tracker.js";
 import type {
   ComponentInstance,
+  ComponentRead,
   EventCause,
   Expression,
   GameEvent,
@@ -79,6 +85,15 @@ function rankingVisibleTo(
         reads,
         derivedMemo,
       });
+      if (state.status === "ended" && projectHasTopVisible(state.project) &&
+        scoring.result !== undefined) {
+        evaluateExpression(scoring.result, {
+          state,
+          item: { kind: "seat", id: seat.id },
+          reads,
+          derivedMemo,
+        });
+      }
     }
   } catch {
     return false;
@@ -114,7 +129,7 @@ function componentIsVisible(
   return memberships.some((membership) => membership.component.id === componentId);
 }
 
-function eventMemberships(state: GameState, player: SeatId): Membership[] {
+function eventMembershipsLegacy(state: GameState, player: SeatId): Membership[] {
   return state.components.flatMap((component) => {
     const memberships = state.zones.flatMap((zone) =>
       zone.componentIds
@@ -126,6 +141,26 @@ function eventMemberships(state: GameState, player: SeatId): Membership[] {
       memberships.length !== 1 ||
       memberships[0]!.id !== component.zoneId ||
       !isVisible(state, memberships[0]!, player)
+    ) {
+      return [];
+    }
+    return [{ component, zone: memberships[0]! }];
+  });
+}
+
+function eventMemberships(state: GameState, player: SeatId): Membership[] {
+  return state.components.flatMap((component) => {
+    const memberships = state.zones.flatMap((zone) =>
+      zone.componentIds
+        .filter((id) => id === component.id)
+        .map(() => zone),
+    );
+    if (
+      state.components.filter((candidate) => candidate.id === component.id).length !== 1 ||
+      memberships.length !== 1 ||
+      state.zones.filter((candidate) => candidate.id === memberships[0]!.id).length !== 1 ||
+      memberships[0]!.id !== component.zoneId ||
+      !componentVisibleTo(state, component.id, player)
     ) {
       return [];
     }
@@ -163,10 +198,12 @@ function visibleMoves(
   return moves.filter((move) => !containsComponentId(move, hidden));
 }
 
-function modifierReads(modifier: ModifierInstance): CollectedReads {
+function modifierReads(
+  state: GameState,
+  modifier: ModifierInstance,
+): CollectedReads {
   const reads = new CollectedReads();
-  for (const zoneId of modifier.readZoneIds ?? []) reads.zone(zoneId);
-  for (const audience of modifier.readAudiences ?? []) reads.event(audience);
+  reportModifierReads(state, modifier, reads);
   return reads;
 }
 
@@ -183,7 +220,7 @@ function modifierVisible(
   if (containsComponentId(modifier.value, hiddenComponentIds(state, memberships))) {
     return false;
   }
-  const reads = modifierReads(modifier);
+  const reads = modifierReads(state, modifier);
   const sourceMemberships = state.zones.flatMap((zone) =>
     zone.componentIds.filter((id) => id === source[0]!.id).map(() => zone));
   const sourceHasOneMembership = sourceMemberships.length === 1 &&
@@ -268,28 +305,11 @@ export function viewFor(state: GameState, player: SeatId): PlayerView {
   const zones = state.zones.filter(
     (zone) =>
       state.zones.filter((candidate) => candidate.id === zone.id).length === 1 &&
-      isVisible(state, zone, player),
+      (isVisible(state, zone, player) ||
+        zone.componentIds.some((id) => componentVisibleTo(state, id, player))),
   );
   const zoneIds = zones.map((zone) => zone.id);
-  const includedMemberships = state.components.flatMap((component) => {
-    const memberships = state.zones.flatMap((zone) =>
-      zone.componentIds
-        .filter((id) => id === component.id)
-        .map(() => zone),
-    );
-    const zone = memberships[0];
-    if (
-      state.components.filter((candidate) => candidate.id === component.id)
-        .length !== 1 ||
-      memberships.length !== 1 ||
-      zone === undefined ||
-      zone.id !== component.zoneId ||
-      !zones.includes(zone)
-    ) {
-      return [];
-    }
-    return [{ component, zone }];
-  });
+  const includedMemberships = eventMemberships(state, player);
   const pendingDecision = state.pendingDecision;
   const hiddenZones = state.zones
     .filter((zone) => !isVisible(state, zone, player))
@@ -297,10 +317,13 @@ export function viewFor(state: GameState, player: SeatId): PlayerView {
       zoneId: zone.id,
       definitionId: zone.definitionId,
       seatId: zone.seatId,
-      count: zone.componentIds.length,
+      count: zone.componentIds.filter(
+        (id) => !componentVisibleTo(state, id, player)
+      ).length,
     }));
   const derivedMemo = derivedMemoForState(state);
-  const showOutcome = state.status === "ended" || rankingVisibleTo(state, player, derivedMemo);
+  const showOutcome = (state.status === "ended" && !projectHasTopVisible(state.project)) ||
+    rankingVisibleTo(state, player, derivedMemo);
 
   return {
     seats: cloneJson(state.seats),
@@ -479,6 +502,54 @@ function projectedEvent(
   });
 }
 
+function containsKnownComponent(state: GameState, value: unknown): boolean {
+  if (typeof value === "string") {
+    return componentsWithId(state.components, value).length > 0;
+  }
+  if (Array.isArray(value)) {
+    return value.some((item) => containsKnownComponent(state, item));
+  }
+  if (typeof value === "object" && value !== null) {
+    return Object.entries(value).some(([key, item]) =>
+      containsKnownComponent(state, key) || containsKnownComponent(state, item)
+    );
+  }
+  return false;
+}
+
+function causeVisibleForEvent(
+  event: GameEvent,
+  player: SeatId,
+  memberships: readonly Membership[],
+  topVisible: boolean,
+): boolean | undefined {
+  const componentId = event.cause.componentId;
+  if (componentId == null) return undefined;
+  if (!topVisible) return componentIsVisible(componentId, memberships);
+  const reads = event.componentReads?.filter((read) =>
+    read.componentId === componentId
+  ) ?? [];
+  return reads.length > 0 && reads.every((read) =>
+    audienceAllows(read.audience, player)
+  );
+}
+
+function eventPayloadAllowed(
+  event: GameEvent,
+  state: GameState,
+  player: SeatId,
+): boolean {
+  if (!audienceAllows(event, player)) return false;
+  const reads: ComponentRead[] | undefined = event.componentReads;
+  if (reads === undefined) return !containsKnownComponent(state, event.payload);
+  if (event.viewers.length > 1) {
+    return event.viewers.every((viewer) => reads.every((read) =>
+      audienceAllows(read.audience, viewer)
+    ));
+  }
+  return reads.every((read) => audienceAllows(read.audience, player));
+}
+
 /**
  * Copy an owner-only event for a listed viewer. With several viewers one of
  * them may not know every card in it, such as a transfer between two hands;
@@ -487,14 +558,28 @@ function projectedEvent(
 function projectOwnerEvent(
   event: GameEvent,
   state: GameState,
+  player: SeatId,
   memberships: readonly Membership[],
+  topVisible: boolean,
 ): GameEvent | null {
-  if (
-    event.viewers.length > 1 &&
-    containsComponentId(event.payload, hiddenComponentIds(state, memberships))
-  ) return null;
+  if (!topVisible) {
+    if (
+      event.viewers.length > 1 &&
+      containsComponentId(event.payload, hiddenComponentIds(state, memberships))
+    ) return null;
+    const projected = cloneJson(event);
+    projected.cause = projectEventCause(event, memberships);
+    if (projected.type === "game.initialized") delete projected.payload.seed;
+    return projected;
+  }
+  if (!eventPayloadAllowed(event, state, player)) return null;
   const projected = cloneJson(event);
-  projected.cause = projectEventCause(event, memberships);
+  delete projected.componentReads;
+  projected.cause = projectEventCause(
+    event,
+    memberships,
+    causeVisibleForEvent(event, player, memberships, true),
+  );
   if (projected.type === "game.initialized") delete projected.payload.seed;
   return projected;
 }
@@ -516,7 +601,7 @@ function projectPayload(
   return payload;
 }
 
-function projectEvent(
+function projectEventLegacy(
   event: GameEvent,
   state: GameState,
   player: SeatId,
@@ -552,13 +637,72 @@ function projectEvent(
 
   if (event.visibility === "hidden-from-all") return null;
   if (event.visibility === "owner-only") {
-    return event.viewers.includes(player) ? projectOwnerEvent(event, state, memberships) : null;
+    return event.viewers.includes(player)
+      ? projectOwnerEvent(event, state, player, memberships, false)
+      : null;
   }
   if (event.visibility !== "public") return null;
   const fields = Object.prototype.hasOwnProperty.call(publicPayloadFields, event.type) ? publicPayloadFields[event.type] : undefined;
   if (fields === undefined) return null;
   const payload = projectPayload(event, fields);
   return payload === undefined ? null : projectedEvent(event, payload, memberships);
+}
+
+function projectEventTopVisible(
+  event: GameEvent,
+  state: GameState,
+  player: SeatId,
+  memberships: readonly Membership[],
+): GameEvent | null {
+  const causeComponentVisible = causeVisibleForEvent(event, player, memberships, true);
+  if (event.type === "component.moved") {
+    const payload = projectPayload(event, publicPayloadFields["component.moved"]!);
+    if (payload === undefined) return null;
+    const canSeeSource = typeof payload.fromZoneId === "string" &&
+      zoneIsVisible(state, payload.fromZoneId, player);
+    const canSeeTarget = typeof payload.toZoneId === "string" &&
+      zoneIsVisible(state, payload.toZoneId, player);
+    if (!audienceAllows(event, player)) payload.componentId = null;
+    if (!canSeeSource && !canSeeTarget) {
+      payload.position = null;
+      payload.cell = null;
+    }
+    return projectedEvent(event, payload, memberships, causeComponentVisible);
+  }
+
+  if (event.type === "zone.shuffled") {
+    const payload = projectPayload(event, publicPayloadFields["zone.shuffled"]!);
+    if (payload === undefined) return null;
+    if (typeof payload.zoneId !== "string" || !zoneIsVisible(state, payload.zoneId, player)) {
+      delete payload.order;
+    }
+    return projectedEvent(event, payload, memberships, causeComponentVisible);
+  }
+
+  if (event.visibility === "hidden-from-all") return null;
+  if (event.visibility === "owner-only") {
+    return event.viewers.includes(player)
+      ? projectOwnerEvent(event, state, player, memberships, true)
+      : null;
+  }
+  if (event.visibility !== "public") return null;
+  const fields = Object.prototype.hasOwnProperty.call(publicPayloadFields, event.type) ? publicPayloadFields[event.type] : undefined;
+  if (fields === undefined) return null;
+  const payload = projectPayload(event, fields);
+  if (payload === undefined || !eventPayloadAllowed(event, state, player)) return null;
+  return projectedEvent(event, payload, memberships, causeComponentVisible);
+}
+
+function projectEvent(
+  event: GameEvent,
+  state: GameState,
+  player: SeatId,
+  memberships: readonly Membership[],
+  topVisible: boolean,
+): GameEvent | null {
+  return topVisible
+    ? projectEventTopVisible(event, state, player, memberships)
+    : projectEventLegacy(event, state, player, memberships);
 }
 
 function nearestVisibleParent(
@@ -610,10 +754,13 @@ export function redactEventsFor(
       eventsBySequence.set(event.sequence, event);
     }
   }
-  const memberships = eventMemberships(state, player);
+  const topVisible = projectHasTopVisible(state.project);
+  const memberships = topVisible
+    ? eventMemberships(state, player)
+    : eventMembershipsLegacy(state, player);
   const retained = events.map((event) =>
     sequenceCounts.get(event.sequence) === 1
-      ? projectEvent(event, state, player, memberships)
+      ? projectEvent(event, state, player, memberships, topVisible)
       : null,
   );
   const retainedSequences = new Set(

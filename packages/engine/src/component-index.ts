@@ -95,6 +95,15 @@ export function componentsWithId(
   return components.filter((component) => component.id === id);
 }
 
+/** Indexed lookup for the repeated visibility checks of a published state. */
+export function componentsWithIdIndexed(
+  components: readonly ComponentInstance[],
+  id: EntityId,
+): readonly ComponentInstance[] {
+  if (enabled) return componentMatches(components, id).map((match) => match.component);
+  return components.filter((component) => component.id === id);
+}
+
 /** Look up a component while retaining the old unknown/ambiguous diagnostics. */
 export function componentById(
   components: readonly ComponentInstance[],

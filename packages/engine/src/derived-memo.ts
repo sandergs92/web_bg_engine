@@ -3,6 +3,7 @@ import type { AvailableAction } from "./core-actions.js";
 import { CollectedReads } from "./read-tracker.js";
 import type { ReadTracker } from "./read-tracker.js";
 import type {
+  ComponentRead,
   EntityId,
   EventAudience,
   GameState,
@@ -12,6 +13,8 @@ import type {
 
 export interface DerivedMemoReads {
   zones: ReadonlySet<EntityId> | readonly EntityId[];
+  directZones?: readonly EntityId[];
+  components?: readonly ComponentRead[];
   events: readonly EventAudience[];
 }
 
@@ -41,7 +44,24 @@ function freezeMemoValue(value: unknown): void {
 function copyReads(reads: CollectedReads, guarded: boolean): DerivedMemoReads {
   // The collecting tracker is not used after a successful evaluation. Guarded
   // entries use arrays because Object.freeze does not freeze a Set's contents.
-  return { zones: guarded ? [...reads.zones] : reads.zones, events: reads.events };
+  const components = reads.components === undefined
+    ? undefined
+    : reads.componentReadList();
+  return {
+    zones: guarded ? [...reads.zones] : reads.zones,
+    ...(components === undefined ? {} : {
+      directZones: [...(reads.directZones ?? reads.zones)],
+      components: components.map((read) => ({
+        componentId: read.componentId,
+        zoneId: read.zoneId,
+        audience: {
+          visibility: read.audience.visibility,
+          viewers: [...read.audience.viewers],
+        },
+      })),
+    }),
+    events: reads.events,
+  };
 }
 
 /** Values and their reads for one finished state or one expression evaluation. */
@@ -93,7 +113,12 @@ export function reportMemoReads(
   tracker: ReadTracker | undefined,
 ): void {
   if (tracker === undefined) return;
-  for (const zoneId of entry.reads.zones) tracker.zone(zoneId);
+  const directZones = entry.reads.directZones ?? entry.reads.zones;
+  for (const zoneId of directZones) tracker.zone(zoneId);
+  for (const read of entry.reads.components ?? []) {
+    if (tracker.component !== undefined) tracker.component(read);
+    else tracker.zone(read.zoneId);
+  }
   for (const event of entry.reads.events) tracker.event(event);
   // Whoever builds on a value that counts events depends on them too.
   if (entry.eventDependent) tracker.eventCount?.();

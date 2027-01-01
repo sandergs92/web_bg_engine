@@ -2,6 +2,7 @@ import { requireById } from "./lookup.js";
 import { isMissingCell } from "./cells.js";
 import { NoChangeError } from "./no-change.js";
 import { projectById } from "./project-definitions.js";
+import { componentAudience, unionAudiences } from "./read-tracker.js";
 import type {
   ApplyResult,
   CellAddress,
@@ -703,6 +704,17 @@ function eventPlacement(
   };
 }
 
+function topVisibleEventVisibility(
+  previousState: GameState,
+  state: GameState,
+  componentId: EntityId,
+): { visibility: ZoneDefinition["visibility"]; viewers: SeatId[] } {
+  return unionAudiences(
+    componentAudience(previousState, componentId),
+    componentAudience(state, componentId),
+  );
+}
+
 function eventVisibility(
   state: GameState,
   sourceZone: ZoneInstance,
@@ -936,13 +948,16 @@ export function resolveZoneMove(state: GameState, move: Move, authority: "player
     ? nextSource
     : requireById(nextState.zones, targetZone.id, `target zone`);
 
-  const visibility = eventVisibility(
-    nextState,
-    nextSource,
-    sourceDefinition,
-    nextTarget,
-    nextTargetDefinition,
-  );
+  const visibility = sourceDefinition.topVisible === true ||
+    targetDefinition.topVisible === true
+    ? topVisibleEventVisibility(state, nextState, nextComponent.id)
+    : eventVisibility(
+        nextState,
+        nextSource,
+        sourceDefinition,
+        nextTarget,
+        nextTargetDefinition,
+      );
   const eventPlacementValue = eventPlacement(
     nextTargetDefinition,
     nextComponent,

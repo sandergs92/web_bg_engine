@@ -6,13 +6,14 @@ import { generateMoves } from "./generated-moves.js";
 import { endModifier, startModifier } from "./modifiers.js";
 import { NoChangeError } from "./no-change.js";
 import { projectById, projectFirstById } from "./project-definitions.js";
-import { reportComponentReads } from "./read-tracker.js";
+import { readsUseTopVisible, reportComponentReads } from "./read-tracker.js";
 import { isPrimitiveMove } from "./primitives.js";
 import { roll as rollState, setState as setComponentState } from "./states.js";
 import type { StateResolution } from "./states.js";
 import { askPrompt } from "./prompts.js";
 import { countIteration, emit, performMove } from "./runtime.js";
 import { finishGame } from "./scoring.js";
+import { componentReferences } from "./template-references.js";
 import type { Run } from "./runtime.js";
 import { zoneDefinitionFor } from "./zones.js";
 import type {
@@ -116,7 +117,11 @@ function resolveAttribute(
     attributes = uniqueById(run.state.seats, concrete.seatId, "seat").attributes;
   } else {
     const component = uniqueById(run.state.components, concrete.componentId, "component");
-    context.reads?.zone(component.zoneId);
+    if (context.reads !== undefined && !readsUseTopVisible(run.state, context.reads)) {
+      context.reads.zone(component.zoneId);
+    } else if (context.reads !== undefined) {
+      reportComponentReads(run.state, component.id, context.reads);
+    }
     attributes = component.attributes;
   }
   const matches = attributes.filter((attribute) => attribute.definitionId === definitionId);
@@ -284,6 +289,46 @@ function runTemplate(run: Run, node: Extract<EffectNode, { kind: "template" }>, 
   });
 }
 
+function componentEffect(
+  run: Run,
+  node: Extract<EffectNode, { kind: "componentEffect" }>,
+  scope: EffectScope,
+): void {
+  const context = expressionContext(run, scope);
+  const componentId = readId(
+    evaluateExpression(node.componentId, context),
+    "Component ID",
+  );
+  const component = uniqueById(run.state.components, componentId, "component");
+  reportComponentReads(run.state, componentId, run.reads);
+  const definition = projectById(
+    run.state.project,
+    "componentDefinitions",
+    run.state.project.componentDefinitions,
+    component.definitionId,
+    "component definition",
+  );
+  const references = componentReferences(
+    definition,
+    run.state.project.effectTemplates,
+  );
+  for (const reference of references) {
+    countIteration(run);
+    runEffect(run, reference.template.compiled, {
+      sourceComponentId: componentId,
+      event: scope.event,
+      parameters: { ...reference.template.parameters, ...reference.parameters },
+      cause: {
+        ...scope.cause,
+        clauseId: reference.clauseId,
+        effectId: reference.template.id,
+        rule: { kind: "effectTemplate", id: reference.template.id },
+        componentId,
+      },
+    });
+  }
+}
+
 function prompt(run: Run, node: Extract<EffectNode, { kind: "prompt" }>, scope: EffectScope): void {
   const context = expressionContext(run, scope);
   const seatId = readId(evaluateExpression(node.seatId, context), "Prompt seat ID");
@@ -385,6 +430,9 @@ export function runEffect(run: Run, node: EffectNode, scope: EffectScope): void 
       return;
     case "prompt":
       prompt(run, node, scope);
+      return;
+    case "componentEffect":
+      componentEffect(run, node, scope);
       return;
     case "endPhase":
       endPhase(run, node, scope);

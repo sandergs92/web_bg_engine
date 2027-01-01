@@ -813,3 +813,5 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Second review: BLOCK, four findings; two to fix (`docs/tasks/c1b.md`), two no faults.
 - On 1 January the computer crashed after both had finished. No file was damaged, the tests passed, and a new worker got the rest.
 - The orchestrator had started the reviewer in the same step as the command that wrote its diff, so the diff was missing. Diffs are written first now, into `.review/`.
+- C1b by a new worker: both points fixed with five tests.
+- Third review, of the whole of C1: BLOCK, four findings. Taken: the search for pieces in an event now starts only in projects with an open top. Not faults: the position of a card moved out of a zone one can see is told as it always was; a move offered because of a hidden card, and a reaction to the effect of a hidden card, are published by the rule's author (known limit for online play, `progress.md`).

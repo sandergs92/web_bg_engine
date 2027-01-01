@@ -1,4 +1,5 @@
 import { possibleStates } from "./states.js";
+import { componentReferences } from "./template-references.js";
 import type { Project, Seat } from "./types.js";
 
 export const EMITTED_EVENT_TYPES: readonly string[] = [
@@ -354,6 +355,54 @@ function validateStateEffect(
     );
   }
 }
+function componentEffectReferences(
+  componentExpression: JsonRecord,
+  context: Context,
+): ReturnType<typeof componentReferences> {
+  const definitionIds = new Set<string>();
+  if (componentExpression.kind === "literal" &&
+    typeof componentExpression.value === "string") {
+    const componentId = componentExpression.value;
+    for (const definition of context.project.componentDefinitions) {
+      if (definition.id === componentId) definitionIds.add(definition.id);
+    }
+    for (const layout of context.project.layouts) {
+      for (const component of layout.components) {
+        if (component.id === componentId) definitionIds.add(component.definitionId);
+      }
+    }
+  }
+  if (definitionIds.size === 0) {
+    for (const definition of context.project.componentDefinitions) {
+      definitionIds.add(definition.id);
+    }
+  }
+  for (const id of definitionIds) {
+    const definition = context.project.componentDefinitions.find((candidate) =>
+      candidate.id === id
+    );
+    if (definition === undefined) continue;
+    for (const clause of definition.clauses) {
+      if (clause.status === "mapped" && clause.effectTemplateId !== null) {
+        assertReference(clause.effectTemplateId, context.templates, "effect template");
+      }
+    }
+    for (const icon of definition.icons) {
+      if (icon.effectTemplateId !== null) {
+        assertReference(icon.effectTemplateId, context.templates, "effect template");
+      }
+    }
+  }
+  return [...definitionIds].flatMap((id) => {
+    const definition = context.project.componentDefinitions.find((candidate) =>
+      candidate.id === id
+    );
+    return definition === undefined
+      ? []
+      : componentReferences(definition, context.project.effectTemplates);
+  });
+}
+
 function effect(
   value: unknown,
   context: Context,
@@ -422,6 +471,16 @@ function effect(
       if ("then" in e) child(e.then); return;
     case "startModifier": modifier(e.modifier, context, itemLevels); return;
     case "endModifier": { const id = expression(e.modifierId, context, itemLevels); if (id.kind === "literal") context.modifierRefs.push(id.value); return; }
+    case "componentEffect": {
+      const componentExpression = idExpression(
+        e.componentId, context.components, context, itemLevels,
+      );
+      for (const reference of componentEffectReferences(componentExpression, context)) {
+        context.capture?.templates.add(reference.template.id);
+        references?.add(reference.template.id);
+      }
+      return;
+    }
     case "endPhase":
       if ("nextPhaseId" in e) assertReference(e.nextPhaseId, context.phases, "phase");
       return;

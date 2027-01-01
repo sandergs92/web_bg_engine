@@ -356,6 +356,8 @@ export interface ZoneDefinition {
   shownInPlay?: boolean | "whenNotEmpty";
   /** Group equal visible pieces into numbered piles in rows, groups and hands. */
   stackEqual?: boolean;
+  /** The face-up top piece of a non-public stack is public to everybody. */
+  topVisible?: boolean;
   /** Places for the other players' copies, in seat order from the viewer. */
   otherPlaces?: OtherPlace[];
   /** Colours along the outer edges of a grid with a fixed size. */
@@ -493,6 +495,7 @@ export type EffectNode =
     }
   | { kind: "startModifier"; modifier: ModifierTemplate }
   | { kind: "endModifier"; modifierId: Expression }
+  | { kind: "componentEffect"; componentId: Expression }
   | { kind: "endPhase"; nextPhaseId?: EntityId }
   | { kind: "endGame"; reason: string }
   | { kind: "replaceEvent"; effect: EffectNode | null };
@@ -598,6 +601,10 @@ export interface ModifierInstance {
   value: JsonValue;
   sourceZoneId?: EntityId;
   readZoneIds?: EntityId[];
+  /** Whole-zone reads, kept separately when component reads need metadata. */
+  readDirectZoneIds?: EntityId[];
+  /** Component reads and their audiences at the time they were collected. */
+  readComponents?: ComponentRead[];
   /** Audiences of nonpublic events its values were read from. */
   readAudiences?: EventAudience[];
   startSequence?: number;
@@ -642,6 +649,13 @@ export interface EventAudience {
   viewers: SeatId[];
 }
 
+/** A component read and the audience it had when the read was collected. */
+export interface ComponentRead {
+  componentId: EntityId;
+  zoneId: EntityId;
+  audience: EventAudience;
+}
+
 export interface GameEvent {
   sequence: number;
   /** A seat ID, or null for a system event. */
@@ -652,6 +666,8 @@ export interface GameEvent {
   visibility: Visibility;
   /** Seats allowed to see an owner-only event; empty for other visibilities. */
   viewers: SeatId[];
+  /** Component audiences at emission, used for topVisible event redaction. */
+  componentReads?: ComponentRead[];
 }
 
 export interface MoveSelection {

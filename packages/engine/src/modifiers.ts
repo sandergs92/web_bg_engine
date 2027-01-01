@@ -1,10 +1,17 @@
 import { evaluateExpression } from "./derived.js";
 import type { ExpressionContext } from "./derived.js";
 import { DerivedMemo } from "./derived-memo.js";
+import { projectHasTopVisible } from "./project-definitions.js";
 import type { EffectScope } from "./effects.js";
 import { emit } from "./runtime.js";
 import type { Run } from "./runtime.js";
-import { audienceFor, CollectedReads, reportComponentReads, reportZoneRead } from "./read-tracker.js";
+import {
+  audienceFor,
+  CollectedReads,
+  reportComponentReads,
+  reportModifierReads,
+  reportZoneRead,
+} from "./read-tracker.js";
 import type { ReadTracker } from "./read-tracker.js";
 import type {
   EntityId,
@@ -103,6 +110,19 @@ export function startModifier(run: Run, template: ModifierTemplate, scope: Effec
     value,
     ...(sourceZoneId === undefined ? {} : { sourceZoneId }),
     readZoneIds: [...reads.zones],
+    ...(projectHasTopVisible(run.state.project)
+      ? {
+          readDirectZoneIds: [...(reads.directZones ?? reads.zones)],
+          readComponents: reads.componentReadList().map((read) => ({
+            componentId: read.componentId,
+            zoneId: read.zoneId,
+            audience: {
+              visibility: read.audience.visibility,
+              viewers: [...read.audience.viewers],
+            },
+          })),
+        }
+      : {}),
     ...(reads.events.length === 0 ? {} : {
       readAudiences: reads.events.map(({ visibility, viewers }) => ({
         visibility, viewers: [...viewers],
@@ -124,8 +144,7 @@ export function startModifier(run: Run, template: ModifierTemplate, scope: Effec
 /** A modifier's events are as restricted as its source, scope and what it was read from. */
 function modifierAudience(run: Run, modifier: ModifierInstance): EventAudience {
   const reads = new CollectedReads();
-  for (const zoneId of modifier.readZoneIds ?? []) reads.zone(zoneId);
-  for (const audience of modifier.readAudiences ?? []) reads.event(audience);
+  reportModifierReads(run.state, modifier, reads);
   reportComponentReads(run.state, modifier.sourceId, reads);
   if (modifier.scope.kind === "zone") reportZoneRead(run.state, modifier.scope.zoneId, reads);
   if (modifier.scope.kind === "component") {

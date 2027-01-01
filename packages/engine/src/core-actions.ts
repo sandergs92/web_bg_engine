@@ -5,8 +5,8 @@ import { runEffect } from "./effects.js";
 import { rethrowFrozenWrite } from "./immutability.js";
 import { generateMoves } from "./generated-moves.js";
 import { modifierValue } from "./modifier-values.js";
-import { projectFirstById } from "./project-definitions.js";
-import { isVisible, reportMovePayloadReads } from "./read-tracker.js";
+import { projectFirstById, projectHasTopVisible } from "./project-definitions.js";
+import { isVisible, moveVisibleTo, reportMovePayloadReads } from "./read-tracker.js";
 import { legalSelection, matchOfferedMove } from "./selections.js";
 import type { ReadTracker } from "./read-tracker.js";
 import { isPrimitiveMove } from "./primitives.js";
@@ -29,6 +29,20 @@ export interface AvailableAction {
   cost: number;
   budgetExempt: boolean;
   moves: Move[];
+}
+
+function componentVisible(state: GameState, componentId: EntityId, seat: SeatId): boolean {
+  const components = state.components.filter((candidate) => candidate.id === componentId);
+  if (components.length !== 1) return false;
+  const component = components[0]!;
+  const memberships = state.zones.filter((zone) => zone.componentIds.includes(componentId));
+  if (memberships.length !== 1 || memberships[0]!.id !== component.zoneId) return false;
+  return isVisible(state, memberships[0]!, seat);
+}
+
+function selectionVisible(state: GameState, move: Move, seat: SeatId): boolean {
+  return move.select === undefined ||
+    move.select.of.every((componentId) => componentVisible(state, componentId, seat));
 }
 
 function actionContext(
@@ -171,20 +185,6 @@ function actionModifier(
   return result;
 }
 
-function componentVisible(state: GameState, componentId: EntityId, seat: SeatId): boolean {
-  const components = state.components.filter((candidate) => candidate.id === componentId);
-  if (components.length !== 1) return false;
-  const component = components[0]!;
-  const memberships = state.zones.filter((zone) => zone.componentIds.includes(componentId));
-  if (memberships.length !== 1 || memberships[0]!.id !== component.zoneId) return false;
-  return isVisible(state, memberships[0]!, seat);
-}
-
-function selectionVisible(state: GameState, move: Move, seat: SeatId): boolean {
-  return move.select === undefined ||
-    move.select.of.every((componentId) => componentVisible(state, componentId, seat));
-}
-
 export function availableActions(
   state: GameState,
   seat: SeatId,
@@ -219,6 +219,8 @@ export function availableActions(
   }
   const exhausted = phase !== null && budgetReached(actionState, phase, seat, reads);
   const result: AvailableAction[] = [];
+  const hasTopVisible = projectHasTopVisible(actionState.project);
+  const visibilityCache = hasTopVisible ? new Map<string, boolean>() : undefined;
   for (const action of actions) {
     const context = actionContext(actionState, seat, derivedStack, reads, memo);
     const originalCondition = evaluateExpression(action.condition, context);
@@ -233,9 +235,21 @@ export function availableActions(
     if (cost > 0 && action.costEffect == null) continue;
     if (exhausted && !budgetExempt) continue;
     const generated = generateMoves(action, seat, context);
-    // Whether a choice is offered depends on where its pieces are, also when it is left out.
-    for (const move of generated) reportMovePayloadReads(actionState, move.select?.of, reads);
-    const moves = generated.filter((move) => selectionVisible(actionState, move, seat));
+    let moves: Move[];
+    if (hasTopVisible) {
+      // A top-visible project needs component-level reads for every named piece.
+      for (const move of generated) {
+        reportMovePayloadReads(actionState, move.payload, reads);
+        reportMovePayloadReads(actionState, move.select?.of, reads);
+      }
+      moves = generated.filter((move) =>
+        moveVisibleTo(actionState, move, seat, visibilityCache)
+      );
+    } else {
+      // Keep the original path byte-for-byte for projects without topVisible.
+      for (const move of generated) reportMovePayloadReads(actionState, move.select?.of, reads);
+      moves = generated.filter((move) => selectionVisible(actionState, move, seat));
+    }
     if (moves.length === 0) continue;
     result.push({ action, cost, budgetExempt, moves });
   }

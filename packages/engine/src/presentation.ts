@@ -90,8 +90,11 @@ function validateOtherPlaces(zone: ZoneDefinition): void {
   const places: unknown = zone.otherPlaces;
   if (places === undefined) return;
   const label = `Zone "${zone.id}" otherPlaces`;
-  if (zone.perSeat !== true || zone.visibility !== "public") {
-    fail(label, "requires a public per-player zone.");
+  if (
+    zone.perSeat !== true ||
+    (zone.visibility !== "public" && zone.topVisible !== true)
+  ) {
+    fail(label, "requires a public per-player zone or a top-visible per-player zone.");
   }
   if (!Array.isArray(places) || places.length < 1 || places.length > 5) {
     fail(label, "must contain one to five rectangles.");
@@ -493,6 +496,13 @@ export function validatePresentation(
       fail(`Zone "${zone.id}" shownInPlay`, 'must be a boolean or "whenNotEmpty".');
     }
     boolean(zone.stackEqual, `Zone "${zone.id}" stackEqual`);
+    boolean(zone.topVisible, `Zone "${zone.id}" topVisible`);
+    if (zone.topVisible === true && zone.type !== "stack") {
+      fail(`Zone "${zone.id}" topVisible`, "requires a stack.");
+    }
+    if (zone.topVisible === true && zone.visibility === "public") {
+      fail(`Zone "${zone.id}" topVisible`, "requires a non-public zone.");
+    }
     validateOtherPlaces(zone);
     validateGridPresentation(zone);
   }

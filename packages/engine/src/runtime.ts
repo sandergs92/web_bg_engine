@@ -1,4 +1,6 @@
 import type { DerivedMemo } from "./derived-memo.js";
+import { projectHasTopVisible } from "./project-definitions.js";
+import { eventComponentReads } from "./event-reads.js";
 import { automaticIterationCap } from "./rules-schema.js";
 import { resolvePrimitive } from "./primitives.js";
 import type { EffectScope } from "./effects.js";
@@ -47,6 +49,8 @@ export interface Run {
   /** Expression guards of the evaluation that started a scratch run. */
   derivedStack?: readonly EntityId[];
   reads?: ReadTracker;
+  /** Whether this run's project needs event-time component audiences. */
+  topVisible?: boolean;
   /** Restriction while an effect with a hidden expression order is running. */
   eventAudience?: EventAudience;
   /** Audiences of events emitted under that restriction, for nested windows. */
@@ -99,6 +103,10 @@ function appendEvent(run: Run, event: GameEvent): void {
   };
 }
 
+function topVisibleForRun(run: Run): boolean {
+  return run.topVisible ??= projectHasTopVisible(run.state.project);
+}
+
 export function emit(run: Run, input: EmitEvent): GameEvent {
   // A prompt belongs to its asked seat, even when its order read is hidden.
   const eventAudience = run.eventAudience !== undefined &&
@@ -111,6 +119,9 @@ export function emit(run: Run, input: EmitEvent): GameEvent {
       visibility: input.visibility ?? "public",
       viewers: input.viewers ?? [],
     }, eventAudience)!;
+  const componentReads = run.topVisible === false
+    ? undefined
+    : eventComponentReads(run.state, input.payload, input.cause, () => topVisibleForRun(run));
   const event: GameEvent = {
     sequence: run.state.sequence.nextEventSequence,
     actor: input.actor,
@@ -119,6 +130,7 @@ export function emit(run: Run, input: EmitEvent): GameEvent {
     payload: input.payload,
     visibility: visibility.visibility,
     viewers: visibility.viewers,
+    ...(componentReads === undefined ? {} : { componentReads }),
   };
   if (eventAudience !== undefined && eventAudience.visibility !== "public") {
     run.orderAudiences ??= new Map();

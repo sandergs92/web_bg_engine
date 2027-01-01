@@ -1,6 +1,10 @@
 import { requireById as byId } from "./lookup.js";
 import { boardCells, boardNeighbours } from "./cells.js";
-import { componentById, cellComponentsInZone } from "./component-index.js";
+import {
+  componentById,
+  componentsWithId,
+  cellComponentsInZone,
+} from "./component-index.js";
 import { hasLegalMove } from "./core-actions.js";
 import {
   DerivedMemo,
@@ -16,7 +20,11 @@ import {
 import type { ExpressionCache } from "./expression-cache.js";
 import { modifierValue } from "./modifier-values.js";
 import { projectById } from "./project-definitions.js";
-import { CollectedReads, reportComponentReads } from "./read-tracker.js";
+import {
+  CollectedReads,
+  readsUseTopVisible,
+  reportComponentReads,
+} from "./read-tracker.js";
 import type { ReadTracker } from "./read-tracker.js";
 import { possibleStates } from "./states.js";
 import { adjacentZoneIds, grantedRoleFor } from "./zones.js";
@@ -189,7 +197,11 @@ function attributesFor(
     const item = itemAt(holder.depth, context);
     if (item.kind === "component") {
       const component = componentById(context.state.components, item.id, "component");
-      context.reads?.zone(component.zoneId);
+      if (context.reads !== undefined && !readsUseTopVisible(context.state, context.reads)) {
+        context.reads.zone(component.zoneId);
+      } else if (context.reads !== undefined) {
+        reportComponentIdRead(context, component.id);
+      }
       return component.attributes;
     }
     if (item.kind === "seat") return byId(context.state.seats, item.id, "seat").attributes;
@@ -202,7 +214,11 @@ function attributesFor(
   if (holder.kind === "component") {
     const id = readId(holder.componentId, context, "Component holder ID");
     const component = componentById(context.state.components, id, "component");
-    context.reads?.zone(component.zoneId);
+    if (context.reads !== undefined && !readsUseTopVisible(context.state, context.reads)) {
+      context.reads.zone(component.zoneId);
+    } else if (context.reads !== undefined) {
+      reportComponentIdRead(context, component.id);
+    }
     return component.attributes;
   }
   throw new Error("Unknown attribute holder kind.");
@@ -231,7 +247,11 @@ function gridZone(zoneExpression: Expression, context: ExpressionContext) {
 function componentFor(expression: Expression, context: ExpressionContext) {
   const id = readId(expression, context, "Component ID");
   const component = componentById(context.state.components, id, "component");
-  context.reads?.zone(component.zoneId);
+  if (context.reads !== undefined && !readsUseTopVisible(context.state, context.reads)) {
+    context.reads.zone(component.zoneId);
+  } else if (context.reads !== undefined) {
+    reportComponentIdRead(context, component.id);
+  }
   return component;
 }
 
@@ -239,6 +259,13 @@ function reportComponentIdRead(
   context: ExpressionContext,
   componentId: EntityId | null | undefined,
 ): void {
+  if (context.reads === undefined || componentId == null) return;
+  if (!readsUseTopVisible(context.state, context.reads)) {
+    for (const component of componentsWithId(context.state.components, componentId)) {
+      context.reads.zone(component.zoneId);
+    }
+    return;
+  }
   reportComponentReads(context.state, componentId, context.reads);
 }
 
@@ -566,10 +593,28 @@ function evaluateExpressionImpl(
     case "at": {
       if (expression.of.kind === "components") {
         const zone = concreteZone(expression.of.zoneId, context);
-        context.reads?.zone(zone.id);
+        const componentRead = context.reads !== undefined &&
+          readsUseTopVisible(context.state, context.reads) &&
+          projectById(
+            context.state.project,
+            "zoneDefinitions",
+            context.state.project.zoneDefinitions,
+            zone.definitionId,
+            "zone definition",
+          ).topVisible === true;
+        if (!componentRead) {
+          context.reads?.zone(zone.id);
+          const index = integer(evaluateExpression(expression.index, context), "at index");
+          const target = index < 0 ? zone.componentIds.length + index : index;
+          return zone.componentIds[target] ?? null;
+        }
         const index = integer(evaluateExpression(expression.index, context), "at index");
         const target = index < 0 ? zone.componentIds.length + index : index;
-        return zone.componentIds[target] ?? null;
+        const componentId = zone.componentIds[target];
+        if (componentId !== undefined) {
+          reportComponentReads(context.state, componentId, context.reads);
+        }
+        return componentId ?? null;
       }
       const values = arrayValue(evaluateExpression(expression.of, context), "at source");
       const index = integer(evaluateExpression(expression.index, context), "at index");
@@ -600,8 +645,17 @@ function evaluateExpressionImpl(
     case "eventActor":
       return context.event?.actor ?? null;
     case "eventPayload":
-      if (context.event != null && context.event.visibility !== "public") {
-        context.reads?.event(context.event);
+      if (context.event != null) {
+        if (context.event.visibility !== "public") {
+          context.reads?.event(context.event);
+        }
+        const componentReads = context.event.componentReads;
+        if (componentReads !== undefined) {
+          for (const read of componentReads) {
+            if (context.reads?.component !== undefined) context.reads.component(read);
+            else context.reads?.zone(read.zoneId);
+          }
+        }
       }
       return pathValue(context.event?.payload, expression.path);
     case "answer":

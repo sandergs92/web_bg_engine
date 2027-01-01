@@ -1,4 +1,4 @@
-import { reportComponentReads } from "./read-tracker.js";
+import { reportComponentReads, reportModifierReads } from "./read-tracker.js";
 import type { ReadTracker } from "./read-tracker.js";
 import type {
   EntityId,
@@ -53,11 +53,6 @@ export function modifierValue(
     }
   }
   if (selected === undefined) return undefined;
-  if (selected.readZoneIds !== undefined) {
-    for (const zoneId of selected.readZoneIds) reads?.zone(zoneId);
-  } else {
-    reportComponentReads(state, selected.sourceId, reads);
-  }
-  for (const audience of selected.readAudiences ?? []) reads?.event(audience);
+  reportModifierReads(state, selected, reads);
   return selected.value;
 }

@@ -1,3 +1,5 @@
+import { eventComponentReads } from "./event-reads.js";
+import { projectHasTopVisible } from "./project-definitions.js";
 import type { ApplyResult, GameState, Move } from "./types.js";
 
 function assertResolverMetadata(before: GameState, resolution: ApplyResult): void {
@@ -33,8 +35,17 @@ export function acceptMove(
 ): ApplyResult {
   assertResolverMetadata(before, resolution);
   const start = before.sequence.nextEventSequence;
+  let topVisible: boolean | undefined;
   const events = resolution.events.map((event) => {
     const parent = event.cause.parentSequence;
+    const componentReads = topVisible === false
+      ? undefined
+      : eventComponentReads(
+          resolution.state,
+          event.payload,
+          event.cause,
+          () => topVisible ??= projectHasTopVisible(before.project),
+        );
     return {
       ...event,
       sequence: event.sequence + 1,
@@ -47,6 +58,7 @@ export function acceptMove(
               ? parent + 1
               : parent,
       },
+      ...(componentReads === undefined ? {} : { componentReads }),
     };
   });
   const state: GameState = {

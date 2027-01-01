@@ -40,6 +40,19 @@ export function projectIsStable(project: Project): boolean {
   return stableProjects.has(project);
 }
 
+const topVisibleProjects = new WeakMap<Project, boolean>();
+
+/** Whether a published project needs component-level visibility reads. */
+export function projectHasTopVisible(project: Project): boolean {
+  if (projectIsStable(project)) {
+    const cached = topVisibleProjects.get(project);
+    if (cached !== undefined) return cached;
+  }
+  const value = project.zoneDefinitions.some((zone) => zone.topVisible === true);
+  if (projectIsStable(project)) topVisibleProjects.set(project, value);
+  return value;
+}
+
 function buildIndex(items: readonly { id: EntityId }[]): DefinitionIndex {
   const matches = new Map<EntityId, IndexMatch[]>();
   items.forEach((item, index) => {
