@@ -806,3 +806,10 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - Speed by the orchestrator: 1,770 to 4,230 steps/s (`windows.ts`).
 - The orchestrator's wait sometimes returned early or hid a question for up to an hour; now it waits with `subagent_wait` and then for the report file.
 - Final review of Part T: BLOCK, six findings. Fixed by the orchestrator: two edge cases in which the faster collection of triggers decided differently from asking every card (a part that is not yes or no; a modifier on the template), the kind of a hidden piece guessed from visible ones, helper attributes of players in the log, values squeezed into a label strip with an icon that had no room. Not a fault: changing a published state in place.
+
+### C1, a pile with an open top, effects run by a card
+
+- First review: BLOCK, six findings, all fixed by the worker, among them two leaks in redacted events; it also made every game 13 % slower, which was taken back.
+- Second review: BLOCK, four findings; two to fix (`docs/tasks/c1b.md`), two no faults.
+- On 1 January the computer crashed after both had finished. No file was damaged, the tests passed, and a new worker got the rest.
+- The orchestrator had started the reviewer in the same step as the command that wrote its diff, so the diff was missing. Diffs are written first now, into `.review/`.

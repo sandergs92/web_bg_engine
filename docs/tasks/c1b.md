@@ -1,0 +1,11 @@
+Task C1b: finish run C1 of docs/tasks/c.md (`topVisible`, `componentEffect`). First read AGENTS.md, context.md, docs/tasks/c.md (run C1), rule_contract.md (search `topVisible` and `componentEffect`).
+
+What is already there, uncommitted, all tests passing (965 engine, 571 editor, 225 browser): the whole of C1. See `git status` and `git diff`; new files are packages/engine/src/event-reads.ts, packages/engine/src/template-references.ts, packages/engine/test/top-visible.test.ts and component-effect.test.ts. Two reviews took place; the six findings of the first are fixed. Do not rewrite or revert any of it.
+
+What is left, each with a test that fails without the fix:
+1. A leak: the expression `eventPayload` (derived.ts) reports only the audience of the event, not the audiences of the pieces in it (`event.componentReads`). Case: two players each own a pile with an open top, seen otherwise only by its owner; an attribute is transferred from a lower card of the first pile to a lower card of the second, so the event is for both owners; a named value that reads `eventPayload(["fromHolder","componentId"])` through an `eventCount` condition is then visible to the second player, who cannot know the first card. Report each entry of `componentReads` as a read of that piece with the audience it had when the event happened. Follow it through named values, the memo (derived-memo.ts), modifiers, scores and the order of triggered effects.
+2. `readsUseTopVisible` (read-tracker.ts) remembers its answer per tracker only. Used with a second project it gives the answer of the first. Remember it per tracker and project, or not at all.
+Not faults, leave them: keywords without a template of that name (they are free words of a card); events without `componentReads` in a project with an open top (there are no such old games).
+
+Projects without `topVisible` stay unchanged in every byte and as fast as now: compare Regicide 2 and Dice town 2 before and after with `npm run bench` (copy benchmarks.md to .review/ first and put it back).
+Checks: npm test, npm run typecheck, npm run lint. Never delete, move or revert files you did not create, no git stash, do not commit. Scratch files go to .review/ (ignored by git), not to /tmp. Make sure nothing of yours is still running, then report.

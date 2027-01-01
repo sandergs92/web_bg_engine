@@ -6,3 +6,4 @@ apps/editor/test-results/
 apps/editor/playwright-report/
 *.tsbuildinfo
 .DS_Store
+.review/
