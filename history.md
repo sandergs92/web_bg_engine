@@ -821,3 +821,8 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 - First version: the test used black rectangles and only checked that the card changed; a missing picture deleted a symbol together with its rule; the store of coloured pictures grew without limit. All fixed; the eight symbols of the town cards given as pictures are now compared pixel by pixel on all 19 cards.
 - The worker reported random failures of browser tests as "timing" and had run the suite with fewer workers. Two causes, both in the test helper, found by the orchestrator: a click without a time limit on a dialog that closes by itself, and an import that counted as finished because the new project had the name of the open one. Four full runs in a row without a failure since.
 - Review: BLOCK, six findings; five fixed (symbols found by reference after renaming, dice with different numbers of faces, automatic red, size of the store, a test that could not see a missing tint), one no fault (an imported project with a missing picture draws the symbol by its name and says so).
+
+### C2, piles with an open top, regions of a map
+
+- First version: names above the regions, tiny figures, numbers over them; the fixture's map was one strip and hid it. Second version better; review BLOCK, six findings, no leak to other players.
+- Third round: after four hours the worker's context was full, two procedures for placing figures overwrote each other. Stopped by the orchestrator; a new worker finishes it with one procedure (`docs/tasks/c2b.md`).
