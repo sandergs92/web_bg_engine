@@ -1,7 +1,8 @@
-import type { Point } from "@web-bg/engine";
+import type { GameState, Point } from "@web-bg/engine";
 import { fitCamera, toScreen } from "./camera.js";
 import type { Camera, Insets } from "./camera.js";
-import { inside } from "./geometry.js";
+import { bounds, inside } from "./geometry.js";
+import { placeRegion } from "./regions.js";
 import type { Box, ZoneLayout } from "./layout.js";
 import { makeAnnotations, resolveAnnotations } from "./labels.js";
 import { makeMarks } from "./marks.js";
@@ -12,13 +13,9 @@ import { makeSheetItems } from "./sheets.js";
 import type { PinObstacle } from "./pins.js";
 import { makeTray } from "./tray.js";
 import { tokens } from "../theme/tokens.js";
-import type {
-  BuildSceneInput,
-  Scene,
-  SceneItem,
-  ScenePinItem,
-  ScreenZone,
-} from "./types.js";
+import type { BuildSceneInput, Scene, SceneItem, ScenePinItem, ScreenZone } from "./types.js";
+import { pileBadgeOverhang, pileBadgeSize, PILE_BADGE_MARGIN } from "./pileBadge.js";
+import type { BadgeMeasure } from "./pileBadge.js";
 
 export type { BuildSceneInput, Scene, SceneItem } from "./types.js";
 
@@ -106,19 +103,12 @@ function zoneItems(zone: ScreenZone): SceneItem[] {
     const top = zone.pieces
       .filter(
         (piece) =>
-          piece.layout.cell?.row === cell.cell.row &&
-          piece.layout.cell.column === cell.cell.column,
+          piece.layout.cell?.row === cell.cell.row && piece.layout.cell.column === cell.cell.column,
       )
       .at(-1);
     if (top === undefined || top.layout.pile !== undefined) continue;
-    const width = Math.min(
-      tokens.tableStage.cellCountWidth,
-      top.box.width,
-    );
-    const height = Math.min(
-      tokens.tableStage.cellCountHeight,
-      top.box.height,
-    );
+    const width = Math.min(tokens.tableStage.cellCountWidth, top.box.width);
+    const height = Math.min(tokens.tableStage.cellCountHeight, top.box.height);
     const gap = Number.parseFloat(tokens.spacing.s1);
     result.push({
       kind: "count",
@@ -290,17 +280,14 @@ function pinLabelFallback(
   const adjustments = new Map<string, Box>();
   for (const [zoneId, drafts] of omitted) {
     const zone = zones.find((candidate) => candidate.layout.zoneId === zoneId);
-    const label = annotations.find(
-      (item) => item.kind === "label" && item.zoneId === zoneId,
-    );
+    const label = annotations.find((item) => item.kind === "label" && item.zoneId === zoneId);
     if (zone === undefined || label?.kind !== "label") continue;
     let right = zone.box.x + zone.box.width - 4;
     let leftmost = right;
     let placed = false;
     for (const draft of drafts) {
-      const text = draft.label.length > 0
-        ? `${draft.text} ${draft.label.toLowerCase()}`
-        : draft.text;
+      const text =
+        draft.label.length > 0 ? `${draft.text} ${draft.label.toLowerCase()}` : draft.text;
       const draftWidth = Math.ceil(measure(text, 13, false) + 4);
       const box = {
         x: right - draftWidth,
@@ -309,9 +296,7 @@ function pinLabelFallback(
         height: STRIP_HEIGHT,
       };
       const collision =
-        annotations.some(
-          (other) => other.id !== label.id && overlaps(box, other.box),
-        ) ||
+        annotations.some((other) => other.id !== label.id && overlaps(box, other.box)) ||
         stripPins.some((pin) => overlaps(box, pin.box)) ||
         zones.some(
           (other) =>
@@ -343,6 +328,178 @@ function pinLabelFallback(
   return { items, adjustments };
 }
 
+/** Lower pieces of a pile that peep out; the number tells how many there are. */
+const MAP_PILE_DEPTH = 2;
+
+export interface MapGroup {
+  key: string;
+  pieces: ScreenZone["pieces"];
+  top: ScreenZone["pieces"][number];
+}
+
+function mapGroups(zone: ScreenZone): MapGroup[] {
+  const groups = new Map<string, MapGroup>();
+  for (const piece of zone.pieces) {
+    if (piece.layout.mapPile !== true && piece.layout.mapSingle !== true) continue;
+    const key = piece.layout.pile?.key ?? piece.layout.key;
+    const group = groups.get(key) ?? { key, pieces: [], top: piece };
+    group.pieces.push(piece);
+    if (piece.layout.pileTop === true || piece.layout.pile === undefined) group.top = piece;
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
+
+export interface MapFootprint {
+  pile: { width: number; height: number; single: boolean };
+  extraTop: number;
+  extraRight: number;
+  extraBottom: number;
+}
+
+function groupIsCard(group: MapGroup, state: GameState): boolean {
+  const top = group.top;
+  const component =
+    top.layout.componentId === null
+      ? undefined
+      : state.components.find((candidate) => candidate.id === top.layout.componentId);
+  const definition = state.project.componentDefinitions.find(
+    (candidate) => candidate.id === component?.definitionId,
+  );
+  return definition?.type === "card" || (component === undefined && top.layout.back !== null);
+}
+
+export function mapFootprint(
+  group: MapGroup,
+  state: GameState,
+  regionScale: number,
+  measure: BadgeMeasure,
+): MapFootprint {
+  const top = group.top;
+  const single = top.layout.mapSingle === true;
+  const width = Math.max(0.001, top.layout.box.width);
+  const height = Math.max(0.001, top.layout.box.height);
+  if (single)
+    return { pile: { width, height, single }, extraTop: 0, extraRight: 0, extraBottom: 0 };
+  const lowerOffset = Math.min(MAP_PILE_DEPTH, Math.max(0, group.pieces.length - 1)) * 2;
+  const card = groupIsCard(group, state);
+  const count = top.layout.pile?.count ?? top.layout.pileCount ?? group.pieces.length;
+  const text = String(count);
+  const size = pileBadgeSize(text, measure);
+  const screenBox = { x: 0, y: 0, width: width * regionScale, height: height * regionScale };
+  const overhang =
+    count > 1
+      ? pileBadgeOverhang(screenBox, size.width, size.height, !card, PILE_BADGE_MARGIN)
+      : { top: 0, right: 0, bottom: 0 };
+  const badgeTop = overhang.top;
+  const badgeRight = overhang.right;
+  const badgeBottom = overhang.bottom;
+  const extraTop = card ? Math.max(tokens.tableStage.cellCountHeight, badgeTop) : badgeTop;
+  const extraRight = Math.max(
+    lowerOffset,
+    6,
+    card ? tokens.tableStage.cellCountWidth * 2 : 0,
+    badgeRight,
+  );
+  const extraBottom = Math.max(lowerOffset, 6, badgeBottom);
+  return {
+    pile: {
+      width: Math.max(0.001, width + extraRight / regionScale),
+      height: Math.max(0.001, height + (extraTop + extraBottom) / regionScale),
+      single,
+    },
+    extraTop,
+    extraRight,
+    extraBottom,
+  };
+}
+
+function regionObstacles(zones: readonly ScreenZone[], zone: ScreenZone): Box[] {
+  const result: Box[] = [];
+  for (const other of zones) {
+    if (other.layout.zoneId === zone.layout.zoneId) continue;
+    const centre = {
+      x: other.box.x + other.box.width / 2,
+      y: other.box.y + other.box.height / 2,
+    };
+    if (inside(centre, zone.polygon) && overlaps(other.box, zone.box)) result.push(other.box);
+  }
+  return result;
+}
+
+function placeMapRegions(
+  zones: readonly ScreenZone[],
+  camera: Camera,
+  size: { width: number; height: number },
+  measure: (text: string, size: number, bold: boolean) => number,
+  state: GameState,
+): void {
+  const minimumHeight = size.width >= 1200 ? 22 : 18;
+  for (const zone of zones) {
+    if (zone.layout.definition.shape.kind !== "polygon") continue;
+    // Other players' free-shape copies are scaled as a whole, not rearranged.
+    if (zone.layout.player !== undefined) continue;
+    const groups = mapGroups(zone);
+    const local = bounds(zone.layout.definition.shape);
+    const hostScale = local.width > 0 ? zone.layout.box.width / local.width : 1;
+    const regionScale = Math.max(
+      0.001,
+      camera.scale * (Number.isFinite(hostScale) && hostScale > 0 ? hostScale : 1),
+    );
+    const footprints = groups.map((group) => mapFootprint(group, state, regionScale, measure));
+    const piles = footprints.map((footprint) => footprint.pile);
+    const alone = piles.length === 1 && piles[0]!.single;
+    const full = zone.layout.label ?? zone.layout.definition.name;
+    const name = {
+      width: measure(full, 13, false) + 4,
+      height: zone.pieces.length === 1 ? 16 : 18,
+    };
+    const baseHeight = piles.length === 0 ? 1 : Math.min(...piles.map((pile) => pile.height));
+    const smallestFactor =
+      piles.length === 0
+        ? 1
+        : Math.max(
+            ...footprints.map(
+              (footprint) =>
+                (minimumHeight + footprint.extraTop + footprint.extraBottom) /
+                footprint.pile.height,
+            ),
+          );
+    const placed = placeRegion(
+      zone.polygon,
+      name,
+      piles,
+      {
+        largest: (alone ? 2 : 1.6) * regionScale,
+        smallestHeight: baseHeight * smallestFactor,
+      },
+      regionObstacles(zones, zone),
+    );
+    zone.regionName = placed.name;
+    for (const [index, group] of groups.entries()) {
+      const footprintBox = placed.boxes[index];
+      const footprint = footprints[index];
+      if (footprintBox === undefined || footprint === undefined) continue;
+      const content = {
+        x: footprintBox.x,
+        y: footprintBox.y + footprint.extraTop,
+        width: Math.max(1, footprintBox.width - footprint.extraRight),
+        height: Math.max(1, footprintBox.height - footprint.extraTop - footprint.extraBottom),
+      };
+      const topIndex = group.pieces.indexOf(group.top);
+      for (const [pieceIndex, piece] of group.pieces.entries()) {
+        const depth = Math.min(MAP_PILE_DEPTH, Math.max(0, topIndex - pieceIndex));
+        piece.box = {
+          x: content.x + depth * 2,
+          y: content.y + depth * 2,
+          width: content.width,
+          height: content.height,
+        };
+      }
+    }
+  }
+}
+
 /** Build all canvas geometry in pixels while retaining the public layout DTOs. */
 export function buildScene(input: BuildSceneInput): Scene {
   const trayResult = makeTray(
@@ -364,6 +521,7 @@ export function buildScene(input: BuildSceneInput): Scene {
   const tableZones = input.layout.zones
     .filter((zone) => !zone.tray)
     .map((zone) => screenZone(zone, camera));
+  placeMapRegions(tableZones, camera, input.size, input.measure, input.state);
   const zones = [...tableZones, ...trayResult.zones];
   const pinDrafts = makePins(input.state, zones, input.values);
   const stripZoneIds = new Set<string>();
@@ -494,7 +652,10 @@ export function buildScene(input: BuildSceneInput): Scene {
       .map((draft) => (draft.label.length > 0 ? `${draft.label}: ${draft.text}` : draft.text))
       .join(", ");
     const previous = omittedText.get(zoneId);
-    omittedText.set(zoneId, previous === undefined || previous.length === 0 ? text : `${previous}, ${text}`);
+    omittedText.set(
+      zoneId,
+      previous === undefined || previous.length === 0 ? text : `${previous}, ${text}`,
+    );
   }
   const withPinText = items.map((item) => {
     const pinText = item.kind === "zone" ? omittedText.get(item.zoneId) : undefined;

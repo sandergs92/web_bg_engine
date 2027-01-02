@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import { Button } from "@mantine/core";
-import { useComputedColorScheme } from "@mantine/core";
+import { Button, useComputedColorScheme } from "@mantine/core";
 import type { EntityId, GameState, JsonValue, Move } from "@web-bg/engine";
 import { cardName, drawCard } from "../table/draw/card.js";
 import { tablePalette } from "../theme/palette.js";
@@ -58,11 +57,7 @@ function OffTableCard({
       palette,
     });
   }, [component, definition, palette, state.project, imageRevision]);
-  if (
-    component === undefined ||
-    definition === undefined ||
-    definition.type !== "card"
-  ) {
+  if (component === undefined || definition === undefined || definition.type !== "card") {
     return null;
   }
   return (

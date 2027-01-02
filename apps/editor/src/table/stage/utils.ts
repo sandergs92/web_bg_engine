@@ -125,8 +125,7 @@ function insideZone(scene: Scene, zone: Extract<SceneItem, { kind: "zone" }>, po
 export function itemIsVisible(item: SceneItem): boolean {
   if (item.kind !== "piece") return true;
   return (
-    (item.piece.componentId !== null && item.piece.back === null) ||
-    item.piece.choosable === true
+    (item.piece.componentId !== null && item.piece.back === null) || item.piece.choosable === true
   );
 }
 
@@ -150,4 +149,12 @@ export function pieceMatches(
   const selectedId = resolvePiece?.(value) ?? value;
   const itemId = resolvePiece?.(item.piece.key) ?? item.piece.componentId;
   return itemId !== null && selectedId === itemId;
+}
+
+/** The title of "Look through", from the name the designer gave the zone. */
+export function openPileTitle(zoneName: string, count: number, allCards = true): string {
+  const lower = zoneName.toLowerCase();
+  const pile = /\bpile$/.test(lower) ? lower : `${lower} pile`;
+  const noun = allCards ? (count === 1 ? "card" : "cards") : count === 1 ? "piece" : "pieces";
+  return `Your ${pile}, ${count} ${noun}`;
 }

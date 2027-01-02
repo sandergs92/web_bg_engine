@@ -8,7 +8,7 @@ import type {
   Size,
   ZoneDefinition,
 } from "@web-bg/engine";
-import { centroid, clamp, fit, inset, inside, required } from "./geometry.js";
+import { fit, inset, required } from "./geometry.js";
 import type { Box, CellGeometry } from "./geometry.js";
 import { hexGridCells } from "./hex.js";
 import { squareGridCells } from "./square.js";
@@ -92,14 +92,18 @@ export function arrange(
   hidden = false,
   redactHidden = false,
 ): { pieces: Placed[]; cells: CellGeometry[] } {
-  const inner = inset(box, PADDING);
+  let inner = inset(box, PADDING);
+  const mapRegion = definition.shape.kind === "polygon" && definition.type === "pool";
+  if (mapRegion && (inner.width <= 0 || inner.height <= 0)) inner = box;
   if (definition.type === "grid" && !hidden) {
     return arrangeGrid(definition, box, inner, members, redactHidden);
   }
-  const prepared = members.map((member) => ({
-    member,
-    ...fit(footprint(member), inner.width, inner.height),
-  }));
+  const prepared = members.map((member) => {
+    if (mapRegion) return { member, size: footprint(member), scale: 1 };
+    const fitted = fit(footprint(member), inner.width, inner.height);
+    return { member, size: fitted.size, scale: fitted.scale };
+  });
+  const pieceInner = inner;
   if (definition.type === "grid") {
     // Which cell a hidden piece is in is hidden as well, so the backs lie together.
     const { cells } = arrangeGrid(definition, box, inner, []);
@@ -132,7 +136,7 @@ export function arrange(
       definition.type === "hand" ||
       definition.type === "pool")
   ) {
-    return arrangeEqual(definition, inner, prepared, polygon);
+    return arrangeEqual(definition, pieceInner, prepared, polygon);
   }
   if (definition.type === "row" || definition.type === "track" || definition.type === "hand") {
     const total = prepared.reduce((sum, piece) => sum + piece.size.width, 0);
@@ -161,8 +165,11 @@ export function arrange(
     };
   }
   if (definition.shape.kind === "polygon")
-    return { cells: [], pieces: arrangePolygon(inner, polygon, prepared) };
-  return { cells: [], pieces: arrangePool(inner, prepared) };
+    return { cells: [], pieces: arrangePool(pieceInner, prepared, !mapRegion) };
+  return {
+    cells: [],
+    pieces: arrangePool(inner, prepared, definition.type === "pool" && !mapRegion),
+  };
 }
 function arrangeEqual(
   definition: ZoneDefinition,
@@ -176,18 +183,11 @@ function arrangeEqual(
   }
   return {
     cells: [],
-    pieces: arrangeEqualPool(
-      inner,
-      ordered,
-      definition.shape.kind === "polygon" ? polygon : [],
-    ),
+    pieces: arrangeEqualPool(inner, ordered, definition.shape.kind === "polygon" ? polygon : []),
   };
 }
 
-function arrangeEqualRow(
-  inner: Box,
-  groups: readonly PreparedGroup[],
-): Placed[] {
+function arrangeEqualRow(inner: Box, groups: readonly PreparedGroup[]): Placed[] {
   const desired = groups.map((group) =>
     Math.max(...group.members.map((piece) => piece.size.width)),
   );
@@ -243,24 +243,25 @@ function arrangeEqualPool(
   polygon: readonly Point[],
 ): Placed[] {
   const tops = groups.map((group) => group.members.at(-1)!);
-  const placedTops =
-    polygon.length > 0 ? arrangePolygon(inner, polygon, tops) : arrangePool(inner, tops);
+  const placedTops = arrangePool(inner, tops, polygon.length === 0);
   const result: Placed[] = [];
   placedTops.forEach((top, groupIndex) => {
     const group = groups[groupIndex];
-    if (group === undefined) return;
+    const originalTop = tops[groupIndex];
+    if (group === undefined || originalTop === undefined) return;
+    const factor = originalTop.scale === 0 ? 0 : top.scale / originalTop.scale;
     const pile = group.members.length > 1 ? pileFor(group) : undefined;
     const topIndex = group.members.length - 1;
     group.members.forEach((piece, index) => {
-      const depth = topIndex - index;
+      const depth = polygon.length > 0 ? Math.min(2, topIndex - index) : topIndex - index;
       result.push({
         member: piece.member,
-        scale: piece.scale,
+        scale: piece.scale * factor,
         box: {
-          x: top.box.x + depth * 1.5,
-          y: top.box.y + depth * 1.5,
-          width: piece.size.width,
-          height: piece.size.height,
+          x: top.box.x + depth * 1.5 * factor,
+          y: top.box.y + depth * 1.5 * factor,
+          width: piece.size.width * factor,
+          height: piece.size.height * factor,
         },
         ...(pile === undefined ? {} : { pile, pileTop: index === topIndex }),
       });
@@ -269,18 +270,51 @@ function arrangeEqualPool(
   return result;
 }
 
-function arrangePool(inner: Box, pieces: readonly Prepared[]): Placed[] {
+function scalePoolPieces(pieces: readonly Prepared[], factor: number): Prepared[] {
+  return pieces.map((piece) => ({
+    ...piece,
+    size: {
+      width: piece.size.width * factor,
+      height: piece.size.height * factor,
+    },
+    scale: piece.scale * factor,
+  }));
+}
+
+function arrangePool(
+  inner: Box,
+  pieces: readonly Prepared[],
+  shrinkToFit = false,
+): Placed[] {
   if (pieces.length === 0) return [];
-  const widest = Math.max(...pieces.map((piece) => piece.size.width)),
-    columns = Math.max(1, Math.floor((inner.width + GAP) / (widest + GAP))),
-    rowCount = Math.ceil(pieces.length / columns);
-  const base = Math.floor(pieces.length / rowCount),
-    extra = pieces.length % rowCount,
+  let prepared = pieces;
+  let singleRow = false;
+  if (shrinkToFit) {
+    const totalWidth =
+      prepared.reduce((sum, piece) => sum + piece.size.width, 0) + GAP * (prepared.length - 1);
+    const tallest = Math.max(...prepared.map((piece) => piece.size.height));
+    const widthFactor = totalWidth > 0 ? inner.width / totalWidth : 1;
+    const heightFactor = tallest > 0 ? inner.height / tallest : 1;
+    const factor = Math.min(1, widthFactor, heightFactor);
+    if (factor >= 0.5) {
+      prepared = scalePoolPieces(prepared, factor);
+      singleRow = true;
+    } else {
+      prepared = scalePoolPieces(prepared, 0.5);
+    }
+  }
+  const widest = Math.max(...prepared.map((piece) => piece.size.width)),
+    columns = singleRow
+      ? prepared.length
+      : Math.max(1, Math.floor((inner.width + GAP) / (widest + GAP))),
+    rowCount = singleRow ? 1 : Math.ceil(prepared.length / columns);
+  const base = Math.floor(prepared.length / rowCount),
+    extra = prepared.length % rowCount,
     rows: Prepared[][] = [];
   let cursor = 0;
   for (let row = 0; row < rowCount; row += 1) {
     const count = base + (row < extra ? 1 : 0);
-    rows.push(pieces.slice(cursor, cursor + count));
+    rows.push(prepared.slice(cursor, cursor + count));
     cursor += count;
   }
   const heights = rows.map((row) => Math.max(...row.map((piece) => piece.size.height))),
@@ -389,12 +423,9 @@ function copyLinesFit(
   place: Box,
 ): CopyGroup[][] | null {
   const lines = copyWrappedLines(groups, scale, place.width);
-  const heights = lines.map((line) =>
-    Math.max(0, ...line.map((group) => group.height * scale)),
-  );
+  const heights = lines.map((line) => Math.max(0, ...line.map((group) => group.height * scale)));
   const totalHeight =
-    heights.reduce((sum, height) => sum + height, 0) +
-    Math.max(0, lines.length - 1) * GAP * scale;
+    heights.reduce((sum, height) => sum + height, 0) + Math.max(0, lines.length - 1) * GAP * scale;
   if (totalHeight > place.height + 0.0001) return null;
   for (const line of lines) {
     const width =
@@ -405,20 +436,38 @@ function copyLinesFit(
   return lines;
 }
 
+function copySingleLineFit(
+  groups: readonly CopyGroup[],
+  scale: number,
+  place: Box,
+): boolean {
+  if (scale <= 0) return false;
+  const width =
+    groups.reduce((sum, group) => sum + group.width * scale, 0) +
+    Math.max(0, groups.length - 1) * GAP * scale;
+  const height = Math.max(0, ...groups.map((group) => group.height * scale));
+  return width <= place.width + 0.0001 && height <= place.height + 0.0001;
+}
+
 /** Use the interface's size steps, starting with a full-height copy. */
 function copyScale(
   groups: readonly CopyGroup[],
   place: Box,
   ownScale: number,
+  preferSingleLine = false,
 ): { scale: number; lines: CopyGroup[][] } {
   const highest = Math.max(0, ...groups.map((group) => group.height));
-  const full = Math.max(
-    0,
-    Math.min(1, ownScale, highest > 0 ? place.height / highest : 1),
-  );
+  const full = Math.max(0, Math.min(1, ownScale, highest > 0 ? place.height / highest : 1));
   const steps: number[] = [...COPY_STEPS];
   for (let denominator = 21; denominator <= 100; denominator += 1) {
     steps.push(1 / denominator);
+  }
+  if (preferSingleLine) {
+    for (const step of steps) {
+      if (step < 0.5) break;
+      const scale = full * step;
+      if (copySingleLineFit(groups, scale, place)) return { scale, lines: [[...groups]] };
+    }
   }
   for (const step of steps) {
     const scale = full * step;
@@ -437,15 +486,12 @@ export function arrangeCopy(
 ): Placed[] {
   if (members.length === 0) return [];
   const groups = copyGroups(members, definition.stackEqual === true);
-  const fitted = copyScale(groups, place, ownScale);
+  const fitted = copyScale(groups, place, ownScale, definition.type === "pool");
   const scale = fitted.scale;
   const lines = fitted.lines;
-  const heights = lines.map((line) =>
-    Math.max(0, ...line.map((group) => group.height * scale)),
-  );
+  const heights = lines.map((line) => Math.max(0, ...line.map((group) => group.height * scale)));
   const totalHeight =
-    heights.reduce((sum, height) => sum + height, 0) +
-    Math.max(0, lines.length - 1) * GAP * scale;
+    heights.reduce((sum, height) => sum + height, 0) + Math.max(0, lines.length - 1) * GAP * scale;
   let y = place.y + Math.max(0, (place.height - totalHeight) / 2);
   const result: Placed[] = [];
   for (const [lineIndex, line] of lines.entries()) {
@@ -489,49 +535,6 @@ export function arrangeCopy(
   return result;
 }
 
-function arrangePolygon(
-  inner: Box,
-  polygon: readonly Point[],
-  pieces: readonly Prepared[],
-): Placed[] {
-  if (pieces.length === 0) return [];
-  const center = centroid(polygon),
-    stepX = Math.max(1, ...pieces.map((piece) => piece.size.width + GAP)),
-    stepY = Math.max(1, ...pieces.map((piece) => piece.size.height + GAP));
-  const minColumn = Math.floor((inner.x - center.x) / stepX) - 1,
-    maxColumn = Math.ceil((inner.x + inner.width - center.x) / stepX) + 1,
-    minRow = Math.floor((inner.y - center.y) / stepY) - 1,
-    maxRow = Math.ceil((inner.y + inner.height - center.y) / stepY) + 1;
-  const candidates: { point: Point; inside: boolean; distance: number }[] = [];
-  for (let row = minRow; row <= maxRow; row += 1)
-    for (let column = minColumn; column <= maxColumn; column += 1) {
-      const point = { x: center.x + column * stepX, y: center.y + row * stepY };
-      candidates.push({
-        point,
-        inside: inside(point, polygon),
-        distance: (point.x - center.x) ** 2 + (point.y - center.y) ** 2,
-      });
-    }
-  candidates.sort((a, b) => Number(b.inside) - Number(a.inside) || a.distance - b.distance);
-  return pieces.map((piece, index) => {
-    const point = candidates[index % Math.max(1, candidates.length)]?.point ?? center;
-    const x = clamp(
-        point.x - piece.size.width / 2,
-        inner.x,
-        inner.x + inner.width - piece.size.width,
-      ),
-      y = clamp(
-        point.y - piece.size.height / 2,
-        inner.y,
-        inner.y + inner.height - piece.size.height,
-      );
-    return {
-      member: piece.member,
-      scale: piece.scale,
-      box: { x, y, width: piece.size.width, height: piece.size.height },
-    };
-  });
-}
 function arrangeGrid(
   definition: ZoneDefinition,
   box: Box,

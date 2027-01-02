@@ -104,6 +104,63 @@ export function inside(point: Point, polygon: readonly Point[]): boolean {
   return result;
 }
 
+function orientation(a: Point, b: Point, c: Point): number {
+  return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+}
+
+function onSegment(a: Point, b: Point, point: Point): boolean {
+  return (
+    Math.abs(orientation(a, b, point)) <= 1e-7 &&
+    point.x >= Math.min(a.x, b.x) - 1e-7 &&
+    point.x <= Math.max(a.x, b.x) + 1e-7 &&
+    point.y >= Math.min(a.y, b.y) - 1e-7 &&
+    point.y <= Math.max(a.y, b.y) + 1e-7
+  );
+}
+
+function segmentsIntersect(a: Point, b: Point, c: Point, d: Point): boolean {
+  const abC = orientation(a, b, c);
+  const abD = orientation(a, b, d);
+  const cdA = orientation(c, d, a);
+  const cdB = orientation(c, d, b);
+  if (
+    ((abC > 0 && abD < 0) || (abC < 0 && abD > 0)) &&
+    ((cdA > 0 && cdB < 0) || (cdA < 0 && cdB > 0))
+  ) {
+    return true;
+  }
+  return onSegment(a, b, c) || onSegment(a, b, d) || onSegment(c, d, a) || onSegment(c, d, b);
+}
+
+function strictlyInsideBox(point: Point, box: Box): boolean {
+  return (
+    point.x > box.x + 1e-7 &&
+    point.x < box.x + box.width - 1e-7 &&
+    point.y > box.y + 1e-7 &&
+    point.y < box.y + box.height - 1e-7
+  );
+}
+
+/** Whether a complete rectangular footprint stays inside a possibly concave polygon. */
+export function boxInsidePolygon(box: Box, polygon: readonly Point[]): boolean {
+  if (polygon.length < 3 || box.width < 0 || box.height < 0) return false;
+  const corners = [
+    { x: box.x, y: box.y },
+    { x: box.x + box.width, y: box.y },
+    { x: box.x + box.width, y: box.y + box.height },
+    { x: box.x, y: box.y + box.height },
+  ];
+  if (corners.some((point) => !inside(point, polygon))) return false;
+  const boxEdges = corners.map((point, index) => [point, corners[(index + 1) % 4]!] as const);
+  for (let index = 0; index < polygon.length; index += 1) {
+    const a = required(polygon[index], "Missing polygon point");
+    const b = required(polygon[(index + 1) % polygon.length], "Missing polygon point");
+    if (strictlyInsideBox(a, box) || strictlyInsideBox(b, box)) return false;
+    if (boxEdges.some(([c, d]) => segmentsIntersect(a, b, c, d))) return false;
+  }
+  return true;
+}
+
 export function centroid(polygon: readonly Point[]): Point {
   if (polygon.length === 0) return { x: 0, y: 0 };
   let area = 0,

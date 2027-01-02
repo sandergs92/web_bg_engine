@@ -72,6 +72,10 @@ export interface SceneLabelItem {
   iconBox?: Box;
   /** A 12 px name outside a grid cell, rather than a zone strip label. */
   cellName?: boolean;
+  /** A name inside a free-shape map region, with a halo. */
+  mapLabel?: boolean;
+  /** Draw a region-coloured halo only where it hides a border or figure. */
+  halo?: boolean;
   align?: "left" | "center";
   player?: ZonePlayer;
 }
@@ -207,9 +211,7 @@ export function nextPilePiece(
 ): EntityId | null {
   const pile = item.piece.pile;
   if (item.piece.pileTop !== true || pile === undefined || options === undefined) return null;
-  const candidates = pile.members.filter((key) =>
-    options.has(resolvePiece?.(key) ?? key),
-  );
+  const candidates = pile.members.filter((key) => options.has(resolvePiece?.(key) ?? key));
   if (candidates.length === 0) return null;
   return (
     candidates.find((key) => options.get(resolvePiece?.(key) ?? key)?.checked !== true) ??
@@ -228,9 +230,8 @@ export function pileChoiceCount(
     (key) => options?.has(resolvePiece?.(key) ?? key) === true,
   );
   return {
-    chosen: candidates.filter(
-      (key) => options?.get(resolvePiece?.(key) ?? key)?.checked === true,
-    ).length,
+    chosen: candidates.filter((key) => options?.get(resolvePiece?.(key) ?? key)?.checked === true)
+      .length,
     total: pile.count,
     select: candidates.length > 0,
   };
@@ -255,4 +256,6 @@ export interface ScreenZone {
   cells: ScreenCell[];
   pieces: ScreenPiece[];
   tray: boolean;
+  /** The name box chosen by placeRegion, when this is a free-shape region. */
+  regionName?: Box | null;
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useComputedColorScheme } from "@mantine/core";
 import { useReducedMotion } from "@mantine/hooks";
 import type {
@@ -6,6 +6,7 @@ import type {
   EntityId,
   GameState,
   JsonValue,
+  Move,
   PlayerView,
   SeatId,
 } from "@web-bg/engine";
@@ -13,10 +14,13 @@ import { directionalCell } from "../../cellNames.js";
 import { tablePalette } from "../../theme/palette.js";
 import type { Insets } from "../camera.js";
 import { nextPilePiece } from "../types.js";
+import { hiddenBack } from "../layout.js";
+import { backPieceKey } from "../pieceKeys.js";
 import type { DiceFrames, Scene, SceneItem, ScenePieceItem, ScreenZone } from "../types.js";
 import { drawMovingPiece, drawScene } from "../draw/index.js";
 import type { Interaction, StageInteraction } from "../draw/index.js";
 import { StageProxies } from "./StageProxies.js";
+import type { OpenTopPile } from "./StageProxies.js";
 import { StageTooltip } from "./StageTooltip.js";
 import { ZoomControls } from "./ZoomControls.js";
 import type { StageNames } from "./tooltipText.js";
@@ -33,9 +37,90 @@ import { useFontsReady } from "./useFontsReady.js";
 import { useTableScene } from "./useTableScene.js";
 import { sheetCellVisible } from "../sheets.js";
 import styles from "./TableStage.module.css";
-import { itemIsVisible, targetAt } from "./utils.js";
+import { itemIsVisible, openPileTitle, targetAt } from "./utils.js";
 
 const EMPTY_DICE_FRAMES: DiceFrames = new Map();
+
+export interface OffTableMoveChoice {
+  offTable: EntityId;
+  move: Move;
+  label: string;
+}
+
+function ownerOpenTopPiles(
+  state: GameState,
+  view: PlayerView | null,
+  viewer: SeatId | null,
+  names: StageNames,
+  choices: readonly OffTableMoveChoice[],
+  /** Pieces a click can answer with or pick up; a click on the pile itself opens the list. */
+  legalPieces: ReadonlySet<EntityId>,
+  ticks: StageInteraction["choiceOptions"],
+  sources?: ReadonlyMap<EntityId, readonly { move: Move }[]>,
+  canSeePiece: (id: EntityId) => boolean = () => true,
+  isBackState: (id: EntityId) => boolean = () => false,
+): ReadonlyMap<EntityId, OpenTopPile> {
+  const result = new Map<EntityId, OpenTopPile>();
+  if (view === null || viewer === null) return result;
+  const componentDefinitions = new Map(
+    state.project.componentDefinitions.map((definition) => [definition.id, definition]),
+  );
+  for (const zone of state.zones) {
+    const zoneDefinition = state.project.zoneDefinitions.find(
+      (candidate) => candidate.id === zone.definitionId,
+    );
+    if (zoneDefinition?.type !== "stack" || zoneDefinition.topVisible !== true) continue;
+    if (zoneDefinition.visibility === "hidden-from-all") continue;
+    if ((zone.seatId ?? zoneDefinition.owner) !== viewer) continue;
+    const visibleZone = view.zones.find((candidate) => candidate.id === zone.id);
+    if (visibleZone === undefined) continue;
+    const pieces = (visibleZone.componentIds ?? [])
+      .flatMap((id) => {
+        const index = zone.componentIds.indexOf(id);
+        if (index < 0) return [];
+        const component = view.components.find((candidate) => candidate.id === id);
+        if (component === undefined) return [];
+        const definition = state.project.componentDefinitions.find(
+          (candidate) => candidate.id === component.definitionId,
+        );
+        if (definition === undefined) return [];
+        const concealed = !canSeePiece(id) || isBackState(id);
+        const back = concealed ? hiddenBack(component, false, componentDefinitions, state) : null;
+        const moves = choices
+          .filter((candidate) => candidate.offTable === id)
+          .map((candidate) => ({ label: candidate.label, move: candidate.move }));
+        const select = (sources?.get(id)?.length ?? 0) > 0 || legalPieces.has(id);
+        const checked = ticks?.get(id)?.checked;
+        const fallback = definition.type === "card" ? "Card" : "Piece";
+        const concealedName = definition.type === "card" ? "Face-down card" : "Face-down piece";
+        return [
+          {
+            key: concealed ? backPieceKey(zone.id, index) : id,
+            name: concealed ? concealedName : names.piece(id) || fallback,
+            component,
+            definition,
+            back,
+            side: (concealed ? "back" : "front") as "front" | "back",
+            ...(moves.length === 0 ? {} : { moves }),
+            ...(select ? { select: true } : {}),
+            ...(checked === undefined ? {} : { checked }),
+          },
+        ];
+      })
+      .reverse();
+    const zoneName = names.zone(zone.id) || zoneDefinition.name || "Pile";
+    const seat = state.seats.find((candidate) => candidate.id === viewer);
+    const name =
+      zone.seatId !== null && seat !== undefined ? `${seat.displayName}'s ${zoneName}` : zoneName;
+    const allCards = pieces.every((piece) => piece.definition.type === "card");
+    result.set(zone.id, {
+      name,
+      title: openPileTitle(zoneName, zone.componentIds.length, allCards),
+      pieces,
+    });
+  }
+  return result;
+}
 
 export interface TableStageProps {
   state: GameState;
@@ -81,6 +166,11 @@ export interface TableStageProps {
     item: ScenePieceItem,
   ): readonly { zoneId: EntityId; cell: CellAddress | null }[] | undefined;
   resolvePiece?(key: string): EntityId | null;
+  offTableChoices?: readonly OffTableMoveChoice[];
+  canSeePiece?(id: EntityId): boolean;
+  isBackState?(id: EntityId): boolean;
+  openTopSources?: ReadonlyMap<EntityId, readonly { move: Move }[]> | undefined;
+  onOffTableMove?(move: Move): void;
 }
 
 /** The interactive, redacted table scene and its keyboard and pointer controls. */
@@ -118,6 +208,11 @@ export function TableStage({
   onClear,
   targetsFor,
   resolvePiece,
+  offTableChoices = [],
+  canSeePiece,
+  isBackState,
+  openTopSources,
+  onOffTableMove,
 }: TableStageProps) {
   const scheme = useComputedColorScheme("light");
   const reducedMotion = useReducedMotion() === true;
@@ -133,6 +228,50 @@ export function TableStage({
     sizeRef,
     insetsRef,
   });
+  const [lookThroughZone, setLookThroughZone] = useState<EntityId | null>(null);
+  const openTopPiles = useMemo(
+    () =>
+      ownerOpenTopPiles(
+        state,
+        view,
+        viewer,
+        names,
+        offTableChoices,
+        interaction.legalPieces,
+        interaction.choiceOptions,
+        openTopSources,
+        canSeePiece,
+        isBackState,
+      ),
+    [
+      state,
+      view,
+      viewer,
+      names,
+      offTableChoices,
+      interaction.legalPieces,
+      interaction.choiceOptions,
+      openTopSources,
+      canSeePiece,
+      isBackState,
+    ],
+  );
+  const openTopZones = useMemo(() => new Set(openTopPiles.keys()), [openTopPiles]);
+  const describeStage = useCallback(
+    (item: SceneItem): string | null => {
+      const ordinary = describe?.(item) ?? null;
+      if (ordinary !== null) return ordinary;
+      const zoneId =
+        item.kind === "piece" ? item.piece.zoneId : item.kind === "zone" ? item.zoneId : null;
+      const pile = zoneId === null ? undefined : openTopPiles.get(zoneId);
+      if (pile === undefined) return ordinary;
+      if (item.kind === "zone" || (item.kind === "piece" && item.piece.openTop === true)) {
+        return `Look through ${pile.name}`;
+      }
+      return ordinary;
+    },
+    [describe, openTopPiles],
+  );
   const { layout, hiddenZones, scene, proxies, itemIsUsable } = useTableScene({
     state,
     view,
@@ -150,9 +289,10 @@ export function TableStage({
     camera,
     canvasRef,
     sceneRef,
-    describe,
+    describe: describeStage,
     fontsReady: fonts.ready,
     pileZones,
+    openTopZones,
   });
 
   const visibleSheetActionKey = useMemo(() => {
@@ -182,7 +322,14 @@ export function TableStage({
     (item: SceneItem | null): void => {
       if (item?.kind === "piece" && item.motionOnly === true) return;
       if (item === null) {
+        setLookThroughZone(null);
         onClear?.();
+        return;
+      }
+      const openTopZone =
+        item.kind === "piece" ? item.piece.zoneId : item.kind === "zone" ? item.zoneId : null;
+      if (openTopZone !== null && openTopPiles.has(openTopZone)) {
+        setLookThroughZone((current) => (current === openTopZone ? null : openTopZone));
         return;
       }
       const hiddenPile =
@@ -216,8 +363,27 @@ export function TableStage({
         }
       }
     },
-    [hiddenZones, itemIsUsable, onClear, onPiece, onPile, onPlace, onSheetCell, pileZones],
+    [
+      hiddenZones,
+      itemIsUsable,
+      onClear,
+      onPiece,
+      onPile,
+      onPlace,
+      onSheetCell,
+      openTopPiles,
+      pileZones,
+    ],
   );
+  useEffect(() => {
+    setLookThroughZone((current) =>
+      current !== null && !openTopPiles.has(current) ? null : current,
+    );
+  }, [openTopPiles]);
+  const onLookThrough = useCallback((zoneId: EntityId | null): void => {
+    setLookThroughZone((current) => (current === zoneId ? null : zoneId));
+  }, []);
+
   const activateScene = useStagePublisher(sceneRef, motion.drawnSceneRef);
   const pointer = useStagePointer({
     scene,
@@ -251,6 +417,7 @@ export function TableStage({
     },
     onEscape: () => {
       pointer.cancelDrag();
+      setLookThroughZone(null);
       onClear?.();
     },
   });
@@ -364,12 +531,18 @@ export function TableStage({
         onPointerLeave={pointer.handlePointerLeave}
       />
       <StageProxies
+        state={state}
         proxies={proxies}
         proxyRefs={proxyRefs}
         activeRovingId={activeRovingId}
         onFocus={keyboard.proxyFocus}
         onActivate={activate}
         onShuffle={shuffleItem}
+        openTopPiles={openTopPiles}
+        openTopZone={lookThroughZone}
+        onLookThrough={onLookThrough}
+        {...(onOffTableMove === undefined ? {} : { onOffTableMove })}
+        {...(onPiece === undefined ? {} : { onSelectPiece: onPiece })}
         choiceOptions={interaction.choiceOptions}
         {...(resolvePiece === undefined ? {} : { resolvePiece })}
       />

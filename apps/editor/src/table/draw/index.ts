@@ -22,6 +22,9 @@ import { drawToken } from "./token.js";
 import { drawCell, drawZone, polygonPath } from "./zone.js";
 import { roundTokenShape } from "../pieceShape.js";
 import type { RoundTokenShape } from "../pieceShape.js";
+import { pileBadgeBox, pileBadgeSize, PILE_BADGE_MARGIN } from "../pileBadge.js";
+
+export { pileBadgeBox, pileBadgeOverhang, pileBadgeSize } from "../pileBadge.js";
 
 export interface Interaction {
   selected: string | null;
@@ -118,7 +121,47 @@ function drawingOrder(items: readonly SceneItem[], interaction: Interaction): Sc
   return result;
 }
 
-function plainBack(context: CanvasRenderingContext2D, box: Box, palette: TablePalette): void {
+type ZoneSceneItem = Extract<SceneItem, { kind: "zone" }>;
+
+function borderKey(a: Point, b: Point): string {
+  const point = (value: Point): string =>
+    `${Math.round(value.x * 1000)}:${Math.round(value.y * 1000)}`;
+  const first = point(a);
+  const second = point(b);
+  return first < second ? `${first}|${second}` : `${second}|${first}`;
+}
+
+/** Give each geometric border to the last zone that owns it, so it is stroked once. */
+function zoneBorderEdges(zones: readonly ZoneSceneItem[]): Map<ZoneSceneItem, readonly boolean[]> {
+  const owners = new Map<string, number[]>();
+  zones.forEach((zone, zoneIndex) => {
+    for (const [index, point] of zone.polygon.entries()) {
+      const next = zone.polygon[(index + 1) % zone.polygon.length];
+      if (next === undefined) continue;
+      const key = borderKey(point, next);
+      owners.set(key, [...(owners.get(key) ?? []), zoneIndex]);
+    }
+  });
+  const result = new Map<ZoneSceneItem, readonly boolean[]>();
+  zones.forEach((zone, zoneIndex) => {
+    result.set(
+      zone,
+      zone.polygon.map((point, index) => {
+        const next = zone.polygon[(index + 1) % zone.polygon.length];
+        if (next === undefined) return false;
+        const edgeOwners = owners.get(borderKey(point, next)) ?? [];
+        return edgeOwners.at(-1) === zoneIndex;
+      }),
+    );
+  });
+  return result;
+}
+
+export function plainBack(
+  context: CanvasRenderingContext2D,
+  box: Box,
+  palette: TablePalette,
+): void {
   if (box.width <= 0 || box.height <= 0) return;
   const radius = Math.min(6, box.width / 4, box.height / 4);
   context.fillStyle = palette.border;
@@ -249,7 +292,8 @@ function drawPileEdges(context: CanvasRenderingContext2D, box: Box, palette: Tab
   context.fillStyle = palette.surface2;
   context.strokeStyle = palette.border;
   context.lineWidth = 1;
-  for (const offset of [6, 3]) {
+  const depth = Math.min(6, box.width * 0.12);
+  for (const offset of [depth, depth / 2]) {
     roundedRect(context, { ...box, x: box.x + offset, y: box.y + offset }, 6);
     context.fill();
     context.stroke();
@@ -263,33 +307,43 @@ function drawPileBadge(
   box: Box,
   interaction: Interaction,
   palette: TablePalette,
+  /** A figure in a region of a map has its number at the lower right. */
+  regionFigure: boolean,
 ): void {
   const pile = item.piece.pile;
-  if (pile === undefined || pile.count <= 1) return;
+  const count = pile?.count ?? item.piece.pileCount ?? 0;
+  if (count <= 1) return;
   const choice = pileChoiceCount(item, interaction.choiceOptions, interaction.resolvePiece);
-  const text = choice.select ? `${choice.chosen} of ${choice.total}` : String(choice.total);
+  const text =
+    pile === undefined
+      ? String(count)
+      : choice.select
+        ? `${choice.chosen} of ${choice.total}`
+        : String(choice.total);
   context.save();
-  setFont(context, 13, "bold");
-  const width = Math.max(tokens.tableStage.cellCountWidth, context.measureText(text).width + 12);
-  const height = tokens.tableStage.cellCountHeight;
-  const compact = box.width < 48;
-  const badge = {
-    x: compact ? box.x + box.width - width : box.x + box.width - width / 2,
-    y: compact ? box.y - height - 2 : box.y - height / 2,
-    width,
-    height,
+  const measure = (value: string, size: number, bold: boolean): number => {
+    setFont(context, size, bold ? "bold" : "regular");
+    return context.measureText(value).width;
   };
+  const size = pileBadgeSize(text, measure);
+  const badge = pileBadgeBox(box, size.width, size.height, regionFigure, PILE_BADGE_MARGIN);
+  setFont(context, size.fontSize, "bold");
   context.fillStyle = palette.surface;
-  roundedRect(context, badge, height / 2);
+  roundedRect(context, badge, size.height / 2);
   context.fill();
   context.strokeStyle = palette.border;
   context.lineWidth = 1;
-  roundedRect(context, badge, height / 2);
+  roundedRect(context, badge, size.height / 2);
   context.stroke();
   context.fillStyle = palette.text;
   context.textAlign = "center";
   context.textBaseline = "middle";
-  context.fillText(text, badge.x + width / 2, badge.y + height / 2);
+  context.fillText(
+    text,
+    badge.x + size.width / 2,
+    badge.y + size.height / 2,
+    Math.max(1, size.width - 4),
+  );
   context.restore();
 }
 
@@ -329,7 +383,10 @@ function drawPiece(
     context.fill();
     context.restore();
   }
-  if (item.piece.pileTop === true && item.piece.pile !== undefined) {
+  if (
+    item.piece.openTop === true ||
+    (item.piece.pileTop === true && item.piece.pile !== undefined)
+  ) {
     drawPileEdges(context, liftedBox, palette);
   }
   context.save();
@@ -370,7 +427,22 @@ function drawPiece(
   if (pieceMatches(interaction.focused, item, interaction.resolvePiece)) {
     drawFocus(context, liftedBox, palette);
   }
-  if (item.piece.pileTop === true) drawPileBadge(context, item, liftedBox, interaction, palette);
+  if (item.piece.openTop === true || item.piece.pileTop === true) {
+    const component =
+      item.piece.componentId === null
+        ? undefined
+        : state.components.find((candidate) => candidate.id === item.piece.componentId);
+    const definition =
+      component === undefined
+        ? undefined
+        : state.project.componentDefinitions.find(
+            (candidate) => candidate.id === component.definitionId,
+          );
+    const card =
+      definition?.type === "card" || (component === undefined && item.piece.back !== null);
+    const regionFigure = item.piece.mapPile === true && !card;
+    drawPileBadge(context, item, liftedBox, interaction, palette, regionFigure);
+  }
 }
 
 function drawChoiceCheck(context: CanvasRenderingContext2D, box: Box, palette: TablePalette): void {
@@ -627,6 +699,9 @@ export function drawScene(
     interaction.drag === undefined;
   const hoveredRow = hoveredSheetRow(scene, interaction);
   const ordered = drawingOrder(scene.items, interaction);
+  const borderEdges = zoneBorderEdges(
+    ordered.filter((item): item is ZoneSceneItem => item.kind === "zone"),
+  );
   const hasPieces = ordered.some((item) => item.kind === "piece");
   let markLinesDrawn = false;
   for (const item of ordered) {
@@ -645,6 +720,7 @@ export function drawScene(
           palette,
           helper: item.helper === true,
           ghost: item.ghost !== undefined,
+          ...(borderEdges.get(item) === undefined ? {} : { edges: borderEdges.get(item)! }),
         });
       }
       if (item.hexGrid !== true && isLegalTarget(interaction, item)) {

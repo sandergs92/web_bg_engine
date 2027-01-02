@@ -15,7 +15,7 @@ import type { PlaySession } from "../playSession.js";
 import { playView } from "../playSession.js";
 import { cellNameForState } from "../cellNames.js";
 import { shownName, moveLabel, seatToAct, zoneName } from "../playMoves.js";
-import { layoutTable, visiblePieceIds } from "../table/layout.js";
+import { isBackState, layoutTable, visiblePieceIds } from "../table/layout.js";
 import { resolvePieceKey } from "../table/pieceKeys.js";
 import { pileSelectionKey } from "../table/types.js";
 import type { Choices } from "./choices.js";
@@ -86,7 +86,11 @@ export interface PlayController {
   };
   names: ResolveNames;
   labelFor(move: Move): string | null;
+  /** What a move does, in words, also when its author gave it no label. */
+  describeMove(move: Move): string;
   canSeePiece(id: EntityId): boolean;
+  isBackState(id: EntityId): boolean;
+  openTopPieceIds: ReadonlySet<EntityId>;
   describe(item: SceneItem): string | null;
   onPiece(id: EntityId): void;
   onPlace(zoneId: EntityId, cell: CellAddress | null): void;
@@ -111,13 +115,13 @@ function firstSeat(session: PlaySession): SeatId {
 
 function backStatePieces(state: GameState): ReadonlySet<EntityId> {
   const result = new Set<EntityId>();
+  const definitions = new Map(
+    state.project.componentDefinitions.map((definition) => [definition.id, definition]),
+  );
   for (const zone of state.zones) {
     for (const id of zone.componentIds) {
       const component = state.components.find((candidate) => candidate.id === id);
-      const side = state.project.componentDefinitions
-        .find((candidate) => candidate.id === component?.definitionId)
-        ?.states.find((candidate) => candidate.id === component?.state);
-      if (side?.side === "back") result.add(id);
+      if (component !== undefined && isBackState(component, definitions)) result.add(id);
     }
   }
   return result;
@@ -143,8 +147,25 @@ function shownFor(state: GameState, viewer: SeatId, seeEverything: boolean) {
       }
     }
   }
+  const pieces = visiblePieceIds(state, layout);
+  const coveredPieces = new Set<EntityId>();
+  if (!seeEverything) {
+    for (const zone of layout.zones) {
+      const definition = zone.definition;
+      if (definition.topVisible !== true) continue;
+      const instance = state.zones.find((candidate) => candidate.id === zone.zoneId);
+      if ((instance?.seatId ?? definition.owner) !== viewer) continue;
+      for (const component of playerView.components) {
+        if (component.zoneId === zone.zoneId && !pieces.has(component.id)) {
+          coveredPieces.add(component.id);
+        }
+      }
+    }
+  }
   return {
-    pieces: visiblePieceIds(state, layout),
+    pieces,
+    coveredPieces,
+    openTopPieceIds: coveredPieces,
     pieceOrder,
     zones: new Set(layout.zones.filter((zone) => !zone.hidden).map((zone) => zone.zoneId)),
     sheets: layout.sheets,
@@ -281,10 +302,20 @@ export function usePlay({
   const pileZones = useMemo(() => new Set(choices.piles.keys()), [choices.piles]);
   const pendingForViewer = playerView.pendingDecision?.seatId === validViewer;
   const labelView = pendingForViewer || seeEverything ? undefined : playerView;
+  // Covered pieces of the player's own open pile are chosen in its list.
+  const selectablePieces = useMemo(
+    () => new Set([...shown.pieces, ...shown.coveredPieces]),
+    [shown],
+  );
   const labelFor = useCallback(
     (move: Move): string | null =>
       move.label === undefined ? null : moveLabel(session.state, move, labelView),
     [labelView, session.state],
+  );
+  const describeMove = useCallback(
+    // Always the player's own view: a face-down piece keeps its name to itself, also in a prompt.
+    (move: Move): string => moveLabel(session.state, move, playerView),
+    [playerView, session.state],
   );
   const {
     selectionButtons,
@@ -298,7 +329,7 @@ export function usePlay({
     state: session.state,
     viewer: validViewer,
     choices,
-    visiblePieces: shown.pieces,
+    visiblePieces: selectablePieces,
     pieceOrder: shown.pieceOrder,
     labelView,
     finishMotion: diceMotion.finish,
@@ -333,6 +364,10 @@ export function usePlay({
     });
   }, []);
   const hiddenBackPieces = useMemo(() => backStatePieces(session.state), [session.state]);
+  const isBackStateForPiece = useCallback(
+    (id: EntityId): boolean => hiddenBackPieces.has(id),
+    [hiddenBackPieces],
+  );
   const canSeePiece = useCallback(
     (id: EntityId): boolean => {
       if (!seeEverything && !pendingForViewer && hiddenBackPieces.has(id)) return false;
@@ -609,7 +644,10 @@ export function usePlay({
     interaction,
     names,
     labelFor,
+    describeMove,
     canSeePiece,
+    isBackState: isBackStateForPiece,
+    openTopPieceIds: shown.openTopPieceIds,
     describe,
     onPiece,
     onPlace,

@@ -115,6 +115,36 @@ export function updateZone(
   };
 }
 
+function stripTopVisible(project: Project, zoneId: EntityId): Project {
+  const current = requireOne(project.zoneDefinitions, zoneId, "zone");
+  const next = { ...current };
+  delete next.topVisible;
+  return {
+    ...project,
+    zoneDefinitions: replaceById(project.zoneDefinitions, zoneId, next),
+  };
+}
+
+/** Change visibility without leaving an invalid public top-visible zone. */
+export function setZoneVisibility(
+  project: Project,
+  zoneId: EntityId,
+  visibility: ZoneDefinition["visibility"],
+): Project {
+  const updated = updateZone(project, zoneId, { visibility });
+  return visibility === "public" ? stripTopVisible(updated, zoneId) : updated;
+}
+
+/** Set or remove the optional open-top presentation flag. */
+export function setZoneTopVisible(project: Project, zoneId: EntityId, enabled: boolean): Project {
+  if (enabled && requireOne(project.zoneDefinitions, zoneId, "zone").visibility === "public") {
+    throw new EditError("Everybody already sees this pile.");
+  }
+  return enabled
+    ? updateZone(project, zoneId, { topVisible: true })
+    : stripTopVisible(project, zoneId);
+}
+
 function firstSeat(seats: readonly Seat[]): string {
   return seats[0]?.id ?? "s1";
 }
@@ -357,7 +387,8 @@ export function setZoneKind(
     type,
     ...(type === "grid" ? { grid: current.grid ?? { rows: 3, columns: 3 } } : {}),
   });
-  return reconcileStartingPieces(updated, zoneId, seats);
+  const stripped = type === "stack" ? updated : stripTopVisible(updated, zoneId);
+  return reconcileStartingPieces(stripped, zoneId, seats);
 }
 
 /** Change whether a zone has one copy per player and reconcile its starting copies. */

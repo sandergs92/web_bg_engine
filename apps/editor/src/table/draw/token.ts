@@ -220,7 +220,8 @@ export function drawToken(context: CanvasRenderingContext2D, input: DrawTokenInp
   if (box.width <= 0 || box.height <= 0) return;
   const token = appearance;
   const color = token.color;
-  const edge = contextShade(context, color, -0.28);
+  const edge =
+    input.palette.dark === true ? input.palette.text2 : contextShade(context, color, -0.28);
   const size = Math.min(box.width, box.height);
   context.save();
   context.beginPath();

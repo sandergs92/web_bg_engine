@@ -35,6 +35,8 @@ interface TableSceneOptions {
   describe?: ((item: SceneItem) => string | null) | undefined;
   fontsReady?: boolean;
   pileZones?: ReadonlySet<EntityId> | undefined;
+  /** Owner-only open-top piles remain focusable even when their top is face down. */
+  openTopZones?: ReadonlySet<EntityId> | undefined;
 }
 
 /** Build the authoritative redacted scene and its final-scene focus proxies. */
@@ -60,6 +62,7 @@ export function useTableScene({
   describe,
   fontsReady = true,
   pileZones,
+  openTopZones,
 }: TableSceneOptions) {
   const layout = useMemo(
     () =>
@@ -93,65 +96,76 @@ export function useTableScene({
     }),
     [],
   );
-  const scene = useMemo(
-    () => {
-      if (!fontsReady) return emptyScene;
-      return buildScene({
-        state,
-        layout,
-        view,
-        viewer,
-        ...(actor === undefined ? {} : { actor }),
-        values,
-        ...(sheetView === undefined ? {} : { sheetView }),
-        ...(sheetValues === undefined ? {} : { sheetValues }),
-        size,
-        insets,
-        ...(trayBottom === undefined ? {} : { trayBottom }),
-        ...(trayLabel === undefined ? {} : { trayLabel }),
-        ...(trayMaxWidth === undefined ? {} : { trayMaxWidth }),
-        keepClear: ZOOM_CONTROLS,
-        camera,
-        measure,
-      });
-    },
-    [
-      emptyScene,
-      fontsReady,
+  const scene = useMemo(() => {
+    if (!fontsReady) return emptyScene;
+    return buildScene({
       state,
       layout,
       view,
       viewer,
-      actor,
+      ...(actor === undefined ? {} : { actor }),
       values,
-      sheetView,
-      sheetValues,
+      ...(sheetView === undefined ? {} : { sheetView }),
+      ...(sheetValues === undefined ? {} : { sheetValues }),
       size,
       insets,
-      trayBottom,
-      trayLabel,
-      trayMaxWidth,
+      ...(trayBottom === undefined ? {} : { trayBottom }),
+      ...(trayLabel === undefined ? {} : { trayLabel }),
+      ...(trayMaxWidth === undefined ? {} : { trayMaxWidth }),
+      keepClear: ZOOM_CONTROLS,
       camera,
       measure,
-    ],
-  );
+    });
+  }, [
+    emptyScene,
+    fontsReady,
+    state,
+    layout,
+    view,
+    viewer,
+    actor,
+    values,
+    sheetView,
+    sheetValues,
+    size,
+    insets,
+    trayBottom,
+    trayLabel,
+    trayMaxWidth,
+    camera,
+    measure,
+  ]);
   sceneRef.current = scene;
   const proxies = useMemo<ProxyEntry[]>(() => {
     if (describe === undefined) return [];
     const result: ProxyEntry[] = [];
     for (const item of scene.items) {
       if (!("box" in item) || (item.kind === "piece" && item.motionOnly === true)) continue;
+      const coveredOpenTop =
+        item.kind === "zone" &&
+        openTopZones?.has(item.zoneId) === true &&
+        scene.items.some(
+          (candidate) =>
+            candidate.kind === "piece" &&
+            candidate.piece.zoneId === item.zoneId &&
+            candidate.piece.openTop === true,
+        );
+      if (coveredOpenTop) continue;
       const hiddenPile =
         item.kind === "piece" &&
         item.piece.componentId === null &&
         item.piece.top === true &&
         pileZones?.has(item.piece.zoneId) === true;
-      if (!itemIsVisible(item) && !hiddenPile) continue;
+      const openTop =
+        item.kind === "piece" &&
+        item.piece.openTop === true &&
+        openTopZones?.has(item.piece.zoneId) === true;
+      if (!itemIsVisible(item) && !hiddenPile && !openTop) continue;
       const description = describe(item);
       if (description !== null) result.push({ item, description, box: item.box });
     }
     return result;
-  }, [scene, describe, pileZones]);
+  }, [scene, describe, pileZones, openTopZones]);
   const itemIsUsable = useCallback(
     (item: SceneItem): boolean => {
       if (describe === undefined || (item.kind === "piece" && item.motionOnly === true)) {
@@ -162,10 +176,14 @@ export function useTableScene({
         item.piece.componentId === null &&
         item.piece.top === true &&
         pileZones?.has(item.piece.zoneId) === true;
-      if (!itemIsVisible(item) && !hiddenPile) return false;
+      const openTop =
+        item.kind === "piece" &&
+        item.piece.openTop === true &&
+        openTopZones?.has(item.piece.zoneId) === true;
+      if (!itemIsVisible(item) && !hiddenPile && !openTop) return false;
       return describe(item) !== null;
     },
-    [describe, pileZones],
+    [describe, pileZones, openTopZones],
   );
   return { layout, hiddenZones, scene, proxies, itemIsUsable };
 }

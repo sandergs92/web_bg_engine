@@ -33,6 +33,14 @@ export interface PieceLayout {
   back: CardFace | null;
   /** The last authoritative member is the top of a pile. */
   top?: boolean;
+  /** A public face-up top of a stack whose lower pieces stay hidden. */
+  openTop?: boolean;
+  /** Public pile size without adding lower pieces to the scene. */
+  pileCount?: number;
+  /** A numbered pile in a free-shape map region. */
+  mapPile?: boolean;
+  /** A single figure in a free-shape map region. */
+  mapSingle?: boolean;
   pile?: PiecePile;
   pileTop?: boolean;
   look?: Exclude<ComponentStateLook, "normal">;
@@ -146,7 +154,18 @@ function publicBack(face: CardFace, state: GameState): CardFace {
     ...(resolved.style === undefined ? {} : { style: resolved.style }),
   };
 }
-function hiddenBack(
+export function isBackState(
+  component: ComponentInstance,
+  definitions: ReadonlyMap<EntityId, ComponentDefinition>,
+): boolean {
+  return (
+    definitions
+      .get(component.definitionId)
+      ?.states.find((candidate) => candidate.id === component.state)?.side === "back"
+  );
+}
+
+export function hiddenBack(
   component: ComponentInstance,
   revealed: boolean,
   definitions: ReadonlyMap<EntityId, ComponentDefinition>,
@@ -167,7 +186,12 @@ function contentBox(
 ): Box {
   const shown = zones.filter((zone) => !zone.tray);
   if (includeTable) {
-    const table = { x: 0, y: 0, width: state.project.table.width, height: state.project.table.height };
+    const table = {
+      x: 0,
+      y: 0,
+      width: state.project.table.width,
+      height: state.project.table.height,
+    };
     if (shown.length === 0 && sheets.length === 0) return table;
     const boxes = [
       ...shown.map((zone) => zone.box),
@@ -223,9 +247,10 @@ function transformCopy(zone: ComputedZone, override: ComputeOverride): ComputedZ
       ...(override.ghost === undefined ? {} : { ghost: override.ghost }),
     };
   }
-  const scale = zone.box.width > 0 && zone.box.height > 0
-    ? Math.min(place.width / zone.box.width, place.height / zone.box.height)
-    : 1;
+  const scale =
+    zone.box.width > 0 && zone.box.height > 0
+      ? Math.min(place.width / zone.box.width, place.height / zone.box.height)
+      : 1;
   const box = {
     x: place.x + (place.width - zone.box.width * scale) / 2,
     y: place.y + (place.height - zone.box.height * scale) / 2,
@@ -272,8 +297,7 @@ function transformCopy(zone: ComputedZone, override: ComputeOverride): ComputedZ
 
 function ghostLabel(index: number): string {
   return (
-    ["Next player", "Player after that", "Third player after"][index] ??
-    `Player ${index + 1} after`
+    ["Next player", "Player after that", "Third player after"][index] ?? `Player ${index + 1} after`
   );
 }
 
@@ -297,16 +321,44 @@ export function layoutTable(
     componentDefinitions = new Map(
       state.project.componentDefinitions.map((definition) => [definition.id, definition]),
     );
-  const isBackState = (component: ComponentInstance): boolean =>
-    componentDefinitions
-      .get(component.definitionId)
-      ?.states.find((candidate) => candidate.id === component.state)?.side === "back";
   const viewZones = new Map((options.view?.zones ?? []).map((zone) => [zone.id, zone])),
     viewComponents = new Set((options.view?.components ?? []).map((component) => component.id));
   const isVisible = (component: ComponentInstance): boolean =>
     options.view === null ||
-    ((viewZones.has(component.zoneId) && viewComponents.has(component.id)) &&
-      !isBackState(component));
+    (viewZones.has(component.zoneId) &&
+      viewComponents.has(component.id) &&
+      !isBackState(component, componentDefinitions));
+  function laidOutIds(
+    zone: ZoneInstance,
+    definition: ZoneDefinition,
+  ): { ids: EntityId[]; offset: number } {
+    const hidden = options.view !== null && !viewZones.has(zone.id);
+    const limit = definition.type === "stack" ? 3 : hidden ? 8 : zone.componentIds.length;
+    const offset =
+      definition.topVisible === true
+        ? Math.max(0, zone.componentIds.length - 1)
+        : definition.type === "stack"
+          ? Math.max(0, zone.componentIds.length - limit)
+          : 0;
+    const ids =
+      definition.topVisible === true && options.view !== null
+        ? zone.componentIds.slice(-1)
+        : definition.type === "stack"
+          ? zone.componentIds.slice(-limit)
+          : zone.componentIds.slice(0, limit);
+    return { ids, offset };
+  }
+  function hostIsLaidOut(host: ComponentInstance): boolean {
+    const hostZone = zones.get(host.zoneId);
+    const hostDefinition =
+      hostZone === undefined ? undefined : definitions.get(hostZone.definitionId);
+    return (
+      hostZone !== undefined &&
+      hostDefinition !== undefined &&
+      isVisible(host) &&
+      laidOutIds(hostZone, hostDefinition).ids.includes(host.id)
+    );
+  }
   const firstSeat = state.seats[0]?.id ?? null;
   const copySeat = options.seat === undefined ? firstSeat : options.seat;
   const initiallyShown = new Set(
@@ -345,8 +397,8 @@ export function layoutTable(
         components.get(definition.host.componentId),
         `Missing host component "${definition.host.componentId}".`,
       );
-      // What lies on a hidden piece would give away where and how large it is.
-      if (!isVisible(host) || !include(host.zoneId)) {
+      // What lies on a hidden or covered piece would give away its place and size.
+      if (!hostIsLaidOut(host) || !include(host.zoneId)) {
         visiting.delete(id);
         return false;
       }
@@ -375,11 +427,7 @@ export function layoutTable(
   );
   const computed = new Map<EntityId, ComputedZone>(),
     computing = new Set<EntityId>();
-  function compute(
-    id: EntityId,
-    override?: ComputeOverride,
-    redactHidden = false,
-  ): ComputedZone {
+  function compute(id: EntityId, override?: ComputeOverride, redactHidden = false): ComputedZone {
     const existing = override === undefined && !redactHidden ? computed.get(id) : undefined;
     if (existing !== undefined) return existing;
     if (computing.has(id)) throw new Error(`Zone host cycle at "${id}".`);
@@ -423,7 +471,7 @@ export function layoutTable(
       hidden = options.view !== null && !viewZones.has(id),
       hasBackState = zone.componentIds.some((componentId) => {
         const component = components.get(componentId);
-        return component !== undefined && isBackState(component);
+        return component !== undefined && isBackState(component, componentDefinitions);
       }),
       redact =
         options.view !== null &&
@@ -434,12 +482,7 @@ export function layoutTable(
         first === undefined
           ? BACK_SIZE
           : (componentDefinitions.get(first.definitionId)?.size ?? BACK_SIZE);
-    const limit = definition.type === "stack" ? 3 : hidden ? 8 : zone.componentIds.length,
-      offset = definition.type === "stack" ? Math.max(0, zone.componentIds.length - limit) : 0,
-      ids =
-        definition.type === "stack"
-          ? zone.componentIds.slice(-limit)
-          : zone.componentIds.slice(0, limit);
+    const { ids, offset } = laidOutIds(zone, definition);
     const members: Member[] = ids.map((componentId, index) => {
       const component = required(
           components.get(componentId),
@@ -447,38 +490,27 @@ export function layoutTable(
         ),
         viewVisible =
           options.view === null || (viewZones.has(id) && viewComponents.has(componentId)),
-        revealed = viewVisible && !(options.view !== null && isBackState(component)),
+        revealed =
+          viewVisible &&
+          !(options.view !== null && isBackState(component, componentDefinitions)),
         definition = componentDefinitions.get(component.definitionId),
-        stateDefinition = definition?.states.find(
-          (candidate) => candidate.id === component.state,
-        );
+        stateDefinition = definition?.states.find((candidate) => candidate.id === component.state);
       return {
         source: component,
-        size: revealed || redact
-          ? (definition?.size ?? BACK_SIZE)
-          : firstSize,
+        size: revealed || redact ? (definition?.size ?? BACK_SIZE) : firstSize,
         revealed,
         placeKnown: viewVisible,
         key: revealed ? componentId : backPieceKey(id, offset + index),
         cell: viewVisible ? component.cell : null,
-        face: revealed && !isBackState(component) ? "front" : "back",
+        face:
+          revealed && !isBackState(component, componentDefinitions) ? "front" : "back",
         back: hiddenBack(component, revealed, componentDefinitions, state),
         look: revealed ? (stateDefinition?.look ?? "normal") : "normal",
         choosable: viewVisible,
-        ...(revealed && stateDefinition !== undefined
-          ? { stateName: stateDefinition.name }
-          : {}),
+        ...(revealed && stateDefinition !== undefined ? { stateName: stateDefinition.name } : {}),
       };
     });
-    const arranged = arrange(
-      definition,
-      box,
-      polygon,
-      members,
-      isTray,
-      hidden,
-      redact,
-    ),
+    const arranged = arrange(definition, box, polygon, members, isTray, hidden, redact),
       result: ComputedZone = {
         zone,
         definition,
@@ -511,8 +543,7 @@ export function layoutTable(
         const place = places[index];
         if (place === undefined) continue;
         const zone = state.zones.find(
-          (candidate) =>
-            candidate.definitionId === definition.id && candidate.seatId === seat.id,
+          (candidate) => candidate.definitionId === definition.id && candidate.seatId === seat.id,
         );
         if (zone === undefined) continue;
         if (
@@ -524,7 +555,7 @@ export function layoutTable(
         if (options.view !== null && !viewZones.has(zone.id)) continue;
         if (definition.host.kind !== "table") {
           const host = components.get(definition.host.componentId);
-          if (host === undefined || !isVisible(host) || !include(host.zoneId)) continue;
+          if (host === undefined || !hostIsLaidOut(host) || !include(host.zoneId)) continue;
         }
         const seatIndex = state.seats.findIndex((candidate) => candidate.id === seat.id);
         const seatData = seatNames.find((candidate) => candidate.id === seat.id);
@@ -582,11 +613,18 @@ export function layoutTable(
         cell: piece.member.placeKnown ? piece.member.cell : null,
         back: piece.member.back,
         top: piece.member.source.id === zone.zone.componentIds.at(-1),
+        ...(zone.definition.topVisible === true &&
+        piece.member.source.id === zone.zone.componentIds.at(-1)
+          ? { openTop: true, pileCount: zone.zone.componentIds.length }
+          : {}),
+        ...(zone.definition.shape.kind === "polygon" && zone.definition.type === "pool"
+          ? piece.pile === undefined
+            ? { mapSingle: true }
+            : { mapPile: true }
+          : {}),
         ...(piece.pile === undefined ? {} : { pile: piece.pile, pileTop: piece.pileTop }),
         ...(piece.member.look === "normal" ? {} : { look: piece.member.look }),
-        ...(piece.member.stateName === undefined
-          ? {}
-          : { stateName: piece.member.stateName }),
+        ...(piece.member.stateName === undefined ? {} : { stateName: piece.member.stateName }),
         choosable: piece.member.choosable,
       })),
       count: zone.zone.componentIds.length,

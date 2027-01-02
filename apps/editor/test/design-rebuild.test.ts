@@ -68,6 +68,9 @@ function fixture(): Project {
   firstCard.appearance.front.image = "asset:card-front";
   firstCard.appearance.back.image = "asset:card-back";
 
+  const openTop = project.zoneDefinitions.find((zone) => zone.id === "tavern-deck");
+  if (openTop === undefined) throw new Error("Missing open-top fixture.");
+  openTop.topVisible = true;
   const castleDeck = project.zoneDefinitions.find((zone) => zone.id === "castle-deck");
   if (castleDeck === undefined) throw new Error("Missing castle-deck fixture.");
   castleDeck.shownInPlay = true;
@@ -162,6 +165,7 @@ const zoneFields = {
   owner: "none",
   adjacency: "none",
   shownInPlay: "B",
+  topVisible: "B",
 } satisfies Fields<ZoneDefinition>;
 const regionStyleFields = {
   size: "B",
@@ -368,6 +372,12 @@ const probes: Probe[] = [
     expected: (p) => p.zoneDefinitions.map(() => undefined),
   },
   {
+    name: "open top of a pile",
+    part: "B",
+    read: (p) => p.zoneDefinitions.map((zone) => zone.topVisible),
+    expected: (p) => p.zoneDefinitions.map(() => undefined),
+  },
+  {
     name: "grid cell kind and missing cells",
     part: "B",
     read: (p) =>
@@ -378,9 +388,7 @@ const probes: Probe[] = [
       ),
     expected: (p) =>
       p.zoneDefinitions.map((zone) =>
-        zone.grid === undefined
-          ? undefined
-          : { cells: undefined, missing: undefined },
+        zone.grid === undefined ? undefined : { cells: undefined, missing: undefined },
       ),
   },
   {

@@ -104,3 +104,22 @@ describe("state changes of face-down cards", () => {
     );
   });
 });
+
+describe("state changes of other pieces with a back", () => {
+  it("tells a turned token without the names of its states", () => {
+    const state = cardGame(
+      [
+        { id: "front-a", name: "Secret front", side: "front" },
+        { id: "back-a", name: "Back A", side: "back" },
+      ],
+      "back-a",
+    );
+    const definition = state.project.componentDefinitions.find((entry) => entry.type === "card")!;
+    const token = state.project.componentDefinitions.find((entry) => entry.type === "token")!;
+    definition.type = "token";
+    definition.appearance = structuredClone(token.appearance!);
+    expect(storyTexts(state, "front-a", "back-a")).toContain("A piece was turned face down.");
+    expect(storyTexts(state, "front-a", "back-a").join(" ")).not.toMatch(/Secret|Back A/);
+    expect(storyTexts(state, "back-a", "front-a").join(" ")).not.toContain("Back A");
+  });
+});

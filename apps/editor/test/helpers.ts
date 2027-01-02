@@ -80,6 +80,7 @@ function stripZone(zone: ZoneDefinition): ZoneDefinition {
   delete copy.cellNames;
   delete copy.otherPlaces;
   delete copy.stackEqual;
+  delete copy.topVisible;
   if (copy.grid !== undefined) {
     const grid = { ...copy.grid };
     delete grid.cells;
@@ -172,6 +173,7 @@ export function presentationSnapshot(project: Project): unknown {
       cellNames: zone.cellNames ?? null,
       otherPlaces: zone.otherPlaces,
       stackEqual: zone.stackEqual,
+      topVisible: zone.topVisible === true ? true : undefined,
     })),
     cardLayouts: project.cardLayouts?.map((face) => ({
       id: face.id,
@@ -212,10 +214,13 @@ export type RuleSet = Pick<
   states?: Record<string, string>;
   setupScript?: SetupStep[];
   setupScripts?: Record<string, SetupStep[]>;
-  cards?: Record<string, {
-    attributes: AttributeDefinition[];
-    clauses: ClauseDefinition[];
-  }>;
+  cards?: Record<
+    string,
+    {
+      attributes: AttributeDefinition[];
+      clauses: ClauseDefinition[];
+    }
+  >;
 };
 
 interface RuleReferences {
@@ -479,9 +484,7 @@ function remapStates(table: Project, states: Record<string, string> | undefined)
     for (const [stateId, visibleName] of required) {
       const matches = piece.states.filter((state) => state.name === visibleName);
       if (matches.length > 1) {
-        throw new Error(
-          `State name “${visibleName}” occurs twice on “${piece.name ?? piece.id}”.`,
-        );
+        throw new Error(`State name “${visibleName}” occurs twice on “${piece.name ?? piece.id}”.`);
       }
       if (matches.length === 0) continue;
       const state = matches[0]!;
@@ -515,11 +518,7 @@ function remapStates(table: Project, states: Record<string, string> | undefined)
 }
 
 /** Apply all handwritten ID assignments together so existing IDs can exchange places. */
-export function remapTable(
-  table: Project,
-  maps: IdMaps,
-  states?: Record<string, string>,
-): Project {
+export function remapTable(table: Project, maps: IdMaps, states?: Record<string, string>): Project {
   const instanceIds = new Map<string, string>();
   for (const layout of table.layouts) {
     for (const piece of layout.components) {

@@ -62,7 +62,8 @@ export function shownName(state: GameState, id: EntityId): string | undefined {
     (candidate) => candidate.id === instance?.definitionId,
   );
   const side = definition?.states.find((candidate) => candidate.id === instance?.state)?.side;
-  return side === "back" ? "Face-down card" : componentName(state, id);
+  if (side === "back") return definition?.type === "card" ? "Face-down card" : "Face-down piece";
+  return componentName(state, id);
 }
 
 export function seatName(state: GameState, id: SeatId): string | undefined {

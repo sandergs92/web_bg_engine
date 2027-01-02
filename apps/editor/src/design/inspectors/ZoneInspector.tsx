@@ -19,6 +19,8 @@ import {
   setPerPlayer,
   setZoneHost,
   setZoneKind,
+  setZoneTopVisible,
+  setZoneVisibility,
   updateZone,
 } from "../edits/zones.js";
 import {
@@ -51,8 +53,7 @@ const holds: readonly PictureOption[] = [
 
 function ghostName(index: number): string {
   return (
-    ["Next player", "Player after that", "Third player after"][index] ??
-    `Player ${index + 1} after`
+    ["Next player", "Player after that", "Third player after"][index] ?? `Player ${index + 1} after`
   );
 }
 
@@ -186,19 +187,32 @@ export function ZoneInspector() {
           ]}
           onEndEdit={endEdit}
           onChange={(visibility) =>
-            change("zone-visibility", () => ({
-              visibility: visibility as ZoneDefinition["visibility"],
-            }))
+            edit(
+              (current) =>
+                setZoneVisibility(current, zoneId, visibility as ZoneDefinition["visibility"]),
+              "zone-visibility",
+            )
           }
         />
-        {zone.type === "row" || zone.type === "track" || zone.type === "hand" || zone.type === "pool" ? (
+        {zone.type === "stack" && zone.visibility !== "public" ? (
+          <SwitchField
+            label="Everybody sees the top piece"
+            value={zone.topVisible === true}
+            onEndEdit={endEdit}
+            onChange={(enabled) =>
+              edit((current) => setZoneTopVisible(current, zoneId, enabled), "zone-top-visible")
+            }
+          />
+        ) : null}
+        {zone.type === "row" ||
+        zone.type === "track" ||
+        zone.type === "hand" ||
+        zone.type === "pool" ? (
           <SwitchField
             label="Equal pieces on one pile"
             value={zone.stackEqual === true}
             onEndEdit={endEdit}
-            onChange={(stackEqual) =>
-              change("zone-stack-equal", () => ({ stackEqual }))
-            }
+            onChange={(stackEqual) => change("zone-stack-equal", () => ({ stackEqual }))}
           />
         ) : null}
         <SwitchField

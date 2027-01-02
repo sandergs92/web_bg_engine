@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { ZoneDefinition } from "@web-bg/engine";
 
 import { samples } from "../src/samples/index.js";
 import { createDiceProject } from "../test/fixtures/diceProject.js";
@@ -30,6 +31,41 @@ test("Dice fixture: Design restores stripped score sheets", async ({ page }) => 
   expect(presentationSnapshot(rebuilt)).toEqual(presentationSnapshot(original));
 });
 
+test("open-top piles survive stripping and rebuilding", async ({ page }) => {
+  test.info().setTimeout(180_000);
+  const original = createDiceProject();
+  const stack: ZoneDefinition = {
+    id: "open-discard",
+    name: "Open discard",
+    type: "stack",
+    shape: { kind: "rectangle", x: 20, y: 350, width: 100, height: 80 },
+    host: { kind: "table" },
+    perSeat: false,
+    roleGranted: null,
+    visibility: "owner-only",
+    owner: null,
+    adjacency: [],
+    topVisible: true,
+  };
+  original.zoneDefinitions.push(stack);
+  original.layouts[0]!.zones.push({
+    id: stack.id,
+    definitionId: stack.id,
+    seatId: null,
+    componentIds: [],
+  });
+  await loadEditor(page, { fixture: false });
+  await importProject(page, original, { hook: true });
+  const dialog = page.getByRole("dialog", { name: "New project", exact: true });
+  if (await dialog.isVisible()) {
+    await dialog.getByRole("button", { name: "Close", exact: true }).click({ force: true });
+  }
+  await importProject(page, stripPresentation(original));
+  await rebuildPresentation(page, original);
+  const rebuilt = await exportProject(page);
+  expect(presentationSnapshot(rebuilt)).toEqual(presentationSnapshot(original));
+});
+
 test("picture symbols survive a rebuild", async ({ page }) => {
   test.info().setTimeout(180_000);
   await loadEditor(page, { fixture: false });
@@ -39,17 +75,20 @@ test("picture symbols survive a rebuild", async ({ page }) => {
   if (card?.appearance?.kind !== "card" || layout === undefined) {
     throw new Error("Missing symbol fixture");
   }
-  original.assets = [...(original.assets ?? []), {
-    id: "symbol-picture",
-    name: "Symbol picture",
-    data: [
-      "data:image/svg+xml;base64,",
-      "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRo",
-      "PSI0MCIgaGVpZ2h0PSIyMCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjIw",
-      "IiBmaWxsPSIjZmY4ODAwIi8+PC9zdmc+",
-    ].join(""),
-    oneColour: true,
-  }];
+  original.assets = [
+    ...(original.assets ?? []),
+    {
+      id: "symbol-picture",
+      name: "Symbol picture",
+      data: [
+        "data:image/svg+xml;base64,",
+        "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRo",
+        "PSI0MCIgaGVpZ2h0PSIyMCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjIw",
+        "IiBmaWxsPSIjZmY4ODAwIi8+PC9zdmc+",
+      ].join(""),
+      oneColour: true,
+    },
+  ];
   card.icons.push({
     id: "picture-symbol",
     name: "Symbol picture",

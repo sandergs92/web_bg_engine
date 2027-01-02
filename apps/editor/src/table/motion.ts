@@ -230,6 +230,21 @@ function disappearingDraft(
   beforeZones: ReadonlyMap<string, SceneZoneItem>,
   afterZones: ReadonlyMap<string, SceneZoneItem>,
 ): Draft {
+  const openTopZone = afterZones.get(item.piece.zoneId);
+  if (item.piece.openTop === true && openTopZone !== undefined) {
+    const back = backItem(after, openTopZone, topPiece(after, openTopZone));
+    return {
+      id: back.id,
+      from: item.box,
+      to: back.box,
+      turn: true,
+      item: back,
+      fromItem: { ...back, box: item.box },
+      toItem: back,
+      overlay: true,
+      fade: "out",
+    };
+  }
   const destination = gainedHiddenZone(beforeZones, afterZones);
   if (destination !== null) {
     const toItem = backItem(after, destination, topPiece(after, destination));

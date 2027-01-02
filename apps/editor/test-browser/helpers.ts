@@ -104,7 +104,10 @@ export async function importProject(
             definition?.perSeat !== true || piece.owner === null || piece.owner === "s1";
           return (
             visibleToFirstSeat &&
-            (definition?.type !== "stack" || zone.componentIds.slice(-3).includes(piece.id))
+            (definition?.type !== "stack" ||
+              (definition.topVisible === true
+                ? zone.componentIds.at(-1) === piece.id
+                : zone.componentIds.slice(-3).includes(piece.id)))
           );
         })
         .map((piece) => piece.id) ?? [],

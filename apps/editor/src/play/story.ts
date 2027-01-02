@@ -674,9 +674,22 @@ interface FlowPiece {
   active: boolean;
 }
 
-function shownZoneHidden(state: GameState, view: PlayerView | null, zoneId: string): boolean {
+function shownZoneHidden(
+  state: GameState,
+  view: PlayerView | null,
+  zoneId: string,
+  componentId: string | null = null,
+): boolean {
   if (isHelperZone(state, zoneId) || view === null) return false;
-  return !view.zones.some((zone) => zone.id === zoneId);
+  const visibleZone = view.zones.find((zone) => zone.id === zoneId);
+  const hidden = view.hiddenZones?.find((zone) => zone.zoneId === zoneId);
+  if (
+    hidden !== undefined &&
+    (componentId === null || !visibleZone?.componentIds.includes(componentId))
+  ) {
+    return true;
+  }
+  return visibleZone === undefined;
 }
 
 function netMovements(
@@ -785,7 +798,7 @@ function netMovements(
       removeFromQueues(piece);
     } else if (
       isHelperZone(state, movement.from) ||
-      (piece.id === null && !shownZoneHidden(state, view, movement.from))
+      (piece.id === null && !shownZoneHidden(state, view, movement.from, piece.id))
     ) {
       const taken = take(movement.from, piece);
       if (taken !== null) {
@@ -803,7 +816,7 @@ function netMovements(
     }
     piece.zone = movement.to;
     piece.cell = movement.cell;
-    if (shownZoneHidden(state, view, movement.to)) {
+    if (shownZoneHidden(state, view, movement.to, piece.id)) {
       removeFromQueues(piece);
       finish(piece);
       return;
@@ -854,7 +867,7 @@ function directChain(
     }
     if (movement.chosen === true) break;
     chain.push(movement);
-    if (direct.id === null || shownZoneHidden(state, view, movement.to)) break;
+    if (direct.id === null || shownZoneHidden(state, view, movement.to, movement.id)) break;
   }
   return chain;
 }
@@ -1306,16 +1319,16 @@ function stateChangeLines(state: GameState, group: Group, view: PlayerView | nul
     const previous = typeof event.payload.previous === "string" ? event.payload.previous : null;
     const next = typeof event.payload.state === "string" ? event.payload.state : null;
     const definition = componentDefinition(state, componentId);
-    const card = definition?.type === "card";
-    const backBefore = card && isBackState(state, componentId, previous);
-    const backAfter = card && isBackState(state, componentId, next);
-    if (card && backBefore && backAfter) continue;
+    const kind = definition?.type === "card" ? "card" : "piece";
+    const backBefore = isBackState(state, componentId, previous);
+    const backAfter = isBackState(state, componentId, next);
+    if (backBefore && backAfter) continue;
     if (!canNameStatePiece(state, componentId, view)) continue;
-    if (card && (backBefore || backAfter)) {
+    if (backBefore || backAfter) {
       result.push({
         id: `move-${moveEvent(group)}-state-${event.sequence}`,
         seat: event.actor ?? group.actor,
-        text: backAfter ? "A card was turned face down." : "A card was turned face up.",
+        text: `A ${kind} was turned face ${backAfter ? "down" : "up"}.`,
         kind: "result",
         details: [],
         firstEvent: event.sequence,
@@ -1349,7 +1362,8 @@ function linesForGroup(
     const from = textField(event, "fromZoneId");
     // Where a piece stood in a zone the viewer cannot see stays untold.
     const origin =
-      from === undefined || shownZoneHidden(state, view, from)
+      from === undefined ||
+      shownZoneHidden(state, view, from, textField(event, "componentId") ?? null)
         ? null
         : sourceCell(allEvents, event);
     const movement = movementFromEvent(event, origin);

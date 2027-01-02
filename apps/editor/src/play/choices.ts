@@ -209,9 +209,11 @@ function offTablePiece(
   state: GameState,
   move: Move,
   shown: ReadonlySet<EntityId>,
+  covered: ReadonlySet<EntityId> = new Set(),
 ): EntityId | null {
   for (const value of Object.values(move.payload)) {
     if (typeof value !== "string") continue;
+    if (covered.has(value)) return value;
     if (state.components.some((component) => component.id === value) && !shown.has(value)) {
       return value;
     }
@@ -240,7 +242,11 @@ function directCandidates(
   state: GameState,
   moves: readonly IndexedMove[],
   options: readonly ComponentOption[],
-  shown: { pieces: ReadonlySet<EntityId>; zones: ReadonlySet<EntityId> },
+  shown: {
+    pieces: ReadonlySet<EntityId>;
+    zones: ReadonlySet<EntityId>;
+    coveredPieces?: ReadonlySet<EntityId>;
+  },
   visiblePieces: ReadonlySet<EntityId>,
   prompted: boolean,
   named: ReadonlyMap<string, number>,
@@ -281,7 +287,9 @@ function directCandidates(
     for (const [key, group] of placeGroups) {
       const first = group[0];
       if (first === undefined || !shown.zones.has(first.zoneId)) continue;
-      const visible = group.filter((option) => visiblePieces.has(option.pieceId));
+      const visible = group.filter(
+        (option) => visiblePieces.has(option.pieceId) && !shown.coveredPieces?.has(option.pieceId),
+      );
       if (visible.length === 0) continue;
       const firstVisible = visible[0];
       if (
@@ -366,24 +374,92 @@ function shuffleTarget(state: GameState, zoneId: EntityId, seat: SeatId): Choice
   return { zoneId: zone.id, cell: null, move, action: "shuffle" };
 }
 
+function ownerOpenTopPiece(state: GameState, seat: SeatId, pieceId: EntityId): boolean {
+  const component = state.components.find((candidate) => candidate.id === pieceId);
+  const zone = state.zones.find((candidate) => candidate.id === component?.zoneId);
+  const definition = state.project.zoneDefinitions.find(
+    (candidate) => candidate.id === zone?.definitionId,
+  );
+  return (
+    definition?.type === "stack" &&
+    definition.topVisible === true &&
+    definition.visibility !== "hidden-from-all" &&
+    zone !== undefined &&
+    (zone.seatId ?? definition.owner) === seat
+  );
+}
+
+function coveredOpenTopOption(
+  state: GameState,
+  seat: SeatId,
+  covered: ReadonlySet<EntityId>,
+  option: ComponentOption | null,
+): boolean {
+  return (
+    option !== null && covered.has(option.pieceId) && ownerOpenTopPiece(state, seat, option.pieceId)
+  );
+}
+
+/** Count moves at each place before deciding whether a row can select a place. */
+function openTopPlaceCounts(
+  state: GameState,
+  seat: SeatId,
+  covered: ReadonlySet<EntityId>,
+  moves: readonly IndexedMove[],
+): Map<string, number> {
+  const result = new Map<string, number>();
+  for (const indexed of moves) {
+    const option = componentOption(indexed);
+    if (option === null || !coveredOpenTopOption(state, seat, covered, option)) continue;
+    const key = `${option.pieceId}\u0000${placeKey(option.zoneId, option.cell)}`;
+    result.set(key, (result.get(key) ?? 0) + 1);
+  }
+  return result;
+}
+
 /** Free play uses authoritative top pieces only inside this private choice model. */
 function freePlayChoices(
   state: GameState,
   seat: SeatId,
-  shown: { pieces: ReadonlySet<EntityId>; zones: ReadonlySet<EntityId> },
+  shown: {
+    pieces: ReadonlySet<EntityId>;
+    zones: ReadonlySet<EntityId>;
+    coveredPieces?: ReadonlySet<EntityId>;
+  },
 ): Choices {
   const view = viewFor(state, seat);
   const sources = new Map<EntityId, ChoiceTarget[]>();
-  const moves = offeredMoves(state, seat);
-  for (const [index, move] of moves.entries()) {
+  const moves = offeredMoves(state, seat).map((move, index) => ({ index, move }));
+  const buttons: { move: Move; label: string; offTable: EntityId | null }[] = [];
+  const covered = shown.coveredPieces ?? new Set<EntityId>();
+  const placeCounts = openTopPlaceCounts(state, seat, covered, moves);
+  for (const { index, move } of moves) {
     const option = componentOption({ index, move });
-    if (
-      option === null ||
-      !shown.pieces.has(option.pieceId) ||
-      !shown.zones.has(option.zoneId)
-    ) {
+    const openTop = option !== null && ownerOpenTopPiece(state, seat, option.pieceId);
+    const coveredOpenTop = coveredOpenTopOption(state, seat, covered, option);
+    if (option !== null && covered.has(option.pieceId)) {
+      const key = `${option.pieceId}\u0000${placeKey(option.zoneId, option.cell)}`;
+      const multipleAtPlace = (placeCounts.get(key) ?? 0) > 1;
+      if (!coveredOpenTop || !shown.zones.has(option.zoneId) || multipleAtPlace) {
+        buttons.push({
+          move: option.move,
+          label: moveLabel(state, option.move, view),
+          offTable: option.pieceId,
+        });
+        continue;
+      }
+    }
+    if (option === null) {
+      const pieceId = references(state, move.payload).components.find(
+        (id) => covered.has(id) && ownerOpenTopPiece(state, seat, id),
+      );
+      if (pieceId !== undefined) {
+        buttons.push({ move, label: moveLabel(state, move, view), offTable: pieceId });
+      }
       continue;
     }
+    if (!shown.zones.has(option.zoneId)) continue;
+    if (!shown.pieces.has(option.pieceId) && !openTop) continue;
     const group = sources.get(option.pieceId) ?? [];
     group.push({ zoneId: option.zoneId, cell: option.cell, move: option.move });
     sources.set(option.pieceId, group);
@@ -417,7 +493,7 @@ function freePlayChoices(
     sources,
     piles,
     targetMoves: [],
-    buttons: [],
+    buttons,
     decline: null,
   };
 }
@@ -429,6 +505,7 @@ export function readChoices(
   shown: {
     pieces: ReadonlySet<EntityId>;
     zones: ReadonlySet<EntityId>;
+    coveredPieces?: ReadonlySet<EntityId>;
     /** Play supplies false and applies the scene's visibility predicate itself. */
     filterSheetActions?: boolean;
   },
@@ -451,8 +528,8 @@ export function readChoices(
     if (option !== null) options.push(option);
   }
   const prompted = view.pendingDecision !== null;
-  // A drawn target can stand for a visible piece in an undrawn helper zone.
   const visiblePieces = new Set(view.components.map((component) => component.id));
+  // A drawn target can stand for a visible piece in an undrawn helper zone.
   const named = namedPieces(
     state,
     ordinary.map((candidate) => candidate.move),
@@ -519,25 +596,31 @@ export function readChoices(
   }
 
   const sourceEntries = new Map<EntityId, SourceEntry[]>();
+  const covered = shown.coveredPieces ?? new Set<EntityId>();
+  const placeCounts = openTopPlaceCounts(state, seat, covered, ordinary);
+  for (const option of options) {
+    const coveredOpenTop = coveredOpenTopOption(state, seat, covered, option);
+    const placeKeyForOption = `${option.pieceId}\u0000${placeKey(option.zoneId, option.cell)}`;
+    const multipleAtPlace = (placeCounts.get(placeKeyForOption) ?? 0) > 1;
+    if (
+      (prompted && !coveredOpenTop) ||
+      (ambiguous.has(option.index) && !coveredOpenTop) ||
+      (!shown.pieces.has(option.pieceId) && !coveredOpenTop) ||
+      !shown.zones.has(option.zoneId) ||
+      (coveredOpenTop && multipleAtPlace)
+    )
+      continue;
+    const entry: SourceEntry = {
+      zoneId: option.zoneId,
+      cell: option.cell,
+      move: option.move,
+      index: option.index,
+    };
+    const group = sourceEntries.get(option.pieceId) ?? [];
+    group.push(entry);
+    sourceEntries.set(option.pieceId, group);
+  }
   if (!prompted) {
-    for (const option of options) {
-      // Undrawn pieces cannot be picked up; their targets or buttons remain available.
-      if (
-        ambiguous.has(option.index) ||
-        !shown.pieces.has(option.pieceId) ||
-        !shown.zones.has(option.zoneId)
-      )
-        continue;
-      const entry: SourceEntry = {
-        zoneId: option.zoneId,
-        cell: option.cell,
-        move: option.move,
-        index: option.index,
-      };
-      const group = sourceEntries.get(option.pieceId) ?? [];
-      group.push(entry);
-      sourceEntries.set(option.pieceId, group);
-    }
     for (const [pieceId, group] of [...sourceEntries]) {
       for (const entry of group) {
         for (const alias of aliases(state, pieceId, shown.pieces, named)) {
@@ -570,8 +653,15 @@ export function readChoices(
   }
   const buttons: { move: Move; label: string; offTable: EntityId | null }[] = [];
   for (const candidate of ordinary) {
-    if (!ambiguous.has(candidate.index) && represented.has(candidate.index)) continue;
-    const offTable = offTablePiece(state, candidate.move, shown.pieces);
+    const option = componentOption(candidate);
+    const lookThroughTarget =
+      option !== null &&
+      shown.coveredPieces?.has(option.pieceId) === true &&
+      ownerOpenTopPiece(state, seat, option.pieceId) &&
+      sourceEntries.get(option.pieceId)?.some((entry) => entry.index === candidate.index) === true;
+    if (represented.has(candidate.index) && (!ambiguous.has(candidate.index) || lookThroughTarget))
+      continue;
+    const offTable = offTablePiece(state, candidate.move, shown.pieces, shown.coveredPieces);
     buttons.push({
       move: candidate.move,
       label: moveLabel(state, candidate.move, view),

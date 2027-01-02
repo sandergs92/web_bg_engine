@@ -189,7 +189,10 @@ async function setZoneShape(
 
 async function restoreZoneVisibility(page: Page, original: Project): Promise<void> {
   const maximum = original.seatRange?.maximum;
-  if (maximum !== undefined && original.zoneDefinitions.some((zone) => zone.otherPlaces !== undefined)) {
+  if (
+    maximum !== undefined &&
+    original.zoneDefinitions.some((zone) => zone.otherPlaces !== undefined)
+  ) {
     await selectTree(page, "Project");
     await fill(page, "Width", original.table.width);
     await fill(page, "Height", original.table.height);
@@ -209,6 +212,9 @@ async function restoreZoneVisibility(page: Page, original: Project): Promise<voi
     }
     if (zone.stackEqual !== undefined) {
       await setSwitch(page, "Equal pieces on one pile", zone.stackEqual);
+    }
+    if (zone.topVisible === true) {
+      await setSwitch(page, "Everybody sees the top piece", true);
     }
     if (zone.otherPlaces !== undefined) {
       if (zone.shape.kind === "rectangle") {
@@ -458,10 +464,12 @@ async function restoreCardSymbols(page: Page, original: Project): Promise<void> 
           (candidate) => `asset:${candidate.id}` === icon.picture,
         );
         if (asset === undefined) throw new Error(`Missing symbol picture ${icon.picture}.`);
-        const button = group.getByRole("button", {
-          name: asset.name,
-          exact: true,
-        }).nth(index);
+        const button = group
+          .getByRole("button", {
+            name: asset.name,
+            exact: true,
+          })
+          .nth(index);
         await button.click();
         await page
           .getByRole("group", { name: "Your pictures", exact: true })
@@ -481,9 +489,7 @@ async function restorePictureColours(page: Page, original: Project): Promise<voi
   await selectTree(page, card.name ?? "Card");
   await properties(page).getByRole("button", { name: "Add a symbol", exact: true }).click();
   for (const asset of coloured) {
-    await page
-      .getByRole("button", { name: `${asset.name} options`, exact: true })
-      .click();
+    await page.getByRole("button", { name: `${asset.name} options`, exact: true }).click();
     await page
       .getByRole("menu", { name: `${asset.name} options`, exact: true })
       .getByRole("menuitem", { name: "In one colour", exact: true })

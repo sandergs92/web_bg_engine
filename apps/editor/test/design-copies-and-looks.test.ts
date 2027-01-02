@@ -5,6 +5,7 @@ import { createDefaultProject, createDefaultSeats } from "./fixtures/defaultProj
 import { applyShapeChanges, moveOtherPlace, resizeOtherPlace } from "../src/design/table/draft.js";
 import { layoutTable } from "../src/table/layout.js";
 import { setOtherPlacesEnabled, updateOtherPlace } from "../src/design/edits/otherPlaces.js";
+import { setZoneKind, setZoneTopVisible, setZoneVisibility } from "../src/design/edits/zones.js";
 import { setPieceStateLook } from "../src/design/edits/pieces.js";
 import { presentationSnapshot, stripPresentation } from "./helpers.js";
 
@@ -119,6 +120,19 @@ describe("other players' zones, piles and looks in Design", () => {
     expect(snapshot.zones.find((zone) => zone.id === "town")?.otherPlaces).toHaveLength(2);
     expect(snapshot.zones.find((zone) => zone.id === "town")?.stackEqual).toBe(true);
     expect(snapshot.components.find((piece) => piece.id === "card")?.states[0]?.look).toBe("faded");
+  });
+
+  it("strips an open top when a pile becomes public or changes kind", () => {
+    expect(() => setZoneTopVisible(createDefaultProject(), "stack", true)).toThrow(/already sees/);
+    let project = setZoneVisibility(createDefaultProject(), "stack", "owner-only");
+    project = setZoneTopVisible(project, "stack", true);
+    expect(project.zoneDefinitions.find((zone) => zone.id === "stack")?.topVisible).toBe(true);
+    project = setZoneVisibility(project, "stack", "public");
+    expect(project.zoneDefinitions.find((zone) => zone.id === "stack")?.topVisible).toBeUndefined();
+    project = setZoneVisibility(project, "stack", "owner-only");
+    project = setZoneTopVisible(project, "stack", true);
+    project = setZoneKind(project, "stack", "pool", createDefaultSeats(2));
+    expect(project.zoneDefinitions.find((zone) => zone.id === "stack")?.topVisible).toBeUndefined();
   });
 
   it("edits state looks without changing the project validation contract", () => {

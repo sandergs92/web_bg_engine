@@ -57,13 +57,38 @@ export function PlayScreen({
   const onTopDockHeightChange = useCallback((height: number) => setTopDockHeight(height), []);
   const onSummaryHeightChange = useCallback((height: number) => setSummaryHeight(height), []);
   const ended = play.displayState.status === "ended" || play.displayPlayerView.status === "ended";
-  const offTableChoices: OffTableChoice[] = ended
+  const allOffTableChoices: OffTableChoice[] = ended
     ? []
     : play.barChoices.buttons.flatMap((button) =>
         button.offTable !== null && play.canSeePiece(button.offTable)
           ? [{ move: button.move, offTable: button.offTable }]
           : [],
       );
+  const offTableChoices = allOffTableChoices.filter(
+    (choice) => !play.openTopPieceIds.has(choice.offTable),
+  );
+  const { choiceOptions } = play.interaction;
+  const lookThroughChoices = useMemo(() => {
+    const result = play.choices.buttons.flatMap((button) =>
+      button.offTable === null
+        ? []
+        : [{ move: button.move, offTable: button.offTable, label: button.label }],
+    );
+    // The row of a piece that is being chosen ticks it, so its own moves need buttons.
+    for (const id of play.openTopPieceIds) {
+      if (!choiceOptions.has(id)) continue;
+      for (const { move } of play.choices.sources.get(id) ?? []) {
+        result.push({ move, offTable: id, label: play.describeMove(move) });
+      }
+    }
+    return result;
+  }, [
+    choiceOptions,
+    play.choices.buttons,
+    play.choices.sources,
+    play.describeMove,
+    play.openTopPieceIds,
+  ]);
   const actionCount =
     play.barChoices.buttons.filter((button) => button.offTable === null).length +
     play.barSelectionButtons.length +
@@ -143,6 +168,11 @@ export function PlayScreen({
           onDropError={play.onRefuse}
           onClear={play.onClear}
           resolvePiece={(key) => resolvePieceKey(session.state, key)}
+          offTableChoices={lookThroughChoices}
+          canSeePiece={play.canSeePiece}
+          isBackState={play.isBackState}
+          openTopSources={play.choices.sources}
+          onOffTableMove={play.onMove}
           targetsFor={(item) => {
             const id =
               item.piece.componentId ??

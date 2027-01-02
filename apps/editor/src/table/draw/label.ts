@@ -72,13 +72,22 @@ function drawName(
     context.fillText(player.badge, item.box.x + 8, item.box.y + 9);
     context.restore();
   }
-  setFont(context, 13, "medium");
+  setFont(context, player === undefined ? 13 : 12, item.mapLabel === true ? "semibold" : "medium");
   context.fillStyle = palette.text2;
   context.textAlign = "left";
   context.textBaseline = "middle";
   const text = ellipsize(context, item.text, Math.max(0, item.box.width - badgeWidth));
   if (text.length > 0) {
-    context.fillText(text, item.box.x + badgeWidth, item.box.y + item.box.height / 2);
+    const x = item.box.x + badgeWidth;
+    const y = item.box.y + item.box.height / 2;
+    if (item.halo === true) {
+      context.save();
+      context.strokeStyle = palette.zone;
+      context.lineWidth = 2;
+      context.strokeText(text, x, y);
+      context.restore();
+    }
+    context.fillText(text, x, y);
   }
 }
 

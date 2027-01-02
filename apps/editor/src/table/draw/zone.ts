@@ -10,6 +10,8 @@ export interface DrawZoneInput {
   palette: TablePalette;
   helper?: boolean;
   ghost?: boolean;
+  /** Edges to stroke; shared edges are supplied by only the last zone. */
+  edges?: readonly boolean[];
 }
 
 export interface DrawCellInput {
@@ -39,9 +41,22 @@ export function drawZone(context: CanvasRenderingContext2D, input: DrawZoneInput
   context.strokeStyle = tray ? palette.border : palette.zoneLine;
   context.lineWidth = 1;
   if (input.helper === true || input.ghost === true) context.setLineDash([6, 4]);
-  if (tray) roundedRect(context, box, radius);
-  else roundedPolygon(context, polygon, radius);
-  context.stroke();
+  const edges = input.edges;
+  if (tray || edges === undefined || edges.every((edge) => edge)) {
+    if (tray) roundedRect(context, box, radius);
+    else roundedPolygon(context, polygon, radius);
+    context.stroke();
+  } else {
+    context.beginPath();
+    for (const [index, point] of polygon.entries()) {
+      if (edges[index] !== true) continue;
+      const next = polygon[(index + 1) % polygon.length];
+      if (next === undefined) continue;
+      context.moveTo(point.x, point.y);
+      context.lineTo(next.x, next.y);
+    }
+    context.stroke();
+  }
   context.restore();
 }
 
