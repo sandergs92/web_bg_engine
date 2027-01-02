@@ -826,3 +826,6 @@ Subagents do not read this file. Updated `AGENTS.md` does not count timeouts/cra
 
 - First version: names above the regions, tiny figures, numbers over them; the fixture's map was one strip and hid it. Second version better; review BLOCK, six findings, no leak to other players.
 - Third round: after four hours the worker's context was full, two procedures for placing figures overwrote each other. Stopped by the orchestrator; a new worker finishes it with one procedure (`docs/tasks/c2b.md`).
+- C2b: one procedure for regions (`placeRegion`); review BLOCK, six findings. C2c: all ten points, the worker finished while the orchestrator had no connection. Own fixes: piles of ten too small, title for one card, screenshots of Design that showed Play.
+- C2d: moves of covered pieces, pieces that are no cards, frozen answers, numbers of 12 px. Two more reviews; own fixes with tests: the top card's row can be chosen, covered cards can be ticked in a choice of several, turned tokens without state names in the log, a name of a face-down card on a button during a prompt (the last one a real leak). Last review OK, commit `3e5795a`.
+- Not accepted: "zone names in the log" (public by decision), "a move on a score sheet and in the row" (harmless, known issue).

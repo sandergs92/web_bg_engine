@@ -12,12 +12,12 @@
 - Hex: done (`docs/reports/hex.md`).
 - Dice town: done (`docs/reports/dice-town.md`): 19 cards on 11 shared templates.
 - Then The King is Dead, Part D, Part E (`plan.md`). Nothing waits for the user.
-- Tests: 971 engine, 589 editor, 228 browser, all passing. Typecheck, lint and the editor build pass.
+- Tests: 971 engine, 629 editor, 249 browser, all passing. Typecheck, lint and the editor build pass.
 - Speed for 2 players: Regicide about 11,500 steps/s, Yacht dice 8,500, Hex 6,100 and 2,900, Dice town 4,200.
 
 ## Where to resume
 
-- **Next task:** Part C, The King is Dead (`docs/tasks/c.md`): C1 is done, and pictures as symbols; now C2.
+- **Next task:** Part C, The King is Dead (`docs/tasks/c.md`): C1 and C2 are done, and pictures as symbols; now C3a1 (`docs/tasks/c3a.md`).
 - **Owed to the user:** the report for The King is Dead, and the full summary at the stop in Part E. The other reports are in `docs/reports/`.
 
 ## Blocked
@@ -26,6 +26,7 @@ None.
 
 ## Known issues
 
+- A move of a covered card that is also offered on a score sheet stands in both places; either click makes the same legal move.
 - Nonblocking: public apply lacks a mocked envelope-metadata failure test; phase validation boundary values actionBudget 0/max-safe and max-safe cap lack explicit tests although accepted; eventCount condition item-context forwarding lacks a focused regression test although implemented. Direct supplied-context immutability is now covered at `be847b5`.
 - Step 1 conservatively omits some private/modifier/window/object-valued public details until later visibility models exist.
 - For online play (step 7): `cause.moveId` in redacted events holds the index of the chosen option ("play:generated:3"), which shows where a card was in a hand.
